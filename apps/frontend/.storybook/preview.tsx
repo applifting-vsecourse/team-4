@@ -82,6 +82,8 @@ const preview: Preview = {
             ["Přihláška", "Seznam přihlášek"],
             "Směr F",
             ["Přihláška", "Seznam přihlášek"],
+            "Směr G",
+            ["Přihláška", "Seznam přihlášek"],
           ],
         ],
       },

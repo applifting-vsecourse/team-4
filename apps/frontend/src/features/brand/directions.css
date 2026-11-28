@@ -1,4 +1,4 @@
-/* Brand directions A/B/C/E/F (S5-T03-1, POC). Storybook only: `withDirection` puts
+/* Brand directions A/B/C/E/F/G (S5-T03-1, POC). Storybook only: `withDirection` puts
    `brand-direction` and `brand-<x>` on <html>, so portals (selects, menus) take the direction too.
    Each direction re-values the existing semantic tokens; no new tokens. All of them drop the
    "ticket stub" shape: no ink outlines, no hard ink shadows, no pressed shift. Status colours keep
@@ -562,4 +562,111 @@
 /* Timetable rows: every other row on the grey band. */
 :root.brand-f [data-slot="table-body"] [data-slot="table-row"]:nth-child(even) {
   background-color: color-mix(in oklch, var(--muted) 60%, transparent);
+}
+
+/* ---------- G „Tábor v krocích“: the UX and layout of E (steps, top navigation, facets, rows
+   grouped by term) built from the UI of B: sand, forest green, terracotta, soft warm shadows,
+   generous rounding, Fraunces + DM Sans. Its own block, so B and E stay as they are. ---------- */
+
+:root.brand-g {
+  --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Fraunces Variable", Georgia, serif;
+  /* No mono face: amounts use DM Sans tabular figures. */
+  --font-mono: "DM Sans Variable", ui-sans-serif, sans-serif;
+  --heading-weight: 600;
+  --heading-tracking: -0.01em;
+  --radius: 0.875rem;
+
+  --background: oklch(0.97 0.014 80);
+  --foreground: oklch(0.25 0.03 155);
+  --card: oklch(0.995 0.006 85);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.995 0.006 85);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.42 0.09 155);
+  --primary-foreground: oklch(0.98 0.012 95);
+  --secondary: oklch(0.925 0.045 55);
+  --secondary-foreground: oklch(0.4 0.11 40);
+  --muted: oklch(0.945 0.02 80);
+  --muted-foreground: oklch(0.42 0.03 120);
+  --accent: oklch(0.93 0.035 150);
+  --accent-foreground: var(--foreground);
+  --border: oklch(0.895 0.022 80);
+  --input: oklch(0.8 0.028 80);
+  --input-editable-surface: oklch(1 0.003 85);
+  --ring: oklch(0.56 0.13 45);
+  --sidebar: oklch(0.3 0.05 155);
+  --sidebar-foreground: oklch(0.95 0.02 100);
+  --sidebar-primary: oklch(0.4 0.07 155);
+  --sidebar-primary-foreground: oklch(0.98 0.02 100);
+  --sidebar-accent: oklch(0.36 0.055 155);
+  --sidebar-accent-foreground: oklch(0.98 0.02 100);
+  --sidebar-border: oklch(0.36 0.05 155);
+  --shadow-2xs: none;
+  --shadow-xs: 0 1px 2px 0 oklch(0.3 0.05 60 / 0.06);
+  --shadow-sm: 0 2px 10px -2px oklch(0.3 0.05 60 / 0.12);
+  --shadow: var(--shadow-sm);
+  --shadow-md: 0 8px 24px -8px oklch(0.3 0.05 60 / 0.18);
+  --shadow-lg: 0 16px 40px -12px oklch(0.3 0.05 60 / 0.22);
+  --shadow-xl: var(--shadow-lg);
+  --shadow-2xl: var(--shadow-lg);
+}
+:root.brand-g.dark {
+  --background: oklch(0.19 0.016 150);
+  --foreground: oklch(0.94 0.014 90);
+  --card: oklch(0.23 0.018 150);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.26 0.02 150);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.76 0.12 150);
+  --primary-foreground: oklch(0.2 0.04 150);
+  --secondary: oklch(0.32 0.05 45);
+  --secondary-foreground: oklch(0.88 0.06 55);
+  --muted: oklch(0.27 0.018 150);
+  --muted-foreground: oklch(0.75 0.02 110);
+  --accent: oklch(0.3 0.03 150);
+  --accent-foreground: var(--foreground);
+  --border: oklch(0.33 0.02 150);
+  --input: oklch(0.47 0.02 150);
+  --input-editable-surface: oklch(0.17 0.012 150);
+  --ring: oklch(0.74 0.12 50);
+  --sidebar: oklch(0.16 0.016 150);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: oklch(0.3 0.04 150);
+  --sidebar-primary-foreground: var(--foreground);
+  --sidebar-accent: oklch(0.26 0.03 150);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: oklch(0.27 0.02 150);
+  --shadow-2xs: none;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-md: none;
+  --shadow-lg: 0 16px 40px -12px oklch(0 0 0 / 0.5);
+  --shadow-xl: var(--shadow-lg);
+  --shadow-2xl: var(--shadow-lg);
+}
+:root.brand-g [data-slot="card"] {
+  border-color: transparent;
+}
+:root.brand-g.dark [data-slot="card"] {
+  border-color: var(--border);
+}
+/* `secondary` is terracotta here; a neutral status must not read as a warning. */
+:root.brand-g [data-slot="badge"][data-variant="secondary"] {
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+:root.brand-g [data-variant][data-size]:not([data-variant="ghost"], [data-variant="link"]) {
+  border-radius: 999px;
+}
+/* Term group headings in the table take the serif of the headings. */
+:root.brand-g [data-decor="heading"] {
+  font-family: var(--font-heading);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
+}
+/* A term group's heading row sits on the sand band. */
+:root.brand-g [data-slot="table-row"][data-decor="group"] {
+  background-color: var(--muted);
 }

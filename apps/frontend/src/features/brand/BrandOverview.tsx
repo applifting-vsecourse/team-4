@@ -93,6 +93,19 @@ const DIRECTIONS = [
       ["Jízdní řád", "termíny v pevných sloupcích, pruhované řádky"],
     ],
   },
+  {
+    name: "Směr G „Tábor v krocích“",
+    mood: "UX a rozvržení směru E, vzhled směru B. Písková plocha, lesní zelená akce, terakotové doplňky, měkké stíny a výrazné zaoblení.",
+    type: "Fraunces pro nadpisy, DM Sans pro text a čísla",
+    icons: "Tabler",
+    composition:
+      "Přihláška: teplá hlavička akce s fakty v pilulkách, průvodce ve čtyřech krocích s číslovanou lištou, hotové kroky se sbalí do karty se Změnit, termíny jako karty, lepicí lišta s cenou nese i Zpět a Pokračovat; na mobilu Krok 2 ze 4 s průběhem. Seznam: tmavě zelená navigace nahoře místo postranního panelu, filtry v kartě jako zaškrtávátka s počty, tabulka seskupená po termínech, iniciály a zbývající částka jako hlavní číslo.",
+    references: [
+      ["Směr E", "kroky přihlášky, navigace nahoře, filtry s počty, seskupení po termínech"],
+      ["Směr B", "paleta, písmo, ikony, zaoblené karty, pilulky a lišta s cenou"],
+      ["GOV.UK One thing per page", "jeden krok s jedním tématem, hotové kroky jako shrnutí"],
+    ],
+  },
 ]
 
 export function BrandOverview() {
