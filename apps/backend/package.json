@@ -27,7 +27,7 @@
     "test:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage",
     "test:debug": "node --experimental-vm-modules --inspect-brk -r tsconfig-paths/register -r ts-node/register ./node_modules/jest/bin/jest.js --runInBand",
     "test:ci": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --ci",
-    "test:db": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --setupFiles dotenv/config --testRegex '\\.db-spec\\.ts$' --runInBand",
+    "test:db": "node ../../scripts/test-db/run.mjs",
     "docker:up": "docker compose up",
     "docker:up:wait": "docker compose up -d --wait",
     "docker:up-rebuild": "docker compose down; docker compose up --renew-anon-volumes --build --force-recreate be",

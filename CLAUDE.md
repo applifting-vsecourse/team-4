@@ -110,7 +110,7 @@ Don't reach for the browser to check your own work. Tests and type-checks are th
 
 Before you commit, push or open a PR, run the checks that fit the change and fix every failure: `pnpm check` for frontend work, `pnpm backend test` for backend work, `pnpm backend test:db` for repositories and migrations, the story files you touched, and `pnpm e2e:affected` when a flow can be affected. Run Prettier and lint through each app's scripts, not from the root, because each app has its own config. `pnpm check-all` and `pnpm check-stories` are available but not required before every commit: CI runs every lane on every PR, and the merge queue runs the whole E2E suite before anything reaches `main`. When a change alters UI labels, flows or an API contract, update the E2E and database specs that still use the old behaviour, and give a new E2E spec its areas in `scripts/e2e/select.mjs`.
 
-Run `pnpm backend test:db` after, not before, an E2E run: it shares the local database and leaves queued evaluations that slow the next E2E run down.
+`pnpm dev` and the E2E specs use the dev database (`akcio`). `pnpm backend test:db` uses its own `akcio_test` in the same PostgreSQL, created and migrated on each run (`TEST_DATABASE_URL` overrides it; CI points it at `akcio_ci`), so it never adds data or evaluation work to the running app.
 
 ### Delivery
 
