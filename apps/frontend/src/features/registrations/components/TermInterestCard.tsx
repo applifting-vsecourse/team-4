@@ -24,7 +24,7 @@ export function TermInterestCard({ organizationId, eventId, terms }: TermInteres
       to={ROUTES.eventRooms}
       params={{ organizationId, eventId }}
     >
-      <ul className="space-y-4 text-sm">
+      <ul className="space-y-3 text-sm">
         {terms.map(({ term, confirmed, pending, waitlisted }) => (
           <li
             key={term.id}

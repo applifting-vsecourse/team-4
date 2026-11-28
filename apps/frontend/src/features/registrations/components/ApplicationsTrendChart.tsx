@@ -53,7 +53,7 @@ export function ApplicationsTrendChart({
           Zatím nedorazila žádná přihláška, vývoj se zobrazí po první z nich.
         </p>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
             <p className="text-h2">
               {total} <span className="text-sm text-muted-foreground">přihlášek celkem</span>
