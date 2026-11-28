@@ -3,7 +3,10 @@ import { z } from "zod"
 
 import { env } from "@/config/env"
 
-import type { EventPayments } from "@/features/registrations/api/eventRegistrationSchemas"
+import type {
+  EventOverview,
+  EventPayments,
+} from "@/features/registrations/api/eventRegistrationSchemas"
 import type {
   AvailableTerm,
   ParticipantRegistration,
@@ -34,6 +37,7 @@ import {
   makeOwnChange,
 } from "@/features/registrations/fixtures/registrationChanges"
 import {
+  makeEventOverview,
   makeEventPayments,
   makeRegistrationDetail,
   makeRegistrationList,
@@ -76,6 +80,10 @@ export const registrationHandlers = {
     }),
   ],
   /** Správa akce → Platby: received payments and balances (S4-09). */
+  /** Správa akce → Přehled (F36). */
+  eventOverview: (overview: EventOverview = makeEventOverview()) => [
+    http.get(`${EVENT_CHANGES}/overview`, () => HttpResponse.json(overview)),
+  ],
   eventPayments: (overview: EventPayments = makeEventPayments()) => [
     http.get(`${EVENT_CHANGES}/payments`, () => HttpResponse.json(overview)),
   ],
@@ -110,6 +118,7 @@ export const registrationHandlers = {
   event: () => [
     http.get(EVENT_LIST, () => HttpResponse.json(makeRegistrationList())),
     http.get(`${EVENT_CHANGES}/payments`, () => HttpResponse.json(makeEventPayments())),
+    http.get(`${EVENT_CHANGES}/overview`, () => HttpResponse.json(makeEventOverview())),
     http.get(`${EVENT_CHANGES}/change-requests`, () => HttpResponse.json({ changes: [] })),
     http.get(`${EVENT_LIST}/:registrationId/changes`, () => HttpResponse.json({ changes: [] })),
     // The participant's roommate wishes, read-only for the organizer (S4-05).

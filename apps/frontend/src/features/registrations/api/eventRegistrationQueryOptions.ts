@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query"
 import { api } from "@/lib/api-client"
 
 import {
+  eventOverviewSchema,
   eventPaymentsSchema,
   registrationDetailSchema,
   registrationListSchema,
@@ -21,6 +22,8 @@ export const eventRegistrationKeys = {
     [...eventRegistrationKeys.event(organizationId, eventId), "detail", registrationId] as const,
   payments: (organizationId: string, eventId: string) =>
     [...eventRegistrationKeys.event(organizationId, eventId), "payments"] as const,
+  overview: (organizationId: string, eventId: string) =>
+    [...eventRegistrationKeys.event(organizationId, eventId), "overview"] as const,
 }
 
 const registrationsPath = (organizationId: string, eventId: string) =>
@@ -107,5 +110,18 @@ export const eventPaymentsQueryOptions = (organizationId: string, eventId: strin
     queryFn: async () =>
       eventPaymentsSchema.parse(
         await api.get(`organizations/${organizationId}/events/${eventId}/payments`).json(),
+      ),
+  })
+
+/**
+ * Správa akce → Přehled (F36). Under the event's key, so a change of a
+ * registration or payment refreshes it; opening the page always reloads it.
+ */
+export const eventOverviewQueryOptions = (organizationId: string, eventId: string) =>
+  queryOptions({
+    queryKey: eventRegistrationKeys.overview(organizationId, eventId),
+    queryFn: async () =>
+      eventOverviewSchema.parse(
+        await api.get(`organizations/${organizationId}/events/${eventId}/overview`).json(),
       ),
   })

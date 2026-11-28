@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
 import { http, HttpResponse } from "msw"
 import { expect, waitFor, within } from "storybook/test"
 
@@ -11,51 +11,10 @@ import { eventDetailSchema, eventTermSchema } from "@/features/events/api/eventS
 import { DRAFT_EVENT, OPEN_EVENT } from "@/features/events/fixtures/events"
 import { eventHandlers } from "@/features/events/fixtures/handlers"
 import { ORGANIZATION } from "@/features/organizations/fixtures/organizations"
-import { registrationChangeListSchema } from "@/features/registrations/api/registrationChangeSchemas"
+import { registrationHandlers } from "@/features/registrations/fixtures/handlers"
+import { makeEventOverview } from "@/features/registrations/fixtures/registrations"
 
 const draftUrl = `/organizations/${ORGANIZATION.id}/events/${DRAFT_EVENT.id}`
-const pendingChanges = registrationChangeListSchema.parse({
-  changes: [
-    {
-      id: "0190c0de-0000-7000-8000-000000000701",
-      registrationId: "0190c0de-0000-7000-8000-000000000001",
-      status: "pending",
-      kinds: ["move"],
-      createdAt: "2027-03-02T09:15:00.000Z",
-      decidedAt: null,
-      summary: {
-        values: [],
-        answers: [],
-        needs: null,
-        terms: [
-          {
-            termId: "0190c0de-0000-7000-8000-000000000101",
-            label: "Turnus 1",
-            startDate: "2027-07-04",
-            endDate: "2027-07-17",
-            priceMinor: 450_000,
-            original: "confirmed",
-            proposed: "cancelled",
-          },
-          {
-            termId: "0190c0de-0000-7000-8000-000000000102",
-            label: "Turnus 2",
-            startDate: "2027-08-01",
-            endDate: "2027-08-14",
-            priceMinor: 450_000,
-            original: null,
-            proposed: "confirmed",
-          },
-        ],
-        original: { dueMinor: 450_000, paidMinor: 200_000, balanceMinor: 250_000 },
-        proposed: { dueMinor: 450_000, paidMinor: 200_000, balanceMinor: 250_000 },
-      },
-      isStale: false,
-      participant: { firstName: "Anna", lastName: "Nováková", email: "anna@example.cz" },
-    },
-  ],
-})
-
 const meta = {
   title: "Screens/Event/Overview",
   ...screenMeta,
@@ -67,37 +26,189 @@ const meta = {
 
 export default meta
 
-/** Management of one event with open registration (S2-04). */
+const T1 = "0190c0de-0000-7000-8000-000000000101"
+const T2 = "0190c0de-0000-7000-8000-000000000102"
+const region = (canvas: StoryContext["canvas"], name: string) =>
+  within(canvas.getByRole("region", { name }))
+
+/**
+ * Management of one event with open registration (S2-04) and its overview
+ * (F36): someone waits for the evaluation and a confirmed person has no room
+ * in Turnus 1; the four parts link to where each thing is handled.
+ */
 export const Overview: StoryObj<typeof meta> = {
   play: async (context) => {
+    const { canvas } = context
     await showsHeading("Letní tábor Modrá Hora 2027")(context)
+    await expect(canvas.queryByRole("navigation", { name: "Části akce" })).not.toBeInTheDocument()
+
+    const toDo = within(await canvas.findByRole("region", { name: "K vyřízení" }))
     await expect(
-      context.canvas.queryByRole("navigation", { name: "Části akce" }),
-    ).not.toBeInTheDocument()
+      toDo.getByRole("link", { name: /Čeká na vyhodnocení · Turnus 1/ }),
+    ).toHaveAttribute("href", `${eventUrl()}/registrations?view=evaluation&evaluationTerm=${T1}`)
+    await expect(toDo.getByRole("link", { name: /Bez pokoje · Turnus 1/ })).toHaveAttribute(
+      "href",
+      `${eventUrl()}/rooms?tab=split&term=${T1}`,
+    )
+    // Only non-zero counts: no requests, nothing for Turnus 2.
+    await expect(toDo.getAllByRole("link")).toHaveLength(2)
+
+    const registrations = region(canvas, "Přihlášky")
+    await expect(registrations.getByText("Přihlášené osoby").nextElementSibling).toHaveTextContent(
+      "4",
+    )
     await expect(
-      await context.canvas.findByText("Žádné žádosti nečekají na vaše rozhodnutí."),
-    ).toBeVisible()
+      registrations.getByRole("link", { name: "Přihlášky termínu Turnus 2" }),
+    ).toHaveAttribute("href", `${eventUrl()}/registrations?termId=${T2}`)
+
+    const accommodation = region(canvas, "Ubytování")
+    await expect(accommodation.getByRole("row", { name: /Turnus 1/ })).toHaveTextContent(
+      /Turnus 1\s*20\s*4\s*2\s*1\s*1/,
+    )
+    await expect(
+      accommodation.getByRole("link", { name: "Obsazenost termínu Turnus 1" }),
+    ).toHaveAttribute("href", `${eventUrl()}/rooms?tab=occupancy&term=${T1}`)
+
+    const payments = region(canvas, "Platby")
+    await expect(payments.getByText("Přijato").nextElementSibling).toHaveTextContent("7 500 Kč")
+    await expect(payments.getByText("Zbývá zaplatit").nextElementSibling).toHaveTextContent(
+      "4 500 Kč",
+    )
+    await expect(payments.getByRole("link", { name: "Zobrazit nezaplacené" })).toHaveAttribute(
+      "href",
+      `${eventUrl()}/registrations?payment=unpaid`,
+    )
+    await expect(payments.getByRole("link", { name: "Zobrazit platby a salda" })).toHaveAttribute(
+      "href",
+      `${eventUrl()}/payments`,
+    )
   },
 }
 
-export const OverviewWithPendingApprovals: StoryObj<typeof meta> = {
+/** Requests of participants wait for a decision: the first thing to handle. */
+export const PendingRequests: StoryObj<typeof meta> = {
   beforeEach: ({ msw }) => {
+    msw.use(...registrationHandlers.eventOverview(makeEventOverview({ pendingRequestCount: 3 })))
+  },
+  play: async ({ canvas }) => {
+    const toDo = within(await canvas.findByRole("region", { name: "K vyřízení" }))
+    const requests = await toDo.findByRole("link", { name: /Žádosti o změnu/ })
+    await expect(requests).toHaveTextContent("3")
+    await expect(requests).toHaveAttribute("href", `${eventUrl()}/registrations?view=approvals`)
+  },
+}
+
+/**
+ * One person confirmed on both terms with a saved room only in Turnus 1: one
+ * person, two confirmed participations, "Bez pokoje" only in Turnus 2.
+ */
+export const OnePersonOnTwoTerms: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    const [first, second] = makeEventOverview().terms
+    if (!first || !second) throw new Error("The overview fixture has two terms")
+    const empty = { confirmed: 1, pending: 0, waitlisted: 0, placed: 0, unplaced: 1 }
     msw.use(
-      http.get(`${env.VITE_API_URL}${eventUrl()}/change-requests`, () =>
-        HttpResponse.json(pendingChanges),
+      ...registrationHandlers.eventOverview(
+        makeEventOverview({
+          peopleCount: 1,
+          confirmedTotal: 2,
+          pendingTotal: 0,
+          waitlistedTotal: 0,
+          terms: [
+            { ...first, ...empty, placed: 1, unplaced: 0 },
+            { ...second, ...empty },
+          ],
+          payments: {
+            receivedMinor: 0,
+            debtMinor: 900_000,
+            paidCount: 0,
+            partialCount: 0,
+            unpaidCount: 1,
+          },
+        }),
       ),
     )
   },
   play: async ({ canvas }) => {
-    await showsHeading("Letní tábor Modrá Hora 2027")({ canvas })
-    const attention = within(canvas.getByRole("region", { name: "Vyžaduje vaši pozornost" }))
-    await expect(await attention.findByText("1 žádost čeká na rozhodnutí")).toBeVisible()
-    await expect(await attention.findByText("Nejstarší: Anna Nováková")).toBeVisible()
-    await expect(await attention.findByText(/Přesun termínu/)).toBeVisible()
-    await expect(attention.getByRole("link", { name: "Vyřídit žádosti" })).toHaveAttribute(
-      "href",
-      `${eventUrl()}/registrations?view=approvals`,
+    const toDo = within(await canvas.findByRole("region", { name: "K vyřízení" }))
+    await expect(toDo.getAllByRole("link")).toHaveLength(1)
+    await expect(toDo.getByRole("link", { name: /Bez pokoje · Turnus 2/ })).toBeVisible()
+    const registrations = region(canvas, "Přihlášky")
+    await expect(registrations.getByText("Přihlášené osoby").nextElementSibling).toHaveTextContent(
+      "1",
     )
+    await expect(registrations.getByText("Potvrzené účasti").nextElementSibling).toHaveTextContent(
+      "2",
+    )
+  },
+}
+
+/**
+ * An active registration paid 1 000 Kč and a cancelled one 2 000 Kč: 3 000 Kč
+ * received, one registration counted.
+ */
+export const PaymentOfCancelledRegistration: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...registrationHandlers.eventOverview(
+        makeEventOverview({
+          peopleCount: 1,
+          payments: {
+            receivedMinor: 300_000,
+            debtMinor: 350_000,
+            paidCount: 0,
+            partialCount: 1,
+            unpaidCount: 0,
+          },
+        }),
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    const payments = within(await canvas.findByRole("region", { name: "Platby" }))
+    await expect(payments.getByText("Přijato").nextElementSibling).toHaveTextContent("3 000 Kč")
+    await expect(payments.getByText("Částečně zaplaceno").nextElementSibling).toHaveTextContent("1")
+  },
+}
+
+/** Nothing to handle and no registrations yet: zeros and a calm line. */
+export const AllHandled: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    const terms = makeEventOverview().terms.map((term) => ({
+      ...term,
+      confirmed: 0,
+      pending: 0,
+      waitlisted: 0,
+      placed: 0,
+      unplaced: 0,
+    }))
+    msw.use(
+      ...registrationHandlers.eventOverview(
+        makeEventOverview({
+          peopleCount: 0,
+          confirmedTotal: 0,
+          pendingTotal: 0,
+          waitlistedTotal: 0,
+          terms,
+          payments: {
+            receivedMinor: 0,
+            debtMinor: 0,
+            paidCount: 0,
+            partialCount: 0,
+            unpaidCount: 0,
+          },
+        }),
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    const toDo = within(await canvas.findByRole("region", { name: "K vyřízení" }))
+    await expect(toDo.getByText("Vše vyřízeno")).toBeVisible()
+    await expect(toDo.getByText("Žádné žádosti nečekají na rozhodnutí.")).toBeVisible()
+    await expect(toDo.queryByRole("link")).not.toBeInTheDocument()
+    await expect(
+      region(canvas, "Přihlášky").getByText("Přihlášené osoby").nextElementSibling,
+    ).toHaveTextContent("0")
   },
 }
 
@@ -221,42 +332,26 @@ export const AddFirstTermFromOverview: StoryObj<typeof meta> = {
 
 const EVENT = "/organizations/:organizationId/events/:eventId"
 
-export const SummaryLoading: StoryObj<typeof meta> = {
+export const OverviewLoading: StoryObj<typeof meta> = {
   beforeEach: ({ msw }) => {
-    msw.use(...neverAnswer("get", `${EVENT}/registrations`))
+    msw.use(...neverAnswer("get", `${EVENT}/overview`))
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("status", { name: "Načítání souhrnu" })).toBeVisible()
-    await showsText("Žádné žádosti nečekají na vaše rozhodnutí.")
+    await expect(await canvas.findByRole("status", { name: "Načítání přehledu" })).toBeVisible()
+    // Neither zeros nor a calm state while loading.
+    await expect(canvas.queryByText("Vše vyřízeno")).not.toBeInTheDocument()
   },
 }
 
-export const PendingApprovalsLoading: StoryObj<typeof meta> = {
+export const OverviewLoadFailed: StoryObj<typeof meta> = {
   beforeEach: ({ msw }) => {
-    msw.use(...neverAnswer("get", `${EVENT}/change-requests`))
+    msw.use(...failOn("get", `${EVENT}/overview`))
   },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByRole("status", { name: "Načítání čekajících žádostí" }),
-    ).toBeVisible()
+    await showsText("Přehled se nepodařilo načíst")
+    await expect(canvas.getByRole("button", { name: /Zkusit znovu/ })).toBeVisible()
+    await expect(canvas.queryByText("Vše vyřízeno")).not.toBeInTheDocument()
   },
-}
-
-export const SummaryLoadFailed: StoryObj<typeof meta> = {
-  beforeEach: ({ msw }) => {
-    msw.use(...failOn("get", `${EVENT}/registrations`))
-  },
-  play: async () => {
-    await showsText("Souhrn se nepodařilo načíst")
-    await showsText("Žádné žádosti nečekají na vaše rozhodnutí.")
-  },
-}
-
-export const PendingApprovalsLoadFailed: StoryObj<typeof meta> = {
-  beforeEach: ({ msw }) => {
-    msw.use(...failOn("get", `${EVENT}/change-requests`))
-  },
-  play: () => showsText("Čekající žádosti se nepodařilo načíst"),
 }
 
 /** Open without a term: none can be added any more. */
@@ -266,8 +361,6 @@ export const OpenWithoutTerms: StoryObj<typeof meta> = {
   },
   play: async () => {
     await showsText("Od otevření přihlašování jsou termíny zamčené, nový termín už nelze přidat.")
-    // Wait for the pending requests too, so the page is checked once settled.
-    await showsText("Žádné žádosti nečekají na vaše rozhodnutí.")
   },
 }
 

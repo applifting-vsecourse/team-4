@@ -104,6 +104,41 @@ export type EventPayment = z.infer<typeof eventPaymentSchema>
 export type RegistrationBalance = z.infer<typeof registrationBalanceSchema>
 export type EventPayments = z.infer<typeof eventPaymentsSchema>
 
+/** One term on Přehled (F36): participations, beds and saved rooms. */
+export const termOverviewSchema = z.object({
+  termId: z.string().uuid(),
+  label: z.string(),
+  startDate: z.string(),
+  endDate: z.string(),
+  confirmed: z.number().int().nonnegative(),
+  pending: z.number().int().nonnegative(),
+  waitlisted: z.number().int().nonnegative(),
+  baseBeds: z.number().int().nonnegative(),
+  extraBeds: z.number().int().nonnegative(),
+  placed: z.number().int().nonnegative(),
+  unplaced: z.number().int().nonnegative(),
+})
+
+/** Správa akce → Přehled (F36). */
+export const eventOverviewSchema = z.object({
+  peopleCount: z.number().int().nonnegative(),
+  confirmedTotal: z.number().int().nonnegative(),
+  pendingTotal: z.number().int().nonnegative(),
+  waitlistedTotal: z.number().int().nonnegative(),
+  terms: z.array(termOverviewSchema),
+  payments: z.object({
+    receivedMinor: z.number().int(),
+    debtMinor: z.number().int().nonnegative(),
+    paidCount: z.number().int().nonnegative(),
+    partialCount: z.number().int().nonnegative(),
+    unpaidCount: z.number().int().nonnegative(),
+  }),
+  pendingRequestCount: z.number().int().nonnegative(),
+})
+
+export type TermOverview = z.infer<typeof termOverviewSchema>
+export type EventOverview = z.infer<typeof eventOverviewSchema>
+
 /** The list filters; they live in the URL, so a refresh keeps them. */
 export const registrationFilterSchema = z.object({
   termId: z.string().uuid().optional().catch(undefined),

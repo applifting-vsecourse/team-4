@@ -17,10 +17,10 @@ import { MissingTermNotice } from "@/features/events/components/MissingTermNotic
 import { OpeningReadiness } from "@/features/events/components/OpeningReadiness"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
-import { EventOverviewSummary } from "@/features/registrations/components/EventOverviewSummary"
-import { PendingApprovalsSummary } from "@/features/registrations/components/PendingApprovalsSummary"
+import { EventOverview } from "@/features/registrations/components/EventOverview"
 
-// Management of one event: its details, terms (S2-04), rooms (S2-05) and payments (S2-09).
+// Management of one event: its details, terms (S2-04), rooms (S2-05) and payments (S2-09);
+// Přehled orients by registrations, accommodation and payments (F36).
 export const Route = createFileRoute(
   "/_ProtectedPages/organizations/$organizationId/events/$eventId/",
 )({
@@ -77,17 +77,10 @@ function EventPage() {
             onTermAdded={showTerms}
           />
         ) : null}
-        {event.status !== "draft" ? (
-          <PendingApprovalsSummary
-            organizationId={organizationId}
-            eventId={eventId}
-          />
-        ) : null}
         {event.terms.length > 0 ? (
-          <EventOverviewSummary
+          <EventOverview
             organizationId={organizationId}
             eventId={eventId}
-            terms={event.terms}
           />
         ) : null}
         <EventTips
