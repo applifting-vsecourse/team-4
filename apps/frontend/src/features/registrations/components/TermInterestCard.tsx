@@ -25,36 +25,38 @@ export function TermInterestCard({ organizationId, eventId, terms }: TermInteres
       params={{ organizationId, eventId }}
     >
       <ul className="space-y-4 text-sm">
-        {terms.map(({ term, confirmed, pending, waitlisted }) => {
-          const free = Math.max(0, term.capacity - confirmed)
-          return (
-            <li
-              key={term.id}
-              className="space-y-1"
-            >
-              <div className="flex justify-between gap-2">
-                <span className="min-w-0 truncate">
-                  {term.label}{" "}
-                  <span className="text-muted-foreground">
-                    ({formatCalendarRange(term.startDate, term.endDate)})
-                  </span>
+        {terms.map(({ term, confirmed, pending, waitlisted }) => (
+          <li
+            key={term.id}
+            className="space-y-1"
+          >
+            <div className="flex justify-between gap-2">
+              <span className="min-w-0 truncate">
+                {term.label}{" "}
+                <span className="text-muted-foreground">
+                  ({formatCalendarRange(term.startDate, term.endDate)})
                 </span>
-                <span className="shrink-0 font-medium">
-                  {confirmed} z {formatBeds(term.capacity)}
-                </span>
-              </div>
-              <Progress
-                value={percent(confirmed, term.capacity)}
-                aria-label={`Obsazenost termínu ${term.label}`}
-              />
+              </span>
+              <span className="shrink-0 font-medium">
+                {confirmed} z {formatBeds(term.capacity)}
+              </span>
+            </div>
+            <Progress
+              value={percent(confirmed, term.capacity)}
+              aria-label={`Obsazenost termínu ${term.label}`}
+            />
+            {pending > 0 || waitlisted > 0 ? (
               <p className="text-muted-foreground">
-                Volno {free}
-                {pending > 0 ? ` · čeká na vyhodnocení ${pending}` : ""}
-                {waitlisted > 0 ? ` · náhradníků ${waitlisted}` : ""}
+                {[
+                  pending > 0 ? `čeká na vyhodnocení ${pending}` : null,
+                  waitlisted > 0 ? `náhradníků ${waitlisted}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
-            </li>
-          )
-        })}
+            ) : null}
+          </li>
+        ))}
       </ul>
     </CardLink>
   )
