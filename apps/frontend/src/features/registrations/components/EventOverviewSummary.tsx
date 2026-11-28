@@ -13,7 +13,7 @@ import { formatCzk } from "@/lib/money"
 
 import { eventRegistrationsQueryOptions } from "@/features/registrations/api/eventRegistrationQueryOptions"
 import { ApplicationsTrendChart } from "@/features/registrations/components/ApplicationsTrendChart"
-import { TermInterestChart } from "@/features/registrations/components/TermInterestChart"
+import { TermInterestCard } from "@/features/registrations/components/TermInterestCard"
 import {
   countApplicationsByDay,
   summarizeEvent,
@@ -84,8 +84,16 @@ export function EventOverviewSummary({
   return (
     <PageSection title="Souhrn akce">
       <div className="grid gap-4 md:grid-cols-2">
-        <ApplicationsTrendChart days={countApplicationsByDay(query.data.registrations)} />
-        <TermInterestChart terms={summary.terms} />
+        <ApplicationsTrendChart
+          organizationId={organizationId}
+          eventId={eventId}
+          days={countApplicationsByDay(query.data.registrations)}
+        />
+        <TermInterestCard
+          organizationId={organizationId}
+          eventId={eventId}
+          terms={summary.terms}
+        />
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         <OverviewCard

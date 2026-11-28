@@ -92,8 +92,16 @@ export const OverviewCharts: StoryObj<typeof meta> = {
       await summary.findByRole("img", { name: /Počet nových přihlášek po dnech, celkem 5/ }),
     ).toBeVisible()
     await expect(
-      summary.getByRole("img", { name: /Potvrzení, čekající na vyhodnocení a volná místa/ }),
+      summary.getByRole("progressbar", { name: "Obsazenost termínu Turnus 1" }),
     ).toBeVisible()
+    await expect(summary.getByRole("link", { name: /Vývoj přihlášek/ })).toHaveAttribute(
+      "href",
+      `${eventUrl()}/registrations`,
+    )
+    await expect(summary.getByRole("link", { name: /Zájem o termíny/ })).toHaveAttribute(
+      "href",
+      `${eventUrl()}/rooms`,
+    )
     for (const [title, link, path] of [
       ["Přihlášky", "Zobrazit přihlášky", "/registrations"],
       ["Platby", "Zobrazit nezaplacené", "/registrations?payment=unpaid"],

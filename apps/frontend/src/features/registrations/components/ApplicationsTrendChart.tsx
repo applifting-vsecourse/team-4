@@ -1,6 +1,7 @@
-import { Area, AreaChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts"
+import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts"
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { ROUTES } from "@/app/routes"
+import { CardLink } from "@/components/CardLink"
 import {
   ChartContainer,
   ChartTooltip,
@@ -14,11 +15,17 @@ import {
   type DailyApplications,
 } from "@/features/registrations/lib/overviewSummary"
 
+type ApplicationsTrendChartProps = {
+  organizationId: string
+  eventId: string
+  days: DailyApplications[]
+}
+
 const CONFIG = {
   count: { label: "Nové přihlášky", color: "var(--chart-1)" },
 } satisfies ChartConfig
 
-// Values are written on the points only while they stay legible.
+// Values are written on the bars only while they stay legible.
 const MAX_LABELLED_DAYS = 14
 const RECENT_DAYS = 7
 
@@ -27,91 +34,88 @@ const shortDate = (date: string) => {
   return `${Number(day)}. ${Number(month)}.`
 }
 
-export function ApplicationsTrendChart({ days }: { days: DailyApplications[] }) {
+// Vývoj přihlášek: the total and the last week in numbers, then every day as a bar.
+export function ApplicationsTrendChart({
+  organizationId,
+  eventId,
+  days,
+}: ApplicationsTrendChartProps) {
   const total = days.reduce((sum, day) => sum + day.count, 0)
-  const recent = countRecentApplications(days, RECENT_DAYS)
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Vývoj přihlášek</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <CardLink
+      title="Vývoj přihlášek"
+      to={ROUTES.eventRegistrations}
+      params={{ organizationId, eventId }}
+      action="Zobrazit přihlášky"
+    >
+      {days.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Zatím nedorazila žádná přihláška, vývoj se zobrazí po první z nich.
+        </p>
+      ) : (
         <div className="space-y-4">
-          {days.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Zatím nedorazila žádná přihláška, vývoj se zobrazí po první z nich.
+          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+            <p className="text-h2">
+              {total} <span className="text-sm text-muted-foreground">přihlášek celkem</span>
             </p>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-                <p className="text-h2">
-                  {total} <span className="text-sm text-muted-foreground">celkem</span>
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {recent} za posledních {RECENT_DAYS} dní
-                </p>
-              </div>
-              <ChartContainer
-                config={CONFIG}
-                className="h-56 w-full"
-                role="img"
-                aria-label={`Počet nových přihlášek po dnech, celkem ${total}`}
+            <p className="text-sm text-muted-foreground">
+              {countRecentApplications(days, RECENT_DAYS)} za posledních {RECENT_DAYS} dní
+            </p>
+          </div>
+          <ChartContainer
+            config={CONFIG}
+            className="h-48 w-full"
+            role="img"
+            aria-label={`Počet nových přihlášek po dnech, celkem ${total}`}
+          >
+            <BarChart
+              data={days}
+              margin={{ top: 16 }}
+            >
+              <CartesianGrid vertical={false} />
+              <XAxis
+                dataKey="date"
+                tickFormatter={shortDate}
+                tickLine={false}
+                axisLine={false}
+                minTickGap={24}
+              />
+              <YAxis
+                allowDecimals={false}
+                tickLine={false}
+                axisLine={false}
+                width={28}
+              />
+              <ChartTooltip
+                content={
+                  <ChartTooltipContent
+                    labelFormatter={(_, payload) => {
+                      const date = (payload[0]?.payload as DailyApplications | undefined)?.date
+                      return date
+                        ? `${formatCalendarWeekday(date)} ${formatCalendarDate(date)}`
+                        : null
+                    }}
+                  />
+                }
+              />
+              <Bar
+                dataKey="count"
+                fill="var(--color-count)"
+                radius={4}
               >
-                <AreaChart
-                  data={days}
-                  margin={{ top: 20, left: 4, right: 12 }}
-                >
-                  <CartesianGrid vertical={false} />
-                  <XAxis
-                    dataKey="date"
-                    tickFormatter={shortDate}
-                    tickLine={false}
-                    axisLine={false}
-                    minTickGap={24}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    tickLine={false}
-                    axisLine={false}
-                    width={28}
-                  />
-                  <ChartTooltip
-                    content={
-                      <ChartTooltipContent
-                        labelFormatter={(_, payload) => {
-                          const date = (payload[0]?.payload as DailyApplications | undefined)?.date
-                          return date
-                            ? `${formatCalendarWeekday(date)} ${formatCalendarDate(date)}`
-                            : null
-                        }}
-                      />
-                    }
-                  />
-                  <Area
+                {days.length <= MAX_LABELLED_DAYS ? (
+                  <LabelList
                     dataKey="count"
-                    type="linear"
-                    stroke="var(--color-count)"
-                    strokeWidth={2}
-                    fill="var(--color-count)"
-                    fillOpacity={0.15}
-                    dot={{ r: 3, fill: "var(--color-count)" }}
-                  >
-                    {days.length <= MAX_LABELLED_DAYS ? (
-                      <LabelList
-                        dataKey="count"
-                        position="top"
-                        offset={8}
-                        className="fill-foreground text-xs font-medium"
-                      />
-                    ) : null}
-                  </Area>
-                </AreaChart>
-              </ChartContainer>
-            </>
-          )}
+                    position="top"
+                    className="fill-foreground text-xs font-medium"
+                  />
+                ) : null}
+              </Bar>
+            </BarChart>
+          </ChartContainer>
         </div>
-      </CardContent>
-    </Card>
+      )}
+    </CardLink>
   )
 }
