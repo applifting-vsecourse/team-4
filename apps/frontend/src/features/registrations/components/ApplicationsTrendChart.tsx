@@ -53,7 +53,7 @@ export function ApplicationsTrendChart({
           Zatím nedorazila žádná přihláška, vývoj se zobrazí po první z nich.
         </p>
       ) : (
-        <div className="space-y-3">
+        <div className="flex h-full flex-col gap-3">
           <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
             <p className="text-h2">
               {total} <span className="text-sm text-muted-foreground">přihlášek celkem</span>
@@ -64,7 +64,7 @@ export function ApplicationsTrendChart({
           </div>
           <ChartContainer
             config={CONFIG}
-            className="h-48 w-full"
+            className="aspect-auto max-h-96 min-h-48 w-full flex-1"
             role="img"
             aria-label={`Počet nových přihlášek po dnech, celkem ${total}`}
           >

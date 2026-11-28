@@ -18,6 +18,8 @@ const percent = (part: number, whole: number) =>
 // Zájem o termíny: per term the confirmed places of the capacity, and under
 // the bar who else waits for a decision or a free place.
 export function TermInterestCard({ organizationId, eventId, terms }: TermInterestCardProps) {
+  const hasDetails = terms.some(({ pending, waitlisted }) => pending > 0 || waitlisted > 0)
+
   return (
     <CardLink
       title="Zájem o termíny"
@@ -45,15 +47,17 @@ export function TermInterestCard({ organizationId, eventId, terms }: TermInteres
               value={percent(confirmed, term.capacity)}
               aria-label={`Obsazenost termínu ${term.label}`}
             />
-            {/* The line keeps its height when empty, so every term takes the same room. */}
-            <p className="min-h-5 text-muted-foreground">
-              {[
-                pending > 0 ? `čeká na vyhodnocení ${pending}` : null,
-                waitlisted > 0 ? `náhradníků ${waitlisted}` : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
+            {hasDetails ? (
+              // Every term keeps the line, so they all take the same room.
+              <p className="min-h-5 text-muted-foreground">
+                {[
+                  pending > 0 ? `čeká na vyhodnocení ${pending}` : null,
+                  waitlisted > 0 ? `náhradníků ${waitlisted}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            ) : null}
           </li>
         ))}
       </ul>

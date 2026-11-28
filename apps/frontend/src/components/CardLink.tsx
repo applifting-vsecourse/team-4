@@ -24,7 +24,7 @@ export function CardLink({ title, to, params, children }: CardLinkProps) {
         <CardHeader>
           <CardTitle>{title}</CardTitle>
         </CardHeader>
-        <CardContent>{children}</CardContent>
+        <CardContent className="flex-1">{children}</CardContent>
       </Card>
     </Link>
   )

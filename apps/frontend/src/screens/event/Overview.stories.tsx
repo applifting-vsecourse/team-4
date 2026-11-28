@@ -149,6 +149,26 @@ export const OverviewWithWaitlist: StoryObj<typeof meta> = {
   },
 }
 
+/** Many terms: the term card grows with them and the page keeps its layout. */
+export const OverviewWithManyTerms: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    const terms = Array.from({ length: 10 }, (_, index) => ({
+      ...OPEN_EVENT.terms[0]!,
+      id: `0190c0de-0000-7000-8000-${String(700 + index).padStart(12, "0")}`,
+      label: `Turnus ${index + 1}`,
+      startDate: `2027-0${Math.min(9, 3 + Math.floor(index / 2))}-${index % 2 ? "15" : "01"}`,
+      endDate: `2027-0${Math.min(9, 3 + Math.floor(index / 2))}-${index % 2 ? "28" : "14"}`,
+      capacity: 12 + index,
+    }))
+    msw.use(...eventHandlers.detail({ ...OPEN_EVENT, terms }))
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("progressbar", { name: "Obsazenost termínu Turnus 10" }),
+    ).toBeVisible()
+  },
+}
+
 /** No registration yet: the trend says what is missing instead of an empty chart. */
 export const OverviewWithoutRegistrations: StoryObj<typeof meta> = {
   beforeEach: ({ msw }) => {
