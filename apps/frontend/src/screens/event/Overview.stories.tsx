@@ -149,7 +149,7 @@ export const OverviewWithWaitlist: StoryObj<typeof meta> = {
   },
 }
 
-/** Many terms: the term card grows with them and the page keeps its layout. */
+/** Many terms: the card shows the four nearest and counts the rest. */
 export const OverviewWithManyTerms: StoryObj<typeof meta> = {
   beforeEach: ({ msw }) => {
     const terms = Array.from({ length: 10 }, (_, index) => ({
@@ -164,8 +164,12 @@ export const OverviewWithManyTerms: StoryObj<typeof meta> = {
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByRole("progressbar", { name: "Obsazenost termínu Turnus 10" }),
+      await canvas.findByRole("progressbar", { name: "Obsazenost termínu Turnus 4" }),
     ).toBeVisible()
+    await expect(
+      canvas.queryByRole("progressbar", { name: "Obsazenost termínu Turnus 5" }),
+    ).not.toBeInTheDocument()
+    await expect(canvas.getByText("a dalších 6 termínů")).toBeVisible()
   },
 }
 

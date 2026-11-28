@@ -4,7 +4,7 @@ import { Progress } from "@/components/ui/progress"
 import { formatBeds } from "@/lib/beds"
 import { formatCalendarRange } from "@/lib/date"
 
-import { type TermOccupancy } from "@/features/registrations/lib/overviewSummary"
+import { nearestTerms, type TermOccupancy } from "@/features/registrations/lib/overviewSummary"
 
 type TermInterestCardProps = {
   organizationId: string
@@ -12,12 +12,19 @@ type TermInterestCardProps = {
   terms: TermOccupancy[]
 }
 
+// More terms would make the card longer than the chart beside it.
+const MAX_TERMS = 4
+
+const pluralTerms = (count: number) => (count < 5 ? "termíny" : "termínů")
+
 const percent = (part: number, whole: number) =>
   whole === 0 ? 0 : Math.min(100, Math.round((part / whole) * 100))
 
 // Zájem o termíny: per term the confirmed places of the capacity, and under
 // the bar who else waits for a decision or a free place.
 export function TermInterestCard({ organizationId, eventId, terms }: TermInterestCardProps) {
+  const shown = nearestTerms(terms, MAX_TERMS)
+
   return (
     <CardLink
       title="Zájem o termíny"
@@ -25,7 +32,7 @@ export function TermInterestCard({ organizationId, eventId, terms }: TermInteres
       params={{ organizationId, eventId }}
     >
       <ul className="space-y-4 text-sm">
-        {terms.map(({ term, confirmed, pending, waitlisted }) => (
+        {shown.map(({ term, confirmed, pending, waitlisted }) => (
           <li
             key={term.id}
             className="space-y-1"
@@ -58,6 +65,11 @@ export function TermInterestCard({ organizationId, eventId, terms }: TermInteres
           </li>
         ))}
       </ul>
+      {terms.length > shown.length ? (
+        <p className="mt-4 text-sm text-muted-foreground">
+          a dalších {terms.length - shown.length} {pluralTerms(terms.length - shown.length)}
+        </p>
+      ) : null}
     </CardLink>
   )
 }

@@ -119,3 +119,18 @@ export function countRecentApplications(
   const from = todayInPrague(cutoff)
   return series.filter((entry) => entry.date >= from).reduce((sum, entry) => sum + entry.count, 0)
 }
+
+/**
+ * The `limit` terms to show: those still running or ahead, nearest first; all
+ * of them when every term is over.
+ */
+export function nearestTerms(
+  entries: TermOccupancy[],
+  limit: number,
+  today = todayInPrague(),
+): TermOccupancy[] {
+  const upcoming = entries.filter(({ term }) => term.endDate >= today)
+  return (upcoming.length > 0 ? upcoming : entries)
+    .toSorted((a, b) => a.term.startDate.localeCompare(b.term.startDate))
+    .slice(0, limit)
+}
