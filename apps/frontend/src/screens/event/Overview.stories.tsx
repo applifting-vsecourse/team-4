@@ -15,6 +15,7 @@ import { registrationChangeListSchema } from "@/features/registrations/api/regis
 import {
   makeRegistrationList,
   makeRegistrationSummary,
+  TERM_AUGUST,
 } from "@/features/registrations/fixtures/registrations"
 
 const draftUrl = `/organizations/${ORGANIZATION.id}/events/${DRAFT_EVENT.id}`
@@ -119,6 +120,32 @@ export const OverviewCharts: StoryObj<typeof meta> = {
     await expect(await summary.findByText("z 2 termínů bez naplánovaných položek.")).toBeVisible()
     await expect(await summary.findByText("Potvrzených účastníků bez pokoje.")).toBeVisible()
     await expect(await summary.findByText(/Strávníků v termínu Turnus 1/)).toBeVisible()
+  },
+}
+
+/** Waiting and waitlisted people show under the bars only where there are some. */
+export const OverviewWithWaitlist: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    const waitlisted = (index: number, termId: string) =>
+      makeRegistrationSummary({
+        id: `0190c0de-0000-7000-8000-${String(800 + index).padStart(12, "0")}`,
+        receivedAt: `2027-03-${String(10 + index).padStart(2, "0")}T10:00:00.000Z`,
+        terms: [{ ...TERM_AUGUST, termId, status: "waitlisted" }],
+      })
+    msw.use(
+      http.get(`${env.VITE_API_URL}${eventUrl()}/registrations`, () =>
+        HttpResponse.json(
+          makeRegistrationList([
+            ...makeRegistrationList().registrations,
+            waitlisted(1, TERM_AUGUST.termId),
+            waitlisted(2, TERM_AUGUST.termId),
+          ]),
+        ),
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("náhradníků 3")).toBeVisible()
   },
 }
 

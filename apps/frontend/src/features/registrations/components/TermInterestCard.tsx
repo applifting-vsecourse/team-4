@@ -45,16 +45,15 @@ export function TermInterestCard({ organizationId, eventId, terms }: TermInteres
               value={percent(confirmed, term.capacity)}
               aria-label={`Obsazenost termínu ${term.label}`}
             />
-            {pending > 0 || waitlisted > 0 ? (
-              <p className="text-muted-foreground">
-                {[
-                  pending > 0 ? `čeká na vyhodnocení ${pending}` : null,
-                  waitlisted > 0 ? `náhradníků ${waitlisted}` : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            ) : null}
+            {/* The line keeps its height when empty, so every term takes the same room. */}
+            <p className="min-h-5 text-muted-foreground">
+              {[
+                pending > 0 ? `čeká na vyhodnocení ${pending}` : null,
+                waitlisted > 0 ? `náhradníků ${waitlisted}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
           </li>
         ))}
       </ul>
