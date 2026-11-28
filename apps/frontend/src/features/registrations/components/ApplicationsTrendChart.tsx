@@ -47,7 +47,6 @@ export function ApplicationsTrendChart({
       title="Vývoj přihlášek"
       to={ROUTES.eventRegistrations}
       params={{ organizationId, eventId }}
-      action="Zobrazit přihlášky"
     >
       {days.length === 0 ? (
         <p className="text-sm text-muted-foreground">

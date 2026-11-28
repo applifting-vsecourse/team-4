@@ -23,7 +23,6 @@ export function TermInterestCard({ organizationId, eventId, terms }: TermInteres
       title="Zájem o termíny"
       to={ROUTES.eventRooms}
       params={{ organizationId, eventId }}
-      action="Zobrazit ubytování"
     >
       <ul className="space-y-4 text-sm">
         {terms.map(({ term, confirmed, pending, waitlisted }) => {
