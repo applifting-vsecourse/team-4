@@ -23,6 +23,7 @@ import {
   type AnswerValues,
 } from "@/features/registrations/components/QuestionAnswersFields"
 import { RegistrationNeedsFields } from "@/features/registrations/components/RegistrationNeedsFields"
+import { CHANGE_COPY, type ChangeAudience } from "@/features/registrations/lib/changeCopy"
 import { type RegistrationNeedsErrors } from "@/features/registrations/lib/registrationNeeds"
 
 export type ContactValues = {
@@ -82,6 +83,8 @@ export type RegistrationChangeFormProps = {
   isGenderRequired?: boolean
   /** E.g. a required gender answer still missing. */
   genderError?: string
+  /** Who edits: the sentences speak to the participant or to the organizer (F10-1). */
+  audience?: ChangeAudience
 }
 
 // Moje přihlášky → Detail přihlášky → Úprava přihlášky (F35-2a): personal and
@@ -109,7 +112,9 @@ export function RegistrationChangeForm({
   answerErrors,
   isGenderRequired = false,
   genderError,
+  audience = "participant",
 }: RegistrationChangeFormProps) {
+  const copy = CHANGE_COPY[audience]
   const [answers, setAnswers] = useState<AnswerValues>(initialAnswers)
   const chooseAnswers = (next: AnswerValues) => {
     setAnswers(next)
@@ -132,8 +137,9 @@ export function RegistrationChangeForm({
     onSelectedTermsChange?.(next)
   }
   const isEveryTermHeld = terms.every((term) => term.status !== null)
-  // What the selection does, shown as soon as it differs from the held terms.
-  const isEverythingRemoved = selected.length === 0
+  // What the selection does, shown as soon as it differs from the held terms;
+  // a registration already without terms has nothing left to cancel (F10-1).
+  const isEverythingRemoved = selected.length === 0 && terms.some((term) => term.status !== null)
 
   return (
     <form
@@ -272,9 +278,7 @@ export function RegistrationChangeForm({
                           role="status"
                           title={`Přidání termínu ${term.label}`}
                         >
-                          Stávající termíny zůstanou. Účast se vyhodnotí podle kapacity: při volném
-                          místě bude potvrzena, jinak budete náhradníkem. Cena se přičte po
-                          potvrzení místa.
+                          {copy.addedTerm}
                         </Notice>
                       ) : (
                         <Notice
@@ -282,7 +286,7 @@ export function RegistrationChangeForm({
                           role="status"
                           title={`Odhlášení z termínu ${term.label}`}
                         >
-                          Místo se uvolní a storno poplatek řeší organizátor podle podmínek akce.
+                          {copy.removedTerm}
                         </Notice>
                       )}
                     </div>
@@ -298,14 +302,12 @@ export function RegistrationChangeForm({
                 role="status"
                 title="Odhlášení ze všech termínů"
               >
-                Celá přihláška bude odhlášená. Storno poplatek řeší organizátor podle podmínek akce.
+                {copy.removedAll}
               </Notice>
             </div>
           ) : null}
           {isEveryTermHeld ? (
-            <p className="mt-6 text-sm text-muted-foreground">
-              Další termín není k dispozici, na přihlášce už máte všechny termíny akce.
-            </p>
+            <p className="mt-6 text-sm text-muted-foreground">{copy.everyTermHeld}</p>
           ) : null}
         </CardContent>
       </Card>

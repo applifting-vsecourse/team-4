@@ -134,7 +134,7 @@ type Who = { account?: string; user?: string };
 type Response<T> = { status: number; body: T; text: string };
 
 const call = async <T = Record<string, unknown>>(
-  method: 'GET' | 'POST' | 'PUT',
+  method: 'GET' | 'POST',
   path: string,
   who: Who,
   body?: unknown,
@@ -429,20 +429,33 @@ describe('the participant changes the needs (F35-2a)', () => {
   });
 });
 
-describe('the organizer corrects the needs', () => {
+describe('the organizer changes the needs (F10-1)', () => {
+  const organizerChange = (
+    fixture: Fixture,
+    registrationId: string,
+    who: string,
+    body: Record<string, unknown>,
+  ) =>
+    call(
+      'POST',
+      `${managed(fixture, registrationId)}/changes`,
+      { user: who },
+      { moves: [], cancelledTermIds: [], ...body },
+    );
+
   it('changes only the needs, at once, and both sides see the same values', async () => {
     const fixture = await setup(14);
     const registration = await register(fixture);
 
-    const result = await call<Detail>(
-      'PUT',
-      `${managed(fixture, registration.id)}/needs`,
-      { user: fixture.ownerId },
+    const result = await organizerChange(
+      fixture,
+      registration.id,
+      fixture.ownerId,
       { expectedVersion: 0, needs: FILLED },
     );
 
     expect(result.status).toBe(200);
-    expect(result.body).toMatchObject({ needs: FILLED, version: 1 });
+    expect(result.body).toMatchObject({ status: 'applied' });
     const own = await ownDetail(
       registration,
       registration.participantAccountId,
@@ -450,20 +463,38 @@ describe('the organizer corrects the needs', () => {
     expect(own.body.needs).toEqual(FILLED);
     const row = await stored(registration.id);
     expect(row).toMatchObject({
+      ...FILLED,
+      version: 1,
       firstName: registration.firstName,
       phone: registration.phone,
     });
   });
 
-  it('refuses a correction made on an older version and keeps the newer data', async () => {
+  it('clears optional needs that were filled in', async () => {
     const fixture = await setup(null);
     const registration = await register(fixture);
     await change(registration, FILLED);
 
-    const result = await call(
-      'PUT',
-      `${managed(fixture, registration.id)}/needs`,
-      { user: fixture.ownerId },
+    const result = await organizerChange(
+      fixture,
+      registration.id,
+      fixture.ownerId,
+      { expectedVersion: 1, needs: NO_NEEDS },
+    );
+
+    expect(result.status).toBe(200);
+    expect(await stored(registration.id)).toMatchObject(NO_NEEDS);
+  });
+
+  it('refuses a change made on an older version and keeps the newer data', async () => {
+    const fixture = await setup(null);
+    const registration = await register(fixture);
+    await change(registration, FILLED);
+
+    const result = await organizerChange(
+      fixture,
+      registration.id,
+      fixture.ownerId,
       { expectedVersion: 0, needs: NO_NEEDS },
     );
 
@@ -478,10 +509,10 @@ describe('the organizer corrects the needs', () => {
     const request = await change(registration, FILLED);
     expect(request.body.outcome).toBe('requested');
 
-    const result = await call(
-      'PUT',
-      `${managed(fixture, registration.id)}/needs`,
-      { user: fixture.ownerId },
+    const result = await organizerChange(
+      fixture,
+      registration.id,
+      fixture.ownerId,
       { expectedVersion: 0, needs: { ...NO_NEEDS, health: 'Astma' } },
     );
 
@@ -497,10 +528,10 @@ describe('the organizer corrects the needs', () => {
     const fixture = await setup();
     const registration = await register(fixture);
 
-    const result = await call(
-      'PUT',
-      `${managed(fixture, registration.id)}/needs`,
-      { user: fixture.ownerId },
+    const result = await organizerChange(
+      fixture,
+      registration.id,
+      fixture.ownerId,
       { expectedVersion: 0, needs: { ...FILLED, hasNoDietRestriction: true } },
     );
 
@@ -513,16 +544,16 @@ describe('the organizer corrects the needs', () => {
     const registration = await register(fixture);
     const stranger = await setup();
 
-    const asStranger = await call(
-      'PUT',
-      `${managed(fixture, registration.id)}/needs`,
-      { user: stranger.ownerId },
+    const asStranger = await organizerChange(
+      fixture,
+      registration.id,
+      stranger.ownerId,
       { expectedVersion: 0, needs: FILLED },
     );
-    const otherEvent = await call(
-      'PUT',
-      `${managed(stranger, registration.id)}/needs`,
-      { user: stranger.ownerId },
+    const otherEvent = await organizerChange(
+      stranger,
+      registration.id,
+      stranger.ownerId,
       { expectedVersion: 0, needs: FILLED },
     );
     const read = await call('GET', managed(fixture, registration.id), {

@@ -530,3 +530,93 @@ describe('planChange', () => {
     ).toThrow(new InvalidChangeError('registration_cancelled'));
   });
 });
+
+describe('planChange by the organizer (F10-1)', () => {
+  const CANCELLED = subject([term('t1', '2026-11-06', 'cancelled')], 0);
+
+  it('needs no approval inside the threshold', () => {
+    const plan = planChange(
+      PLAIN,
+      proposal({ cancelledTermIds: ['t1'], addedTermIds: ['t3'] }),
+      events(info('t3', '2026-11-01')),
+      14,
+      NOW,
+      'organizer',
+    );
+    expect(plan.requiresApproval).toBe(false);
+    expect(plan.kinds).toEqual(['add_terms', 'cancel_terms']);
+  });
+
+  it('adds a term to a registration whose terms are all cancelled, as pending', () => {
+    const plan = planChange(
+      CANCELLED,
+      proposal({ addedTermIds: ['t1'] }),
+      events(info('t1', '2026-11-06', 310_000)),
+      null,
+      NOW,
+      'organizer',
+    );
+    expect(plan.summary.terms).toEqual([
+      expect.objectContaining({
+        termId: 't1',
+        original: 'cancelled',
+        proposed: 'pending',
+        // Today's price, never a confirmation: nothing is due yet.
+        priceMinor: 310_000,
+      }),
+    ]);
+    expect(plan.summary.proposed.dueMinor).toBe(0);
+  });
+
+  it('refuses any other change of a fully cancelled registration', () => {
+    expect(() =>
+      planChange(
+        CANCELLED,
+        proposal({ phone: '+420731987654' }),
+        events(),
+        null,
+        NOW,
+        'organizer',
+      ),
+    ).toThrow(new InvalidChangeError('registration_cancelled'));
+  });
+
+  it('leaves reopening to the organizer', () => {
+    expect(() =>
+      planChange(
+        CANCELLED,
+        proposal({ addedTermIds: ['t1'] }),
+        events(info('t1', '2026-11-06')),
+        null,
+        NOW,
+      ),
+    ).toThrow(new InvalidChangeError('registration_cancelled'));
+  });
+
+  it('asks for a missing required answer, except when only cancelling', () => {
+    const required = {
+      ...PLAIN,
+      isGenderRequired: true,
+    };
+    expect(() =>
+      planChange(
+        required,
+        proposal({ phone: '+420731987654' }),
+        events(),
+        null,
+        NOW,
+        'organizer',
+      ),
+    ).toThrow(new InvalidChangeError('gender_required'));
+    expect(
+      planChange(
+        required,
+        proposal({ cancelledTermIds: ['t1', 't2'] }),
+        events(),
+        null,
+        NOW,
+        'organizer',
+      ).kinds,
+    ).toEqual(['cancel_all']);
+  });
+});

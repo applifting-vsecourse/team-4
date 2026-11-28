@@ -152,6 +152,7 @@ export function makeOwnChange(overrides: Partial<RegistrationChange> = {}): Regi
       lastName: OWN_REGISTRATION.contact.lastName,
       email: OWN_REGISTRATION.contact.email,
     },
+    author: { role: "participant", name: null },
     ...overrides,
   })
 }

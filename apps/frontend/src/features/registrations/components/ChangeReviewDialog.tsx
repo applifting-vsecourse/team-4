@@ -27,12 +27,14 @@ import {
 import {
   usePreviewChange,
   useSubmitChange,
+  type ChangeTarget,
 } from "@/features/registrations/hooks/useRegistrationChange"
 import { describeChangeError, type ChangeError } from "@/features/registrations/lib/changeErrors"
 import { toSummaryProps, type HeldTerm } from "@/features/registrations/lib/changeSummary"
 
 type ChangeReviewDialogProps = {
-  registrationId: string
+  /** The participant's own registration or the organizer's managed one (F10-1). */
+  target: ChangeTarget
   proposal: ChangeProposal
   /** The terms the registration holds now; the review lists those that stay as well. */
   heldTerms?: HeldTerm[]
@@ -54,15 +56,15 @@ const QUESTIONS_CHANGED =
 // result that differs from what was confirmed is shown for a new confirmation;
 // nothing is reported as success until the server has saved it.
 export function ChangeReviewDialog({
-  registrationId,
+  target,
   proposal,
   heldTerms,
   onClose,
   onDone,
   onReload,
 }: ChangeReviewDialogProps) {
-  const previewChange = usePreviewChange(registrationId)
-  const submitChange = useSubmitChange(registrationId)
+  const previewChange = usePreviewChange(target)
+  const submitChange = useSubmitChange(target)
   const [preview, setPreview] = useState<ChangePreview | null>(null)
   const [error, setError] = useState<ChangeError | null>(null)
   const [stale, setStale] = useState<"registration" | "questions" | null>(null)
@@ -205,6 +207,7 @@ export function ChangeReviewDialog({
       onOpenChange={(isOpen) => (isOpen ? undefined : onClose())}
       onConfirm={confirm}
       onReload={onReload}
+      audience={target.kind === "own" ? "participant" : "organizer"}
     />
   )
 }

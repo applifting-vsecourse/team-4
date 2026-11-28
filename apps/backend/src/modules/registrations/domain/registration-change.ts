@@ -142,6 +142,15 @@ export type ChangePlan = {
   requiresApproval: boolean;
 };
 
+/**
+ * Who files the change. `participant`: own change, approval by the event's
+ * rules. `organizer`: made at once without approval or the self-service
+ * deadline, and may add a term to a registration whose terms are all
+ * cancelled (F10-1). `request`: a waiting participant's request re-planned
+ * under the questions of its day.
+ */
+export type ChangeMode = 'participant' | 'organizer' | 'request';
+
 export type ChangeErrorCode =
   | 'no_change'
   | 'registration_cancelled'
@@ -285,8 +294,9 @@ function planAnswers(
 /**
  * Works out a proposal against the registration and the event's terms: what
  * changes, what each term ends as, and whether the organizer must approve
- * (affected terms by kind of change, F35-2a). A moved-to term waits for the
- * organizer's decision (S3-01), whatever its capacity. Pure.
+ * (affected terms by kind of change, F35-2a). A moved-to or added term waits
+ * for the organizer's decision (S3-01), whatever its capacity, and is never
+ * confirmed by the change itself. Pure.
  */
 export const planChange = (
   subject: ChangeSubject,
@@ -294,16 +304,20 @@ export const planChange = (
   eventTerms: ReadonlyMap<string, EventTermInfo>,
   approvalDays: number | null,
   now: Date,
-  /**
-   * The participant files the change: a required question still without an
-   * answer must be answered first (#485). Off when re-planning a waiting
-   * request, which was filed under the questions of its day.
-   */
-  asksMissingAnswers = true,
+  mode: ChangeMode = 'participant',
 ): ChangePlan => {
+  // A required question still without an answer is answered first (#485);
+  // a waiting request was filed under the questions of its day.
+  const asksMissingAnswers = mode !== 'request';
   const own = new Map(subject.terms.map((term) => [term.termId, term]));
   const active = subject.terms.filter((term) => term.status !== 'cancelled');
-  if (active.length === 0)
+  // The organizer brings a fully cancelled registration back by adding a
+  // term to it (F10-1); nothing else can change it.
+  const isReopening =
+    mode === 'organizer' &&
+    active.length === 0 &&
+    (proposal.addedTermIds?.length ?? 0) > 0;
+  if (active.length === 0 && !isReopening)
     throw new InvalidChangeError('registration_cancelled');
   const isActive = (termId: string): boolean =>
     active.some((term) => term.termId === termId);
@@ -472,7 +486,8 @@ export const planChange = (
   return {
     kinds,
     moves,
-    requiresApproval: requiresApproval(approvalDays, affected, now),
+    requiresApproval:
+      mode !== 'organizer' && requiresApproval(approvalDays, affected, now),
     summary: {
       values,
       answers: answerChanges,

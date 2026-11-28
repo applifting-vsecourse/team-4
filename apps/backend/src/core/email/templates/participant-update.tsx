@@ -157,6 +157,7 @@ const TermList = ({
 );
 
 const CHANGE_TITLES: Partial<Record<ParticipantUpdateReason, string>> = {
+  organizerChange: 'Provedené změny',
   requestReceived: 'Navrhované změny údajů',
   requestApproved: 'Provedené změny údajů',
   requestRejected: 'Zamítnuté změny údajů',

@@ -190,10 +190,10 @@ export class OrderMovesRepository {
           registrationTerms: {
             where: { status: { in: ['pending', 'waitlisted'] } },
             select: {
+              queuedAt: true,
               registration: {
                 select: {
                   id: true,
-                  receivedAt: true,
                   accommodationManualValue: {
                     select: {
                       attribute: true,
@@ -217,17 +217,19 @@ export class OrderMovesRepository {
             row.registrationTerms.map(({ registration }) => registration.id),
           )
         : new Map<string, string | null>();
-      const people = row.registrationTerms.map(({ registration }) => ({
-        registrationId: registration.id,
-        receivedAt: registration.receivedAt,
-        effectiveValue: hard
-          ? effectiveValue(
-              hard,
-              answers.get(registration.id) ?? null,
-              registration.accommodationManualValue,
-            )
-          : null,
-      }));
+      const people = row.registrationTerms.map(
+        ({ queuedAt, registration }) => ({
+          registrationId: registration.id,
+          queuedAt,
+          effectiveValue: hard
+            ? effectiveValue(
+                hard,
+                answers.get(registration.id) ?? null,
+                registration.accommodationManualValue,
+              )
+            : null,
+        }),
+      );
       const order = termOrder(
         people,
         row.accommodationOrder?.registrationIds ?? null,

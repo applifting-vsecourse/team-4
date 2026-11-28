@@ -200,8 +200,8 @@ BEGIN
   );
 
   INSERT INTO registration_term
-    ("registrationId", "termId", "eventId", status, "priceMinor", "decidedAt")
-  SELECT v_id, t.id, p_event, j.value::participation_status, t."priceMinor", p_received
+    ("registrationId", "termId", "eventId", status, "priceMinor", "decidedAt", "queuedAt")
+  SELECT v_id, t.id, p_event, j.value::participation_status, t."priceMinor", p_received, p_received
     FROM jsonb_each_text(p_terms) j
     JOIN event_term t ON t.id = j.key::uuid;
 

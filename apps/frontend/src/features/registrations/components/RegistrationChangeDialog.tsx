@@ -21,6 +21,11 @@ import {
   ChangeSummary,
   type ChangeSummaryProps,
 } from "@/features/registrations/components/ChangeSummary"
+import {
+  CHANGE_COPY,
+  ORGANIZER_MAIL_NOTICE,
+  type ChangeAudience,
+} from "@/features/registrations/lib/changeCopy"
 
 /**
  * The move gives up a confirmed place for a term the organizer has not
@@ -67,6 +72,8 @@ export type RegistrationChangeDialogProps = {
   onConfirm?: (isReleaseAccepted: boolean) => void
   /** Loads the registration again after a stale proposal. */
   onReload?: () => void
+  /** Who confirms: the sentences speak to the participant or to the organizer (F10-1). */
+  audience?: ChangeAudience
 }
 
 // Moje přihlášky → Detail přihlášky → Úprava / odhlášení (F35-2a): the
@@ -91,7 +98,9 @@ export function RegistrationChangeDialog({
   onOpenChange,
   onConfirm,
   onReload,
+  audience = "participant",
 }: RegistrationChangeDialogProps) {
+  const copy = CHANGE_COPY[audience]
   const releaseKey = release ? `${release.lostTerm}→${release.targetTerm}` : ""
   const [consent, setConsent] = useState({ key: releaseKey, isGiven: release?.isGiven ?? false })
   const isReleaseConsentGiven = consent.key === releaseKey && consent.isGiven
@@ -143,14 +152,21 @@ export function RegistrationChangeDialog({
           {hasFinancialImpact ? (
             <Notice
               tone="info"
-              title="Storno poplatek a případnou vratku řeší organizátor podle podmínek akce."
+              title={copy.financialImpact}
             />
           ) : null}
 
           {added ? (
             <Notice
               tone="info"
-              title={`Účast v termínu ${added.labels} se vyhodnotí podle kapacity: při volném místě bude potvrzena, jinak budete náhradníkem. Potvrzená místa ve stávajících termínech zůstávají. Po potvrzení místa se k ceně přidá ${added.price}.`}
+              title={copy.addedTerms(added.labels, added.price)}
+            />
+          ) : null}
+
+          {audience === "organizer" ? (
+            <Notice
+              tone="info"
+              title={ORGANIZER_MAIL_NOTICE}
             />
           ) : null}
 

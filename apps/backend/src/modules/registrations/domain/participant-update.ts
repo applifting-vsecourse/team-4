@@ -1,3 +1,4 @@
+import { formatDateRange, formatMoney } from '@/core/email/templates/format';
 import { ResultEventPayload } from '@/modules/accommodation/domain/term-decision';
 import { ParticipationStatus } from '@/modules/registrations/domain/registration';
 import { ChangeSummary } from '@/modules/registrations/domain/registration-change';
@@ -137,11 +138,26 @@ const dietText = (needs: RegistrationNeeds): string =>
 const healthText = (needs: RegistrationNeeds): string =>
   needs.health ? 'Uvedeno (text je jen v aplikaci)' : NOT_PROVIDED;
 
-/** The values of a stored change summary, in the words of the app. */
+const TERM_STATUS_LABELS: Record<ParticipationStatus, string> = {
+  confirmed: 'Potvrzeno',
+  waitlisted: 'Náhradník',
+  pending: 'Čeká na rozhodnutí organizátora',
+  cancelled: 'Odhlášeno',
+};
+
+/**
+ * The values of a stored change summary, in the words of the app. With
+ * `withTerms` (the organizer's change, F10-1) also each term that changed
+ * and the amount due.
+ */
 export const changedValues = (
-  summary: Pick<ChangeSummary, 'values'> & {
-    needs?: ChangeSummary['needs'];
-  },
+  summary: Pick<ChangeSummary, 'values'> &
+    Partial<
+      Pick<ChangeSummary, 'answers' | 'terms' | 'original' | 'proposed'>
+    > & {
+      needs?: ChangeSummary['needs'];
+    },
+  { withTerms = false }: { withTerms?: boolean } = {},
 ): UpdateChange[] => {
   const text = (value: string | null): string => value ?? NOT_PROVIDED;
   const rows: UpdateChange[] = summary.values.map((value) => {
@@ -171,6 +187,35 @@ export const changedValues = (
       const proposed = format(needs.proposed);
       if (original !== proposed) rows.push({ label, original, proposed });
     }
+  }
+  for (const answer of summary.answers ?? []) {
+    rows.push({
+      label: answer.question,
+      original: answer.original?.label ?? NOT_PROVIDED,
+      proposed: answer.proposed?.label ?? NOT_PROVIDED,
+    });
+  }
+  if (!withTerms) return rows;
+  const status = (value: ParticipationStatus | null): string =>
+    value ? TERM_STATUS_LABELS[value] : 'Nepřihlášeno';
+  for (const term of summary.terms ?? []) {
+    if (term.original === term.proposed) continue;
+    rows.push({
+      label: `Termín ${term.label} (${formatDateRange(term.startDate, term.endDate)})`,
+      original: status(term.original),
+      proposed: status(term.proposed),
+    });
+  }
+  if (
+    summary.original &&
+    summary.proposed &&
+    summary.original.dueMinor !== summary.proposed.dueMinor
+  ) {
+    rows.push({
+      label: 'Celkem k úhradě',
+      original: formatMoney(summary.original.dueMinor),
+      proposed: formatMoney(summary.proposed.dueMinor),
+    });
   }
   return rows;
 };

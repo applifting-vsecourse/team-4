@@ -166,3 +166,20 @@ export function describeHistoryEntry(change: RegistrationChange) {
 }
 
 export const formatChangeTime = (value: string) => formatPragueDateTime(value)
+
+/** Who made the change (F10-1): the organizer by name where the view knows it. */
+export function describeAuthor(change: Pick<RegistrationChange, "author">) {
+  if (change.author.role === "participant") return "Účastník"
+  return change.author.name ? `Organizátor ${change.author.name}` : "Organizátor"
+}
+
+/** One entry of Historie změn: what, who, when, and the original and new values. */
+export function historyEntryOf(change: RegistrationChange) {
+  return {
+    id: change.id,
+    at: formatChangeTime(change.decidedAt ?? change.createdAt),
+    text: describeHistoryEntry(change),
+    author: describeAuthor(change),
+    summary: toSummaryProps(change.summary),
+  }
+}

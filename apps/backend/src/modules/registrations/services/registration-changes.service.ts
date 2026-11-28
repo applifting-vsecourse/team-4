@@ -4,6 +4,7 @@ import {
   ChangeProposal,
 } from '@/modules/registrations/domain/registration-change';
 import {
+  ChangeForm,
   ChangePreview,
   DecisionOutcome,
   PreviewOutcome,
@@ -36,6 +37,12 @@ const unavailable = (): NotFoundException =>
 const PENDING = conflict(
   'change_pending',
   'Přihláška má nevyřízenou žádost o změnu.',
+);
+
+/** The organizer's change waits until the participant's request is decided. */
+const ORGANIZER_PENDING = conflict(
+  'change_pending',
+  'Přihláška má nevyřízenou žádost účastníka o změnu. Nejdřív o ní rozhodněte.',
 );
 
 type Failure = Exclude<
@@ -155,6 +162,54 @@ export class RegistrationChangesService {
   }
 
   // ─── Organizer ────────────────────────────────────────────────────────────
+
+  async changeForm(
+    scope: EventScope,
+    registrationId: string,
+  ): Promise<ChangeForm> {
+    const form = await this.repository.findChangeForm(scope, registrationId);
+    if (!form) throw notAvailable();
+    return form;
+  }
+
+  async previewManaged(
+    scope: EventScope,
+    registrationId: string,
+    proposal: ChangeProposal,
+  ): Promise<ChangePreview> {
+    const outcome = await this.repository.previewManaged(
+      scope,
+      registrationId,
+      proposal,
+    );
+    if (outcome.kind === 'preview') return outcome.preview;
+    if (outcome.kind === 'not_found') throw notAvailable();
+    if (outcome.kind === 'change_pending') throw ORGANIZER_PENDING;
+    throw refuse(outcome);
+  }
+
+  /** The organizer's own change (F10-1), made at once and mailed to the participant. */
+  async submitManaged(
+    scope: EventScope,
+    registrationId: string,
+    input: { proposal: ChangeProposal; expectedVersion: number },
+    authorId: string,
+  ): Promise<RegistrationChangeModel> {
+    const outcome = await this.repository.submitManaged(
+      scope,
+      registrationId,
+      input,
+      authorId,
+      new Date(),
+    );
+    if (outcome.kind === 'applied') {
+      this.updates.dispatch(registrationId);
+      return outcome.change;
+    }
+    if (outcome.kind === 'not_found') throw notAvailable();
+    if (outcome.kind === 'change_pending') throw ORGANIZER_PENDING;
+    throw refuse(outcome, input.expectedVersion);
+  }
 
   async listPending(scope: EventScope): Promise<RegistrationChangeModel[]> {
     const changes = await this.repository.findPending(scope);

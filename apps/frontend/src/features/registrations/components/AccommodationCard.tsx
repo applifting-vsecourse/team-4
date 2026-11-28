@@ -1,9 +1,8 @@
 import type { ReactNode } from "react"
 
-import { CardTitleRow } from "@/components/CardTitleRow"
 import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
 import { Notice } from "@/components/Notice"
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 import { type GenderAnswer } from "@/features/registrations/api/registrationSchemas"
 import { genderText } from "@/features/registrations/lib/gender"
@@ -14,10 +13,6 @@ type AccommodationCardProps = {
   isManualAccommodation?: boolean
   /** Render as a subsection inside a larger registration overview card. */
   isSection?: boolean
-  /** E.g. the organizer's "Opravit". */
-  action?: ReactNode
-  /** Replaces the stored answer while it is being edited. */
-  children?: ReactNode
   /** Below the answer, e.g. the organizer's determination of the accommodation (S3-01). */
   extra?: ReactNode
 }
@@ -29,20 +24,16 @@ export function AccommodationCard({
   answer,
   isManualAccommodation = false,
   isSection = false,
-  action,
-  children,
   extra,
 }: AccommodationCardProps) {
   const content = (
     <div className="space-y-4">
-      {children ?? (
-        <DefinitionList layout="stacked">
-          <DefinitionRow label="Pohlaví pro ubytování">{genderText(answer.gender)}</DefinitionRow>
-          {answer.genderOther ? (
-            <DefinitionRow label="Vlastní odpověď">{answer.genderOther}</DefinitionRow>
-          ) : null}
-        </DefinitionList>
-      )}
+      <DefinitionList layout="stacked">
+        <DefinitionRow label="Pohlaví pro ubytování">{genderText(answer.gender)}</DefinitionRow>
+        {answer.genderOther ? (
+          <DefinitionRow label="Vlastní odpověď">{answer.genderOther}</DefinitionRow>
+        ) : null}
+      </DefinitionList>
       {extra}
       {isManualAccommodation ? (
         <Notice
@@ -59,10 +50,7 @@ export function AccommodationCard({
         aria-label="Ubytování"
         className="border-t border-border pt-6"
       >
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold">Ubytování</h3>
-          {action}
-        </div>
+        <h3 className="mb-3 text-sm font-semibold">Ubytování</h3>
         {content}
       </section>
     )
@@ -71,10 +59,7 @@ export function AccommodationCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitleRow
-          title="Ubytování"
-          action={action}
-        />
+        <CardTitle>Ubytování</CardTitle>
       </CardHeader>
       <CardContent>{content}</CardContent>
     </Card>

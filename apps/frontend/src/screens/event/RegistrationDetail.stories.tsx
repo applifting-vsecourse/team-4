@@ -42,6 +42,51 @@ export const RegistrationDetail: Story = { play: showsHeading(NAME) }
 /** PO feedback point 11: align the overview, group payment history, and give long sections full width. */
 export const PoFeedbackLayoutPreview: Story = { play: showsHeading(NAME) }
 
+/** One action changes the registration for the participant (F10-1); no inline corrections. */
+export const EditAction: Story = {
+  args: { url: detailUrl("needs") },
+  play: async (context) => {
+    await showsHeading(NAME)(context)
+    const edit = context.canvas.getByRole("link", { name: "Upravit přihlášku" })
+    await expect(edit).toHaveAttribute("href", expect.stringMatching(/\/edit$/))
+    const needs = await context.canvas.findByText("Doprava, strava a zdraví")
+    await expect(
+      within(needs.closest<HTMLElement>('[data-slot="card"]')!).queryByRole("button"),
+    ).not.toBeInTheDocument()
+  },
+}
+
+/** Historie změn names who changed the registration and keeps the old and new values (F10-1). */
+export const ChangeHistoryAuthors: Story = {
+  args: { url: detailUrl("history") },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...registrationHandlers.registrationChanges([
+        makeOwnChange({
+          id: "0190c0de-0000-7000-8000-000000000711",
+          registrationId: REGISTRATION_ID,
+          status: "applied",
+          decidedAt: "2027-03-12T09:00:00.000Z",
+          author: { role: "organizer", name: "Petr Svoboda" },
+        }),
+        makeOwnChange({
+          registrationId: REGISTRATION_ID,
+          status: "approved",
+          decidedAt: "2027-03-11T09:00:00.000Z",
+        }),
+      ]),
+    )
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/Organizátor Petr Svoboda/)).toBeVisible()
+    await expect(canvas.getByText(/Účastník ·/)).toBeVisible()
+    const [first] = canvas.getAllByRole("button", { name: "Původní a nové hodnoty" })
+    await userEvent.click(first!)
+    const [table] = await canvas.findAllByRole("table")
+    await expect(table).toBeVisible()
+  },
+}
+
 /** The participant's roommate wishes, read-only for the organizer (S4-05). */
 export const RoommateWishes: Story = {
   args: { url: detailUrl("accommodation") },
@@ -260,20 +305,6 @@ export const RecordPaymentFailed: Story = {
   },
 }
 
-export const NeedsSaveFailed: Story = {
-  args: { url: detailUrl("needs") },
-  beforeEach: ({ msw }) => {
-    msw.use(...failOn("put", `${DETAIL}/needs`))
-  },
-  play: async ({ canvas }) => {
-    const title = await canvas.findByText("Doprava, strava a zdraví", {}, { timeout: 5000 })
-    const needs = within(title.closest<HTMLElement>('[data-slot="card"]')!)
-    await userEvent.click(needs.getByRole("button", { name: "Upravit" }))
-    await userEvent.click(await canvas.findByRole("button", { name: "Uložit údaje" }))
-    await showsText("Údaje se nepodařilo uložit. Zůstaly zachované, zkuste to prosím znovu.")
-  },
-}
-
 /** The answers to the organizer's questions (#485); an optional one left unanswered. */
 export const QuestionAnswers: Story = {
   beforeEach: ({ msw }) => {
@@ -341,19 +372,6 @@ export const TabsKeepSummary: Story = {
     await expect(await canvas.findByRole("button", { name: "Schválit" })).toBeVisible()
     await expect(canvas.getByText(/Potvrzené \d+ · Čekající \d+/)).toBeVisible()
     await expect(canvas.getByRole("button", { name: "Zaznamenat platbu" })).toBeVisible()
-  },
-}
-
-/** A half-written correction survives a switch to another tab and back. */
-export const UnsavedEditKept: Story = {
-  args: { url: detailUrl("needs") },
-  play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Upravit" }, { timeout: 5000 }))
-    const note = await canvas.findByLabelText(/Poznámka k dopravě/)
-    await userEvent.type(note, "Přijedu vlakem")
-    await userEvent.click(canvas.getByRole("tab", { name: "Platby" }))
-    await userEvent.click(canvas.getByRole("tab", { name: "Potřeby" }))
-    await expect(await canvas.findByLabelText(/Poznámka k dopravě/)).toHaveValue("Přijedu vlakem")
   },
 }
 
