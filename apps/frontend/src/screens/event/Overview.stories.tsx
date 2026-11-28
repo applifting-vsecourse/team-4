@@ -91,7 +91,9 @@ export const OverviewCharts: StoryObj<typeof meta> = {
     await expect(
       await summary.findByRole("img", { name: /Počet nových přihlášek po dnech, celkem 5/ }),
     ).toBeVisible()
-    await expect(summary.getByRole("img", { name: /Kapacita, potvrzené účasti/ })).toBeVisible()
+    await expect(
+      summary.getByRole("img", { name: /Potvrzení, čekající na vyhodnocení a volná místa/ }),
+    ).toBeVisible()
     for (const [title, link, path] of [
       ["Přihlášky", "Zobrazit přihlášky", "/registrations"],
       ["Platby", "Zobrazit nezaplacené", "/registrations?payment=unpaid"],

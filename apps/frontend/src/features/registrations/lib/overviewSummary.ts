@@ -107,3 +107,15 @@ export function countApplicationsByDay(registrations: RegistrationSummary[]): Da
   }
   return series
 }
+
+/** Registrations received on the last `days` Prague days, today included. */
+export function countRecentApplications(
+  series: DailyApplications[],
+  days: number,
+  now = new Date(),
+) {
+  const cutoff = new Date(now)
+  cutoff.setUTCDate(cutoff.getUTCDate() - (days - 1))
+  const from = todayInPrague(cutoff)
+  return series.filter((entry) => entry.date >= from).reduce((sum, entry) => sum + entry.count, 0)
+}
