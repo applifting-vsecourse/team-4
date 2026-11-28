@@ -7,6 +7,7 @@ import { Seo } from "@/components/Seo"
 import { WorkspacePage } from "@/components/WorkspacePage"
 
 import { evaluationModeQueryOptions } from "@/features/accommodation/api/evaluationQueryOptions"
+import { AccommodationOverviewCard } from "@/features/accommodation/components/AccommodationOverviewCard"
 import { useSession } from "@/features/auth/hooks/useSession"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
 import { EventBreadcrumb } from "@/features/events/components/EventBreadcrumb"
@@ -15,8 +16,11 @@ import { EventStatusBadge } from "@/features/events/components/EventStatusBadge"
 import { EventTips } from "@/features/events/components/EventTips"
 import { MissingTermNotice } from "@/features/events/components/MissingTermNotice"
 import { OpeningReadiness } from "@/features/events/components/OpeningReadiness"
+import { SettingsOverviewCard } from "@/features/events/components/SettingsOverviewCard"
+import { MealsOverviewCard } from "@/features/meals/components/MealsOverviewCard"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
+import { ProgrammeOverviewCard } from "@/features/programme/components/ProgrammeOverviewCard"
 import { EventOverviewSummary } from "@/features/registrations/components/EventOverviewSummary"
 import { PendingApprovalsSummary } from "@/features/registrations/components/PendingApprovalsSummary"
 
@@ -88,7 +92,27 @@ function EventPage() {
             organizationId={organizationId}
             eventId={eventId}
             terms={event.terms}
-          />
+          >
+            <AccommodationOverviewCard
+              organizationId={organizationId}
+              eventId={eventId}
+              terms={event.terms}
+            />
+            <MealsOverviewCard
+              organizationId={organizationId}
+              eventId={eventId}
+              terms={event.terms}
+            />
+            <ProgrammeOverviewCard
+              organizationId={organizationId}
+              eventId={eventId}
+              terms={event.terms}
+            />
+            <SettingsOverviewCard
+              organizationId={organizationId}
+              event={event}
+            />
+          </EventOverviewSummary>
         ) : null}
         <EventTips
           organizationId={organizationId}

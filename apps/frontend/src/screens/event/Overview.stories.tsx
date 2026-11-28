@@ -12,6 +12,10 @@ import { DRAFT_EVENT, OPEN_EVENT } from "@/features/events/fixtures/events"
 import { eventHandlers } from "@/features/events/fixtures/handlers"
 import { ORGANIZATION } from "@/features/organizations/fixtures/organizations"
 import { registrationChangeListSchema } from "@/features/registrations/api/registrationChangeSchemas"
+import {
+  makeRegistrationList,
+  makeRegistrationSummary,
+} from "@/features/registrations/fixtures/registrations"
 
 const draftUrl = `/organizations/${ORGANIZATION.id}/events/${DRAFT_EVENT.id}`
 const pendingChanges = registrationChangeListSchema.parse({
@@ -76,6 +80,70 @@ export const Overview: StoryObj<typeof meta> = {
     ).not.toBeInTheDocument()
     await expect(
       await context.canvas.findByText("Žádné žádosti nečekají na vaše rozhodnutí."),
+    ).toBeVisible()
+  },
+}
+
+/** Charts and one card per section of the event (S5-06). */
+export const OverviewCharts: StoryObj<typeof meta> = {
+  play: async ({ canvas }) => {
+    const summary = within(await canvas.findByRole("region", { name: "Souhrn akce" }))
+    await expect(
+      await summary.findByRole("img", { name: /Počet nových přihlášek po dnech, celkem 5/ }),
+    ).toBeVisible()
+    await expect(summary.getByRole("img", { name: /Kapacita, potvrzené účasti/ })).toBeVisible()
+    for (const [title, link, path] of [
+      ["Přihlášky", "Zobrazit přihlášky", "/registrations"],
+      ["Platby", "Zobrazit nezaplacené", "/registrations?payment=unpaid"],
+      ["Ubytování", "Zobrazit ubytování", "/rooms"],
+      ["Stravování", "Zobrazit stravování", "/meals"],
+      ["Program", "Zobrazit program", "/programme"],
+      ["Nastavení", "Zobrazit nastavení", "/settings"],
+    ] as const) {
+      await expect(summary.getByText(title, { selector: '[data-slot="card-title"]' })).toBeVisible()
+      await expect(summary.getByRole("link", { name: link })).toHaveAttribute(
+        "href",
+        `${eventUrl()}${path}`,
+      )
+    }
+    await expect(await summary.findByText("z 2 termínů bez naplánovaných položek.")).toBeVisible()
+    await expect(await summary.findByText("Potvrzených účastníků bez pokoje.")).toBeVisible()
+    await expect(await summary.findByText(/Strávníků v termínu Turnus 1/)).toBeVisible()
+  },
+}
+
+/** No registration yet: the trend says what is missing instead of an empty chart. */
+export const OverviewWithoutRegistrations: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(`${env.VITE_API_URL}${eventUrl()}/registrations`, () =>
+        HttpResponse.json(makeRegistrationList([])),
+      ),
+    )
+  },
+  play: async () => {
+    await showsText("Zatím nedorazila žádná přihláška, vývoj se zobrazí po první z nich.")
+  },
+}
+
+/** A long run of days: values stay in the tooltip, not on every bar. */
+export const OverviewWithManyDays: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    const registrations = Array.from({ length: 20 }, (_, index) =>
+      makeRegistrationSummary({
+        id: `0190c0de-0000-7000-8000-${String(900 + index).padStart(12, "0")}`,
+        receivedAt: `2027-03-${String(index + 1).padStart(2, "0")}T10:00:00.000Z`,
+      }),
+    )
+    msw.use(
+      http.get(`${env.VITE_API_URL}${eventUrl()}/registrations`, () =>
+        HttpResponse.json(makeRegistrationList(registrations)),
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("img", { name: /Počet nových přihlášek po dnech, celkem 20/ }),
     ).toBeVisible()
   },
 }
