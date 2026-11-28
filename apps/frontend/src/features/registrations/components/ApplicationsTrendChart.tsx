@@ -1,25 +1,15 @@
 import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts"
 
-import { ROUTES } from "@/app/routes"
-import { CardLink } from "@/components/CardLink"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
-import { formatCalendarDate, formatCalendarWeekday } from "@/lib/date"
+import { formatCalendarDate } from "@/lib/date"
 
-import {
-  countRecentApplications,
-  type DailyApplications,
-} from "@/features/registrations/lib/overviewSummary"
-
-type ApplicationsTrendChartProps = {
-  organizationId: string
-  eventId: string
-  days: DailyApplications[]
-}
+import { type DailyApplications } from "@/features/registrations/lib/overviewSummary"
 
 const CONFIG = {
   count: { label: "Nové přihlášky", color: "var(--chart-1)" },
@@ -27,46 +17,29 @@ const CONFIG = {
 
 // Values are written on the bars only while they stay legible.
 const MAX_LABELLED_DAYS = 14
-const RECENT_DAYS = 7
 
 const shortDate = (date: string) => {
   const [, month, day] = date.split("-")
   return `${Number(day)}. ${Number(month)}.`
 }
 
-// Vývoj přihlášek: the total and the last week in numbers, then every day as a bar.
-export function ApplicationsTrendChart({
-  organizationId,
-  eventId,
-  days,
-}: ApplicationsTrendChartProps) {
-  const total = days.reduce((sum, day) => sum + day.count, 0)
-
+export function ApplicationsTrendChart({ days }: { days: DailyApplications[] }) {
   return (
-    <CardLink
-      title="Vývoj přihlášek"
-      to={ROUTES.eventRegistrations}
-      params={{ organizationId, eventId }}
-    >
-      {days.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Zatím nedorazila žádná přihláška, vývoj se zobrazí po první z nich.
-        </p>
-      ) : (
-        <div className="flex h-full flex-col gap-3">
-          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-            <p className="text-h2">
-              {total} <span className="text-sm text-muted-foreground">přihlášek celkem</span>
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {countRecentApplications(days, RECENT_DAYS)} za posledních {RECENT_DAYS} dní
-            </p>
-          </div>
+    <Card>
+      <CardHeader>
+        <CardTitle>Vývoj přihlášek</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {days.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Zatím nedorazila žádná přihláška, vývoj se zobrazí po první z nich.
+          </p>
+        ) : (
           <ChartContainer
             config={CONFIG}
-            className="aspect-auto max-h-96 min-h-48 w-full flex-1"
+            className="h-56 w-full"
             role="img"
-            aria-label={`Počet nových přihlášek po dnech, celkem ${total}`}
+            aria-label={`Počet nových přihlášek po dnech, celkem ${days.reduce((sum, day) => sum + day.count, 0)}`}
           >
             <BarChart
               data={days}
@@ -78,7 +51,7 @@ export function ApplicationsTrendChart({
                 tickFormatter={shortDate}
                 tickLine={false}
                 axisLine={false}
-                minTickGap={24}
+                minTickGap={16}
               />
               <YAxis
                 allowDecimals={false}
@@ -91,9 +64,7 @@ export function ApplicationsTrendChart({
                   <ChartTooltipContent
                     labelFormatter={(_, payload) => {
                       const date = (payload[0]?.payload as DailyApplications | undefined)?.date
-                      return date
-                        ? `${formatCalendarWeekday(date)} ${formatCalendarDate(date)}`
-                        : null
+                      return date ? formatCalendarDate(date) : null
                     }}
                   />
                 }
@@ -107,14 +78,14 @@ export function ApplicationsTrendChart({
                   <LabelList
                     dataKey="count"
                     position="top"
-                    className="fill-foreground text-xs font-medium"
+                    className="fill-foreground text-xs"
                   />
                 ) : null}
               </Bar>
             </BarChart>
           </ChartContainer>
-        </div>
-      )}
-    </CardLink>
+        )}
+      </CardContent>
+    </Card>
   )
 }

@@ -15,7 +15,6 @@ import { registrationChangeListSchema } from "@/features/registrations/api/regis
 import {
   makeRegistrationList,
   makeRegistrationSummary,
-  TERM_AUGUST,
 } from "@/features/registrations/fixtures/registrations"
 
 const draftUrl = `/organizations/${ORGANIZATION.id}/events/${DRAFT_EVENT.id}`
@@ -92,17 +91,7 @@ export const OverviewCharts: StoryObj<typeof meta> = {
     await expect(
       await summary.findByRole("img", { name: /Počet nových přihlášek po dnech, celkem 5/ }),
     ).toBeVisible()
-    await expect(
-      summary.getByRole("progressbar", { name: "Obsazenost termínu Turnus 1" }),
-    ).toBeVisible()
-    await expect(summary.getByRole("link", { name: /Vývoj přihlášek/ })).toHaveAttribute(
-      "href",
-      `${eventUrl()}/registrations`,
-    )
-    await expect(summary.getByRole("link", { name: /Zájem o termíny/ })).toHaveAttribute(
-      "href",
-      `${eventUrl()}/rooms`,
-    )
+    await expect(summary.getByRole("img", { name: /Kapacita, potvrzené účasti/ })).toBeVisible()
     for (const [title, link, path] of [
       ["Přihlášky", "Zobrazit přihlášky", "/registrations"],
       ["Platby", "Zobrazit nezaplacené", "/registrations?payment=unpaid"],
@@ -120,56 +109,6 @@ export const OverviewCharts: StoryObj<typeof meta> = {
     await expect(await summary.findByText("z 2 termínů bez naplánovaných položek.")).toBeVisible()
     await expect(await summary.findByText("Potvrzených účastníků bez pokoje.")).toBeVisible()
     await expect(await summary.findByText(/Strávníků v termínu Turnus 1/)).toBeVisible()
-  },
-}
-
-/** Waiting and waitlisted people show under the bars only where there are some. */
-export const OverviewWithWaitlist: StoryObj<typeof meta> = {
-  beforeEach: ({ msw }) => {
-    const waitlisted = (index: number, termId: string) =>
-      makeRegistrationSummary({
-        id: `0190c0de-0000-7000-8000-${String(800 + index).padStart(12, "0")}`,
-        receivedAt: `2027-03-${String(10 + index).padStart(2, "0")}T10:00:00.000Z`,
-        terms: [{ ...TERM_AUGUST, termId, status: "waitlisted" }],
-      })
-    msw.use(
-      http.get(`${env.VITE_API_URL}${eventUrl()}/registrations`, () =>
-        HttpResponse.json(
-          makeRegistrationList([
-            ...makeRegistrationList().registrations,
-            waitlisted(1, TERM_AUGUST.termId),
-            waitlisted(2, TERM_AUGUST.termId),
-          ]),
-        ),
-      ),
-    )
-  },
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByText("náhradníků 3")).toBeVisible()
-  },
-}
-
-/** Many terms: the card shows the four nearest and counts the rest. */
-export const OverviewWithManyTerms: StoryObj<typeof meta> = {
-  beforeEach: ({ msw }) => {
-    const terms = Array.from({ length: 10 }, (_, index) => ({
-      ...OPEN_EVENT.terms[0]!,
-      id: `0190c0de-0000-7000-8000-${String(700 + index).padStart(12, "0")}`,
-      label: `Turnus ${index + 1}`,
-      startDate: `2027-0${Math.min(9, 3 + Math.floor(index / 2))}-${index % 2 ? "15" : "01"}`,
-      endDate: `2027-0${Math.min(9, 3 + Math.floor(index / 2))}-${index % 2 ? "28" : "14"}`,
-      capacity: 12 + index,
-    }))
-    msw.use(...eventHandlers.detail({ ...OPEN_EVENT, terms }))
-  },
-  play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByRole("progressbar", { name: "Obsazenost termínu Turnus 4" }),
-    ).toBeVisible()
-    await expect(
-      canvas.queryByRole("progressbar", { name: "Obsazenost termínu Turnus 5" }),
-    ).not.toBeInTheDocument()
-    await expect(canvas.getByText("a dalších 6 termínů")).toBeVisible()
   },
 }
 
