@@ -417,3 +417,42 @@
 :root.brand-g.brand-direction [data-variant="outline"][data-size]:not([data-slot="form-control"]) {
   border-color: var(--input);
 }
+/* Illustrations of the public pages: the theme tokens plus an ochre accent and skin and hair tones
+   that exist only in illustrations. Dark mode dims them, so no light area glows on the black. */
+:root.brand-g {
+  --illustration-ochre: oklch(0.8 0.1 75);
+  --illustration-skin-light: oklch(0.85 0.06 65);
+  --illustration-skin-mid: oklch(0.7 0.08 55);
+  --illustration-skin-deep: oklch(0.5 0.07 45);
+  --illustration-hair: oklch(0.32 0.04 50);
+}
+:root.brand-g.dark {
+  --illustration-ochre: oklch(0.7 0.09 75);
+  --illustration-skin-light: oklch(0.74 0.05 65);
+  --illustration-skin-mid: oklch(0.62 0.07 55);
+  --illustration-skin-deep: oklch(0.46 0.06 45);
+  --illustration-hair: oklch(0.26 0.03 50);
+}
+:root.brand-g [data-illustration="ochre"] {
+  fill: var(--illustration-ochre);
+}
+:root.brand-g [data-illustration="ochre-line"] {
+  fill: none;
+  stroke: var(--illustration-ochre);
+}
+:root.brand-g [data-illustration="skin-light"] {
+  fill: var(--illustration-skin-light);
+}
+:root.brand-g [data-illustration="skin-mid"] {
+  fill: var(--illustration-skin-mid);
+}
+:root.brand-g [data-illustration="skin-deep"] {
+  fill: var(--illustration-skin-deep);
+}
+:root.brand-g [data-illustration="hair"] {
+  fill: var(--illustration-hair);
+}
+/* The tape that holds an organizer's photo on the board. */
+:root.brand-g [data-illustration="tape"] {
+  background-color: oklch(from var(--illustration-ochre) l c h / 0.75);
+}

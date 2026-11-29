@@ -47,6 +47,18 @@ export const EVENT = {
     "Záloha 2 000 Kč je splatná do 7 dnů od přihlášení.",
     "Při odhlášení do 30 dnů před začátkem turnusu vracíme celou zálohu, později 50 %.",
   ],
+  /** The organizer's own text on the public event detail. */
+  description: [
+    "Dva týdny v lesním táboře: celotáborová hra, výlety po okolí a večery u ohně. Spaní ve chatkách, strava pětkrát denně.",
+    "Letos nás čeká hra o ztraceném městě pod Modrou Horou. Děti jsou rozdělené do oddílů podle věku a o každý oddíl se starají dva vedoucí se zdravotnickým kurzem.",
+    "Na tábor jezdíme společným autobusem z Prahy, doprava je v ceně. Seznam věcí a kontakt na hlavní vedoucí pošleme e-mailem měsíc před odjezdem.",
+  ],
+  priceFrom: "od 1 200 Kč",
+  contact: {
+    name: "Petra Svobodová",
+    email: "prihlasky@modrahora.cz",
+    phone: "+420 604 222 815",
+  },
 }
 
 export type BrandTerm = {
