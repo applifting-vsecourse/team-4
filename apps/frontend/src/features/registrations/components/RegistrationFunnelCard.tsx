@@ -13,6 +13,8 @@ type RegistrationFunnelCardProps = {
   stages: FunnelStage[]
   /** The room placements are still loading; their row is shown once they are. */
   isPlacedLoading: boolean
+  /** The room placements could not be loaded, so the last stage is missing. */
+  hasPlacedFailed: boolean
 }
 
 // Where a stage leads: the registrations it counts, or the rooms.
@@ -39,6 +41,7 @@ export function RegistrationFunnelCard({
   eventId,
   stages,
   isPlacedLoading,
+  hasPlacedFailed,
 }: RegistrationFunnelCardProps) {
   const registered = stages[0]?.count ?? 0
 
@@ -76,9 +79,16 @@ export function RegistrationFunnelCard({
                 </li>
               )
             })}
-            {isPlacedLoading ? <Skeleton className="h-10 w-full" /> : null}
+            {isPlacedLoading ? (
+              <li aria-hidden>
+                <Skeleton className="h-10 w-full" />
+              </li>
+            ) : null}
           </ul>
         )}
+        {hasPlacedFailed && registered > 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">Ubytování se nepodařilo načíst.</p>
+        ) : null}
       </CardContent>
     </Card>
   )

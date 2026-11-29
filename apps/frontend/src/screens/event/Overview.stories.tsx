@@ -110,7 +110,10 @@ export const OverviewCharts: StoryObj<typeof meta> = {
       summary.getByRole("progressbar", { name: "Obsazenost termínu Turnus 1" }),
     ).toBeVisible()
     // A term row opens that term's registrations.
-    await expect(summary.getByRole("link", { name: /Turnus 1/ })).toHaveAttribute(
+    const interest = within(
+      summary.getByText("Zájem o termíny").closest<HTMLElement>("[data-slot=card]")!,
+    )
+    await expect(interest.getByRole("link", { name: /Turnus 1/ })).toHaveAttribute(
       "href",
       expect.stringContaining("termId=0190c0de-0000-7000-8000-000000000101"),
     )

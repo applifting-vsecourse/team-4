@@ -76,6 +76,24 @@ describe("projectFill", () => {
     expect(projectFill(series([4, 4, 4, 4, 4, 4, 4, 4]), 20, NOW)).toEqual({ kind: "stalled" })
   })
 
+  it("is stalled when cancellations made the last week negative", () => {
+    expect(projectFill(series([10, 10, 10, 10, 10, 10, 10, 4]), 20, NOW)).toEqual({
+      kind: "stalled",
+    })
+  })
+
+  it("takes the pace over the days it has when the history is shorter than a week", () => {
+    // 20 places in 4 days is 5 a day, 10 to go.
+    expect(projectFill(series([5, 10, 15, 20]), 30, new Date("2027-03-04T12:00:00Z"))).toEqual({
+      kind: "daysLeft",
+      days: 2,
+    })
+  })
+
+  it("does not project further than a year", () => {
+    expect(projectFill(series([0, 0, 0, 0, 0, 0, 0, 1]), 9999, NOW)).toEqual({ kind: "unknown" })
+  })
+
   it("counts the days left at the pace of the last week", () => {
     // 8 places in the last 7 days: about 1.14 a day, 12 places to go.
     expect(projectFill(series([0, 2, 4, 6, 6, 8, 8, 8]), 20, NOW)).toEqual({

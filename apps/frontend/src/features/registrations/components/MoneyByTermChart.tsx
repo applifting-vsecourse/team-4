@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts"
 
 import { ROUTES } from "@/app/routes"
@@ -61,11 +61,11 @@ export function MoneyByTermChart({ organizationId, eventId, terms }: MoneyByTerm
           </p>
         ) : (
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              {terms.length > shown.length
-                ? `Termíny s nejvyšším dluhem ze ${terms.length}.`
-                : null}
-            </p>
+            {terms.length > shown.length ? (
+              <p className="text-sm text-muted-foreground">
+                Termíny s nejvyšším dluhem ze {terms.length}.
+              </p>
+            ) : null}
             <ChartContainer
               config={CONFIG}
               className="aspect-auto h-48 w-full"
@@ -124,6 +124,21 @@ export function MoneyByTermChart({ organizationId, eventId, terms }: MoneyByTerm
                 ))}
               </BarChart>
             </ChartContainer>
+            {/* The chart is an image for assistive technology; its terms are also links. */}
+            <ul className="sr-only focus-within:not-sr-only">
+              {shown.map((entry) => (
+                <li key={entry.term.id}>
+                  <Link
+                    to={ROUTES.eventRegistrations}
+                    params={{ organizationId, eventId }}
+                    search={{ termId: entry.term.id }}
+                  >
+                    {entry.label}: přijato {formatCzk(entry.paidMinor)}, zbývá{" "}
+                    {formatCzk(entry.remainingMinor)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </CardContent>

@@ -10,6 +10,8 @@ const DAY_MS = 24 * 60 * 60 * 1000
 /** The projection needs a pace; a shorter history says too little. */
 const MIN_HISTORY_DAYS = 3
 const PACE_DAYS = 7
+/** A projection further than a year away says nothing. */
+const MAX_PROJECTED_DAYS = 365
 
 const isActive = (registration: RegistrationSummary) =>
   registration.terms.some((entry) => entry.status !== "cancelled")
@@ -74,9 +76,11 @@ export function projectFill(
   const from = todayInPrague(new Date(now.getTime() - (PACE_DAYS - 1) * DAY_MS))
   const before = series.findLast((entry) => entry.date < from)?.total ?? 0
   const added = total - before
-  if (added === 0) return { kind: "stalled" }
-  const days = Math.ceil((capacity - total) / (added / PACE_DAYS))
-  return { kind: "daysLeft", days }
+  // Cancellations can make the last week negative; that is no pace either.
+  if (added <= 0) return { kind: "stalled" }
+  // A history shorter than the window gives the pace over the days it has.
+  const days = Math.ceil((capacity - total) / (added / Math.min(PACE_DAYS, series.length)))
+  return days > MAX_PROJECTED_DAYS ? { kind: "unknown" } : { kind: "daysLeft", days }
 }
 
 export type FunnelStage = {
@@ -94,10 +98,9 @@ export function funnelStages(
   const confirmed = registrations.filter((registration) =>
     registration.terms.some((entry) => entry.status === "confirmed"),
   )
-  const paid = confirmed.filter(
-    (registration) =>
-      registration.paymentState === "paid" || registration.paymentState === "overpaid",
-  )
+  // Exactly the "paid" state, as the registration list filters it, so the count
+  // is the list the stage opens.
+  const paid = confirmed.filter((registration) => registration.paymentState === "paid")
   return [
     { key: "registered", label: "Přihlášeno", count: registrations.length },
     { key: "confirmed", label: "Potvrzeno", count: confirmed.length },

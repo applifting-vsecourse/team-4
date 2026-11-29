@@ -21,7 +21,7 @@ export function OverviewCard({ title, headline, children, action }: OverviewCard
       </CardHeader>
       <CardContent>
         <div className="space-y-3 text-sm">
-          <p className="text-h2">{headline}</p>
+          <div className="text-h2">{headline}</div>
           {children}
         </div>
       </CardContent>

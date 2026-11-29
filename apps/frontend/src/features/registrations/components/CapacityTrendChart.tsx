@@ -26,6 +26,8 @@ const CONFIG = {
   total: { label: "Přihlášená místa", color: "var(--chart-1)" },
 } satisfies ChartConfig
 
+const daysWord = (days: number) => (days === 1 ? "den" : days < 5 ? "dny" : "dní")
+
 const shortDate = (date: string) => {
   const [, month, day] = date.split("-")
   return `${Number(day)}. ${Number(month)}.`
@@ -56,14 +58,17 @@ export function CapacityTrendChart({
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <p className="text-h2">
-                {total} <span className="text-sm text-muted-foreground">z {capacity} míst</span>
+                {total}{" "}
+                <span className="text-sm text-muted-foreground">
+                  {capacity > 0 ? `z ${capacity} míst` : "míst"}
+                </span>
               </p>
               {projection.kind === "full" ? (
                 <Badge variant="success">Kapacita naplněna</Badge>
               ) : null}
               {projection.kind === "daysLeft" ? (
                 <Badge variant="secondary">
-                  Zaplní se za ~{projection.days} {projection.days === 1 ? "den" : "dní"}
+                  Zaplní se za ~{projection.days} {daysWord(projection.days)}
                 </Badge>
               ) : null}
             </div>
@@ -115,16 +120,18 @@ export function CapacityTrendChart({
                     />
                   }
                 />
-                <ReferenceLine
-                  y={capacity}
-                  stroke="var(--chart-5)"
-                  strokeDasharray="4 4"
-                  label={{
-                    value: `Kapacita ${capacity}`,
-                    position: "insideBottomRight",
-                    className: "fill-muted-foreground text-xs",
-                  }}
-                />
+                {capacity > 0 ? (
+                  <ReferenceLine
+                    y={capacity}
+                    stroke="var(--chart-5)"
+                    strokeDasharray="4 4"
+                    label={{
+                      value: `Kapacita ${capacity}`,
+                      position: "insideBottomRight",
+                      className: "fill-muted-foreground text-xs",
+                    }}
+                  />
+                ) : null}
                 <Area
                   dataKey="total"
                   type="stepAfter"

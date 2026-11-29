@@ -96,27 +96,34 @@ function EventPage() {
             eventId={eventId}
             terms={event.terms}
             placed={placed}
-          >
-            <AccommodationOverviewCard
-              organizationId={organizationId}
-              eventId={eventId}
-              terms={event.terms}
-            />
-            <MealsOverviewCard
-              organizationId={organizationId}
-              eventId={eventId}
-              terms={event.terms}
-            />
-            <ProgrammeOverviewCard
-              organizationId={organizationId}
-              eventId={eventId}
-              terms={event.terms}
-            />
-            <SettingsOverviewCard
-              organizationId={organizationId}
-              event={event}
-            />
-          </EventOverviewSummary>
+            accommodationCard={
+              <AccommodationOverviewCard
+                organizationId={organizationId}
+                eventId={eventId}
+                terms={event.terms}
+              />
+            }
+            programmeCard={
+              <ProgrammeOverviewCard
+                organizationId={organizationId}
+                eventId={eventId}
+                terms={event.terms}
+              />
+            }
+            mealsCard={
+              <MealsOverviewCard
+                organizationId={organizationId}
+                eventId={eventId}
+                terms={event.terms}
+              />
+            }
+            settingsCard={
+              <SettingsOverviewCard
+                organizationId={organizationId}
+                event={event}
+              />
+            }
+          />
         ) : null}
         <EventTips
           organizationId={organizationId}

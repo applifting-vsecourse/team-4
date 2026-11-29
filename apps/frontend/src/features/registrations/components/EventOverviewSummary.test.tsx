@@ -15,6 +15,7 @@ vi.mock("@/lib/api-client", () => ({ api: { get } }))
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a href="#x">{children}</a>,
   useNavigate: () => vi.fn(),
+  useRouter: () => undefined,
 }))
 
 const TERMS = [
@@ -36,7 +37,11 @@ function renderSummary() {
         organizationId="org"
         eventId="event"
         terms={TERMS}
-        placed={{ placed: 0, isLoading: false }}
+        placed={{ placed: 0, isLoading: false, hasFailed: false }}
+        accommodationCard={null}
+        programmeCard={null}
+        mealsCard={null}
+        settingsCard={null}
       />
     </QueryClientProvider>,
   )

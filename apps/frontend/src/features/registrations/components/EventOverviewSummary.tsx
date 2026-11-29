@@ -8,6 +8,7 @@ import { LoadingBlock } from "@/components/LoadingBlock"
 import { OverviewCard } from "@/components/OverviewCard"
 import { PageSection } from "@/components/PageSection"
 import { Button } from "@/components/ui/button"
+import { CollapsibleSection } from "@/components/ui/collapsible-section"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatCzk } from "@/lib/money"
 
@@ -28,9 +29,12 @@ type EventOverviewSummaryProps = {
   eventId: string
   terms: OverviewTerm[]
   /** Registrations with a room, from the placements of the terms. */
-  placed: { placed?: number; isLoading: boolean }
-  /** The cards of the other sections, shown after the cards of Přihlášky and Platby. */
-  children?: ReactNode
+  placed: { placed?: number; isLoading: boolean; hasFailed: boolean }
+  /** The cards of the sections of other features, shown after the cards of Přihlášky and Platby. */
+  accommodationCard: ReactNode
+  programmeCard: ReactNode
+  mealsCard: ReactNode
+  settingsCard: ReactNode
 }
 
 // Charts and one card per section of the event (S5-06). While loading or after a
@@ -40,7 +44,10 @@ export function EventOverviewSummary({
   eventId,
   terms,
   placed,
-  children,
+  accommodationCard,
+  programmeCard,
+  mealsCard,
+  settingsCard,
 }: EventOverviewSummaryProps) {
   const query = useQuery(eventRegistrationsQueryOptions(organizationId, eventId, {}))
 
@@ -87,70 +94,86 @@ export function EventOverviewSummary({
     </Button>
   )
 
+  const charts = (
+    <>
+      <CapacityTrendChart
+        organizationId={organizationId}
+        eventId={eventId}
+        series={cumulativePlaces(query.data.registrations)}
+        capacity={summary.capacityTotal}
+      />
+      <RegistrationFunnelCard
+        organizationId={organizationId}
+        eventId={eventId}
+        stages={funnelStages(query.data.registrations, placed.placed)}
+        isPlacedLoading={placed.isLoading}
+        hasPlacedFailed={placed.hasFailed}
+      />
+      <MoneyByTermChart
+        organizationId={organizationId}
+        eventId={eventId}
+        terms={moneyByTerm(query.data.registrations, terms)}
+      />
+      <TermInterestCard
+        organizationId={organizationId}
+        eventId={eventId}
+        terms={summary.terms}
+      />
+    </>
+  )
+  const cards = (
+    <>
+      <OverviewCard
+        title="Přihlášky"
+        headline={summary.registrationCount}
+        action={link("Zobrazit přihlášky", ROUTES.eventRegistrations)}
+      >
+        <p className="text-muted-foreground">
+          Počet přihlášených osob. Náhradníků na termínech: {summary.waitlistedTotal}.
+        </p>
+      </OverviewCard>
+
+      <OverviewCard
+        title="Platby"
+        headline={formatCzk(summary.debtMinor)}
+        action={link("Zobrazit nezaplacené", ROUTES.eventRegistrations, { payment: "unpaid" })}
+      >
+        <p className="text-muted-foreground">
+          Zbývá doplatit. Přijato {formatCzk(summary.paidMinor)} z{" "}
+          {formatCzk(summary.amountDueMinor)} k úhradě.
+        </p>
+        <dl className="space-y-1">
+          <div className="flex justify-between gap-2">
+            <dt>Zaplaceno</dt>
+            <dd>{summary.paidCount}</dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt>Částečně zaplaceno</dt>
+            <dd>{summary.partialCount}</dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt>Nezaplaceno</dt>
+            <dd>{summary.unpaidCount}</dd>
+          </div>
+        </dl>
+      </OverviewCard>
+
+      {accommodationCard}
+      {mealsCard}
+      {programmeCard}
+      {settingsCard}
+    </>
+  )
+
   return (
     <PageSection title="Souhrn akce">
-      <div className="grid gap-4 md:grid-cols-2">
-        <CapacityTrendChart
-          organizationId={organizationId}
-          eventId={eventId}
-          series={cumulativePlaces(query.data.registrations)}
-          capacity={summary.capacityTotal}
-        />
-        <RegistrationFunnelCard
-          organizationId={organizationId}
-          eventId={eventId}
-          stages={funnelStages(query.data.registrations, placed.placed)}
-          isPlacedLoading={placed.isLoading}
-        />
-        <MoneyByTermChart
-          organizationId={organizationId}
-          eventId={eventId}
-          terms={moneyByTerm(query.data.registrations, terms)}
-        />
-        <TermInterestCard
-          organizationId={organizationId}
-          eventId={eventId}
-          terms={summary.terms}
-        />
-      </div>
-      <div className="grid gap-4 md:grid-cols-3">
-        <OverviewCard
-          title="Přihlášky"
-          headline={summary.registrationCount}
-          action={link("Zobrazit přihlášky", ROUTES.eventRegistrations)}
-        >
-          <p className="text-muted-foreground">
-            Počet přihlášených osob. Náhradníků na termínech: {summary.waitlistedTotal}.
-          </p>
-        </OverviewCard>
-
-        <OverviewCard
-          title="Platby"
-          headline={formatCzk(summary.debtMinor)}
-          action={link("Zobrazit nezaplacené", ROUTES.eventRegistrations, { payment: "unpaid" })}
-        >
-          <p className="text-muted-foreground">
-            Zbývá doplatit. Přijato {formatCzk(summary.paidMinor)} z{" "}
-            {formatCzk(summary.amountDueMinor)} k úhradě.
-          </p>
-          <dl className="space-y-1">
-            <div className="flex justify-between gap-2">
-              <dt>Zaplaceno</dt>
-              <dd>{summary.paidCount}</dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt>Částečně zaplaceno</dt>
-              <dd>{summary.partialCount}</dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt>Nezaplaceno</dt>
-              <dd>{summary.unpaidCount}</dd>
-            </div>
-          </dl>
-        </OverviewCard>
-
-        {children}
-      </div>
+      <CollapsibleSection
+        headingId="overview-charts"
+        title="Grafy"
+      >
+        <div className="grid gap-4 md:grid-cols-2">{charts}</div>
+      </CollapsibleSection>
+      <div className="grid gap-4 md:grid-cols-3">{cards}</div>
     </PageSection>
   )
 }
