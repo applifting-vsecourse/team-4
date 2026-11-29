@@ -11,5 +11,5 @@ const meta = {
 
 export default meta
 
-/** References, problems of the current screens and the summary of directions A/B/C. */
+/** References, problems of the current screens and the summary of directions B/E/G. */
 export const Přehled: StoryObj<typeof meta> = {}

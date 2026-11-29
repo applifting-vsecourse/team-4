@@ -50,17 +50,34 @@ import {
   FACETS,
   LIST,
   PAYMENT_STATUS_LABELS,
-  PAYMENT_STATUS_TONE,
   REGISTRATION_TABS,
   registrationHref,
   REGISTRATIONS,
   REMAINING,
   TERM_STATUS_LABELS,
-  TERM_STATUS_TONE,
   TERMS,
   type ListState,
   type NavKey,
+  type PaymentStatus,
+  type TermStatus,
 } from "@/features/brand/data"
+
+// One badge shape in G: a tinted pill without a border. Colour carries the meaning: green settled,
+// orange needs attention, neutral for everything else. What is still owed stands out in the
+// amount column, so an unpaid registration needs no louder badge.
+const TERM_TONE = {
+  confirmed: "success",
+  waitlisted: "warning",
+  pending: "secondary",
+  cancelled: "secondary",
+} as const satisfies Record<TermStatus, string>
+
+const PAYMENT_TONE = {
+  none: "secondary",
+  unpaid: "secondary",
+  partial: "warning",
+  paid: "success",
+} as const satisfies Record<PaymentStatus, string>
 
 const NAV_ICONS: Record<NavKey, Icon> = {
   overview: IconLayoutDashboard,
@@ -88,8 +105,8 @@ function TopBar() {
   return (
     <header className="bg-sidebar text-sidebar-foreground">
       <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-6 py-3">
-        <BrandMark />
-        <p className="min-w-0 truncate rounded-full bg-sidebar-accent px-3 py-1 text-sm">
+        <BrandMark mark="monogram" />
+        <p className="min-w-0 truncate text-sm">
           {EVENT.organization} · <span className="font-semibold">{EVENT.name}</span>
         </p>
       </div>
@@ -157,9 +174,7 @@ function FacetGroup({
             >
               <span className="flex flex-1 items-baseline justify-between gap-2 font-normal">
                 {option.label}
-                <span className="rounded-full bg-muted px-2 text-xs tabular-nums">
-                  {option.count}
-                </span>
+                <span className="text-xs text-muted-foreground tabular-nums">{option.count}</span>
               </span>
             </FieldLabel>
           </Field>
@@ -252,10 +267,10 @@ function GroupedRows() {
               </div>
             </TableCell>
             <TableCell className="align-top">
-              <Badge variant={TERM_STATUS_TONE[status]}>{TERM_STATUS_LABELS[status]}</Badge>
+              <Badge variant={TERM_TONE[status]}>{TERM_STATUS_LABELS[status]}</Badge>
             </TableCell>
             <TableCell className="align-top">
-              <Badge variant={PAYMENT_STATUS_TONE[registration.payment]}>
+              <Badge variant={PAYMENT_TONE[registration.payment]}>
                 {PAYMENT_STATUS_LABELS[registration.payment]}
               </Badge>
             </TableCell>

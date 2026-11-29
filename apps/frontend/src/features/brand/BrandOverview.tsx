@@ -29,19 +29,6 @@ const PROBLEMS = [
 
 const DIRECTIONS = [
   {
-    name: "Směr A „Klid“",
-    mood: "Civilní, věcný a tichý nástroj. Studené neutrální plochy, indigová akce, jemné linky a měkké stíny.",
-    type: "Inter, JetBrains Mono pro částky",
-    icons: "Phosphor",
-    composition:
-      "Přihláška: formulář vlevo, vpravo lepicí shrnutí akce, termínů a ceny s tlačítkem; nadpis sekce nad poli na každé šířce. Seznam: záložky vedou na jiné stránky přihlášek, filtry s popisky jsou v kartě tabulky a použité filtry se ukazují jako odebíratelné štítky u počtu výsledků; každý údaj má vlastní sloupec, přihláška s více termíny má řádek na termín.",
-    references: [
-      ["Linear", "tichá navigace, husté řádky, vlasové linky místo rámečků"],
-      ["Stripe Dashboard", "částky zarovnané vpravo, stavové štítky, filtry s počty"],
-      ["GOV.UK Design System", "skupiny otázek s nadpisem, krátké popisky"],
-    ],
-  },
-  {
     name: "Směr B „Tábor“",
     mood: "Teplý a komunitní. Písková plocha, lesní zelená akce, terakotové doplňky, výrazné zaoblení.",
     type: "Fraunces pro nadpisy, DM Sans pro text a čísla",
@@ -52,19 +39,6 @@ const DIRECTIONS = [
       ["Airbnb", "zaoblené karty výběru a lepicí lišta s cenou"],
       ["Headspace", "teplá paleta a přívětivé tvary bez dětskosti"],
       ["Eventbrite checkout", "číslované části registrace, jasné pořadí"],
-    ],
-  },
-  {
-    name: "Směr C „Plakát“",
-    mood: "Výrazný a redakční. Bílá a téměř černá, rumělková akce, ostré rohy, velká typografie.",
-    type: "Space Grotesk pro nadpisy, Geist a Geist Mono",
-    icons: "Remix Icon",
-    composition:
-      "Přihláška: jeden sloupec, akce jako nízký plakátový pás nad formulářem, formulář jako číslovaný dokument s linkami. Seznam: černá navigace, velký nadpis s počtem, textové filtry, stavy jako tečka a text, tři sloupce částek.",
-    references: [
-      ["Luma", "akce jako plakát nad přihláškou"],
-      ["Vercel Dashboard", "monochrom, mono čísla, tečkové stavy"],
-      ["Švýcarský typografický styl", "mřížka, velká typografie, linky místo boxů"],
     ],
   },
   {
@@ -81,25 +55,12 @@ const DIRECTIONS = [
     ],
   },
   {
-    name: "Směr F „Orientační systém“",
-    mood: "Nádražní a městské značení. Betonově šedá, tmavě modrá, signální žlutá, piktogramy ve čtvercích.",
-    type: "Overpass (z dálničního písma Highway Gothic), Overpass Mono",
-    icons: "Carbon",
-    composition:
-      "Přihláška: modrý pás s akcí a fakty jako piktogramy, termíny jako jízdní řád, cena na modré tabuli u tlačítka. Seznam: lišta s piktogramy, počty na tabuli jako rychlé filtry, pruhovaná tabulka s textovou akcí Detail.",
-    references: [
-      ["Orientační systém pražského metra a SBB", "piktogramy ve čtvercích, krátké popisky"],
-      ["Odjezdové tabule", "počty jako tabule, číslice stejné šířky"],
-      ["Jízdní řád", "termíny v pevných sloupcích, pruhované řádky"],
-    ],
-  },
-  {
     name: "Směr G „Tábor v krocích“",
-    mood: "UX a rozvržení směru E, vzhled směru B. Písková plocha, lesní zelená akce, terakotové doplňky, měkké stíny a výrazné zaoblení.",
+    mood: "Rozvržení směru E, teplé barvy, písmo a jemné prvky směru B. Písková plocha, lesní zelená akce, terakotové doplňky, měkké stíny a výrazné zaoblení.",
     type: "Fraunces pro nadpisy, DM Sans pro text a čísla",
     icons: "Tabler",
     composition:
-      "Přihláška: teplá hlavička akce s fakty v pilulkách, průvodce ve čtyřech krocích s číslovanou lištou, hotové kroky se sbalí do karty se Změnit, termíny jako karty, lepicí lišta s cenou nese i Zpět a Pokračovat; na mobilu Krok 2 ze 4 s průběhem. Seznam: tmavě zelená navigace nahoře místo postranního panelu, filtry v kartě jako zaškrtávátka s počty, tabulka seskupená po termínech, iniciály a zbývající částka jako hlavní číslo.",
+      "Přihláška: teplá hlavička akce s fakty v pilulkách, průvodce ve čtyřech krocích s číslovanou lištou, hotové kroky se sbalí do karty se Změnit, termíny jako karty, lepicí lišta s cenou nese i Zpět a Pokračovat; na mobilu Krok 2 ze 4 s průběhem. Seznam: tmavě zelená navigace nahoře místo postranního panelu, filtry v kartě jako zaškrtávátka s počty, tabulka seskupená po termínech, iniciály a zbývající částka jako hlavní číslo. Logo: monogram „a.“ v barvě akce.",
     references: [
       ["Směr E", "kroky přihlášky, navigace nahoře, filtry s počty, seskupení po termínech"],
       ["Směr B", "paleta, písmo, ikony, zaoblené karty, pilulky a lišta s cenou"],

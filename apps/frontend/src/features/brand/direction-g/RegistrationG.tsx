@@ -330,7 +330,7 @@ export function RegistrationG({ step = 2 }: { step?: StepNumber }) {
   return (
     <div className="min-h-svh bg-background text-foreground">
       <header className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4">
-        <BrandMark />
+        <BrandMark mark="monogram" />
         <Button
           variant="ghost"
           size="sm"
