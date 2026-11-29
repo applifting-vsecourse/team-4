@@ -1,38 +1,22 @@
 import { describe, expect, it } from "vitest"
 
-import {
-  makeRegistrationSummary,
-  TERM_AUGUST,
-} from "@/features/registrations/fixtures/registrations"
-import { countApplicationsByDay } from "@/features/registrations/lib/overviewSummary"
+import { byUrgency, type TermOccupancy } from "@/features/registrations/lib/overviewSummary"
 
-describe("countApplicationsByDay", () => {
-  it("is empty without registrations", () => {
-    expect(countApplicationsByDay([])).toEqual([])
+describe("byUrgency", () => {
+  const entry = (id: string, pending: number, waitlisted: number): TermOccupancy => ({
+    term: { id, label: id, startDate: "2027-07-01", endDate: "2027-07-08", capacity: 5 },
+    confirmed: 0,
+    pending,
+    waitlisted,
   })
 
-  it("counts a registration once per Prague day and fills the quiet days", () => {
-    const days = countApplicationsByDay([
-      makeRegistrationSummary({ receivedAt: "2027-03-02T09:15:00.000Z" }),
-      makeRegistrationSummary({
-        id: "0190c0de-0000-7000-8000-000000000002",
-        receivedAt: "2027-03-02T20:00:00.000Z",
-        terms: [
-          makeRegistrationSummary().terms[0]!,
-          { ...makeRegistrationSummary().terms[0]!, ...TERM_AUGUST },
-        ],
-      }),
-      // 23:30 UTC is already the next day in Prague.
-      makeRegistrationSummary({
-        id: "0190c0de-0000-7000-8000-000000000003",
-        receivedAt: "2027-03-04T23:30:00.000Z",
-      }),
+  it("puts terms waiting for a decision first, then those with a waitlist", () => {
+    const sorted = byUrgency([
+      entry("a", 0, 0),
+      entry("b", 0, 2),
+      entry("c", 3, 0),
+      entry("d", 0, 0),
     ])
-    expect(days).toEqual([
-      { date: "2027-03-02", count: 2 },
-      { date: "2027-03-03", count: 0 },
-      { date: "2027-03-04", count: 0 },
-      { date: "2027-03-05", count: 1 },
-    ])
+    expect(sorted.map(({ term }) => term.id)).toEqual(["c", "b", "a", "d"])
   })
 })

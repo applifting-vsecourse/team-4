@@ -1,4 +1,3 @@
-import { useQueries } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
@@ -6,7 +5,7 @@ import { OverviewCard } from "@/components/OverviewCard"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 
-import { placementsQueryOptions } from "@/features/accommodation/api/placementQueryOptions"
+import { usePlacedRegistrations } from "@/features/accommodation/hooks/usePlacedRegistrations"
 
 type AccommodationOverviewCardProps = {
   organizationId: string
@@ -20,16 +19,7 @@ export function AccommodationOverviewCard({
   eventId,
   terms,
 }: AccommodationOverviewCardProps) {
-  const placements = useQueries({
-    queries: terms.map((term) => placementsQueryOptions(organizationId, eventId, term.id)),
-  })
-  const isLoading = placements.some((query) => query.isPending)
-  const hasFailed = placements.some((query) => query.isError)
-  const unplaced = placements.reduce(
-    (sum, query) =>
-      sum + (query.data?.people.filter((person) => person.roomId === null).length ?? 0),
-    0,
-  )
+  const { unplaced, isLoading, hasFailed } = usePlacedRegistrations(organizationId, eventId, terms)
 
   return (
     <OverviewCard

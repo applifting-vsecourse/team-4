@@ -89,9 +89,31 @@ export const OverviewCharts: StoryObj<typeof meta> = {
   play: async ({ canvas }) => {
     const summary = within(await canvas.findByRole("region", { name: "Souhrn akce" }))
     await expect(
-      await summary.findByRole("img", { name: /Počet nových přihlášek po dnech, celkem 5/ }),
+      await summary.findByRole("img", { name: "Přihlášená místa v čase, 5 z 42" }),
     ).toBeVisible()
-    await expect(summary.getByRole("img", { name: /Kapacita, potvrzené účasti/ })).toBeVisible()
+    // The journey of the registrations: each stage opens the people in it.
+    const journey = within(
+      summary.getByText("Cesta přihlášky").closest<HTMLElement>("[data-slot=card]")!,
+    )
+    await expect(journey.getByRole("link", { name: /Potvrzeno/ })).toHaveAttribute(
+      "href",
+      `${eventUrl()}/registrations?status=confirmed`,
+    )
+    await expect(await journey.findByRole("link", { name: /Ubytováno/ })).toHaveAttribute(
+      "href",
+      `${eventUrl()}/rooms`,
+    )
+    await expect(
+      summary.getByRole("img", { name: "Přijaté a zbývající platby podle termínů" }),
+    ).toBeVisible()
+    await expect(
+      summary.getByRole("progressbar", { name: "Obsazenost termínu Turnus 1" }),
+    ).toBeVisible()
+    // A term row opens that term's registrations.
+    await expect(summary.getByRole("link", { name: /Turnus 1/ })).toHaveAttribute(
+      "href",
+      expect.stringContaining("termId=0190c0de-0000-7000-8000-000000000101"),
+    )
     for (const [title, link, path] of [
       ["Přihlášky", "Zobrazit přihlášky", "/registrations"],
       ["Platby", "Zobrazit nezaplacené", "/registrations?payment=unpaid"],
@@ -126,7 +148,7 @@ export const OverviewWithoutRegistrations: StoryObj<typeof meta> = {
   },
 }
 
-/** A long run of days: values stay in the tooltip, not on every bar. */
+/** A long run of days: the places asked for climb towards the capacity. */
 export const OverviewWithManyDays: StoryObj<typeof meta> = {
   beforeEach: ({ msw }) => {
     const registrations = Array.from({ length: 20 }, (_, index) =>
@@ -143,7 +165,7 @@ export const OverviewWithManyDays: StoryObj<typeof meta> = {
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByRole("img", { name: /Počet nových přihlášek po dnech, celkem 20/ }),
+      await canvas.findByRole("img", { name: "Přihlášená místa v čase, 20 z 42" }),
     ).toBeVisible()
   },
 }

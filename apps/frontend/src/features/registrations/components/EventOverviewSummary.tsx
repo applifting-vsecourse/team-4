@@ -12,18 +12,23 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { formatCzk } from "@/lib/money"
 
 import { eventRegistrationsQueryOptions } from "@/features/registrations/api/eventRegistrationQueryOptions"
-import { ApplicationsTrendChart } from "@/features/registrations/components/ApplicationsTrendChart"
-import { TermInterestChart } from "@/features/registrations/components/TermInterestChart"
+import { CapacityTrendChart } from "@/features/registrations/components/CapacityTrendChart"
+import { MoneyByTermChart } from "@/features/registrations/components/MoneyByTermChart"
+import { RegistrationFunnelCard } from "@/features/registrations/components/RegistrationFunnelCard"
+import { TermInterestCard } from "@/features/registrations/components/TermInterestCard"
 import {
-  countApplicationsByDay,
-  summarizeEvent,
-  type OverviewTerm,
-} from "@/features/registrations/lib/overviewSummary"
+  cumulativePlaces,
+  funnelStages,
+  moneyByTerm,
+} from "@/features/registrations/lib/overviewCharts"
+import { summarizeEvent, type OverviewTerm } from "@/features/registrations/lib/overviewSummary"
 
 type EventOverviewSummaryProps = {
   organizationId: string
   eventId: string
   terms: OverviewTerm[]
+  /** Registrations with a room, from the placements of the terms. */
+  placed: { placed?: number; isLoading: boolean }
   /** The cards of the other sections, shown after the cards of Přihlášky and Platby. */
   children?: ReactNode
 }
@@ -34,6 +39,7 @@ export function EventOverviewSummary({
   organizationId,
   eventId,
   terms,
+  placed,
   children,
 }: EventOverviewSummaryProps) {
   const query = useQuery(eventRegistrationsQueryOptions(organizationId, eventId, {}))
@@ -84,8 +90,28 @@ export function EventOverviewSummary({
   return (
     <PageSection title="Souhrn akce">
       <div className="grid gap-4 md:grid-cols-2">
-        <ApplicationsTrendChart days={countApplicationsByDay(query.data.registrations)} />
-        <TermInterestChart terms={summary.terms} />
+        <CapacityTrendChart
+          organizationId={organizationId}
+          eventId={eventId}
+          series={cumulativePlaces(query.data.registrations)}
+          capacity={summary.capacityTotal}
+        />
+        <RegistrationFunnelCard
+          organizationId={organizationId}
+          eventId={eventId}
+          stages={funnelStages(query.data.registrations, placed.placed)}
+          isPlacedLoading={placed.isLoading}
+        />
+        <MoneyByTermChart
+          organizationId={organizationId}
+          eventId={eventId}
+          terms={moneyByTerm(query.data.registrations, terms)}
+        />
+        <TermInterestCard
+          organizationId={organizationId}
+          eventId={eventId}
+          terms={summary.terms}
+        />
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         <OverviewCard

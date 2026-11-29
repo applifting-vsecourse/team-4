@@ -8,6 +8,7 @@ import { WorkspacePage } from "@/components/WorkspacePage"
 
 import { evaluationModeQueryOptions } from "@/features/accommodation/api/evaluationQueryOptions"
 import { AccommodationOverviewCard } from "@/features/accommodation/components/AccommodationOverviewCard"
+import { usePlacedRegistrations } from "@/features/accommodation/hooks/usePlacedRegistrations"
 import { useSession } from "@/features/auth/hooks/useSession"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
 import { EventBreadcrumb } from "@/features/events/components/EventBreadcrumb"
@@ -56,6 +57,8 @@ function EventPage() {
     enabled: canUseAutomaticEvaluation,
   })
 
+  const placed = usePlacedRegistrations(organizationId, eventId, event.terms)
+
   return (
     <WorkspacePage>
       <Seo title={event.name} />
@@ -92,6 +95,7 @@ function EventPage() {
             organizationId={organizationId}
             eventId={eventId}
             terms={event.terms}
+            placed={placed}
           >
             <AccommodationOverviewCard
               organizationId={organizationId}
