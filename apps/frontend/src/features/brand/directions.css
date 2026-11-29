@@ -4,7 +4,8 @@
    "ticket stub" shape: no ink outlines, no hard ink shadows, no pressed shift. Status colours keep
    their meaning. */
 @import "@fontsource-variable/fraunces";
-@import "@fontsource-variable/dm-sans";
+/* With the optical size axis: large headings get DM Sans's display cut. */
+@import "@fontsource-variable/dm-sans/opsz.css";
 @import "@fontsource-variable/recursive/full.css";
 
 /* ---------- Shared: remove the ticket-stub shape ---------- */
@@ -297,17 +298,18 @@
 }
 
 /* ---------- G „Tábor v krocích“: the layout of E (steps, top navigation, facets, rows grouped by
-   term) with the warm colours, type and soft elements of B: sand, forest green, terracotta, soft
-   warm shadows, generous rounding, pills, Fraunces + DM Sans. Its own block, so B and E stay as
-   they are. ---------- */
+   term) with the warm surfaces and soft elements of B: sand, forest green with a light sage for
+   panels, soft warm shadows, generous rounding, pills, DM Sans only. Its own block, so B and E
+   stay as they are. ---------- */
 
 :root.brand-g {
+  /* One family: headings are DM Sans too, set apart by weight, size and its display optical size,
+     so serif headings never sit next to sans text. Amounts use its tabular figures. */
   --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-heading: "Fraunces Variable", Georgia, serif;
-  /* No mono face: amounts use DM Sans tabular figures. */
-  --font-mono: "DM Sans Variable", ui-sans-serif, sans-serif;
-  --heading-weight: 600;
-  --heading-tracking: -0.01em;
+  --font-heading: var(--font-sans);
+  --font-mono: var(--font-sans);
+  --heading-weight: 700;
+  --heading-tracking: -0.025em;
   --radius: 0.875rem;
 
   --background: oklch(0.97 0.014 80);
@@ -318,8 +320,9 @@
   --popover-foreground: var(--foreground);
   --primary: oklch(0.42 0.09 155);
   --primary-foreground: oklch(0.98 0.012 95);
-  --secondary: oklch(0.925 0.045 55);
-  --secondary-foreground: oklch(0.4 0.11 40);
+  /* A light sage instead of B's terracotta: the event panel stays in the green family. */
+  --secondary: oklch(0.94 0.04 140);
+  --secondary-foreground: oklch(0.36 0.08 155);
   --muted: oklch(0.945 0.02 80);
   --muted-foreground: oklch(0.42 0.03 120);
   --accent: oklch(0.93 0.035 150);
@@ -328,7 +331,7 @@
   /* Field boundaries keep at least 3:1 against the card (WCAG 1.4.11). */
   --input: oklch(0.62 0.03 75);
   --input-editable-surface: oklch(1 0.003 85);
-  --ring: oklch(0.56 0.13 45);
+  --ring: oklch(0.58 0.12 150);
   --sidebar: oklch(0.3 0.05 155);
   --sidebar-foreground: oklch(0.95 0.02 100);
   --sidebar-primary: oklch(0.4 0.07 155);
@@ -345,8 +348,8 @@
   --shadow-xl: var(--shadow-lg);
   --shadow-2xl: var(--shadow-lg);
 }
-/* Dark mode is a plain neutral black, not a dark green: the green and terracotta stay for the
-   action, the selection and the focus ring. Elevation by lighter surfaces:
+/* Dark mode is a plain neutral black, not a dark green: green stays for the action, the
+   selection and the focus ring. Elevation by lighter surfaces:
    sidebar < background < card < popover. */
 :root.brand-g.dark {
   --background: oklch(0.16 0 0);
@@ -357,9 +360,9 @@
   --popover-foreground: var(--foreground);
   --primary: oklch(0.76 0.12 150);
   --primary-foreground: oklch(0.18 0.03 150);
-  /* Terracotta only as a tint on black, so the event panel does not read as a brown block. */
-  --secondary: oklch(0.25 0.03 45);
-  --secondary-foreground: oklch(0.86 0.07 55);
+  /* Sage only as a tint on black, so the event panel does not read as a coloured block. */
+  --secondary: oklch(0.25 0.025 150);
+  --secondary-foreground: oklch(0.86 0.07 150);
   --muted: oklch(0.25 0 0);
   --muted-foreground: oklch(0.72 0 0);
   --accent: oklch(0.28 0.025 150);
@@ -368,7 +371,7 @@
   /* Field boundaries keep at least 3:1 against the card (WCAG 1.4.11). */
   --input: oklch(0.52 0 0);
   --input-editable-surface: oklch(0.18 0 0);
-  --ring: oklch(0.74 0.12 50);
+  --ring: oklch(0.76 0.12 150);
   --sidebar: oklch(0.12 0 0);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: oklch(0.27 0 0);
@@ -391,7 +394,7 @@
 :root.brand-g.dark [data-slot="card"] {
   border-color: var(--border);
 }
-/* `secondary` is terracotta here; a neutral status must not read as a warning. */
+/* `secondary` is sage here; a neutral status must not read as a settled one. */
 :root.brand-g [data-slot="badge"][data-variant="secondary"] {
   background-color: var(--muted);
   color: var(--foreground);
@@ -399,7 +402,7 @@
 :root.brand-g [data-variant][data-size]:not([data-variant="ghost"], [data-variant="link"]) {
   border-radius: 999px;
 }
-/* Term group headings in the table take the serif of the headings. */
+/* Term group headings in the table take the weight and tracking of the headings. */
 :root.brand-g [data-decor="heading"] {
   font-family: var(--font-heading);
   font-weight: var(--heading-weight);

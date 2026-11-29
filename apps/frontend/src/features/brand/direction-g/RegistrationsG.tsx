@@ -1,26 +1,12 @@
 // Brand → Směr G → Seznam přihlášek (S5-T03-1, POC). Design only: every value comes from the shared data.
 // The layout of E built from the UI of B: navigation in a dark green top bar instead of a sidebar,
 // so the table gets the width; filters as a card of checkboxes with counts; the table grouped by
-// term. From B: pill navigation with Tabler icons, segmented page tabs, initials, the remaining
-// amount as the deciding figure, rounded cards with soft shadows.
+// term. From B: pill navigation with Tabler icons, segmented page tabs, the remaining amount as
+// the deciding figure, rounded cards with soft shadows.
 import { Fragment } from "react"
-import {
-  IconBed,
-  IconCalendarEvent,
-  IconClipboardList,
-  IconCreditCard,
-  IconDots,
-  IconLayoutDashboard,
-  IconRefresh,
-  IconSearch,
-  IconSettings,
-  IconX,
-  type Icon,
-} from "@tabler/icons-react"
+import { IconClipboardList, IconDots, IconRefresh, IconSearch, IconX } from "@tabler/icons-react"
 
-import { BrandMark } from "@/components/BrandMark"
 import { LoadingBlock } from "@/components/LoadingBlock"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -45,8 +31,6 @@ import {
 } from "@/components/ui/table"
 
 import {
-  EVENT,
-  EVENT_NAV,
   FACETS,
   LIST,
   PAYMENT_STATUS_LABELS,
@@ -57,91 +41,14 @@ import {
   TERM_STATUS_LABELS,
   TERMS,
   type ListState,
-  type NavKey,
-  type PaymentStatus,
-  type TermStatus,
 } from "@/features/brand/data"
-
-// One badge shape in G: a tinted pill without a border. Colour carries the meaning: green settled,
-// orange needs attention, neutral for everything else. What is still owed stands out in the
-// amount column, so an unpaid registration needs no louder badge.
-const TERM_TONE = {
-  confirmed: "success",
-  waitlisted: "warning",
-  pending: "secondary",
-  cancelled: "secondary",
-} as const satisfies Record<TermStatus, string>
-
-const PAYMENT_TONE = {
-  none: "secondary",
-  unpaid: "secondary",
-  partial: "warning",
-  paid: "success",
-} as const satisfies Record<PaymentStatus, string>
-
-const NAV_ICONS: Record<NavKey, Icon> = {
-  overview: IconLayoutDashboard,
-  registrations: IconClipboardList,
-  payments: IconCreditCard,
-  rooms: IconBed,
-  programme: IconCalendarEvent,
-  settings: IconSettings,
-}
+import { OrganizerTopBarG, type Switcher } from "@/features/brand/direction-g/OrganizerTopBarG"
+import { PAYMENT_TONE, TERM_TONE } from "@/features/brand/direction-g/tones"
 
 const GROUP_COUNTS: Record<string, string> = {
-  t1: "31 přihlášek · 24 potvrzeno · volno 12",
-  t2: "14 přihlášek · plno · 9 náhradníků",
-  t3: "7 přihlášek · volno 4",
-}
-
-const initials = (name: string) =>
-  name
-    .split(" ")
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-
-function TopBar() {
-  return (
-    <header className="bg-sidebar text-sidebar-foreground">
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-6 py-3">
-        <BrandMark mark="monogram" />
-        <p className="min-w-0 truncate text-sm">
-          {EVENT.organization} · <span className="font-semibold">{EVENT.name}</span>
-        </p>
-      </div>
-      <nav
-        aria-label="Správa akce"
-        className="px-6 pb-3"
-      >
-        <ul className="flex flex-wrap gap-1">
-          {EVENT_NAV.map((item) => {
-            const NavIcon = NAV_ICONS[item.key]
-            return (
-              <li key={item.key}>
-                <a
-                  href={item.href}
-                  aria-current={item.isActive ? "page" : undefined}
-                  className={
-                    item.isActive
-                      ? "flex items-center gap-2 rounded-full bg-sidebar-primary px-3 py-1.5 text-sm font-semibold text-sidebar-primary-foreground"
-                      : "flex items-center gap-2 rounded-full px-3 py-1.5 text-sm hover:bg-sidebar-accent"
-                  }
-                >
-                  <NavIcon
-                    aria-hidden
-                    className="size-5 shrink-0"
-                    stroke={1.75}
-                  />
-                  {item.label}
-                </a>
-              </li>
-            )
-          })}
-        </ul>
-      </nav>
-    </header>
-  )
+  t1: "31 přihlášek, 24 potvrzeno, volno 12 míst",
+  t2: "14 přihlášek, plno, 9 náhradníků",
+  t3: "7 přihlášek, volno 4 místa",
 }
 
 function FacetGroup({
@@ -249,21 +156,14 @@ function GroupedRows() {
         {rows.map(({ registration, status }) => (
           <TableRow key={`${term.id}-${registration.id}`}>
             <TableCell className="align-top">
-              <div className="flex max-w-72 items-start gap-3">
-                <Avatar>
-                  <AvatarFallback>{initials(registration.name)}</AvatarFallback>
-                </Avatar>
-                <div className="min-w-0">
-                  <a
-                    href={registrationHref(registration.id)}
-                    className="block font-semibold break-words whitespace-normal hover:underline"
-                  >
-                    {registration.name}
-                  </a>
-                  <span className="block text-xs text-muted-foreground">
-                    {registration.received}
-                  </span>
-                </div>
+              <div className="max-w-72 min-w-0">
+                <a
+                  href={registrationHref(registration.id)}
+                  className="block font-semibold break-words whitespace-normal hover:underline"
+                >
+                  {registration.name}
+                </a>
+                <span className="block text-xs text-muted-foreground">{registration.received}</span>
               </div>
             </TableCell>
             <TableCell className="align-top">
@@ -311,7 +211,7 @@ function GroupedRows() {
 
 function NoRows({ isFiltered }: { isFiltered: boolean }) {
   return (
-    <div className="rounded-3xl border-2 border-dashed">
+    <Card>
       <Empty>
         <EmptyHeader>
           <EmptyMedia variant="icon">
@@ -332,15 +232,22 @@ function NoRows({ isFiltered }: { isFiltered: boolean }) {
           </EmptyContent>
         ) : null}
       </Empty>
-    </div>
+    </Card>
   )
 }
 
-export function RegistrationsG({ state = "ready" }: { state?: ListState }) {
+export function RegistrationsG({
+  state = "ready",
+  openSwitcher,
+}: {
+  state?: ListState
+  /** Opens the organization or event switcher of the top bar, for its preview. */
+  openSwitcher?: Switcher
+}) {
   const hasTable = state === "ready" || state === "loading"
   return (
     <div className="min-h-svh bg-background text-foreground">
-      <TopBar />
+      <OrganizerTopBarG openSwitcher={openSwitcher} />
       <main className="space-y-6 px-6 py-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h1 className="text-4xl">Přihlášky</h1>
@@ -420,8 +327,11 @@ export function RegistrationsG({ state = "ready" }: { state?: ListState }) {
             {state === "no-results" ? <NoRows isFiltered /> : null}
             {state === "empty" ? <NoRows isFiltered={false} /> : null}
             {state === "ready" ? (
-              <p className="text-sm text-muted-foreground">
-                {LIST.shown} z {LIST.total} přihlášek · {LIST.updated}
+              <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                <span>
+                  {LIST.shown} z {LIST.total} přihlášek
+                </span>
+                <span>{LIST.updated}</span>
               </p>
             ) : null}
           </div>

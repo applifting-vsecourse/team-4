@@ -1,17 +1,10 @@
 // Brand → Směr G → Přihláška (S5-T03-1, POC). Design only: every value comes from the shared data.
 // The UX of E built from the UI of B: the form in four steps, done steps collapse into a summary
-// with „Změnit“ and the rail shows where the user is; B's warm event panel with facts as pills,
-// terms as selectable cards, numbered step heading and the sticky price bar, which also carries
-// the step navigation.
+// with „Změnit“ and the rail shows where the user is; a sage event panel with facts as pills,
+// terms as selectable cards and the price bar, which stays on screen while the form scrolls and
+// also carries the step navigation.
 import type { ReactNode } from "react"
-import {
-  IconArrowLeft,
-  IconCalendar,
-  IconCheck,
-  IconMapPin,
-  IconTent,
-  IconUsers,
-} from "@tabler/icons-react"
+import { IconArrowLeft, IconCalendar, IconCheck, IconMapPin, IconUsers } from "@tabler/icons-react"
 
 import { BrandMark } from "@/components/BrandMark"
 import { Badge } from "@/components/ui/badge"
@@ -35,9 +28,9 @@ import { EVENT, FORM, STEPS, TERMS, type StepNumber } from "@/features/brand/dat
 import { BrandGenderField, BrandPhoneField } from "@/features/brand/fields"
 
 const DONE_SUMMARY: Record<1 | 2 | 3, string> = {
-  1: `Turnus 1 · ${FORM.total}`,
-  2: `${FORM.firstName} ${FORM.lastName} · ${FORM.email}`,
-  3: "ZŠ Lipová · Lišky · společný autobus",
+  1: `Turnus 1, ${FORM.total}`,
+  2: `${FORM.firstName} ${FORM.lastName}, ${FORM.email}`,
+  3: "ZŠ Lipová, oddíl Lišky, společný autobus",
 }
 
 function TextField({ id, label, value }: { id: string; label: string; value?: string }) {
@@ -236,14 +229,9 @@ function SummaryStep() {
       </dl>
       <FieldSet>
         <FieldLegend variant="label">Podmínky účasti</FieldLegend>
-        <ul className="space-y-2 text-sm">
+        <ul className="list-disc space-y-1 pl-5 text-sm">
           {EVENT.conditions.map((condition) => (
-            <li
-              key={condition}
-              className="rounded-xl bg-muted px-3 py-2"
-            >
-              {condition}
-            </li>
+            <li key={condition}>{condition}</li>
           ))}
         </ul>
         <Field orientation="horizontal">
@@ -267,16 +255,18 @@ const STEP_CONTENT: Record<StepNumber, () => ReactNode> = {
 function StepRail({ step }: { step: StepNumber }) {
   return (
     <nav aria-label="Kroky přihlášky">
-      <div className="space-y-2 sm:hidden">
-        <p className="text-sm font-semibold">
-          Krok {step} ze 4 · {STEPS[step - 1]}
+      {/* Step names never wrap: below md only the current one is written out, with the progress. */}
+      <div className="space-y-2 md:hidden">
+        <p className="flex items-baseline justify-between gap-3 text-sm whitespace-nowrap">
+          <span className="min-w-0 truncate font-semibold">{STEPS[step - 1]}</span>
+          <span className="shrink-0 text-muted-foreground">Krok {step} ze 4</span>
         </p>
         <Progress
           value={step * 25}
           aria-label={`Krok ${step} ze 4`}
         />
       </div>
-      <ol className="hidden grid-cols-4 gap-2 rounded-full bg-muted p-1.5 sm:grid">
+      <ol className="hidden justify-between gap-1 rounded-full bg-muted p-1.5 md:flex">
         {STEPS.map((title, index) => {
           const number = index + 1
           const isDone = number < step
@@ -287,10 +277,10 @@ function StepRail({ step }: { step: StepNumber }) {
               aria-current={isCurrent ? "step" : undefined}
               className={
                 isCurrent
-                  ? "flex items-center gap-2 rounded-full bg-card px-2 py-1.5 text-sm font-semibold shadow-sm"
+                  ? "flex items-center gap-2 rounded-full bg-card py-1.5 pr-3 pl-1.5 text-sm font-semibold whitespace-nowrap shadow-sm"
                   : isDone
-                    ? "flex items-center gap-2 rounded-full px-2 py-1.5 text-sm"
-                    : "flex items-center gap-2 rounded-full px-2 py-1.5 text-sm text-muted-foreground"
+                    ? "flex items-center gap-2 rounded-full py-1.5 pr-3 pl-1.5 text-sm whitespace-nowrap"
+                    : "flex items-center gap-2 rounded-full py-1.5 pr-3 pl-1.5 text-sm whitespace-nowrap text-muted-foreground"
               }
             >
               <span
@@ -312,7 +302,7 @@ function StepRail({ step }: { step: StepNumber }) {
                   number
                 )}
               </span>
-              <span className="min-w-0 leading-tight">
+              <span>
                 {title}
                 {isDone ? <span className="sr-only"> (hotovo)</span> : null}
               </span>
@@ -350,13 +340,7 @@ export function RegistrationG({ step = 2 }: { step?: StepNumber }) {
           </Button>
 
           <div className="mt-3 space-y-4 rounded-3xl bg-secondary p-5 text-secondary-foreground sm:p-8">
-            <p className="flex items-center gap-2 text-sm font-medium">
-              <IconTent
-                aria-hidden
-                className="size-5 shrink-0"
-              />
-              {EVENT.organization}
-            </p>
+            <p className="text-sm font-medium">{EVENT.organization}</p>
             <h1 className="text-3xl text-foreground sm:text-4xl">{EVENT.name}</h1>
             <ul className="flex flex-wrap gap-2 text-sm text-foreground">
               <li className="flex items-center gap-1.5 rounded-full bg-card px-3 py-1">
@@ -429,28 +413,21 @@ export function RegistrationG({ step = 2 }: { step?: StepNumber }) {
                 aria-labelledby="g-step-heading"
                 className="space-y-5"
               >
-                <div className="flex items-center gap-3">
-                  <span
-                    aria-hidden
-                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground"
-                  >
-                    {step}
-                  </span>
-                  <h2
-                    id="g-step-heading"
-                    className="text-xl"
-                  >
-                    {STEPS[step - 1]}
-                  </h2>
-                </div>
+                <h2
+                  id="g-step-heading"
+                  className="text-xl"
+                >
+                  {STEPS[step - 1]}
+                </h2>
                 <Content />
               </section>
             </CardContent>
           </Card>
 
+          {/* Sticky: the price and the step buttons stay on screen while the form scrolls. */}
           <div className="sticky bottom-3 flex items-center justify-between gap-3 rounded-full bg-foreground py-2 pr-2 pl-5 text-background shadow-lg dark:bg-card dark:text-card-foreground">
             <p className="min-w-0 text-sm">
-              <span className="block text-xs">Turnus 1 · cena vybraných termínů</span>
+              <span className="block text-xs">Cena vybraných termínů</span>
               <span className="block text-base font-semibold tabular-nums">{FORM.total}</span>
             </p>
             <div className="flex shrink-0 items-center gap-2">

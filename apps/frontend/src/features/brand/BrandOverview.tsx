@@ -56,14 +56,14 @@ const DIRECTIONS = [
   },
   {
     name: "Směr G „Tábor v krocích“",
-    mood: "Rozvržení směru E, teplé barvy, písmo a jemné prvky směru B. Písková plocha, lesní zelená akce, terakotové doplňky, měkké stíny a výrazné zaoblení. Tmavý režim v neutrální černé, zelená zůstává jen pro akci a výběr.",
-    type: "Fraunces pro nadpisy, DM Sans pro text a čísla",
+    mood: "Rozvržení směru E, teplé plochy a jemné prvky směru B. Písková plocha, lesní zelená akce, světle šalvějové panely, měkké stíny a výrazné zaoblení. Tmavý režim v neutrální černé, zelená zůstává jen pro akci a výběr.",
+    type: "DM Sans pro nadpisy, text i čísla; nadpisy odlišuje řez, velikost a optická velikost písma",
     icons: "Tabler",
     composition:
-      "Přihláška: teplá hlavička akce s fakty v pilulkách, průvodce ve čtyřech krocích s číslovanou lištou, hotové kroky se sbalí do karty se Změnit, termíny jako karty, lepicí lišta s cenou nese i Zpět a Pokračovat; na mobilu Krok 2 ze 4 s průběhem. Seznam: tmavě zelená navigace nahoře místo postranního panelu, filtry v kartě jako zaškrtávátka s počty, tabulka seskupená po termínech, iniciály a zbývající částka jako hlavní číslo. Logo: monogram „a.“ v barvě akce.",
+      "Přihláška: šalvějová hlavička akce s fakty v pilulkách, průvodce ve čtyřech krocích s lištou, jejíž názvy se nikdy nezalomí, hotové kroky se sbalí do karty se Změnit, termíny jako karty, lepicí lišta s cenou zůstává při posunu na obrazovce a nese i Zpět a Pokračovat. Organizátor: tmavě zelená lišta nahoře s přepínačem organizace a akce, seznam přihlášek seskupený po termínech se zbývající částkou jako hlavním číslem, detail přihlášky s drobečkovou navigací Přihlášky / účastník. Logo: monogram „a.“ v barvě akce, od dlaždice po faviconu.",
     references: [
       ["Směr E", "kroky přihlášky, navigace nahoře, filtry s počty, seskupení po termínech"],
-      ["Směr B", "paleta, písmo, ikony, zaoblené karty, pilulky a lišta s cenou"],
+      ["Směr B", "teplé plochy, zelená, ikony, zaoblené karty, pilulky a lišta s cenou"],
       ["GOV.UK One thing per page", "jeden krok s jedním tématem, hotové kroky jako shrnutí"],
     ],
   },

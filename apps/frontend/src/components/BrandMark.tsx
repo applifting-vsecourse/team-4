@@ -1,9 +1,11 @@
 import logoUrl from "@/assets/akcio-logo.png"
 import { cn } from "@/lib/utils"
 
-// The monogram „a.“ proposed in brand direction G (S5-T03-1, POC): a two-storey a with the dot of
-// akc.io on a tile in the primary colour. It takes its colours from the theme tokens.
-function MonogramMark() {
+// The monogram „a.“ proposed in brand direction G (S5-T03-1, POC): a round single-storey a whose
+// stem touches the bowl, and the dot of akc.io sitting on the same baseline, on a tile in the
+// primary colour. Built from circles and one stroke, so it stays legible down to 16 px. It takes
+// its colours from the theme tokens; its size follows the font size.
+export function MonogramMark() {
   return (
     <svg
       viewBox="0 0 32 32"
@@ -13,23 +15,26 @@ function MonogramMark() {
       <rect
         width="32"
         height="32"
-        rx="8"
+        rx="9"
         className="fill-primary"
       />
       <g
         fill="none"
-        strokeWidth="3"
+        strokeWidth="3.25"
         strokeLinecap="round"
-        strokeLinejoin="round"
         className="stroke-primary-foreground"
       >
-        <path d="M9 11C10.3 9.4 12 8.5 14.2 8.5C17 8.5 18.5 10.1 18.5 12.7V22.8" />
-        <path d="M18.5 15.5H13.6C10.7 15.5 8.8 17.1 8.8 19.5C8.8 21.8 10.6 23.3 13 23.3C15.6 23.3 17.6 21.7 18.5 19.5" />
+        <circle
+          cx="13"
+          cy="16.75"
+          r="5.25"
+        />
+        <path d="M18.25 10.5V22" />
       </g>
       <circle
-        cx="23.4"
-        cy="22.6"
-        r="2"
+        cx="23.75"
+        cy="21.4"
+        r="2.25"
         className="fill-primary-foreground"
       />
     </svg>
