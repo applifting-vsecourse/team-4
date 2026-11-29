@@ -345,32 +345,37 @@
   --shadow-xl: var(--shadow-lg);
   --shadow-2xl: var(--shadow-lg);
 }
+/* Dark mode is a plain neutral black, not a dark green: the green and terracotta stay for the
+   action, the selection and the focus ring. Elevation by lighter surfaces:
+   sidebar < background < card < popover. */
 :root.brand-g.dark {
-  --background: oklch(0.19 0.016 150);
-  --foreground: oklch(0.94 0.014 90);
-  --card: oklch(0.23 0.018 150);
+  --background: oklch(0.16 0 0);
+  --foreground: oklch(0.96 0.005 85);
+  --card: oklch(0.205 0 0);
   --card-foreground: var(--foreground);
-  --popover: oklch(0.26 0.02 150);
+  --popover: oklch(0.235 0 0);
   --popover-foreground: var(--foreground);
   --primary: oklch(0.76 0.12 150);
-  --primary-foreground: oklch(0.2 0.04 150);
-  --secondary: oklch(0.32 0.05 45);
-  --secondary-foreground: oklch(0.88 0.06 55);
-  --muted: oklch(0.27 0.018 150);
-  --muted-foreground: oklch(0.75 0.02 110);
-  --accent: oklch(0.3 0.03 150);
+  --primary-foreground: oklch(0.18 0.03 150);
+  /* Terracotta only as a tint on black, so the event panel does not read as a brown block. */
+  --secondary: oklch(0.25 0.03 45);
+  --secondary-foreground: oklch(0.86 0.07 55);
+  --muted: oklch(0.25 0 0);
+  --muted-foreground: oklch(0.72 0 0);
+  --accent: oklch(0.28 0.025 150);
   --accent-foreground: var(--foreground);
-  --border: oklch(0.33 0.02 150);
-  --input: oklch(0.53 0.025 150);
-  --input-editable-surface: oklch(0.17 0.012 150);
+  --border: oklch(0.29 0 0);
+  /* Field boundaries keep at least 3:1 against the card (WCAG 1.4.11). */
+  --input: oklch(0.52 0 0);
+  --input-editable-surface: oklch(0.18 0 0);
   --ring: oklch(0.74 0.12 50);
-  --sidebar: oklch(0.16 0.016 150);
+  --sidebar: oklch(0.12 0 0);
   --sidebar-foreground: var(--foreground);
-  --sidebar-primary: oklch(0.3 0.04 150);
+  --sidebar-primary: oklch(0.27 0 0);
   --sidebar-primary-foreground: var(--foreground);
-  --sidebar-accent: oklch(0.26 0.03 150);
+  --sidebar-accent: oklch(0.22 0 0);
   --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: oklch(0.27 0.02 150);
+  --sidebar-border: oklch(0.22 0 0);
   --shadow-2xs: none;
   --shadow-xs: none;
   --shadow-sm: none;

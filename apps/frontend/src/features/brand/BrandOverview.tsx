@@ -56,7 +56,7 @@ const DIRECTIONS = [
   },
   {
     name: "Směr G „Tábor v krocích“",
-    mood: "Rozvržení směru E, teplé barvy, písmo a jemné prvky směru B. Písková plocha, lesní zelená akce, terakotové doplňky, měkké stíny a výrazné zaoblení.",
+    mood: "Rozvržení směru E, teplé barvy, písmo a jemné prvky směru B. Písková plocha, lesní zelená akce, terakotové doplňky, měkké stíny a výrazné zaoblení. Tmavý režim v neutrální černé, zelená zůstává jen pro akci a výběr.",
     type: "Fraunces pro nadpisy, DM Sans pro text a čísla",
     icons: "Tabler",
     composition:
