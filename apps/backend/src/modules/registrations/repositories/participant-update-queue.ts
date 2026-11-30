@@ -179,7 +179,9 @@ export const queueParticipantUpdate = async (
         where: { id: input.changeId },
         select: { summary: true },
       });
-      changes = changedValues(change.summary as unknown as ChangeSummary);
+      changes = changedValues(change.summary as unknown as ChangeSummary, {
+        withTerms: input.reason === 'organizerChange',
+      });
     }
 
     const contactEmail = row.event.contactEmail;

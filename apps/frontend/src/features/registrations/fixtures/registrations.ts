@@ -1,9 +1,11 @@
 import {
+  changeFormSchema,
   eventPaymentsSchema,
   eventToDoSchema,
   registrationDetailSchema,
   registrationListSchema,
   registrationSummarySchema,
+  type ChangeForm,
   type EventPayments,
   type EventToDo,
   type RegistrationDetail,
@@ -121,6 +123,29 @@ export function makeRegistrationDetail(
     genderOther: null,
     requiresManualAccommodation: false,
     answers: [],
+    ...overrides,
+  })
+}
+
+/** A term the registration does not hold yet, open for adding (F10-1). */
+export const TERM_SEPTEMBER = {
+  termId: uuid(103),
+  label: "Turnus 3",
+  startDate: "2027-09-05",
+  endDate: "2027-09-11",
+  priceMinor: 390_000,
+} as const
+
+/** What the organizer's edit form offers beside the detail (F10-1). */
+export function makeChangeForm(overrides: Partial<ChangeForm> = {}): ChangeForm {
+  const available = ({ status: _status, ...term }: typeof TERM_JULY | typeof TERM_AUGUST) => term
+  return changeFormSchema.parse({
+    availableTerms: [available(TERM_JULY), available(TERM_AUGUST), TERM_SEPTEMBER],
+    questions: [],
+    questionsVersion: "q0",
+    answers: [],
+    missingAnswers: [],
+    isGenderRequired: true,
     ...overrides,
   })
 }

@@ -39,6 +39,7 @@ import { GenderField } from "@/features/registrations/components/GenderField"
 import { ParticipationConditionsField } from "@/features/registrations/components/ParticipationConditionsField"
 import { QuestionAnswersFields } from "@/features/registrations/components/QuestionAnswersFields"
 import { RegistrationNeedsFields } from "@/features/registrations/components/RegistrationNeedsFields"
+import { RequiredMark } from "@/features/registrations/components/RequiredMark"
 import {
   CONDITIONS_MESSAGE,
   type RegistrationSubmitError,
@@ -544,18 +545,6 @@ export function RegistrationForm({
         </PendingButton>
       </form>
     </Form>
-  )
-}
-
-// Visual marker of a required field; the form explains it at the top.
-function RequiredMark() {
-  return (
-    <span
-      aria-hidden="true"
-      className="text-destructive"
-    >
-      *
-    </span>
   )
 }
 

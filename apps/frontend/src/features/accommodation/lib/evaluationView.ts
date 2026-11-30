@@ -88,7 +88,7 @@ export function toOrderPeople(
     id: entry.registrationId,
     position: entry.position,
     name: `${entry.firstName} ${entry.lastName}`,
-    receivedAt: formatPragueDateTime(entry.receivedAt),
+    queuedAt: formatPragueDateTime(entry.queuedAt),
     answer: hard ? labels.value(hard.attribute, entry.answer) : "",
     determinedAs:
       hard && entry.determinedValue !== null
@@ -194,7 +194,7 @@ export function toEvidence(run: RunEvidence, labels: AttributeLabels = GENDER_LA
     id: person.registrationId,
     position: person.position ?? 0,
     name: `${person.firstName} ${person.lastName}`,
-    receivedAt: formatPragueDateTime(person.receivedAt),
+    queuedAt: formatPragueDateTime(person.queuedAt),
     answer: hard ? labels.value(hard.attribute, person.answer) : "",
     determinedAs:
       hard && person.manualValue !== null

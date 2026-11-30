@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query"
 import { api } from "@/lib/api-client"
 
 import {
+  changeFormSchema,
   eventPaymentsSchema,
   eventToDoSchema,
   registrationDetailSchema,
@@ -64,6 +65,25 @@ export const eventRegistrationQueryOptions = (
     queryFn: async () =>
       registrationDetailSchema.parse(
         await api.get(`${registrationsPath(organizationId, eventId)}/${registrationId}`).json(),
+      ),
+  })
+
+/** The organizer's edit form of one registration (F10-1); reloaded with the detail. */
+export const changeFormQueryOptions = (
+  organizationId: string,
+  eventId: string,
+  registrationId: string,
+) =>
+  queryOptions({
+    queryKey: [
+      ...eventRegistrationKeys.detail(organizationId, eventId, registrationId),
+      "change-form",
+    ] as const,
+    queryFn: async () =>
+      changeFormSchema.parse(
+        await api
+          .get(`${registrationsPath(organizationId, eventId)}/${registrationId}/change-form`)
+          .json(),
       ),
   })
 

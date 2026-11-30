@@ -14,6 +14,8 @@ export const ROUTES = {
   eventPayments: "/organizations/$organizationId/events/$eventId/payments",
   eventRegistrations: "/organizations/$organizationId/events/$eventId/registrations",
   registration: "/organizations/$organizationId/events/$eventId/registrations/$registrationId",
+  registrationEdit:
+    "/organizations/$organizationId/events/$eventId/registrations/$registrationId/edit",
   editEvent: "/organizations/$organizationId/events/$eventId/edit",
   catalog: "/events",
   publicEvent: "/e/$publicId",

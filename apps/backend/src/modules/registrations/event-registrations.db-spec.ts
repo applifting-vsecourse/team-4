@@ -7,8 +7,11 @@ import {
   Registration,
 } from '@/generated/prisma/client';
 import { EventRegistrationsController } from '@/modules/registrations/controllers/event-registrations.controller';
+import { RegistrationChangesController } from '@/modules/registrations/controllers/registration-changes.controller';
 import { EventRegistrationsRepository } from '@/modules/registrations/repositories/event-registrations.repository';
+import { RegistrationChangesRepository } from '@/modules/registrations/repositories/registration-changes.repository';
 import { EventRegistrationsService } from '@/modules/registrations/services/event-registrations.service';
+import { RegistrationChangesService } from '@/modules/registrations/services/registration-changes.service';
 import { Mailbox, updateProviders } from '@/testing/confirmation-mail';
 import {
   CreatedEvent,
@@ -61,10 +64,12 @@ let prisma: PrismaService;
 beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({
     imports: [PrismaModule],
-    controllers: [EventRegistrationsController],
+    controllers: [EventRegistrationsController, RegistrationChangesController],
     providers: [
       EventRegistrationsService,
       EventRegistrationsRepository,
+      RegistrationChangesService,
+      RegistrationChangesRepository,
       ...updateProviders(new Mailbox()),
     ],
   }).compile();
@@ -451,21 +456,39 @@ describe('access', () => {
   });
 });
 
-const put = async (
+/**
+ * The organizer's change of the gender answer (F10-1) on the current version,
+ * the way the form saves it; on success the saved detail.
+ */
+const correct = async (
   userId: string | null,
   path: string,
-  body: unknown,
+  body: Record<string, unknown>,
 ): Promise<Call> => {
-  const response = await fetch(`${baseUrl}/${path}`, {
-    method: 'PUT',
+  const registrationId = path.split('/').pop() as string;
+  const current = await prisma.registration.findUnique({
+    where: { id: registrationId },
+    select: { version: true },
+  });
+  const response = await fetch(`${baseUrl}/${path}/changes`, {
+    method: 'POST',
     headers: {
       'content-type': 'application/json',
       ...(userId ? { 'x-test-user': userId } : {}),
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify({
+      moves: [],
+      cancelledTermIds: [],
+      expectedVersion: current?.version ?? 0,
+      ...body,
+    }),
   });
   const text = await response.text();
-  return { status: response.status, body: text ? JSON.parse(text) : null };
+  const result = {
+    status: response.status,
+    body: text ? JSON.parse(text) : null,
+  };
+  return result.status === 200 && userId ? get(userId, path) : result;
 };
 
 const stored = async (
@@ -516,12 +539,12 @@ describe('the gender answer', () => {
     expect(list.body.registrations[0]).not.toHaveProperty('gender');
   });
 
-  it('is corrected, kept after a reload, and cleared back to not answered', async () => {
+  it('is corrected and kept after a reload; a required one cannot be cleared', async () => {
     const f = await genderEvent();
     const registration = await f.register({ 0: 'confirmed' });
     const path = `${f.path}/${registration.id}`;
 
-    const saved = await put(f.ownerId, `${path}/gender`, { gender: 'female' });
+    const saved = await correct(f.ownerId, path, { gender: 'female' });
     expect(saved.status).toBe(200);
     expect(saved.body).toMatchObject({
       id: registration.id,
@@ -535,22 +558,33 @@ describe('the gender answer', () => {
     });
 
     // The same answer again changes nothing, not even the version.
-    await put(f.ownerId, `${path}/gender`, { gender: 'female' });
+    const same = await correct(f.ownerId, path, { gender: 'female' });
+    expect(same.body.code).toBe('no_change');
     expect((await stored(registration.id)).version).toBe(1);
 
     for (const gender of ['other', 'undisclosed']) {
-      const other = await put(f.ownerId, `${path}/gender`, { gender });
+      const other = await correct(f.ownerId, path, { gender });
       expect(other.body).toMatchObject({
         gender,
         requiresManualAccommodation: true,
       });
     }
 
-    const cleared = await put(f.ownerId, `${path}/gender`, { gender: null });
-    expect(cleared.body).toMatchObject({
-      gender: null,
-      requiresManualAccommodation: true,
-    });
+    // Rooms are split by gender: the current rules of the event apply (F10-1).
+    const cleared = await correct(f.ownerId, path, { gender: null });
+    expect(cleared.status).toBe(400);
+    expect(cleared.body.code).toBe('gender_required');
+  });
+
+  it('is cleared back to not answered where the event does not need it', async () => {
+    const f = await eventWith();
+    const registration = await f.register({ 0: 'confirmed' });
+    const path = `${f.path}/${registration.id}`;
+    await correct(f.ownerId, path, { gender: 'female' });
+
+    const cleared = await correct(f.ownerId, path, { gender: null });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.gender).toBeNull();
   });
 
   it('keeps own words with "Jiná odpověď" and drops them with another answer', async () => {
@@ -558,7 +592,7 @@ describe('the gender answer', () => {
     const registration = await f.register({ 0: 'confirmed' });
     const path = `${f.path}/${registration.id}`;
 
-    const saved = await put(f.ownerId, `${path}/gender`, {
+    const saved = await correct(f.ownerId, path, {
       gender: 'other',
       genderOther: ' nebinární ',
     });
@@ -569,25 +603,26 @@ describe('the gender answer', () => {
     });
     expect((await get(f.ownerId, path)).body.genderOther).toBe('nebinární');
 
-    const another = await put(f.ownerId, `${path}/gender`, { gender: 'male' });
+    const another = await correct(f.ownerId, path, { gender: 'male' });
     expect(another.body).toMatchObject({ gender: 'male', genderOther: null });
   });
 
   it('refuses an unknown value, several values or none, keeping the stored one', async () => {
     const f = await eventWith();
     const registration = await f.register({ 0: 'confirmed' });
-    const path = `${f.path}/${registration.id}/gender`;
-    await put(f.ownerId, path, { gender: 'male' });
+    const path = `${f.path}/${registration.id}`;
+    await correct(f.ownerId, path, { gender: 'male' });
 
     for (const body of [
       { gender: 'unknown' },
       { gender: ['female', 'male'] },
       {},
-      { gender: 'female', firstName: 'Jiná' },
+      // The e-mail is the participant's identity and stays read-only.
+      { gender: 'female', email: 'jina@example.test' },
       { gender: 'female', genderOther: 'nebinární' },
       { gender: 'other', genderOther: 'x'.repeat(101) },
     ]) {
-      const refused = await put(f.ownerId, path, body);
+      const refused = await correct(f.ownerId, path, body);
       expect({ body, status: refused.status }).toEqual({ body, status: 400 });
     }
     expect(await stored(registration.id)).toEqual({
@@ -609,11 +644,9 @@ describe('the gender answer', () => {
       },
     });
 
-    const refused = await put(
-      f.ownerId,
-      `${f.path}/${registration.id}/gender`,
-      { gender: 'female' },
-    );
+    const refused = await correct(f.ownerId, `${f.path}/${registration.id}`, {
+      gender: 'female',
+    });
     expect(refused.status).toBe(409);
     expect(refused.body.code).toBe('change_pending');
     expect(await stored(registration.id)).toEqual({
@@ -632,16 +665,16 @@ describe('the gender answer', () => {
     });
 
     for (const path of [
-      `${mine.path}/${ofForeign.id}/gender`,
-      `${foreign.path}/${ofForeign.id}/gender`,
+      `${mine.path}/${ofForeign.id}`,
+      `${foreign.path}/${ofForeign.id}`,
     ]) {
-      expect((await put(mine.ownerId, path, { gender: 'male' })).status).toBe(
-        404,
-      );
+      expect(
+        (await correct(mine.ownerId, path, { gender: 'male' })).status,
+      ).toBe(404);
     }
     expect(
       (
-        await put(null, `${foreign.path}/${ofForeign.id}/gender`, {
+        await correct(null, `${foreign.path}/${ofForeign.id}`, {
           gender: 'male',
         })
       ).status,

@@ -21,6 +21,7 @@ import {
   createOrganization,
   createRegistration,
 } from '@/testing/factories';
+import { organizerChange } from '@/testing/organizer-change';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
@@ -181,20 +182,22 @@ const determine = async (
   });
 };
 
-/** The organizer's gender correction (F64), the way the API makes it. */
+/** The organizer's gender correction (F10-1), the way the API makes it. */
 const correctGender = (
   f: Fixture,
   registration: Registration,
   gender: 'female' | 'male' | 'other' | 'undisclosed' | null,
-): Promise<unknown> =>
-  app.get(EventRegistrationsRepository).updateGender(
+  genderOther: string | null = null,
+): Promise<void> =>
+  organizerChange(
+    app,
     {
       organizationId: f.event.organizationId,
       ownerId: f.ownerId,
       eventId: f.event.id,
     },
     registration.id,
-    { gender, genderOther: null },
+    { gender, genderOther },
   );
 
 const versions = async (f: Fixture): Promise<number[]> =>
@@ -339,15 +342,7 @@ describe('determining the effective value', () => {
     // The own words of "Jiná odpověď" are no input of a room proposal.
     await correctGender(f, registration, 'other');
     expect(await layoutVersions(f)).toEqual([3, 0]);
-    await app.get(EventRegistrationsRepository).updateGender(
-      {
-        organizationId: f.event.organizationId,
-        ownerId: f.ownerId,
-        eventId: f.event.id,
-      },
-      registration.id,
-      { gender: 'other', genderOther: 'Nebinární' },
-    );
+    await correctGender(f, registration, 'other', 'Nebinární');
     expect(await layoutVersions(f)).toEqual([3, 0]);
   });
 

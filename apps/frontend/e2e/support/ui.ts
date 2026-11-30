@@ -1,4 +1,4 @@
-import { type Frame, type Locator, type Page } from "@playwright/test"
+import { expect, type Frame, type Locator, type Page } from "@playwright/test"
 
 /** Picks a `yyyy-MM-dd` date in the app's DatePicker behind `field`. */
 export async function pickDate(
@@ -32,4 +32,19 @@ export function definition(scope: Page | Frame | Locator, term: string) {
     .locator("dt")
     .filter({ hasText: new RegExp(`^${term}$`) })
     .locator("xpath=following-sibling::dd[1]")
+}
+
+/**
+ * Správa akce → Detail účastníka → Upravit přihlášku (F10-1): opens the
+ * organizer's edit, lets `edit` fill the form, confirms the review and waits
+ * for the detail again. Returns nothing until the change is saved.
+ */
+export async function editAsOrganizer(page: Page, edit: () => Promise<void>) {
+  await page.getByRole("link", { name: "Upravit přihlášku" }).click()
+  await expect(page.getByRole("heading", { name: "Upravit přihlášku", level: 1 })).toBeVisible()
+  await edit()
+  await page.getByRole("button", { name: "Zkontrolovat změny" }).click()
+  const review = page.getByRole("dialog", { name: /Kontrola změn přihlášky|Odhlášení/ })
+  await review.getByRole("button", { name: /Potvrdit/ }).click()
+  await expect(page.getByRole("link", { name: "Upravit přihlášku" })).toBeVisible()
 }

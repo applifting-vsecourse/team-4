@@ -441,9 +441,11 @@ current data; a run only proposes and never changes a participation, a debt or a
   (`basedOnAnswer`) and applies only while the answer is still the same, so any change of the
   answer cancels it without a trigger. Without an effective value the participant is not
   evaluated (reason R); no value is guessed.
-- **Order.** By `registration.receivedAt`, then by registration id. A manual order
-  (`accommodation_term_order`, F39-1) wins; someone it does not list goes right after everyone
-  received before them.
+- **Order.** By `registration_term.queuedAt` (the moment the interest in that term was recorded:
+  the receipt for a submitted term, the moment of adding for one added, moved to or re-added
+  later), then by registration id (ADR-0008). A manual order (`accommodation_term_order`, F39-1)
+  wins; someone it does not list goes right after everyone queued before them, and a re-added
+  person leaves it.
 - **Runs.** `accommodation_run` stores the rooms with the term's beds, the rules, every
   participant's answer, determination and effective value, the order with positions, the
   solver version and the proposal (or the conflict, or the error of a failed run). A

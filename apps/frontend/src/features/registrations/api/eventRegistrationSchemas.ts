@@ -1,6 +1,11 @@
 import { z } from "zod"
 
-import { answerViewSchema } from "@/features/registrations/api/questionSchemas"
+import { availableTermSchema } from "@/features/registrations/api/participantRegistrationSchemas"
+import {
+  answerSchema,
+  answerViewSchema,
+  formQuestionSchema,
+} from "@/features/registrations/api/questionSchemas"
 import {
   activeParticipationStatusSchema,
   genderOtherSchema,
@@ -65,6 +70,24 @@ export const registrationDetailSchema = registrationSummarySchema.extend({
   /** Every question of the organizer (#485) with the answer given or none. */
   answers: z.array(answerViewSchema),
 })
+
+/** What the organizer's edit form offers beside the detail (F10-1). */
+export const changeFormSchema = z.object({
+  /** Every term of the event, by start, with today's price. */
+  availableTerms: z.array(availableTermSchema),
+  /** The categorical questions of the form, in form order (#485). */
+  questions: z.array(formQuestionSchema),
+  /** Sent back with a change; another one is refused. */
+  questionsVersion: z.string(),
+  /** The answers given; a question without one is not answered. */
+  answers: z.array(answerSchema),
+  /** Required questions without an answer: any change but a cancellation alone answers them. */
+  missingAnswers: z.array(z.string().uuid()),
+  /** Rooms are split by gender: an answer is needed except to cancel alone. */
+  isGenderRequired: z.boolean(),
+})
+
+export type ChangeForm = z.infer<typeof changeFormSchema>
 
 export type RegistrationSummary = z.infer<typeof registrationSummarySchema>
 export type RegistrationList = z.infer<typeof registrationListSchema>

@@ -68,7 +68,7 @@ export class ParticipantAccessController {
   async requestLink(
     @Body() dto: RequestMagicLinkDto,
   ): Promise<MagicLinkRequestedDto> {
-    await this.access.requestLink(dto.email);
+    await this.access.requestLink(dto.email, new Date(), dto.registrationId);
     return { message: LINK_REQUESTED_MESSAGE };
   }
 

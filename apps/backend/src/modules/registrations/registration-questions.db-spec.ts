@@ -162,6 +162,18 @@ type Fixture = CreatedEvent & {
   save: (questions: unknown[]) => Promise<Call>;
 };
 
+/** Another term of the fixture's event, for a change that adds one. */
+const extraTerm = (f: Fixture) =>
+  prisma.eventTerm.create({
+    data: {
+      eventId: f.event.id,
+      label: 'Turnus 2',
+      startDate: new Date(`${inDays(80)}T00:00:00Z`),
+      endDate: new Date(`${inDays(86)}T00:00:00Z`),
+      priceMinor: 0,
+    },
+  });
+
 const setup = async (): Promise<Fixture> => {
   const owner = await createOrganizer(prisma);
   const organization = await createOrganization(prisma, { ownerId: owner.id });
@@ -433,27 +445,26 @@ describe('answers of the participant and the organizer', () => {
     expect(detail.body.answers).toEqual([]);
     expect(detail.body.missingAnswers).toEqual([school.id]);
 
-    // Any other change waits for the answer.
-    const blocked = await call('POST', `${path}/changes/preview`, own, {
+    // A correction of the data or a cancellation does not wait for the
+    // answer (F10-1).
+    const correction = await call('POST', `${path}/changes/preview`, own, {
       moves: [],
       cancelledTermIds: [],
       phone: '+420731987654',
     });
-    expect(blocked.status).toBe(400);
-    expect(blocked.body.code).toBe('answer_required');
-    // A cancellation does not wait for it; with another change it does.
+    expect(correction.status).toBe(200);
     const cancel = { moves: [], cancelledTermIds: [f.terms[0].id] };
     expect(
       (await call('POST', `${path}/changes/preview`, own, cancel)).status,
     ).toBe(200);
-    expect(
-      (
-        await call('POST', `${path}/changes/preview`, own, {
-          ...cancel,
-          phone: '+420731987654',
-        })
-      ).body.code,
-    ).toBe('answer_required');
+    // A term added is evaluated by the answers, so it waits for them.
+    const added = await call('POST', `${path}/changes/preview`, own, {
+      moves: [],
+      cancelledTermIds: [],
+      addedTermIds: [(await extraTerm(f)).id],
+    });
+    expect(added.status).toBe(400);
+    expect(added.body.code).toBe('answer_required');
 
     const proposal = {
       moves: [],
@@ -594,8 +605,8 @@ describe('what splits rooms is required (PO feedback)', () => {
     expect(noGender.body.code).toBe('gender_required');
     expect((await submit(f, { gender: 'undisclosed' })).status).toBe(201);
 
-    // The earlier registration is asked for it on its next change; a
-    // cancellation alone goes through.
+    // The earlier registration is asked for it when it adds a term; a
+    // correction of the data or a cancellation goes through (F10-1).
     const account = (
       await prisma.registration.findUniqueOrThrow({
         where: { id: before.body.id },
@@ -610,7 +621,13 @@ describe('what splits rooms is required (PO feedback)', () => {
       cancelledTermIds: [],
       phone: '+420731987654',
     });
-    expect(phone.body.code).toBe('gender_required');
+    expect(phone.status).toBe(200);
+    const added = await call('POST', `${path}/changes/preview`, own, {
+      moves: [],
+      cancelledTermIds: [],
+      addedTermIds: [(await extraTerm(f)).id],
+    });
+    expect(added.body.code).toBe('gender_required');
     expect(
       (
         await call('POST', `${path}/changes/preview`, own, {
