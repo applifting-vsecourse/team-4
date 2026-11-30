@@ -1,7 +1,9 @@
 import { useMemo, useState, type ReactNode } from "react"
+import { RefreshCw } from "lucide-react"
 import { toast } from "sonner"
 
 import { Notice } from "@/components/Notice"
+import { Button } from "@/components/ui/button"
 import { formatCalendarRange } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 
@@ -27,7 +29,7 @@ import { GENDER_REQUIRED } from "@/features/registrations/components/Registratio
 import { type ChangeTarget } from "@/features/registrations/hooks/useRegistrationChange"
 import {
   buildProposal,
-  isCancellationOnly,
+  changesTerms,
   validateContact,
   type EditState,
 } from "@/features/registrations/lib/changeProposal"
@@ -40,6 +42,8 @@ import {
 /** The registration as the editor reads it, from either side's detail. */
 export type EditableRegistration = {
   id: string
+  /** The registration's version; the change is checked against the one opened. */
+  version: number
   contact: ContactValues
   needs: RegistrationNeeds
   /** Every term of the registration, released ones included. */
@@ -60,6 +64,11 @@ type RegistrationEditorProps = {
   registration: EditableRegistration
   /** Under the gender answer, e.g. the roommate wishes. */
   accommodationContent?: ReactNode
+  /**
+   * Why nothing can be saved now, with the way out, e.g. a participant's
+   * request to decide first. The form and its values stay.
+   */
+  blocker?: ReactNode
   /** The registration changed meanwhile and must be loaded again. */
   onReload: () => void
   /** Leaves the form: "Zrušit" without a result, or after a saved change. */
@@ -78,6 +87,12 @@ const SAVED = {
   },
 } as const
 
+/** A blocker is shown above the form; the review points back to it. */
+const BLOCKED = {
+  own: "Změnu teď nelze uložit, důvod je uvedený nahoře.",
+  managed: "Změnu teď nelze uložit, důvod je uvedený nahoře.",
+} as const
+
 const NOTHING_CHANGED = {
   own: "Nic jste nezměnili. Upravte údaje nebo pohlaví pro ubytování, přidejte termín nebo se z termínu odhlaste.",
   managed:
@@ -92,11 +107,18 @@ const NOTHING_CHANGED = {
 // the sentences differ.
 export function RegistrationEditor({
   target,
-  registration,
+  registration: live,
   accommodationContent,
+  blocker,
   onReload,
   onLeave,
 }: RegistrationEditorProps) {
+  // The registration as opened: the change is worked out against it, so a
+  // background update never proposes undoing another person's correction or
+  // cancelling the term they added. A newer version is a conflict to reload.
+  const [registration] = useState(live)
+  const [isSaved, setIsSaved] = useState(false)
+  const isChangedMeanwhile = !isSaved && live.version !== registration.version
   const { contact, needs, terms, availableTerms, questions } = registration
   const currentAnswers = useMemo<AnswerValues>(
     () =>
@@ -147,28 +169,30 @@ export function RegistrationEditor({
   // Answered before the rule, or never: asked for before other changes.
   const isGenderMissing = registration.isGenderRequired && contact.gender === null
 
-  const review = () => {
+  /** False when something must be fixed first; the form then focuses it. */
+  const review = (): boolean => {
     const contactErrors = validateContact(state)
     const invalidNeeds = validateNeeds(state.needs)
     const next = buildProposal({ ...contact, needs, heldTermIds, answers: currentAnswers }, state)
-    // A required question comes first, also one added after the registration,
-    // except for a cancellation alone, which is always possible (#485).
-    const unanswered =
-      next && isCancellationOnly(next)
-        ? {}
-        : Object.fromEntries(
-            missingAnswers(questions, state.answers).map((question) => [
-              question.id,
-              "Vyberte odpověď.",
-            ]),
-          )
-    setErrors(contactErrors)
-    setNeedsErrors(invalidNeeds)
-    // Rooms are split by gender: it needs an answer, except to cancel alone.
+    // A term added or replaced is evaluated by the answers: every required one
+    // first, also one added after the registration. A correction of the data
+    // or a cancellation is saved without an unrelated missing answer (F10-1).
+    const isTermChange = next !== null && changesTerms(next)
+    const unanswered = isTermChange
+      ? Object.fromEntries(
+          missingAnswers(questions, state.answers).map((question) => [
+            question.id,
+            "Před přidáním nebo náhradou termínu vyberte odpověď.",
+          ]),
+        )
+      : {}
+    // Rooms are split by gender, so a new term needs an answer.
     const missingGender =
-      registration.isGenderRequired && state.gender === null && !(next && isCancellationOnly(next))
+      isTermChange && registration.isGenderRequired && state.gender === null
         ? GENDER_REQUIRED
         : undefined
+    setErrors(contactErrors)
+    setNeedsErrors(invalidNeeds)
     setAnswerErrors(unanswered)
     setGenderError(missingGender)
     if (
@@ -178,20 +202,46 @@ export function RegistrationEditor({
         0 ||
       missingGender
     ) {
-      setMessage(undefined)
-      return
+      setMessage("Opravte zvýrazněné údaje.")
+      return false
+    }
+    if (blocker) {
+      setMessage(BLOCKED[target.kind])
+      return true
     }
     if (!next) {
       setMessage(NOTHING_CHANGED[target.kind])
-      return
+      return true
     }
     setMessage(undefined)
     // Against the questions shown: changed meanwhile, the server refuses it.
     setProposal({ ...next, questionsVersion: registration.questionsVersion })
+    return true
   }
 
   return (
     <>
+      {blocker}
+      {isChangedMeanwhile ? (
+        <Notice
+          tone="warning"
+          title="Přihláška se mezitím změnila"
+        >
+          <p>
+            Změny z tohoto formuláře by ji přepsaly, a proto je nejde uložit. Po načtení se formulář
+            otevře znovu s aktuálními údaji.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onReload}
+          >
+            <RefreshCw />
+            Načíst přihlášku znovu
+          </Button>
+        </Notice>
+      ) : null}
       {registration.missingAnswers.length > 0 || isGenderMissing ? (
         <Notice
           tone="warning"
@@ -201,7 +251,8 @@ export function RegistrationEditor({
           {registration.missingAnswers.length > 0
             ? "Odpovězte na povinnou otázku v části Otázky pořadatele. "
             : null}
-          Do té doby lze přihlášku jen odhlásit, jiné změny uložit nelze.
+          Bez odpovědi nelze přidat ani nahradit termín. Údaje lze opravit a termíny odhlásit i bez
+          ní.
         </Notice>
       ) : null}
       <RegistrationChangeForm
@@ -232,9 +283,11 @@ export function RegistrationEditor({
         <ChangeReviewDialog
           target={target}
           proposal={proposal}
+          openedVersion={registration.version}
           heldTerms={active}
           onClose={() => setProposal(null)}
           onDone={(result) => {
+            setIsSaved(true)
             toast.success(SAVED[target.kind][result.outcome])
             onLeave(result)
           }}

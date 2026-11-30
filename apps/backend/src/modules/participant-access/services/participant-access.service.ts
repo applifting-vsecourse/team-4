@@ -42,8 +42,13 @@ export class ParticipantAccessService {
    * Issues a link for an e-mail with registrations unless the limit is used
    * up. Returns nothing either way, and the e-mail goes out after the
    * response, so neither the answer nor its timing tells whether it exists.
+   * With `registrationId` the link opens that registration after sign-in.
    */
-  async requestLink(rawEmail: string, now = new Date()): Promise<void> {
+  async requestLink(
+    rawEmail: string,
+    now = new Date(),
+    registrationId?: string,
+  ): Promise<void> {
     const email = normalizeEmail(rawEmail);
     const token = newToken();
     const issued = await this.repository.issueLink(
@@ -53,19 +58,24 @@ export class ParticipantAccessService {
     );
     if (!issued) return;
 
-    const sending = this.deliver(issued.deliveryId, email, token).finally(() =>
-      this.sending.delete(sending),
-    );
+    const sending = this.deliver(
+      issued.deliveryId,
+      email,
+      token,
+      registrationId,
+    ).finally(() => this.sending.delete(sending));
     this.sending.add(sending);
   }
 
   /**
    * A fresh single-use link for the confirmation e-mail of a new registration.
    * Returns the full URL; the caller must keep it out of logs and storage.
+   * With `registrationId` the link opens that registration after sign-in.
    */
   async issueConfirmationLink(
     accountId: string,
     now = new Date(),
+    registrationId?: string,
   ): Promise<string> {
     const token = newToken();
     await this.repository.issueConfirmationLink(
@@ -73,7 +83,7 @@ export class ParticipantAccessService {
       hashToken(token),
       now,
     );
-    return this.linkUrl(token);
+    return this.linkUrl(token, registrationId);
   }
 
   /** Resolves when e-mails started so far have been handed over or failed. */
@@ -113,17 +123,22 @@ export class ParticipantAccessService {
     await this.repository.revokeSession(hashToken(sessionToken), now);
   }
 
-  private linkUrl(token: string): string {
-    return `${this.config.frontendUrl}/my-registrations/verify?token=${token}`;
+  /** The sign-in page, which goes on to the registration when one is given. */
+  private linkUrl(token: string, registrationId?: string): string {
+    const url = new URL(`${this.config.frontendUrl}/my-registrations/verify`);
+    url.searchParams.set('token', token);
+    if (registrationId) url.searchParams.set('registration', registrationId);
+    return url.toString();
   }
 
   private async deliver(
     deliveryId: string,
     to: string,
     token: string,
+    registrationId?: string,
   ): Promise<void> {
     try {
-      const url = this.linkUrl(token);
+      const url = this.linkUrl(token, registrationId);
       const html = await renderEmail(ParticipantMagicLink, { url });
       await this.email.sendEmail(to, 'Přihlašovací odkaz do akc.io', html, [
         brandLogo,

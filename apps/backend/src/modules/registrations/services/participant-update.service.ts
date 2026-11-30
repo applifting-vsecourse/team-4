@@ -63,15 +63,20 @@ export class ParticipantUpdateService {
     let delivered: string | null | undefined;
     try {
       // A delivery without them cannot be sent as the message promises.
-      if (!claimed.paymentToken) {
+      if (!claimed.paymentToken || !claimed.registrationId) {
         throw new Error('The delivery has no registration to link to');
       }
-      let url = `${this.config.frontendUrl}/my-registrations`;
+      // The registration the message is about, through sign-in when needed (F10-1).
+      let url = `${this.config.frontendUrl}/my-registrations/${claimed.registrationId}`;
       if (update.hasMagicLink) {
         if (!claimed.accountId) {
           throw new Error('The delivery has no account to sign in');
         }
-        url = await this.access.issueConfirmationLink(claimed.accountId);
+        url = await this.access.issueConfirmationLink(
+          claimed.accountId,
+          new Date(),
+          claimed.registrationId,
+        );
         secrets.push(url, new URL(url).searchParams.get('token') ?? '');
       }
       const payUrl = `${this.config.frontendUrl}/platba/${claimed.paymentToken}`;

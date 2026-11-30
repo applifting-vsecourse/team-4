@@ -24,7 +24,7 @@ import { AvailableTermDto } from '@/modules/registrations/dto/participant-regist
 import {
   GENDER_MESSAGE,
   GenderOther,
-  PHONE_MESSAGE,
+  IsInternationalPhone,
   toE164,
   trim,
 } from '@/modules/registrations/dto/registration-input.dto';
@@ -50,7 +50,6 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  Matches,
   MaxLength,
   Min,
   ValidateIf,
@@ -138,8 +137,7 @@ export class ChangeProposalDto {
   @ApiPropertyOptional({ example: '+420 777 123 456' })
   @ValidateIf((_: object, value: unknown) => value !== undefined)
   @Transform(toE164)
-  @IsString({ message: PHONE_MESSAGE })
-  @Matches(/^\+[1-9]\d{6,14}$/, { message: PHONE_MESSAGE })
+  @IsInternationalPhone()
   phone?: string;
 
   @ApiPropertyOptional({

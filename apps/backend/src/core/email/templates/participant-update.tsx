@@ -91,7 +91,7 @@ export const participantUpdateSubject = (
 
 export interface ParticipantUpdateProps {
   update: ParticipantUpdatePayload;
-  /** Signed-in access when the contact is the account's e-mail, else the sign-in page. */
+  /** The registration's detail, signed in when the contact is the account's e-mail. */
   url: string;
   /** The payment page the QR code encodes. */
   payUrl: string;
@@ -328,7 +328,7 @@ export const ParticipantUpdate = ({
                 href={url}
                 className="bg-gray-900 text-white font-semibold rounded-md px-6 py-3 box-border block w-full text-center"
               >
-                Moje přihlášky
+                Zobrazit přihlášku
               </Button>
               <Text className="text-gray-600 text-xs leading-5 mt-2 mb-0">
                 {update.hasMagicLink

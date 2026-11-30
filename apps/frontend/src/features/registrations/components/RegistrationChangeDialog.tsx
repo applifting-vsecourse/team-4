@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { RefreshCw } from "lucide-react"
 
 import { FormError } from "@/components/FormError"
@@ -66,6 +66,11 @@ export type RegistrationChangeDialogProps = {
   isStale?: boolean
   /** What changed meanwhile; the registration itself unless told. */
   staleTitle?: string
+  /**
+   * Why the change cannot be confirmed now, with the way to resolve it in
+   * place of the confirmation, e.g. a request to decide first (F10-1).
+   */
+  blocked?: { title: string; action: ReactNode }
   isSubmitting?: boolean
   onOpenChange?: (isOpen: boolean) => void
   /** Confirms the change; `isReleaseAccepted` is the state of the consent checkbox. */
@@ -94,6 +99,7 @@ export function RegistrationChangeDialog({
   errorMessage,
   isStale = false,
   staleTitle = "Přihláška se mezitím změnila. Načtěte ji znovu a změnu potvrďte.",
+  blocked,
   isSubmitting = false,
   onOpenChange,
   onConfirm,
@@ -130,6 +136,13 @@ export function RegistrationChangeDialog({
             <Notice
               tone="error"
               title={staleTitle}
+            />
+          ) : null}
+
+          {blocked ? (
+            <Notice
+              tone="warning"
+              title={blocked.title}
             />
           ) : null}
 
@@ -196,6 +209,8 @@ export function RegistrationChangeDialog({
               <RefreshCw />
               Načíst přihlášku znovu
             </Button>
+          ) : blocked ? (
+            blocked.action
           ) : (
             <PendingButton
               type="button"

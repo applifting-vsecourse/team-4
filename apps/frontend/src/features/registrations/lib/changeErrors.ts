@@ -14,7 +14,10 @@ export type ChangeError =
   | { kind: "release_consent_required"; preview: ChangePreview }
   /** The organizer changed the questions meanwhile (#485): read them again. */
   | { kind: "questions_changed" }
-  | { kind: "message"; message: string }
+  /** A participant's request waits for the organizer's decision (F10-1). */
+  | { kind: "pending" }
+  /** Shown as it is; retrying helps only when the server gave no reason. */
+  | { kind: "message"; message: string; isRetryable: boolean }
 
 const FALLBACK = "Změnu se nepodařilo odeslat. Zkuste to prosím znovu."
 
@@ -33,12 +36,13 @@ export function describeChangeError(error: unknown): ChangeError {
   const preview = readPreview(error)
   if (code === "registration_stale") return { kind: "stale" }
   if (code === "questions_changed") return { kind: "questions_changed" }
+  if (code === "change_pending") return { kind: "pending" }
   if (code === "approval_changed" && preview) return { kind: "approval_changed", preview }
   if (code === "release_consent_required" && preview) {
     return { kind: "release_consent_required", preview }
   }
-  if (status === 400 || status === 409) {
-    return { kind: "message", message: message ?? FALLBACK }
+  if ((status === 400 || status === 409) && message) {
+    return { kind: "message", message, isRetryable: false }
   }
-  return { kind: "message", message: FALLBACK }
+  return { kind: "message", message: FALLBACK, isRetryable: true }
 }

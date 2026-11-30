@@ -57,7 +57,7 @@ type Story = StoryObj<typeof meta>
 
 /** A new phone number, then "Zkontrolovat změny": the server's review opens. */
 async function changePhone({ canvas }: Pick<StoryContext, "canvas">) {
-  const phone = await canvas.findByLabelText("Telefon", {}, { timeout: 5000 })
+  const phone = await canvas.findByRole("textbox", { name: "Telefon" }, { timeout: 5000 })
   await userEvent.clear(phone)
   await userEvent.type(phone, "+420 731 987 654")
   await userEvent.click(canvas.getByRole("button", { name: "Zkontrolovat změny" }))
@@ -111,9 +111,12 @@ export const NothingChanged: Story = {
 
 export const ValidationError: Story = {
   play: async ({ canvas }) => {
-    await userEvent.clear(await canvas.findByLabelText("Telefon"))
+    const phone = await canvas.findByRole("textbox", { name: "Telefon" }, { timeout: 5000 })
+    await userEvent.clear(phone)
     await userEvent.click(canvas.getByRole("button", { name: "Zkontrolovat změny" }))
-    await showsText(/Zadejte telefon s mezinárodní předvolbou/)
+    await showsText("Vyplňte telefon.")
+    await expect(phone).toHaveAccessibleDescription("Vyplňte telefon.")
+    await waitFor(() => expect(phone).toHaveFocus())
   },
 }
 
@@ -491,7 +494,7 @@ export const LockedByPendingRequest: Story = {
   },
   play: async ({ canvas }) => {
     await showsText(/Žádost o změnu čeká na schválení organizátora/)
-    await expect(canvas.queryByLabelText("Telefon")).not.toBeInTheDocument()
+    await expect(canvas.queryByRole("textbox", { name: "Telefon" })).not.toBeInTheDocument()
     await expect(canvas.queryByRole("checkbox", { name: /^Turnus 1/ })).not.toBeInTheDocument()
     await userEvent.click(await canvas.findByRole("button", { name: "Upravit výběr" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Výběr spolubydlících" }))
@@ -571,8 +574,11 @@ export const MissingRequiredAnswer: Story = {
     await expect(
       await canvas.findByText("Přihláška potřebuje doplnit odpověď", {}, { timeout: 5000 }),
     ).toBeVisible()
+    // A new term is evaluated by the answers, so it needs them first (F10-1).
+    await userEvent.click(canvas.getByRole("checkbox", { name: /^Turnus 3/ }))
     await userEvent.click(canvas.getByRole("button", { name: "Zkontrolovat změny" }))
-    await showsText("Vyberte odpověď.")
+    await showsText("Před přidáním nebo náhradou termínu vyberte odpověď.")
+    await userEvent.click(canvas.getByRole("checkbox", { name: /^Turnus 3/ }))
     await userEvent.click(canvas.getByRole("radio", { name: "ZŠ Lipová" }))
     await userEvent.click(canvas.getByRole("button", { name: "Zkontrolovat změny" }))
     const dialog = await review()
@@ -620,10 +626,8 @@ export const MissingGender: Story = {
     await expect(
       await canvas.findByText("Přihláška potřebuje doplnit odpověď", {}, { timeout: 5000 }),
     ).toBeVisible()
+    // A correction of the data needs no unrelated missing answer (F10-1).
     await changePhone(context)
-    await showsText("Vyberte odpověď, i kdyby to mělo být „Nechci uvést“.")
-    await userEvent.click(canvas.getByRole("radio", { name: "Nechci uvést" }))
-    await userEvent.click(canvas.getByRole("button", { name: "Zkontrolovat změny" }))
     await review()
   },
 }

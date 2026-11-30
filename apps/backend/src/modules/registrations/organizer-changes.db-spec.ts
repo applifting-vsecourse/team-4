@@ -425,6 +425,28 @@ describe('a registration with every term cancelled', () => {
     ).toEqual([other.id]);
   });
 
+  it('has its data corrected while every term stays cancelled', async () => {
+    const fixture = await setup(null);
+    const registration = await register(fixture, { 1: 'cancelled' });
+
+    const { result } = await organizerChange(fixture, registration, {
+      phone: '+420 (731) 987-654',
+    });
+
+    expect(result.status).toBe(200);
+    expect(result.body.kinds).toEqual(['data']);
+    expect(await statuses(registration)).toEqual({
+      [fixture.terms[1].id]: 'cancelled',
+    });
+    expect(
+      (
+        await prisma.registration.findUniqueOrThrow({
+          where: { id: registration.id },
+        })
+      ).phone,
+    ).toBe('+420731987654');
+  });
+
   it('is not reopened by the participant', async () => {
     const fixture = await setup(null);
     const registration = await register(fixture, { 1: 'cancelled' });
@@ -469,7 +491,19 @@ describe('missing required answers', () => {
     expect(result.body.kinds).toEqual(['cancel_all']);
   });
 
-  it('are asked for with any other change', async () => {
+  it('do not hold back a correction of the data', async () => {
+    const fixture = await genderEvent();
+    const registration = await register(fixture, { 1: 'confirmed' });
+
+    const { result } = await organizerChange(fixture, registration, {
+      phone: '+420731987654',
+    });
+
+    expect(result.status).toBe(200);
+    expect(result.body.kinds).toEqual(['data']);
+  });
+
+  it('are asked for when a term is added or replaced', async () => {
     const fixture = await genderEvent();
     const registration = await register(fixture, { 1: 'confirmed' });
 

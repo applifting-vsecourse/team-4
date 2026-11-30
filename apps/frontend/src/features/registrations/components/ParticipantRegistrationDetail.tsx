@@ -401,6 +401,7 @@ export function ParticipantRegistrationDetail({
             <ChangeReviewDialog
               target={{ kind: "own", registrationId: registrationId }}
               proposal={cancelProposal}
+              openedVersion={data.version}
               onClose={() => setCancelProposal(null)}
               onDone={() => setCancelProposal(null)}
               onReload={() => {

@@ -358,6 +358,8 @@ describe('direct changes by the participant', () => {
     );
     expect(payUrl).toBe(`http://app.test/platba/${registration.paymentToken}`);
     expect(url).toContain('/my-registrations/verify?token=');
+    // Sign-in goes on to the registration the message is about (F10-1).
+    expect(new URL(url).searchParams.get('registration')).toBe(registration.id);
   });
 });
 
@@ -605,7 +607,9 @@ describe('recipient and access', () => {
     const [mail] = sent();
     expect(mail.to).toBe('rodice@example.test');
     expect(mail.props.update.hasMagicLink).toBe(false);
-    expect(mail.props.url).toBe('http://app.test/my-registrations');
+    expect(mail.props.url).toBe(
+      `http://app.test/my-registrations/${registration.id}`,
+    );
     expect(
       await prisma.participantMagicLink.count({
         where: { participantAccountId: registration.participantAccountId },

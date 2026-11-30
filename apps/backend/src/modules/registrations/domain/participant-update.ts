@@ -134,9 +134,24 @@ const dietText = (needs: RegistrationNeeds): string =>
     .join(' · ') || NOT_PROVIDED;
 
 // Health details are sensitive and e-mail is not a safe place for them: the
-// message says that they changed, and the text stays in the app.
-const healthText = (needs: RegistrationNeeds): string =>
-  needs.health ? 'Uvedeno (text je jen v aplikaci)' : NOT_PROVIDED;
+// message says that they changed, and the text stays in the app (F10-1).
+const HEALTH_GIVEN = 'Uvedeno (text je jen v aplikaci)';
+const HEALTH_UPDATED =
+  'Zdravotní údaje byly aktualizovány (text je jen v aplikaci)';
+
+const healthChange = (
+  original: string,
+  proposed: string,
+): UpdateChange | null => {
+  if (original === proposed) return null;
+  const given = (health: string): string =>
+    health ? HEALTH_GIVEN : NOT_PROVIDED;
+  return {
+    label: 'Zdravotní omezení',
+    original: given(original),
+    proposed: original && proposed ? HEALTH_UPDATED : given(proposed),
+  };
+};
 
 const TERM_STATUS_LABELS: Record<ParticipationStatus, string> = {
   confirmed: 'Potvrzeno',
@@ -181,12 +196,13 @@ export const changedValues = (
     for (const [label, format] of [
       ['Doprava', transportText],
       ['Strava', dietText],
-      ['Zdravotní omezení', healthText],
     ] as const) {
       const original = format(needs.original);
       const proposed = format(needs.proposed);
       if (original !== proposed) rows.push({ label, original, proposed });
     }
+    const health = healthChange(needs.original.health, needs.proposed.health);
+    if (health) rows.push(health);
   }
   for (const answer of summary.answers ?? []) {
     rows.push({

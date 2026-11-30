@@ -1,5 +1,6 @@
 import { changedValues } from '@/modules/registrations/domain/participant-update';
 import { ChangeSummary } from '@/modules/registrations/domain/registration-change';
+import { NO_NEEDS } from '@/modules/registrations/domain/registration-needs';
 
 const money = (dueMinor: number): ChangeSummary['original'] => ({
   dueMinor,
@@ -83,5 +84,44 @@ describe('changedValues', () => {
         proposed: '0 Kč',
       },
     ]);
+  });
+
+  describe('health (F10-1)', () => {
+    const needs = (original: string, proposed: string) =>
+      changedValues({
+        values: [],
+        needs: {
+          original: { ...NO_NEEDS, health: original },
+          proposed: { ...NO_NEEDS, health: proposed },
+        },
+      });
+
+    it('says that a given note was updated, never what it says', () => {
+      const rows = needs('Astma', 'Astma, alergie na pyl');
+      expect(rows).toEqual([
+        {
+          label: 'Zdravotní omezení',
+          original: 'Uvedeno (text je jen v aplikaci)',
+          proposed:
+            'Zdravotní údaje byly aktualizovány (text je jen v aplikaci)',
+        },
+      ]);
+      expect(JSON.stringify(rows)).not.toMatch(/Astma|pyl/);
+    });
+
+    it('reports a note added or removed', () => {
+      expect(needs('', 'Astma')[0]).toMatchObject({
+        original: 'Neuvedeno',
+        proposed: 'Uvedeno (text je jen v aplikaci)',
+      });
+      expect(needs('Astma', '')[0]).toMatchObject({
+        original: 'Uvedeno (text je jen v aplikaci)',
+        proposed: 'Neuvedeno',
+      });
+    });
+
+    it('leaves out a note that stays the same', () => {
+      expect(needs('Astma', 'Astma')).toEqual([]);
+    });
   });
 });

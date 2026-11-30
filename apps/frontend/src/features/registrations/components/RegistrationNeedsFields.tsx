@@ -96,8 +96,9 @@ export function RegistrationNeedsFields({
               value={needs.transportNote}
               onChange={(event) => update({ transportNote: event.target.value })}
               aria-invalid={errors.transportNote ? true : undefined}
+              aria-describedby={errors.transportNote ? "needs-transport-note-error" : undefined}
             />
-            <FieldError>{errors.transportNote}</FieldError>
+            <FieldError id="needs-transport-note-error">{errors.transportNote}</FieldError>
           </Field>
         </FieldSet>
       </div>
@@ -124,6 +125,8 @@ export function RegistrationNeedsFields({
             >
               <Checkbox
                 id="needs-diet-none"
+                aria-invalid={errors.diet ? true : undefined}
+                aria-describedby={errors.diet ? "needs-diet-error" : undefined}
                 checked={needs.hasNoDietRestriction}
                 onCheckedChange={(state) =>
                   update({
@@ -148,7 +151,7 @@ export function RegistrationNeedsFields({
               </Field>
             ))}
           </div>
-          <FieldError>{errors.diet}</FieldError>
+          <FieldError id="needs-diet-error">{errors.diet}</FieldError>
           <Field data-invalid={errors.dietNote ? true : undefined}>
             <FieldLabel htmlFor="needs-diet-note">Vlastní text ke stravě</FieldLabel>
             <Input
@@ -157,8 +160,9 @@ export function RegistrationNeedsFields({
               value={needs.dietNote}
               onChange={(event) => update({ dietNote: event.target.value })}
               aria-invalid={errors.dietNote ? true : undefined}
+              aria-describedby={errors.dietNote ? "needs-diet-note-error" : undefined}
             />
-            <FieldError>{errors.dietNote}</FieldError>
+            <FieldError id="needs-diet-note-error">{errors.dietNote}</FieldError>
           </Field>
         </FieldSet>
       </div>
@@ -177,8 +181,9 @@ export function RegistrationNeedsFields({
               value={needs.health}
               onChange={(event) => update({ health: event.target.value })}
               aria-invalid={errors.health ? true : undefined}
+              aria-describedby={errors.health ? "needs-health-error" : undefined}
             />
-            <FieldError>{errors.health}</FieldError>
+            <FieldError id="needs-health-error">{errors.health}</FieldError>
           </Field>
         </FieldSet>
       </div>

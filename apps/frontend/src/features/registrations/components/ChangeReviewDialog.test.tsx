@@ -105,6 +105,7 @@ function renderReview(proposal = PROPOSAL) {
       <ChangeReviewDialog
         target={{ kind: "own", registrationId: REGISTRATION }}
         proposal={proposal}
+        openedVersion={3}
         onClose={onClose}
         onDone={onDone}
         onReload={onReload}

@@ -11,6 +11,10 @@ import {
   eventRegistrationQueryOptions,
   registrationChangesQueryOptions,
 } from "@/features/registrations/api/eventRegistrationQueryOptions"
+import {
+  PENDING_REQUEST,
+  PendingRequestLink,
+} from "@/features/registrations/components/PendingRequestLink"
 import { RegistrationEditor } from "@/features/registrations/components/RegistrationEditor"
 
 type OrganizerRegistrationEditProps = {
@@ -24,7 +28,8 @@ type OrganizerRegistrationEditProps = {
 // Správa akce → Přihlášky → Detail účastníka → Upravit přihlášku (F10-1): the
 // organizer edits the registration for the participant in the same form and
 // review as the participant's own Úprava přihlášky. Saved at once, without
-// approval or the self-service deadline; a waiting request is decided first.
+// approval or the self-service deadline; a waiting request is decided first,
+// while the form keeps what was entered.
 export function OrganizerRegistrationEdit({
   organizationId,
   eventId,
@@ -37,17 +42,16 @@ export function OrganizerRegistrationEdit({
   // An asked-for reload starts the form again; a background one keeps the edits.
   const [reloads, setReloads] = useState(0)
 
-  const failed = [detail, form, changes].find((query) => query.isError)
-  if (failed) {
-    return (
+  const queries = [detail, form, changes]
+  const failed = queries.find((query) => query.isError)
+  const retry = () => void Promise.all([detail.refetch(), form.refetch(), changes.refetch()])
+  if (!detail.data || !form.data || !changes.data) {
+    return failed ? (
       <LoadError
         isRetrying={failed.isFetching}
-        onRetry={() => void Promise.all([detail.refetch(), form.refetch(), changes.refetch()])}
+        onRetry={retry}
       />
-    )
-  }
-  if (!detail.data || !form.data || !changes.data) {
-    return (
+    ) : (
       <LoadingBlock
         label="Načítání přihlášky"
         className="space-y-4"
@@ -58,42 +62,60 @@ export function OrganizerRegistrationEdit({
     )
   }
 
-  if (changes.data.some((change) => change.status === "pending")) {
-    return (
-      <Notice
-        tone="info"
-        title="Přihláška má nevyřízenou žádost účastníka o změnu. Nejdřív o ní rozhodněte v detailu přihlášky, pak ji lze upravit."
-      />
-    )
-  }
-
+  const target = { kind: "managed", organizationId, eventId, registrationId } as const
+  // A request that arrives while the form is open blocks saving, never the
+  // edits: the form stays with every value and term selection.
+  const hasPendingRequest = changes.data.some((change) => change.status === "pending")
   const registration = detail.data
   return (
-    <RegistrationEditor
-      // Only an asked-for reload starts a fresh form: the version changes when the
-      // save refetches the detail, and a remount then would drop its success.
-      key={reloads}
-      target={{ kind: "managed", organizationId, eventId, registrationId }}
-      registration={{
-        id: registration.id,
-        contact: {
-          firstName: registration.firstName,
-          lastName: registration.lastName,
-          email: registration.email,
-          phone: registration.phone,
-          gender: registration.gender,
-          genderOther: registration.genderOther,
-        },
-        needs: registration.needs,
-        terms: registration.terms,
-        ...form.data,
-      }}
-      onReload={() =>
-        void Promise.all([detail.refetch(), form.refetch(), changes.refetch()]).then(() =>
-          setReloads((n) => n + 1),
-        )
-      }
-      onLeave={onLeave}
-    />
+    <div className="space-y-6">
+      {failed ? (
+        // A failed background refresh: the form and its values stay.
+        <LoadError
+          title="Přihlášku se nepodařilo obnovit"
+          shownFrom={Math.min(...queries.map((query) => query.dataUpdatedAt))}
+          isRetrying={failed.isFetching}
+          onRetry={retry}
+        />
+      ) : null}
+      <RegistrationEditor
+        // Only an asked-for reload starts a fresh form; a background update
+        // keeps the edits and the version they were opened on.
+        key={reloads}
+        target={target}
+        blocker={
+          hasPendingRequest ? (
+            <Notice
+              tone="warning"
+              title="Přihláška má nevyřízenou žádost účastníka o změnu"
+            >
+              <p>{PENDING_REQUEST.managed}</p>
+              <PendingRequestLink target={target} />
+            </Notice>
+          ) : undefined
+        }
+        registration={{
+          id: registration.id,
+          version: registration.version,
+          contact: {
+            firstName: registration.firstName,
+            lastName: registration.lastName,
+            email: registration.email,
+            phone: registration.phone,
+            gender: registration.gender,
+            genderOther: registration.genderOther,
+          },
+          needs: registration.needs,
+          terms: registration.terms,
+          ...form.data,
+        }}
+        onReload={() =>
+          void Promise.all([detail.refetch(), form.refetch(), changes.refetch()]).then(() =>
+            setReloads((n) => n + 1),
+          )
+        }
+        onLeave={onLeave}
+      />
+    </div>
   )
 }

@@ -21,7 +21,6 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  Matches,
   MaxLength,
   ValidateBy,
   ValidateIf,
@@ -48,6 +47,28 @@ export const toE164 = ({ value }: { value: unknown }): unknown => {
 
 export const PHONE_MESSAGE =
   'Zadejte telefon s mezinárodní předvolbou, např. +420 777 123 456.';
+
+/**
+ * A number `toE164` made valid: E.164 that libphonenumber reads as a real
+ * number, so a well-formed but unassigned prefix such as "+999…" is refused.
+ * The frontend applies the same rule.
+ */
+export const IsInternationalPhone = () =>
+  applyDecorators(
+    IsString({ message: PHONE_MESSAGE }),
+    ValidateBy(
+      {
+        name: 'isInternationalPhone',
+        validator: {
+          validate: (value: unknown) =>
+            typeof value === 'string' &&
+            /^\+[1-9]\d{6,14}$/.test(value) &&
+            parsePhoneNumberFromString(value)?.isValid() === true,
+        },
+      },
+      { message: PHONE_MESSAGE },
+    ),
+  );
 
 export const GENDER_MESSAGE = 'Vyberte jednu z nabízených odpovědí.';
 
@@ -137,8 +158,7 @@ export class RegistrationInputDto {
       'With the international prefix, any country, spaces allowed. Stored in E.164.',
   })
   @Transform(toE164)
-  @IsString({ message: PHONE_MESSAGE })
-  @Matches(/^\+[1-9]\d{6,14}$/, { message: PHONE_MESSAGE })
+  @IsInternationalPhone()
   phone!: string;
 
   @ApiProperty({

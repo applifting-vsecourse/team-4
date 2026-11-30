@@ -1,5 +1,6 @@
 import { RegistrationTermResult } from '@/modules/registrations/domain/registration';
 import {
+  ChangeMode,
   ChangeProposal,
   ChangeSubject,
   EventTermInfo,
@@ -568,17 +569,31 @@ describe('planChange by the organizer (F10-1)', () => {
     expect(plan.summary.proposed.dueMinor).toBe(0);
   });
 
-  it('refuses any other change of a fully cancelled registration', () => {
+  it('corrects the data of a fully cancelled registration, its terms staying cancelled', () => {
+    const plan = planChange(
+      CANCELLED,
+      proposal({ phone: '+420731987654' }),
+      events(),
+      null,
+      NOW,
+      'organizer',
+    );
+    expect(plan.kinds).toEqual(['data']);
+    expect(plan.summary.terms).toEqual([]);
+    expect(plan.summary.proposed).toEqual(plan.summary.original);
+  });
+
+  it('still cannot cancel what a fully cancelled registration no longer holds', () => {
     expect(() =>
       planChange(
         CANCELLED,
-        proposal({ phone: '+420731987654' }),
+        proposal({ cancelledTermIds: ['t1'] }),
         events(),
         null,
         NOW,
         'organizer',
       ),
-    ).toThrow(new InvalidChangeError('registration_cancelled'));
+    ).toThrow(new InvalidChangeError('term_not_active'));
   });
 
   it('leaves reopening to the organizer', () => {
@@ -593,30 +608,97 @@ describe('planChange by the organizer (F10-1)', () => {
     ).toThrow(new InvalidChangeError('registration_cancelled'));
   });
 
-  it('asks for a missing required answer, except when only cancelling', () => {
-    const required = {
+  describe('a required answer still missing (F10-1, #485)', () => {
+    const QUESTION = {
+      id: 'q1',
+      label: 'Velikost trička',
+      isRequired: true,
+      options: [
+        { id: 'o1', label: 'M' },
+        { id: 'o2', label: 'L' },
+      ],
+    };
+    const MISSING = {
       ...PLAIN,
       isGenderRequired: true,
+      questions: [QUESTION],
     };
+    const plan = (
+      changes: Partial<ChangeProposal>,
+      mode: ChangeMode = 'organizer',
+    ) =>
+      planChange(
+        MISSING,
+        proposal(changes),
+        events(info('t3', '2026-12-01')),
+        null,
+        NOW,
+        mode,
+      );
+
+    it.each(['organizer', 'participant'] as const)(
+      'is not needed to correct the data (%s)',
+      (mode) => {
+        expect(plan({ phone: '+420731987654' }, mode).kinds).toEqual(['data']);
+      },
+    );
+
+    it('is not needed to cancel terms', () => {
+      expect(plan({ cancelledTermIds: ['t1', 't2'] }).kinds).toEqual([
+        'cancel_all',
+      ]);
+    });
+
+    it('is needed to add a term', () => {
+      expect(() => plan({ addedTermIds: ['t3'] })).toThrow(
+        new InvalidChangeError('answer_required'),
+      );
+      expect(() =>
+        plan({
+          addedTermIds: ['t3'],
+          answers: [{ questionId: 'q1', optionId: 'o1' }],
+        }),
+      ).toThrow(new InvalidChangeError('gender_required'));
+      expect(
+        plan({
+          addedTermIds: ['t3'],
+          answers: [{ questionId: 'q1', optionId: 'o1' }],
+          gender: 'undisclosed',
+        }).kinds,
+      ).toEqual(['data', 'add_terms']);
+    });
+
+    it('is needed to replace a term', () => {
+      expect(() =>
+        plan({
+          moves: [{ fromTermId: 't2', toTermId: 't3', acceptRelease: true }],
+        }),
+      ).toThrow(new InvalidChangeError('answer_required'));
+    });
+  });
+
+  it('never clears a required answer', () => {
+    const answered = {
+      ...PLAIN,
+      isGenderRequired: true,
+      gender: 'female' as const,
+      questions: [
+        {
+          id: 'q1',
+          label: 'Velikost trička',
+          isRequired: true,
+          options: [{ id: 'o1', label: 'M' }],
+        },
+      ],
+      answers: [{ questionId: 'q1', optionId: 'o1' }],
+    };
+    const plan = (changes: Partial<ChangeProposal>) =>
+      planChange(answered, proposal(changes), events(), null, NOW, 'organizer');
     expect(() =>
-      planChange(
-        required,
-        proposal({ phone: '+420731987654' }),
-        events(),
-        null,
-        NOW,
-        'organizer',
-      ),
-    ).toThrow(new InvalidChangeError('gender_required'));
-    expect(
-      planChange(
-        required,
-        proposal({ cancelledTermIds: ['t1', 't2'] }),
-        events(),
-        null,
-        NOW,
-        'organizer',
-      ).kinds,
-    ).toEqual(['cancel_all']);
+      plan({ answers: [{ questionId: 'q1', optionId: null }] }),
+    ).toThrow(new InvalidChangeError('answer_required'));
+    expect(() => plan({ gender: null })).toThrow(
+      new InvalidChangeError('gender_required'),
+    );
   });
 });

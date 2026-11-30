@@ -44,7 +44,12 @@ export function countryOf(value: string): CountryCode {
 /** The number without the "+prefix " of the country, as shown in the input. */
 export function nationalPart(value: string, country: CountryCode) {
   const prefix = `+${getCountryCallingCode(country)}`
-  return value.startsWith(prefix) ? value.slice(prefix.length).trimStart() : value
+  if (!value.startsWith(prefix)) return value
+  // A stored E.164 number reads in groups: "+420777123456" → "777 123 456".
+  const international = parsePhoneNumberFromString(value)?.formatInternational()
+  return (international?.startsWith(`${prefix} `) ? international : value)
+    .slice(prefix.length)
+    .trimStart()
 }
 
 /** The full value stored in the form; empty while no national part is typed. */

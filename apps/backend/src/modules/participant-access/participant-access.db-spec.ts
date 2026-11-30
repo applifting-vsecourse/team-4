@@ -227,6 +227,25 @@ describe('requesting a link', () => {
     expect(sent[0].to).toBe(email);
   });
 
+  it('opens the registration the visitor came for after sign-in (F10-1)', async () => {
+    const { email } = await participant();
+    const registrationId = randomUUID();
+    const result = await call('POST', '/participant/magic-links', {
+      body: { email, registrationId },
+    });
+    await access.settleDeliveries();
+
+    expect(result.status).toBe(200);
+    expect(sent[0].html).toContain(`registration=${registrationId}`);
+    expect(
+      (
+        await call('POST', '/participant/magic-links', {
+          body: { email, registrationId: 'not-a-uuid' },
+        })
+      ).status,
+    ).toBe(400);
+  });
+
   it('rejects a malformed e-mail', async () => {
     const result = await call('POST', '/participant/magic-links', {
       body: { email: 'not-an-email' },
