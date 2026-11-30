@@ -326,8 +326,9 @@
   font-weight: 700;
   letter-spacing: -0.025em;
 }
-/* On the dark green organizer bar the focus ring takes its light green, which keeps 3:1 there. */
-[data-slot="organizer-bar"] {
+/* On a dark green surface (the organizer bar, the organizers' panel of the landing page) the focus
+   ring takes its light green, which keeps 3:1 there. */
+.bg-sidebar {
   --ring: var(--sidebar-ring);
 }
 

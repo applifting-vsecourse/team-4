@@ -65,7 +65,7 @@ const showsCards = (count: number) => async (context: StoryContext) => {
   await keepsWaysIn(context)
 }
 
-/** Landing page in the S3-T2 "Ticket stub" style, previewing the soonest catalog events (F58). */
+/** Landing page in brand direction G, previewing the soonest catalog events (F58). */
 export const Landing: Story = {
   beforeEach: ({ msw }) => {
     msw.use(...publicEventHandlers.catalogList())
@@ -79,7 +79,28 @@ export const Landing: Story = {
   },
 }
 
-/** Two published events: two cards, no stagger. */
+/** Phone at 360 px: the tour's demos sit under their steps and nothing scrolls sideways. */
+export const Mobile: Story = {
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  beforeEach: ({ msw }) => {
+    msw.use(...publicEventHandlers.catalogList())
+  },
+  play: async (context) => {
+    await showsHeading("Akce bez chaosu")(context)
+    const catalog = catalogSection(context.canvasElement)
+    await expect(await catalog.findAllByRole("heading", { level: 3 })).toHaveLength(3)
+    const tour = within(
+      within(context.canvasElement).getByRole("region", {
+        name: "Od první přihlášky po poslední platbu",
+      }),
+    )
+    await expect(tour.getAllByRole("listitem")[0]).toHaveTextContent("Založíte akci a termíny")
+    const page = context.canvasElement.ownerDocument.documentElement
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
+  },
+}
+
+/** Two published events: two cards. */
 export const TwoCatalogEvents: Story = {
   beforeEach: ({ msw }) => {
     msw.use(...publicEventHandlers.catalogListOf(2))
