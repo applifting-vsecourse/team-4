@@ -211,7 +211,7 @@ Light / dark ratios, measured from the tokens:
 ### Typography
 
 - **DM Sans** (variable, with the optical size axis) is the only family: `font-sans` for text, `font-heading` for headings, and `font-mono` maps to it too. Headings differ by weight, size and the font's display optical size, never by a second family.
-- Amounts, counts and other figures use `tabular-nums` (with `font-mono`, which keeps the existing call sites), so columns of digits align.
+- Amounts, counts, variable symbols and account numbers use `font-mono`, which in G is DM Sans with tabular digits (set in `global.css`), so columns of digits align.
 - Heading scale, as Tailwind utilities defined in `global.css`:
 
 | Class     | Size / line height | Weight | Tracking  |

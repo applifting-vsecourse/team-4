@@ -327,6 +327,14 @@
   letter-spacing: -0.025em;
 }
 
+/* `font-mono` is DM Sans too; it keeps marking figures (amounts, variable symbols, accounts), so it
+   always sets tabular digits that line up in columns. */
+@layer utilities {
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
