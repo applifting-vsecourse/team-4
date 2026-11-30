@@ -85,7 +85,8 @@ const longContent = () => [
           firstName: "Maximilián Alexandr",
           lastName: "Procházka-Dvořáček",
           email: "maximilian.alexandr.prochazka-dvoracek@velmi-dlouha-domena-oddilu.example.cz",
-          terms: [TERM_JULY, TERM_AUGUST],
+          // The longest status label, „Čeká na rozhodnutí organizátora“.
+          terms: [{ ...TERM_JULY, status: "pending" }, TERM_AUGUST],
           amountDueMinor: 12_450_000,
           paidMinor: 150_000,
           balanceMinor: 12_300_000,
@@ -96,13 +97,20 @@ const longContent = () => [
   ),
 ]
 
-/** A row stays readable and its menu within reach; the page does not scroll sideways (S5-T07). */
+/**
+ * Name, statuses, the remaining amount and the row's menu are in view without scrolling
+ * the table or the page sideways (S5-T07).
+ */
 async function readsLongRow({ canvas }: Pick<StoryContext, "canvas">) {
   const [row] = await canvas.findAllByRole("link", { name: `Přihláška ${LONG_NAME}` })
   await expect(row).toBeVisible()
   await expect(canvas.getAllByText("123 000 Kč")[0]).toBeVisible()
+  const box = canvas.getByRole("table").parentElement!
+  await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth)
   const [menu] = canvas.getAllByRole("button", { name: `Akce přihlášky ${LONG_NAME}` })
-  await expect(menu!.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth)
+  await expect(menu!.getBoundingClientRect().right).toBeLessThanOrEqual(
+    box.getBoundingClientRect().right,
+  )
   await fitsTheWindow()
 }
 

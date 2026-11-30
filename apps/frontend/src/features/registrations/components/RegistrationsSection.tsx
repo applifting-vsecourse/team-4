@@ -310,6 +310,7 @@ function RegistrationRow({ link, registration, status, onRecordPayment }: Regist
         link={link}
         firstName={registration.firstName}
         lastName={registration.lastName}
+        canWrap
       >
         <p className="text-xs text-muted-foreground">
           přijato {formatPragueDateTime(registration.receivedAt)}
