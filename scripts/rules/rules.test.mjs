@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
-  codeownersProblems,
   mainRuleset,
   planInstall,
   rulesetDifferences,
@@ -114,22 +112,7 @@ test("only this repository's ruleset counts, and duplicates are refused", () => 
   );
 });
 
-test('CODEOWNERS assigns each required path to its agreed co-owners', () => {
-  assert.deepEqual(
-    codeownersProblems(readFileSync('.github/CODEOWNERS', 'utf8')),
-    [],
-  );
-  assert.deepEqual(
-    codeownersProblems(
-      '/docs/adr/ @rmnskb\n/scripts/ @MatejKrones @rmnskb\n',
-    ).slice(0, 2),
-    ['/.github/', '/package.json'],
-  );
-  assert.ok(codeownersProblems('/docs/adr/ @rmnskb\n').includes('/docs/adr/'));
-});
-
 const REPO = 'org/repo';
-const CODEOWNERS = readFileSync('.github/CODEOWNERS', 'utf8');
 const install = (overrides = {}) =>
   planInstall({
     repo: REPO,
@@ -138,7 +121,6 @@ const install = (overrides = {}) =>
       { id: 2, name: 'Protect integration branches', source: REPO },
     ],
     stored: mainRuleset(),
-    codeowners: CODEOWNERS,
     localTree: 'tree',
     trustedTree: 'tree',
     ...overrides,
@@ -148,13 +130,6 @@ test('the installer refuses rules that are not merged to main', () => {
   assert.match(
     install({ localTree: 'other' }).refuse,
     /differ from origin\/main/,
-  );
-});
-
-test('the installer refuses a CODEOWNERS on main that misses an owned path', () => {
-  assert.match(
-    install({ codeowners: '/scripts/ @rmnskb @darebakdavca\n' }).refuse,
-    /does not give the required owners/,
   );
 });
 

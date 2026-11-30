@@ -73,7 +73,6 @@ const NO_IMPACT = [
   /^\.github\/(ISSUE_TEMPLATE|pull_request_template|dependabot)/,
   /^\.github\/workflows\/(?!ci\.yml$)/,
   /^scripts\/(review|notify|rules|release|qa)\//,
-  /^\.github\/CODEOWNERS$/,
   /^(LICENSE\.txt|AGENTS\.md|CLAUDE\.md|DESIGN\.md|skills-lock\.json)$/,
   /\.xlsx$/,
   new RegExp(`^${BE}prisma/demo/`),

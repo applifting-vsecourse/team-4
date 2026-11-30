@@ -12,7 +12,11 @@ import { DRAFT_EVENT, OPEN_EVENT } from "@/features/events/fixtures/events"
 import { eventHandlers } from "@/features/events/fixtures/handlers"
 import { ORGANIZATION } from "@/features/organizations/fixtures/organizations"
 import { registrationHandlers } from "@/features/registrations/fixtures/handlers"
-import { makeEventToDo } from "@/features/registrations/fixtures/registrations"
+import {
+  makeEventToDo,
+  makeRegistrationList,
+  makeRegistrationSummary,
+} from "@/features/registrations/fixtures/registrations"
 
 const draftUrl = `/organizations/${ORGANIZATION.id}/events/${DRAFT_EVENT.id}`
 const meta = {
@@ -61,6 +65,98 @@ export const Overview: StoryObj<typeof meta> = {
   },
 }
 
+/** Charts and one card per section of the event (S5-06). */
+export const OverviewCharts: StoryObj<typeof meta> = {
+  play: async ({ canvas }) => {
+    const summary = within(await canvas.findByRole("region", { name: "Souhrn akce" }))
+    const chart = await summary.findByRole("img", { name: "Přihlášená místa v čase, 5 z 42" })
+    await expect(chart).toBeVisible()
+    // Clicking a chart focuses one of its layers; it shows no outline.
+    const layer = chart.querySelector<SVGGElement>("g[class*=recharts-zIndex-layer]")!
+    layer.focus()
+    await expect(getComputedStyle(layer).outlineStyle).toBe("none")
+    // The journey of the registrations: each stage opens the people in it.
+    const journey = within(
+      summary.getByText("Cesta přihlášky").closest<HTMLElement>("[data-slot=card]")!,
+    )
+    await expect(journey.getByRole("link", { name: /Potvrzeno/ })).toHaveAttribute(
+      "href",
+      `${eventUrl()}/registrations?status=confirmed`,
+    )
+    await expect(await journey.findByRole("link", { name: /Ubytováno/ })).toHaveAttribute(
+      "href",
+      `${eventUrl()}/rooms`,
+    )
+    await expect(
+      summary.getByRole("img", { name: "Přijaté a zbývající platby podle termínů" }),
+    ).toBeVisible()
+    await expect(
+      summary.getByRole("progressbar", { name: "Obsazenost termínu Turnus 1" }),
+    ).toBeVisible()
+    // A term row opens that term's registrations.
+    const interest = within(
+      summary.getByText("Zájem o termíny").closest<HTMLElement>("[data-slot=card]")!,
+    )
+    await expect(interest.getByRole("link", { name: /Turnus 1/ })).toHaveAttribute(
+      "href",
+      expect.stringContaining("termId=0190c0de-0000-7000-8000-000000000101"),
+    )
+    for (const [title, link, path] of [
+      ["Přihlášky", "Zobrazit přihlášky", "/registrations"],
+      ["Platby", "Zobrazit nezaplacené", "/registrations?payment=unpaid"],
+      ["Ubytování", "Zobrazit ubytování", "/rooms"],
+      ["Stravování", "Zobrazit stravování", "/meals"],
+      ["Program", "Zobrazit program", "/programme"],
+      ["Nastavení", "Zobrazit nastavení", "/settings"],
+    ] as const) {
+      await expect(summary.getByText(title, { selector: '[data-slot="card-title"]' })).toBeVisible()
+      await expect(summary.getByRole("link", { name: link })).toHaveAttribute(
+        "href",
+        `${eventUrl()}${path}`,
+      )
+    }
+    await expect(await summary.findByText("z 2 termínů bez naplánovaných položek.")).toBeVisible()
+    await expect(await summary.findByText("Potvrzených účastníků bez pokoje.")).toBeVisible()
+    await expect(await summary.findByText(/Strávníků v termínu Turnus 1/)).toBeVisible()
+  },
+}
+
+/** No registration yet: the trend says what is missing instead of an empty chart. */
+export const OverviewWithoutRegistrations: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(`${env.VITE_API_URL}${eventUrl()}/registrations`, () =>
+        HttpResponse.json(makeRegistrationList([])),
+      ),
+    )
+  },
+  play: async () => {
+    await showsText("Zatím nedorazila žádná přihláška, vývoj se zobrazí po první z nich.")
+  },
+}
+
+/** A long run of days: the places asked for climb towards the capacity. */
+export const OverviewWithManyDays: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    const registrations = Array.from({ length: 20 }, (_, index) =>
+      makeRegistrationSummary({
+        id: `0190c0de-0000-7000-8000-${String(900 + index).padStart(12, "0")}`,
+        receivedAt: `2027-03-${String(index + 1).padStart(2, "0")}T10:00:00.000Z`,
+      }),
+    )
+    msw.use(
+      http.get(`${env.VITE_API_URL}${eventUrl()}/registrations`, () =>
+        HttpResponse.json(makeRegistrationList(registrations)),
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("img", { name: "Přihlášená místa v čase, 20 z 42" }),
+    ).toBeVisible()
+  },
+}
+
 /**
  * K vyřízení (F36): requests to decide, participations waiting for the
  * evaluation and confirmed ones without a room, each opening its screen.
@@ -71,7 +167,7 @@ export const OverviewWithToDo: StoryObj<typeof meta> = {
   },
   play: async ({ canvas, userEvent }) => {
     await showsHeading("Letní tábor Modrá Hora 2027")({ canvas })
-    const region = canvas.getByRole("region", { name: "K vyřízení" })
+    const region = canvas.getByRole("region", { name: /^K vyřízení/ })
     const toDo = within(region)
     await expect(await toDo.findByRole("link", { name: /Žádosti o změnu/ })).toHaveAttribute(
       "href",
@@ -94,6 +190,50 @@ export const OverviewWithToDo: StoryObj<typeof meta> = {
       await userEvent.hover(link)
       await expectRoundedToDoCorners(region)
     }
+  },
+}
+
+/** More than three lines fold the section; its badge counts all of them. */
+export const OverviewWithManyToDo: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...registrationHandlers.eventToDo(
+        makeEventToDo({
+          pendingRequestCount: 2,
+          terms: [
+            {
+              termId: "0190c0de-0000-7000-8000-000000000101",
+              label: "Turnus 1",
+              pending: 1,
+              unplaced: 2,
+            },
+            {
+              termId: "0190c0de-0000-7000-8000-000000000102",
+              label: "Turnus 2",
+              pending: 3,
+              unplaced: 1,
+            },
+          ],
+        }),
+      ),
+    )
+  },
+  play: async ({ canvas, userEvent }) => {
+    await showsHeading("Letní tábor Modrá Hora 2027")({ canvas })
+    // The region is read again after the data arrive: loading renders another element.
+    await expect(await canvas.findByText("Počet úkolů:")).toBeInTheDocument()
+    const region = within(canvas.getByRole("region", { name: /^K vyřízení/ }))
+    // Žádosti, pending ×2 and unplaced ×2: five lines.
+    await expect(region.getByText("5")).toBeVisible()
+    await expect(region.getByRole("link", { name: /Žádosti o změnu/ })).toBeVisible()
+    const toggle = region.getByRole("button", { name: /K vyřízení/ })
+    await expect(toggle).toHaveAttribute("aria-expanded", "true")
+    await userEvent.click(toggle)
+    await expect(toggle).toHaveAttribute("aria-expanded", "false")
+    // The badge stays in view while the list is folded.
+    await expect(region.getByText("5")).toBeVisible()
+    // Leave the stored state as found, so other stories show the section open.
+    await userEvent.click(toggle)
   },
 }
 

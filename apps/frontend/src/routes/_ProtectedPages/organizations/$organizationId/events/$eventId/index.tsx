@@ -7,6 +7,8 @@ import { Seo } from "@/components/Seo"
 import { WorkspacePage } from "@/components/WorkspacePage"
 
 import { evaluationModeQueryOptions } from "@/features/accommodation/api/evaluationQueryOptions"
+import { AccommodationOverviewCard } from "@/features/accommodation/components/AccommodationOverviewCard"
+import { usePlacedRegistrations } from "@/features/accommodation/hooks/usePlacedRegistrations"
 import { useSession } from "@/features/auth/hooks/useSession"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
 import { EventLoadError } from "@/features/events/components/EventLoadError"
@@ -14,8 +16,11 @@ import { EventStatusBadge } from "@/features/events/components/EventStatusBadge"
 import { EventTips } from "@/features/events/components/EventTips"
 import { MissingTermNotice } from "@/features/events/components/MissingTermNotice"
 import { OpeningReadiness } from "@/features/events/components/OpeningReadiness"
+import { SettingsOverviewCard } from "@/features/events/components/SettingsOverviewCard"
+import { MealsOverviewCard } from "@/features/meals/components/MealsOverviewCard"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
+import { ProgrammeOverviewCard } from "@/features/programme/components/ProgrammeOverviewCard"
 import { EventOverviewSummary } from "@/features/registrations/components/EventOverviewSummary"
 import { EventToDo } from "@/features/registrations/components/EventToDo"
 
@@ -50,6 +55,8 @@ function EventPage() {
     enabled: canUseAutomaticEvaluation,
   })
 
+  const placed = usePlacedRegistrations(organizationId, eventId, event.terms)
+
   return (
     <WorkspacePage>
       <Seo title={event.name} />
@@ -78,6 +85,34 @@ function EventPage() {
             organizationId={organizationId}
             eventId={eventId}
             terms={event.terms}
+            placed={placed}
+            accommodationCard={
+              <AccommodationOverviewCard
+                organizationId={organizationId}
+                eventId={eventId}
+                terms={event.terms}
+              />
+            }
+            programmeCard={
+              <ProgrammeOverviewCard
+                organizationId={organizationId}
+                eventId={eventId}
+                terms={event.terms}
+              />
+            }
+            mealsCard={
+              <MealsOverviewCard
+                organizationId={organizationId}
+                eventId={eventId}
+                terms={event.terms}
+              />
+            }
+            settingsCard={
+              <SettingsOverviewCard
+                organizationId={organizationId}
+                event={event}
+              />
+            }
           />
         ) : null}
         <EventTips

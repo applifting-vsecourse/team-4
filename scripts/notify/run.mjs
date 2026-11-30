@@ -1,17 +1,11 @@
-// QA notifier (#499). After CI on a PR's current commit it asks the tester
-// and moves the linked issues on the board; after a merge it moves them to
-// Done. It reads the PR through the API and never runs the PR's code.
+// QA notifier (#499, #531). After CI on a PR's current commit it asks the
+// default reviewer and moves linked issues on the board; after a merge it
+// moves them to Done. It reads the PR through the API and never runs its code.
 //
 //   EVENT=checks PR_NUMBER=… SHA=… CONCLUSION=success|failure|…
 //   EVENT=ready  PR_NUMBER=…   (a draft became ready; reads verify itself)
 //   EVENT=merged PR_NUMBER=…
-import { readFileSync } from 'node:fs';
 import { DONE, linkedIssues, mayMove, onChecks } from './qa.mjs';
-
-const codeowners = readFileSync(
-  new URL('../../.github/CODEOWNERS', import.meta.url),
-  'utf8',
-);
 
 const cfg = {
   repo: process.env.GITHUB_REPOSITORY,
@@ -56,11 +50,12 @@ async function pages(path) {
   }
 }
 
-async function graphql(query, variables) {
+async function graphql(query, variables, token = cfg.projectToken) {
+  if (!token) throw new Error('Missing token for GraphQL request');
   const response = await fetch('https://api.github.com/graphql', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${cfg.projectToken}`,
+      Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ query, variables }),
@@ -69,6 +64,23 @@ async function graphql(query, variables) {
   if (!response.ok || data.errors)
     throw new Error(`GraphQL: ${JSON.stringify(data.errors ?? data)}`);
   return data.data;
+}
+
+async function approvalSatisfied(owner, name, number) {
+  const data = await graphql(
+    `
+      query ($owner: String!, $name: String!, $number: Int!) {
+        repository(owner: $owner, name: $name) {
+          pullRequest(number: $number) {
+            reviewDecision
+          }
+        }
+      }
+    `,
+    { owner, name, number },
+    cfg.token,
+  );
+  return data.repository.pullRequest?.reviewDecision === 'APPROVED';
 }
 
 /** Moves an issue's item on the team board, unless a person moved it elsewhere. */
@@ -178,17 +190,17 @@ if (cfg.event === 'merged') {
     console.log(`#${cfg.pr}: CI ${cfg.conclusion}, nothing to do.`);
     process.exit(0);
   }
-  const [files, reviews] = await Promise.all([
-    pages(`/repos/${cfg.repo}/pulls/${cfg.pr}/files`),
-    pages(`/repos/${cfg.repo}/pulls/${cfg.pr}/reviews`),
-  ]);
+  const reviews = await pages(`/repos/${cfg.repo}/pulls/${cfg.pr}/reviews`);
+  const [owner, name] = cfg.repo.split('/');
+  const hasValidApproval =
+    cfg.conclusion === 'success' &&
+    (await approvalSatisfied(owner, name, cfg.pr));
   const decision = onChecks({
     pr,
     sha: cfg.sha,
     passed: cfg.conclusion === 'success',
-    paths: files.map((file) => file.filename),
     reviews,
-    codeowners,
+    approvalSatisfied: hasValidApproval,
   });
   console.log(`#${cfg.pr} at ${cfg.sha.slice(0, 7)}: ${decision.reason}`);
   if (decision.request)

@@ -1,11 +1,10 @@
 # Review, testing and merge
 
 Work reaches `main` as one pull request per issue. GitHub enforces the rules
-natively (a ruleset, `CODEOWNERS` and a merge queue); there is no custom merge
-check. The delivery model is in
-[ADR-0005](adr/0005-native-github-delivery.md) and proposed [ADR-0007](adr/0007-codeowners-guide-review-routing.md);
-role-based ownership is proposed in
-[ADR-0006](adr/0006-role-based-code-ownership.md).
+natively (a ruleset and merge queue); there is no custom merge check. The
+delivery model is in [ADR-0005](adr/0005-native-github-delivery.md) and the
+proposed reviewer routing decision is in
+[ADR-0009](adr/0009-author-based-review-routing.md).
 
 ## The path of a change
 
@@ -17,9 +16,9 @@ role-based ownership is proposed in
 3. CI runs on every push. Comment `/review` for an optional
    [Copilot review](#copilot-review).
 4. When CI passes on the current commit of a ready PR, the
-   [QA notifier](#qa) asks the tester for a review and moves the issue to
+   [QA notifier](#qa) requests the default reviewer and moves the issue to
    Ready for Testing.
-5. Once the PR has its approvals, click **Merge when ready**: the merge queue
+5. Once the PR has its approval, click **Merge when ready**: the merge queue
    runs CI with the whole E2E suite on the merge result and merges it. The
    issue moves to Done.
 
@@ -38,43 +37,26 @@ delivered by one PR. Split an issue that is too big into smaller issues.
 A rejected or dismissed review never counts. There is no bypass, including for
 administrators.
 
-## Code owners
-
-[`CODEOWNERS`](../.github/CODEOWNERS) routes domain work to the team members
-responsible for it: `rmnskb` for backend and database work, `JakubHerr` for
-frontend work, and `MatejKrones` for QA and email work. Shared delivery,
-repository rules, dependencies, infrastructure and ADRs are co-owned by
-`MatejKrones` and `rmnskb`. Frontend E2E files are co-owned by `JakubHerr`
-and `MatejKrones`; backend email files by `MatejKrones` and `rmnskb`.
-
-This map documents responsibility and helps choose the default QA reviewer; it
-does not restrict who can approve or add a merge gate. The first listed eligible
-owner is the preferred reviewer when Matej authors a PR. The PM is not a code
-owner.
-
 ## QA
 
 QA approves the PR's current commit after testing it as described in
-[Local QA](local-qa.md). Any teammate other than the PR's author may approve;
-the approval counts whenever it is given for the current commit, including
+[Local QA](local-qa.md). Any user eligible under GitHub's rules may approve;
+the approval counts whenever it satisfies the current ruleset, including
 before the notifier asks.
 
 The QA notifier ([`qa-notify.yml`](../.github/workflows/qa-notify.yml)) never
 blocks anything. When CI passes on the current commit of an open, non-draft PR
-into `main`, or such a PR is marked ready, it requests one teammate to test and
-moves the issues the PR links to Ready for Testing. Matej is the default
-tester for PRs from other teammates. For Matej's own PRs, it asks the primary
-code owner of the area with the most changed files, skipping Matej; ties prefer
-an eligible owner shared by the changed areas, then rotate by PR number among
-the tied owners. Any teammate's approval of the current commit counts as QA,
-including an approval before the request goes out. One approval from a teammate
-other than the PR author and last pusher satisfies both QA and the review gate;
-the reviewer does not need to own the changed paths. The notifier asks nobody
-when a teammate already approved this commit, when the assigned tester already
-reviewed it, or for documentation-only and Dependabot PRs. Failed CI moves an
-issue in Ready for Testing back to In Progress. A merge moves the issues the PR
-closes (`Closes #N`) to Done; an issue it only refers to (`Refs #N`) stays where
-it is. Issues a person moved past testing stay where they are.
+into `main`, or such a PR is marked ready, it requests one reviewer and moves
+linked issues to Ready for Testing. It asks `darebakdavca` when `MatejKrones`
+authored the PR, and asks `MatejKrones` for PRs by other teammates. This
+selection does not depend on changed files, including for documentation-only
+PRs. GitHub's review decision is authoritative: if an approval already
+satisfies the ruleset for the current PR, no request is sent. A repeated CI run
+also does not duplicate an outstanding request or ask again after that
+reviewer has already reviewed the same commit. Failed CI moves an issue in
+Ready for Testing back to In Progress. A merge moves the issues the PR closes
+(`Closes #N`) to Done; an issue it only refers to (`Refs #N`) stays where it is.
+Issues a person moved past testing stay where they are.
 
 ## Copilot review
 
@@ -172,13 +154,11 @@ node scripts/rules/install.mjs          # shows what would change
 node scripts/rules/install.mjs --apply  # applies it and reads it back
 ```
 
-The installer refuses to run unless its code matches `origin/main` and
-`CODEOWNERS` on `main` gives every protected path its configured owners. It
-updates `Protect main` (one approval of the latest push, resolved conversations,
+The installer refuses to run unless its code matches `origin/main`. It updates
+`Protect main` (one approval of the latest push, resolved conversations,
 the required `verify` check from GitHub Actions and the merge queue), deletes the
 retired `Protect integration branches` ruleset and fails unless GitHub stored
 exactly the proposed rules. It does not delete labels or branches.
 
-Run it right after the change that introduced these rules is merged: until then
-`Protect main` still requires the retired `Delivery stages` check, which nothing
-reports any more.
+Run `--apply` after a change to `scripts/rules/rules.mjs` reaches `main`.
+Removing or changing reviewer-routing files does not require a ruleset update.

@@ -8,6 +8,7 @@ import { LoadingBlock } from "@/components/LoadingBlock"
 import { PageSection } from "@/components/PageSection"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
+import { CollapsibleSection } from "@/components/ui/collapsible-section"
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { eventToDoQueryOptions } from "@/features/registrations/api/eventRegistrationQueryOptions"
@@ -19,29 +20,56 @@ type ToDoItem =
   | { kind: "requests"; count: number }
   | { kind: "pending" | "unplaced"; count: number; term: TermToDo }
 
+/** More lines than this fold the section away; its badge keeps their count in view. */
+const MAX_UNFOLDED_ITEMS = 3
+
 // Správa akce → Přehled → K vyřízení (F36): what waits for the organizer, each
 // line opening the screen where it is handled. While loading or after a
-// failure it never shows "Vše vyřízeno".
+// failure it never shows "Vše vyřízeno". A long list folds into a collapsible
+// section whose badge counts all lines.
 export function EventToDo(params: EventParams) {
   const query = useQuery(eventToDoQueryOptions(params.organizationId, params.eventId))
+  const items = query.data ? itemsOf(query.data.pendingRequestCount, query.data.terms) : []
+  const loadError = query.isError ? (
+    <LoadError
+      title="Úkoly k vyřízení se nepodařilo načíst"
+      shownFrom={query.data ? query.dataUpdatedAt : undefined}
+      isRetrying={query.isFetching}
+      onRetry={() => query.refetch()}
+    />
+  ) : null
+
+  if (items.length > MAX_UNFOLDED_ITEMS) {
+    return (
+      <CollapsibleSection
+        headingId="event-todo"
+        title="K vyřízení"
+        badge={
+          <Badge variant="warning">
+            <span className="sr-only">Počet úkolů: </span>
+            {items.length}
+          </Badge>
+        }
+      >
+        {loadError}
+        <ToDoList
+          params={params}
+          items={items}
+        />
+      </CollapsibleSection>
+    )
+  }
 
   return (
     <PageSection
       title="K vyřízení"
       isBusy={query.isFetching}
     >
-      {query.isError ? (
-        <LoadError
-          title="Úkoly k vyřízení se nepodařilo načíst"
-          shownFrom={query.data ? query.dataUpdatedAt : undefined}
-          isRetrying={query.isFetching}
-          onRetry={() => query.refetch()}
-        />
-      ) : null}
+      {loadError}
       {query.data ? (
         <ToDoList
           params={params}
-          items={itemsOf(query.data.pendingRequestCount, query.data.terms)}
+          items={items}
         />
       ) : query.isPending ? (
         <LoadingBlock label="Načítání úkolů k vyřízení">

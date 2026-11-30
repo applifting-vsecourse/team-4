@@ -6,10 +6,13 @@ import "./collapsible-section.css"
 
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { cn } from "@/lib/utils"
 
 type CollapsibleSectionProps = {
   headingId: string
   title: string
+  /** Shown in the heading before the chevron, e.g. a count that stays in view while folded. */
+  badge?: ReactNode
   children: ReactNode
   actions?: ReactNode
   afterContent?: ReactNode
@@ -44,6 +47,7 @@ function saveOpenState(key: string, isOpen: boolean) {
 export function CollapsibleSection({
   headingId,
   title,
+  badge,
   children,
   actions,
   afterContent,
@@ -104,7 +108,9 @@ export function CollapsibleSection({
         <div className="flex min-h-9 flex-wrap items-center justify-between gap-4">
           <h2
             id={headingId}
-            className="min-w-0 flex-1 text-h4"
+            // The trigger's padding gives its hover a margin; pulling it outwards keeps
+            // the title and the chevron in line with the page and the content below.
+            className={cn("-ml-2.5 min-w-0 flex-1 text-h4", !actions && "-mr-2.5")}
           >
             <CollapsibleTrigger asChild>
               <Button
@@ -117,10 +123,13 @@ export function CollapsibleSection({
                   <span className="text-left text-h4 font-extrabold whitespace-normal">
                     {title}
                   </span>
-                  <IconChevronDown
-                    aria-hidden
-                    className="group-data-[state=open]:rotate-180 motion-safe:transition-transform motion-safe:duration-200"
-                  />
+                  <span className="flex shrink-0 items-center gap-2">
+                    {badge}
+                    <IconChevronDown
+                      aria-hidden
+                      className="group-data-[state=open]:rotate-180 motion-safe:transition-transform motion-safe:duration-200"
+                    />
+                  </span>
                 </span>
               </Button>
             </CollapsibleTrigger>

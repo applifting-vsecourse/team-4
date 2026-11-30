@@ -1,22 +1,15 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
-  codeOwnersForPath,
+  defaultReviewerFor,
   DONE,
   IN_PROGRESS,
-  isDocsOnly,
   linkedIssues,
   mayMove,
   onChecks,
-  qaOwnerFor,
   READY_FOR_TESTING,
 } from './qa.mjs';
 
-const CODEOWNERS = readFileSync(
-  new URL('../../.github/CODEOWNERS', import.meta.url),
-  'utf8',
-);
 const SHA = 'a'.repeat(40);
 const OLD = 'b'.repeat(40);
 const pr = (overrides = {}) => ({
@@ -33,84 +26,15 @@ const checks = (overrides = {}) => ({
   pr: pr(),
   sha: SHA,
   passed: true,
-  paths: ['apps/frontend/src/x.tsx'],
   reviews: [],
-  codeowners: CODEOWNERS,
+  approvalSatisfied: false,
   ...overrides,
 });
 
-test('Matej is QA for teammates; his PRs route by changed area', () => {
-  assert.equal(
-    qaOwnerFor('rmnskb', 506, ['apps/backend/src/x.ts'], CODEOWNERS),
-    'MatejKrones',
-  );
-  assert.equal(
-    qaOwnerFor('JakubHerr', 506, ['apps/frontend/src/x.tsx'], CODEOWNERS),
-    'MatejKrones',
-  );
-  assert.equal(
-    qaOwnerFor('MatejKrones', 506, ['apps/frontend/src/x.tsx'], CODEOWNERS),
-    'JakubHerr',
-  );
-  assert.equal(
-    qaOwnerFor(
-      'MatejKrones',
-      506,
-      ['apps/frontend/src/x.tsx', 'apps/backend/src/x.ts'],
-      CODEOWNERS,
-    ),
-    'rmnskb',
-  );
-  assert.equal(
-    qaOwnerFor(
-      'MatejKrones',
-      506,
-      [
-        'apps/frontend/src/a.tsx',
-        'apps/frontend/src/b.tsx',
-        'apps/backend/src/x.ts',
-      ],
-      CODEOWNERS,
-    ),
-    'JakubHerr',
-  );
-  assert.equal(
-    qaOwnerFor(
-      'MatejKrones',
-      506,
-      [
-        'apps/frontend/src/a.tsx',
-        'apps/backend/src/x.ts',
-        'apps/backend/src/y.ts',
-      ],
-      CODEOWNERS,
-    ),
-    'rmnskb',
-  );
-  assert.equal(
-    qaOwnerFor(
-      'rmnskb',
-      506,
-      ['apps/frontend/src/x.tsx', 'apps/backend/src/x.ts'],
-      CODEOWNERS,
-    ),
-    'MatejKrones',
-  );
-  assert.equal(
-    qaOwnerFor('MatejKrones', 1, ['assets/logo.png'], CODEOWNERS),
-    'JakubHerr',
-  );
-});
-
-test('CODEOWNERS matching uses the most specific last matching pattern', () => {
-  assert.deepEqual(
-    codeOwnersForPath('apps/frontend/e2e/registration.spec.ts', CODEOWNERS),
-    ['MatejKrones', 'JakubHerr'],
-  );
-  assert.deepEqual(
-    codeOwnersForPath('apps/frontend/Dockerfile.prod', CODEOWNERS),
-    ['MatejKrones', 'rmnskb'],
-  );
+test('the default reviewer depends only on the PR author', () => {
+  assert.equal(defaultReviewerFor('MatejKrones'), 'darebakdavca');
+  for (const author of ['rmnskb', 'JakubHerr', 'darebakdavca'])
+    assert.equal(defaultReviewerFor(author), 'MatejKrones');
 });
 
 test('passing checks ask Matej for a teammate PR and move the issue', () => {
@@ -127,15 +51,9 @@ test('nobody is asked twice, and an approval given early is kept', () => {
   );
   assert.equal(asked.request, null);
   assert.equal(asked.status, READY_FOR_TESTING);
-  const early = onChecks(
-    checks({
-      reviews: [
-        { user: { login: 'MatejKrones' }, state: 'APPROVED', commit_id: SHA },
-      ],
-    }),
-  );
+  const early = onChecks(checks({ approvalSatisfied: true }));
   assert.equal(early.request, null);
-  assert.match(early.reason, /already approved/);
+  assert.match(early.reason, /valid approval already satisfies/);
 });
 
 test('an approval of an older commit does not count for the new one', () => {
@@ -149,26 +67,10 @@ test('an approval of an older commit does not count for the new one', () => {
   assert.equal(result.request, 'MatejKrones');
 });
 
-test('any teammate approval of the current commit counts as QA', () => {
+test('any GitHub-eligible approval of the current commit suppresses a request', () => {
   const result = onChecks(
     checks({
-      reviews: [
-        {
-          user: { login: 'darebakdavca' },
-          state: 'APPROVED',
-          commit_id: SHA,
-        },
-      ],
-    }),
-  );
-  assert.equal(result.request, null);
-  assert.equal(result.status, READY_FOR_TESTING);
-  assert.match(result.reason, /darebakdavca already approved/);
-});
-
-test('approval from outside the team does not count as QA', () => {
-  const result = onChecks(
-    checks({
+      approvalSatisfied: true,
       reviews: [
         {
           user: { login: 'outside-reviewer' },
@@ -178,7 +80,9 @@ test('approval from outside the team does not count as QA', () => {
       ],
     }),
   );
-  assert.equal(result.request, 'MatejKrones');
+  assert.equal(result.request, null);
+  assert.equal(result.status, READY_FOR_TESTING);
+  assert.match(result.reason, /valid approval/);
 });
 
 test('drafts, closed PRs and outdated commits are left alone', () => {
@@ -194,13 +98,15 @@ test('drafts, closed PRs and outdated commits are left alone', () => {
   }
 });
 
-test('documentation-only PRs ask no tester', () => {
-  assert.ok(isDocsOnly(['docs/a.md', 'README.md']));
-  assert.ok(!isDocsOnly(['docs/a.md', 'apps/frontend/src/x.tsx']));
-  assert.ok(!isDocsOnly([]));
-  const result = onChecks(checks({ paths: ['docs/delivery-workflow.md'] }));
-  assert.equal(result.request, null);
-  assert.equal(result.status, null);
+test('documentation-only PRs use the same author-based reviewer', () => {
+  const result = onChecks(
+    checks({
+      pr: pr({ user: { login: 'MatejKrones' } }),
+      paths: ['docs/delivery-workflow.md'],
+    }),
+  );
+  assert.equal(result.request, 'darebakdavca');
+  assert.equal(result.status, READY_FOR_TESTING);
 });
 
 test('failed checks ask nobody and pull the issue back from testing', () => {
@@ -232,20 +138,6 @@ test('linked issues split closing keywords from Refs, ignoring code and comments
     refs: [],
   });
   assert.deepEqual(linkedIssues(undefined), { closes: [], refs: [] });
-});
-
-test("a code owner's approval of this commit covers QA", () => {
-  const result = onChecks(
-    checks({
-      pr: pr({ user: { login: 'MatejKrones' } }),
-      reviews: [
-        { user: { login: 'rmnskb' }, state: 'APPROVED', commit_id: SHA },
-      ],
-    }),
-  );
-  assert.equal(result.request, null);
-  assert.equal(result.status, READY_FOR_TESTING);
-  assert.match(result.reason, /rmnskb already approved/);
 });
 
 test('the author approving their own PR covers nothing', () => {

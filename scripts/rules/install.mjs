@@ -39,7 +39,6 @@ const plan = planInstall({
   repo,
   rulesets,
   stored: current ? gh(`repos/${repo}/rulesets/${current.id}`) : null,
-  codeowners: run('git', ['show', 'origin/main:.github/CODEOWNERS']),
   localTree: run('git', ['rev-parse', 'HEAD:scripts/rules']),
   trustedTree: run('git', ['rev-parse', 'origin/main:scripts/rules']),
 });

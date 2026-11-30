@@ -1,7 +1,8 @@
 name: QA notifier
 
-# Asks the tester once CI passed on a PR's current commit and keeps the board
-# in step (#499). It never blocks a merge; the ruleset on main decides that.
+# Requests the default reviewer once CI passed on a PR's current commit and
+# keeps the board in step (#499, #531). It never blocks a merge; the ruleset
+# on main decides that.
 on:
   workflow_run:
     workflows: [CI]
