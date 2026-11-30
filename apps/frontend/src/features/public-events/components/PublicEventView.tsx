@@ -1,16 +1,27 @@
 import type { ReactNode } from "react"
-import { IconMapPin } from "@tabler/icons-react"
+import { IconCalendar, IconMapPin } from "@tabler/icons-react"
 
 import { ROUTES } from "@/app/routes"
 import { BackLink } from "@/components/BackLink"
-import { PageHeader } from "@/components/PageHeader"
+import { formatCalendarRange } from "@/lib/date"
 
 import { type PublicEvent } from "@/features/public-events/api/publicEventSchemas"
 
-// Content of an open event: name, description and place, then the
-// registration form (S2-07) the route puts in. Availability is deliberately
-// not shown: the server decides each term when saving (S2-08). A published
-// event links back to its catalog detail (F55) above the name; the typed values survive the visit.
+// From the earliest start to the latest end of the terms; none without terms.
+function datesOf(terms: PublicEvent["terms"]) {
+  if (terms.length === 0) return null
+  const start = terms.map((term) => term.startDate).sort()[0]!
+  const end = terms
+    .map((term) => term.endDate)
+    .sort()
+    .at(-1)!
+  return formatCalendarRange(start, end)
+}
+
+// Content of an open event: a sage panel with the name, dates, place and description, then the
+// registration form (S2-07) the route puts in. Availability is deliberately not shown: the server
+// decides each term when saving (S2-08). A published event links back to its catalog detail (F55)
+// above the panel; the typed values survive the visit.
 export function PublicEventView({
   publicId,
   event,
@@ -20,37 +31,46 @@ export function PublicEventView({
   event: PublicEvent
   registration: ReactNode
 }) {
+  const dates = datesOf(event.terms)
+  const facts = [
+    ...(dates ? [{ icon: IconCalendar, text: dates }] : []),
+    { icon: IconMapPin, text: event.location },
+  ]
+
   return (
-    <article>
+    <article className="max-w-3xl space-y-6">
       {event.isPublished ? (
         <BackLink
           to={ROUTES.publicEvent}
           params={{ publicId }}
-          className="mb-6"
         >
           Zpět na detail akce
         </BackLink>
       ) : null}
-      <PageHeader
-        title={event.name}
-        description={
-          <p className="flex items-center gap-1.5">
-            <IconMapPin
-              aria-hidden
-              className="size-4 shrink-0"
-            />
-            <span className="min-w-0 break-words">{event.location}</span>
+      <header className="space-y-4 rounded-3xl bg-secondary p-6 text-secondary-foreground sm:p-8">
+        <h1 className="text-h1 text-balance wrap-break-word text-foreground">{event.name}</h1>
+        <ul className="flex flex-wrap gap-2 text-sm">
+          {facts.map(({ icon: Icon, text }) => (
+            <li
+              key={text}
+              className="flex min-w-0 items-center gap-1.5 rounded-full bg-card px-3 py-1 text-card-foreground"
+            >
+              <Icon
+                aria-hidden
+                className="size-4 shrink-0"
+              />
+              <span className="min-w-0 wrap-break-word">{text}</span>
+            </li>
+          ))}
+        </ul>
+        {event.description.trim() ? (
+          <p className="max-w-prose text-sm whitespace-pre-line text-foreground">
+            {event.description}
           </p>
-        }
-      />
-      <p className="max-w-prose text-sm whitespace-pre-line">{event.description}</p>
+        ) : null}
+      </header>
 
-      <section
-        aria-label="Přihláška"
-        className="mt-7"
-      >
-        {registration}
-      </section>
+      <section aria-label="Přihláška">{registration}</section>
     </article>
   )
 }

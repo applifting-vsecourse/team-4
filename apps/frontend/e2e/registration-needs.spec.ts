@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test"
 
 import { API_URL, newParticipant, setUpEvent, type OpenEvent, type TermSpec } from "./support/api"
 import { closeDb, createMagicLink } from "./support/db"
+import { sendRegistration, toRegistrationStep } from "./support/ui"
 
 // Transport, diet and health (F63): entered once in the public form, read by
 // the participant and the organizer, corrected by the organizer, changed by
@@ -28,17 +29,19 @@ async function registerWithNeeds(page: Page, event: OpenEvent) {
   await page.goto(`/e/${event.publicId}/registration`)
   await page.getByRole("checkbox", { name: /Turnus 1/ }).check()
   await page.getByRole("checkbox", { name: /Turnus 2/ }).check()
+  await toRegistrationStep(page, "Termíny", "Účastník a kontakt")
   await page.getByLabel("Jméno").fill(jana.firstName)
   await page.getByLabel("Příjmení").fill(jana.lastName)
   await page.getByLabel("E-mail").fill(jana.email)
   await page.getByLabel("Telefon").fill("+420 777 123 456")
+  await toRegistrationStep(page, "Účastník a kontakt", "Doplňující údaje")
   await page.getByRole("radio", { name: "Společná doprava" }).check()
   await page.getByLabel("Poznámka k dopravě").fill("Nastupujeme v Pardubicích.")
   await page.getByRole("checkbox", { name: "Vegetariánská" }).check()
   await page.getByRole("checkbox", { name: "Bezlaktózová" }).check()
   await page.getByLabel("Vlastní text ke stravě").fill("Bez ořechů.")
   await page.getByLabel("Zdravotní omezení").fill(HEALTH)
-  await page.getByRole("button", { name: "Odeslat přihlášku" }).click()
+  await sendRegistration(page, "Doplňující údaje")
   await expect(page.getByRole("heading", { name: "Přihláška je uložená" })).toBeVisible()
   // The public result carries none of it.
   await expect(page.getByText(HEALTH)).toBeHidden()

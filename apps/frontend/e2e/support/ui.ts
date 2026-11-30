@@ -1,4 +1,33 @@
-import { type Frame, type Locator, type Page } from "@playwright/test"
+import { expect, type Frame, type Locator, type Page } from "@playwright/test"
+
+/** The steps of the public registration form (S5-T03), in order. */
+export const REGISTRATION_STEPS = [
+  "Termíny",
+  "Účastník a kontakt",
+  "Doplňující údaje",
+  "Souhrn a odeslání",
+] as const
+type RegistrationStep = (typeof REGISTRATION_STEPS)[number]
+
+/** „Pokračovat“ from one step of the registration to a later one, checking each step opens. */
+export async function toRegistrationStep(page: Page, from: RegistrationStep, to: RegistrationStep) {
+  for (
+    let index = REGISTRATION_STEPS.indexOf(from) + 1;
+    index <= REGISTRATION_STEPS.indexOf(to);
+    index++
+  ) {
+    await page.getByRole("button", { name: "Pokračovat" }).click()
+    await expect(
+      page.getByRole("heading", { level: 2, name: REGISTRATION_STEPS[index] }),
+    ).toBeVisible()
+  }
+}
+
+/** On from the current step to the summary, then „Odeslat přihlášku“. */
+export async function sendRegistration(page: Page, from: RegistrationStep) {
+  await toRegistrationStep(page, from, "Souhrn a odeslání")
+  await page.getByRole("button", { name: "Odeslat přihlášku" }).click()
+}
 
 /** Picks a `yyyy-MM-dd` date in the app's DatePicker behind `field`. */
 export async function pickDate(

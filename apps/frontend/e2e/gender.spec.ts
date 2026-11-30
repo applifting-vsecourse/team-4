@@ -8,7 +8,7 @@ import {
   type TermSpec,
 } from "./support/api"
 import { closeDb, createMagicLink } from "./support/db"
-import { definition } from "./support/ui"
+import { definition, sendRegistration, toRegistrationStep } from "./support/ui"
 
 // The voluntary gender answer for accommodation (F64): chosen in the public
 // form, shown to the participant and the organizer, changed by the participant
@@ -37,12 +37,13 @@ test("the answer from the form is shown to both sides, changed and corrected", a
   const participant = await context.newPage()
   await participant.goto(`/e/${event.publicId}/registration`)
   await participant.getByRole("checkbox", { name: /1\. turnus/ }).check()
+  await toRegistrationStep(participant, "Termíny", "Účastník a kontakt")
   await participant.getByLabel("Jméno").fill(jana.firstName)
   await participant.getByLabel("Příjmení").fill(jana.lastName)
   await participant.getByLabel("E-mail").fill(jana.email)
   await participant.getByLabel("Telefon").fill("+420 777 123 456")
   await participant.getByRole("radio", { name: "Nechci uvést" }).check()
-  await participant.getByRole("button", { name: "Odeslat přihlášku" }).click()
+  await sendRegistration(participant, "Účastník a kontakt")
   await expect(participant.getByRole("region", { name: "Přihláška je uložená" })).toBeVisible()
 
   await participant.goto(`/my-registrations/verify?token=${await createMagicLink(jana.email)}`)
@@ -104,13 +105,14 @@ test("the own words of Jiná odpověď are sent from the form and changed in the
 
   await participant.goto(`/e/${event.publicId}/registration`)
   await participant.getByRole("checkbox", { name: /1\. turnus/ }).check()
+  await toRegistrationStep(participant, "Termíny", "Účastník a kontakt")
   await participant.getByLabel("Jméno").fill(eva.firstName)
   await participant.getByLabel("Příjmení").fill(eva.lastName)
   await participant.getByLabel("E-mail").fill(eva.email)
   await participant.getByLabel("Telefon").fill("+420 777 123 456")
   await participant.getByRole("radio", { name: "Jiná odpověď" }).check()
   await participant.getByRole("textbox", { name: OWN_WORDS_FIELD }).fill("nebinární")
-  await participant.getByRole("button", { name: "Odeslat přihlášku" }).click()
+  await sendRegistration(participant, "Účastník a kontakt")
   await expect(participant.getByRole("region", { name: "Přihláška je uložená" })).toBeVisible()
 
   await participant.goto(`/my-registrations/verify?token=${await createMagicLink(eva.email)}`)

@@ -2,7 +2,7 @@ import { test } from "@playwright/test"
 
 import { closeDb, decideTerms, registrationIdOf } from "./support/db"
 import { contextOptions, endDemo, expect, step, type } from "./support/demo"
-import { definition, pickDate } from "./support/ui"
+import { definition, pickDate, sendRegistration, toRegistrationStep } from "./support/ui"
 
 // The money path end to end, through the real UI, API and database: an
 // organizer prepares an event with one bed, two participants register and
@@ -109,11 +109,12 @@ test("an organizer opens an event, participants register and payments settle the
   const register = async (firstName: string, lastName: string, email: string) => {
     await visitor.goto(publicUrl)
     await visitor.getByRole("checkbox", { name: /1\. turnus/ }).check()
+    await toRegistrationStep(visitor, "Termíny", "Účastník a kontakt")
     await type(visitor.getByLabel("Jméno"), firstName)
     await type(visitor.getByLabel("Příjmení"), lastName)
     await type(visitor.getByLabel("E-mail"), email)
     await type(visitor.getByLabel("Telefon"), "+420 777 123 456")
-    await visitor.getByRole("button", { name: "Odeslat přihlášku" }).click()
+    await sendRegistration(visitor, "Účastník a kontakt")
     return visitor.getByRole("region", { name: "Přihláška je uložená" })
   }
 

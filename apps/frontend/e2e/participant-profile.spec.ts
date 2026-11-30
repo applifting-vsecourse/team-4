@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test"
 
 import { newParticipant, register, setUpEvent } from "./support/api"
 import { closeDb, createMagicLink } from "./support/db"
+import { toRegistrationStep } from "./support/ui"
 
 // Můj profil (S4-08): the participant's header and account menu, the optional
 // profile kept across visits, and the prefill of a new registration that does
@@ -55,6 +56,8 @@ test("the participant saves a profile that prefills the next registration", asyn
   await expect(page.getByLabel("Příjmení")).toHaveValue("Nováková")
 
   await page.goto(`/e/${next.publicId}/registration`)
+  await page.getByLabel(/Turnus/).check()
+  await toRegistrationStep(page, "Termíny", "Účastník a kontakt")
   await expect(page.getByLabel("Jméno")).toHaveValue("Jana")
   await expect(page.getByLabel("Příjmení")).toHaveValue("Nováková")
   await expect(page.getByLabel("E-mail")).toHaveValue(jana.email)
@@ -87,17 +90,23 @@ test("after logging out no registration form is prefilled, not even going back",
 
   // A started form keeps a draft for the tab (F55).
   await page.goto(`/e/${event.publicId}/registration`)
-  await expect(page.getByLabel("Jméno")).toHaveValue("Olga")
   await page.getByLabel(/Turnus/).check()
+  await toRegistrationStep(page, "Termíny", "Účastník a kontakt")
+  await expect(page.getByLabel("Jméno")).toHaveValue("Olga")
   await page.getByRole("banner").getByRole("link", { name: "Moje přihlášky" }).click()
   await page.getByRole("button", { name: "Účet" }).click()
   await page.getByRole("menuitem", { name: "Odhlásit se" }).click()
   await expect(page.getByRole("button", { name: "Účet" })).toBeHidden()
 
+  // The form opens at its first step again; the contact step shows nothing prefilled.
   await page.goBack()
+  await page.getByLabel(/Turnus/).check()
+  await toRegistrationStep(page, "Termíny", "Účastník a kontakt")
   await expect(page.getByLabel("Jméno")).toHaveValue("")
   await expect(page.getByLabel("E-mail")).toHaveValue("")
   await page.reload()
+  await page.getByLabel(/Turnus/).check()
+  await toRegistrationStep(page, "Termíny", "Účastník a kontakt")
   await expect(page.getByLabel("Jméno")).toHaveValue("")
 })
 

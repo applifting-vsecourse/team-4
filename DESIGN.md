@@ -61,6 +61,7 @@ You are extending an existing product, not designing a new one. Most UI rework s
 - **Use the shared `Field` primitives for every labeled control.** Pair `Field` with `FieldLabel`; use `FieldSet` and `FieldLegend` for related options, and horizontal `Field` rows for checkbox and radio choices. The React Hook Form helpers (`FormItem`, `FormLabel`, descriptions and messages) render through the same primitives.
 - **Guide input instead of only rejecting it.** Disable impossible choices (dates that overlap a stored term or end before the start) and reveal a follow-up field as soon as its option is picked (e.g. „Jiná odpověď“ → text input).
 - **Required fields are marked**, and an invalid submit moves focus to the first invalid field without clearing the other values.
+- **Steps only where the issue asks for them.** The public registration is the one stepped form (Termíny, Účastník a kontakt, Doplňující údaje, Souhrn a odeslání). It is one form: „Pokračovat“ checks only the current step, done steps collapse into a line with „Změnit“, going back never loses a value, and a refused submit returns to the step of the first problem. The price and the way on sit in a sticky bar. Other forms stay on one page.
 
 ## Checklist before handoff
 
