@@ -27,6 +27,8 @@ type RecordPaymentDialogProps = {
   /** Opened from outside, e.g. a row menu of the list; then there is no trigger button. */
   isOpen?: boolean
   onOpenChange?: (isOpen: boolean) => void
+  /** Where the focus goes back on close when the dialog has no trigger, e.g. the row's menu. */
+  returnFocusTo?: HTMLElement | null
 }
 
 // "Zaznamenat platbu" in the registration detail (S2-12). The form is mounted
@@ -41,6 +43,7 @@ export function RecordPaymentDialog({
   registrationId,
   isOpen: isOpenOutside,
   onOpenChange,
+  returnFocusTo,
 }: RecordPaymentDialogProps) {
   const [isOwnOpen, setIsOwnOpen] = useState(false)
   // Controlled from outside (a row menu of the list) it has no trigger of its own.
@@ -95,7 +98,14 @@ export function RecordPaymentDialog({
           </Button>
         </DialogTrigger>
       )}
-      <DialogContent>
+      <DialogContent
+        // Without its own trigger the dialog would drop the focus on the body.
+        onCloseAutoFocus={(event) => {
+          if (!returnFocusTo) return
+          event.preventDefault()
+          returnFocusTo.focus()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Zaznamenat platbu</DialogTitle>
           <DialogDescription className="sr-only">

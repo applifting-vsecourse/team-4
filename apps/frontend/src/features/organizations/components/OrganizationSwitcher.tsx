@@ -28,7 +28,8 @@ export function OrganizationSwitcher() {
         <Button
           variant="ghost"
           size="sm"
-          aria-label="Přepnout organizaci"
+          // The visible name stays part of the accessible one (WCAG 2.5.3).
+          aria-label={`Přepnout organizaci: ${active?.name ?? "Organizace"}`}
           className="min-w-0 shrink"
         >
           <span className="truncate">{active?.name ?? "Organizace"}</span>

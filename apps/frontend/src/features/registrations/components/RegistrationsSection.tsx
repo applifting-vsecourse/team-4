@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { IconClipboardList, IconDots, IconX, IconZoomCancel } from "@tabler/icons-react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
@@ -152,7 +152,10 @@ function RegistrationsResult({
   filter,
   onClearFilters,
 }: RegistrationsResultProps) {
-  const [payingId, setPayingId] = useState<string | null>(null)
+  // The last payment stays mounted after closing, so the dialog can animate out
+  // and hand the focus back to the row's menu it came from.
+  const [payment, setPayment] = useState<{ registrationId: string; trigger: HTMLElement | null }>()
+  const [isPaying, setIsPaying] = useState(false)
   const normalizedQuery = normalizeSearch(filter.q)
   const shown = normalizedQuery
     ? registrations.filter((registration) =>
@@ -246,20 +249,25 @@ function RegistrationsResult({
                   link={{ organizationId, eventId, registrationId: registration.id }}
                   registration={registration}
                   status={status}
-                  onRecordPayment={() => setPayingId(registration.id)}
+                  onRecordPayment={(trigger) => {
+                    setPayment({ registrationId: registration.id, trigger })
+                    setIsPaying(true)
+                  }}
                 />
               ))}
             </TableBody>
           ))}
         </Table>
       </Card>
-      {payingId ? (
+      {payment ? (
         <RecordPaymentDialog
+          key={payment.registrationId}
           organizationId={organizationId}
           eventId={eventId}
-          registrationId={payingId}
-          isOpen
-          onOpenChange={(isOpen) => (isOpen ? null : setPayingId(null))}
+          registrationId={payment.registrationId}
+          isOpen={isPaying}
+          onOpenChange={setIsPaying}
+          returnFocusTo={payment.trigger}
         />
       ) : null}
     </div>
@@ -284,11 +292,13 @@ type RegistrationRowProps = {
   link: { organizationId: string; eventId: string; registrationId: string }
   registration: RegistrationSummary
   status: TermParticipation
-  onRecordPayment: () => void
+  /** Gets the row's menu button, where the focus returns when the dialog closes. */
+  onRecordPayment: (trigger: HTMLElement | null) => void
 }
 
 function RegistrationRow({ link, registration, status, onRecordPayment }: RegistrationRowProps) {
   const name = `${registration.firstName} ${registration.lastName}`
+  const menuRef = useRef<HTMLButtonElement>(null)
   const hasObligation = registration.paymentState !== "none"
 
   return (
@@ -331,6 +341,7 @@ function RegistrationRow({ link, registration, status, onRecordPayment }: Regist
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button
+              ref={menuRef}
               variant="ghost"
               size="icon"
               aria-label={`Akce přihlášky ${name}`}
@@ -347,7 +358,9 @@ function RegistrationRow({ link, registration, status, onRecordPayment }: Regist
                 Otevřít detail
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={onRecordPayment}>Zaznamenat platbu</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onRecordPayment(menuRef.current)}>
+              Zaznamenat platbu
+            </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <a href={`mailto:${registration.email}`}>Napsat e-mail</a>
             </DropdownMenuItem>

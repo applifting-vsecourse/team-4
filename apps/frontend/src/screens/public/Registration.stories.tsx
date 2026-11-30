@@ -487,6 +487,8 @@ export const QuestionsChanged: Story = {
     await next(canvas)
     await stepOpens(canvas, STEP.summary)
     await send(canvas)
+    // The refusal is explained where the answers are, with the other steps kept.
+    await stepOpens(canvas, STEP.extras)
     await showsText(
       "Otázky přihlášky se mezitím změnily. Zkontrolujte odpovědi a odešlete je znovu.",
     )

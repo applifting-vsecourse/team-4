@@ -58,7 +58,7 @@ export const WithOrganizations: Story = {
   play: async ({ canvas }) => {
     await showsHeading("Založit organizaci")({ canvas })
     await expect(canvas.getByRole("link", { name: "akc.io" })).toBeVisible()
-    await expect(canvas.getByRole("button", { name: "Přepnout organizaci" })).toBeVisible()
+    await expect(canvas.getByRole("button", { name: /^Přepnout organizaci: / })).toBeVisible()
     await expect(canvas.getByRole("button", { name: "Uživatelské menu" })).toBeVisible()
     await expect(canvas.getByRole("button", { name: "Toggle theme" })).toBeVisible()
     await expect(canvas.queryByRole("button", { name: "Zrušit" })).not.toBeInTheDocument()
@@ -83,7 +83,7 @@ export const BackToOrganizationList: Story = {
 export const BackToOrganizationListFromWorkspace: Story = {
   args: { url: `/organizations/${ORGANIZATION.id}/` },
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Přepnout organizaci" }))
+    await userEvent.click(await canvas.findByRole("button", { name: /^Přepnout organizaci: / }))
     await userEvent.click(await screen.findByRole("menuitem", { name: "Založit organizaci" }))
     await expect(await canvas.findByLabelText("Název organizace")).toBeVisible()
     await userEvent.click(canvas.getByRole("link", { name: "Zpět na seznam organizací" }))

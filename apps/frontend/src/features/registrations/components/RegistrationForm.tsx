@@ -143,6 +143,11 @@ const STEPS: { title: string; fields: FieldPath<RegistrationFormValues>[] }[] = 
 ]
 const STEP_TITLES = STEPS.map((step) => step.title)
 const LAST_STEP = STEPS.length - 1
+const QUESTIONS_STEP = STEPS.findIndex((step) => step.fields.includes("answers"))
+
+/** Smooth scrolling only for those who did not ask the system for reduced motion. */
+const scrollBehavior = (): ScrollBehavior =>
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
 
 type RegistrationFormProps = {
   terms: SelectableTerm[]
@@ -226,7 +231,7 @@ export function RegistrationForm({
   useEffect(() => {
     if (!hasMoved.current) return
     stepHeading.current?.focus({ preventScroll: true })
-    formElement.current?.scrollIntoView({ block: "start", behavior: "smooth" })
+    formElement.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() })
   }, [step])
 
   const goTo = (next: number) => {
@@ -241,7 +246,7 @@ export function RegistrationForm({
       requestAnimationFrame(() => {
         const field = formElement.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
         field?.focus({ preventScroll: true })
-        field?.scrollIntoView({ block: "center", behavior: "smooth" })
+        field?.scrollIntoView({ block: "center", behavior: scrollBehavior() })
       }),
     )
 
@@ -262,6 +267,11 @@ export function RegistrationForm({
     }
     if (submitError?.kind === "conditions") {
       setError("conditionsConfirmed", { type: "server", message: submitError.message })
+    }
+    // Changed questions are explained where they are answered.
+    if (submitError?.kind === "questions") {
+      hasMoved.current = true
+      setStep(QUESTIONS_STEP)
     }
   }, [submitError, setError])
 
@@ -544,8 +554,14 @@ export function RegistrationForm({
                 </>
               ) : null}
 
-              {step === 2 ? (
+              {step === QUESTIONS_STEP ? (
                 <>
+                  {submitError?.kind === "questions" ? (
+                    <SubmitErrorAlert
+                      error={submitError}
+                      hasConditionsField={hasConditions}
+                    />
+                  ) : null}
                   {questions.length > 0 ? (
                     <StepPart title="Otázky k účasti">
                       <FormField

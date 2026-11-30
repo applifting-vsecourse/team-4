@@ -246,14 +246,38 @@
     [data-slot="form-control"]
   ) {
   border-width: 1px;
-  border-color: transparent;
   border-radius: 999px;
   box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000);
 }
+/* The boundary colours below leave focus and invalid to the kit (`focus-visible:border-ring`,
+   `aria-invalid:border-destructive`). */
+[data-variant][data-size]:not(
+    [data-variant="ghost"],
+    [data-variant="link"],
+    [data-slot="date-picker"],
+    [data-slot="form-control"]
+  ):not(:focus-visible, [aria-invalid="true"]) {
+  border-color: transparent;
+}
 /* Outline buttons keep a visible boundary, at least 3:1 against the card, so an icon-only button
    still reads as a button. */
-[data-variant="outline"][data-size]:not([data-slot="date-picker"], [data-slot="form-control"]) {
+[data-variant="outline"][data-size]:not([data-slot="date-picker"], [data-slot="form-control"]):not(
+    :focus-visible,
+    [aria-invalid="true"]
+  ) {
   border-color: var(--input);
+}
+/* The kit draws the focus ring at half strength, too faint on sand and on the dark bar: a focused
+   button gets the full ring colour (≥ 3:1 against its surface, WCAG 1.4.11). */
+[data-variant][data-size]:focus-visible {
+  --tw-ring-color: var(--ring);
+}
+/* In both themes: the kit's `dark:border-input` would otherwise win over its own focus border. */
+[data-variant="outline"][data-size]:not(
+    [data-slot="date-picker"],
+    [data-slot="form-control"]
+  ):focus-visible:not([aria-invalid="true"]) {
+  border-color: var(--ring);
 }
 /* Fields: a 1px outline in the field colour, no shadow; focus and invalid keep their colours. */
 :is(

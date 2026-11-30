@@ -37,7 +37,8 @@ export function EventSwitcher({ organizationId, eventId }: EventSwitcherProps) {
         <Button
           variant="ghost"
           size="sm"
-          aria-label="Přepnout akci"
+          // The visible name stays part of the accessible one (WCAG 2.5.3).
+          aria-label={`Přepnout akci: ${event.data?.name ?? "Akce"}`}
           className="min-w-0 shrink"
         >
           <span className="truncate font-semibold">{event.data?.name ?? "Akce"}</span>

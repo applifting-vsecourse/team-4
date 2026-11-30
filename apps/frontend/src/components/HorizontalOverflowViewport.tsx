@@ -33,7 +33,9 @@ export function HorizontalOverflowViewport({ children }: { children: ReactNode }
     <div className="relative -mr-4 min-w-0 md:mr-0">
       <div
         ref={viewportRef}
-        className="w-full overflow-x-auto pb-1"
+        // The padding keeps the items' 3px focus ring inside the scroll box, the margin keeps
+        // them aligned with the content around.
+        className="-m-1 w-auto overflow-x-auto p-1"
       >
         {children}
       </div>

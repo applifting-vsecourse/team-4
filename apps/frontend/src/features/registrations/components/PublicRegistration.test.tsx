@@ -325,6 +325,27 @@ describe("usability (S4-C03)", () => {
     expect(screen.getByText("1. turnus")).toBeInTheDocument()
   })
 
+  it("scrolls without animation when the system asks for reduced motion", async () => {
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+    })) as unknown as typeof window.matchMedia
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    try {
+      renderForm()
+      await user.click(screen.getByLabelText(/1\. turnus/))
+      await goToStep("Účastník a kontakt")
+      await next()
+
+      await waitFor(() => expect(scroll).toHaveBeenCalledTimes(2))
+      for (const [options] of scroll.mock.calls as [ScrollIntoViewOptions][]) {
+        expect(options.behavior).toBe("auto")
+      }
+    } finally {
+      delete (window as Partial<Window>).matchMedia
+    }
+  })
+
   it("keeps every value when going back to a done step and on again", async () => {
     renderForm()
     await user.click(screen.getByLabelText(/1\. turnus/))
@@ -625,6 +646,23 @@ describe("submitting", () => {
 
     expect(await screen.findByText("Vyberte termíny této akce.")).toBeInTheDocument()
     expect(currentStep()).toBe("Termíny")
+  })
+
+  it("puts changed questions at the step with the answers", async () => {
+    post.mockReturnValue(
+      failWith(409, {
+        code: "questions_changed",
+        message: "Otázky přihlášky se mezitím změnily. Zkontrolujte odpovědi a odešlete je znovu.",
+      }),
+    )
+    renderForm()
+    await user.click(screen.getByLabelText(/1\. turnus/))
+    await fillContact()
+
+    await send()
+
+    expect(await screen.findByText(/Otázky přihlášky se mezitím změnily/)).toBeInTheDocument()
+    expect(currentStep()).toBe("Doplňující údaje")
   })
 })
 

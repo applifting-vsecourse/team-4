@@ -189,6 +189,25 @@ describe("RegistrationsSection", () => {
     expect(await screen.findByRole("dialog", { name: "Zaznamenat platbu" })).toBeInTheDocument()
   })
 
+  it("returns the focus to the row's menu when the payment dialog closes", async () => {
+    responses.push({
+      total: 1,
+      registrations: [registration({ terms: [registration().terms[0]!] })],
+    })
+    renderSection()
+
+    const menu = await screen.findByRole("button", { name: "Akce přihlášky Eliška Svobodová" })
+    await userEvent.click(menu)
+    await userEvent.click(screen.getByRole("menuitem", { name: "Zaznamenat platbu" }))
+    await screen.findByRole("dialog", { name: "Zaznamenat platbu" })
+    await userEvent.keyboard("{Escape}")
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Zaznamenat platbu" })).not.toBeInTheDocument(),
+    )
+    await waitFor(() => expect(menu).toHaveFocus())
+  })
+
   it("tells an event without registrations from filters without a match", async () => {
     responses.push({ total: 0, registrations: [] })
     renderSection()

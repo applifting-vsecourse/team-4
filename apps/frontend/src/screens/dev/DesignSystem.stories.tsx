@@ -24,6 +24,46 @@ export const DesignSystem: Story = {
   play: showsHeading("akc.io design system"),
 }
 
+/** The colour a computed shadow or border gets from `var(--ring)` on this page. */
+function ringColors() {
+  const probe = document.createElement("div")
+  probe.style.boxShadow = "0 0 0 3px var(--ring)"
+  probe.style.border = "1px solid var(--ring)"
+  document.body.append(probe)
+  const { boxShadow, borderTopColor } = getComputedStyle(probe)
+  probe.remove()
+  return { shadow: /^(.*?\))\s/.exec(boxShadow)?.[1] ?? boxShadow, border: borderTopColor }
+}
+
+/**
+ * A focused button shows the ring at full strength, and an outline button's
+ * boundary turns to it (WCAG 2.4.7, 1.4.11): the G pill rules must not hide either.
+ */
+const showsFocusedButtons: Story["play"] = async (context) => {
+  await showsHeading("akc.io design system")(context)
+  const ring = ringColors()
+  for (const name of ["default", "outline", "secondary", "ghost"]) {
+    const button = context.canvas.getByRole("button", { name: new RegExp(`^${name}$`) })
+    button.focus()
+    await expect(button.matches(":focus-visible")).toBe(true)
+    await waitFor(() => expect(getComputedStyle(button).boxShadow).toContain(ring.shadow))
+    if (name === "outline") {
+      await expect(getComputedStyle(button).borderTopColor).toBe(ring.border)
+    }
+  }
+}
+
+/** The check measures the buttons only; the page itself is the story above. */
+const BUTTONS_ONLY = { a11y: { test: "error", context: { include: ["#buttons"] } } }
+
+export const FocusedButtons: Story = { parameters: BUTTONS_ONLY, play: showsFocusedButtons }
+
+export const FocusedButtonsDark: Story = {
+  globals: { theme: "dark" },
+  parameters: BUTTONS_ONLY,
+  play: showsFocusedButtons,
+}
+
 const TOASTS = [
   ["Toast", "Platba zaznamenána"],
   ["Chybový toast", "Platbu se nepodařilo uložit"],

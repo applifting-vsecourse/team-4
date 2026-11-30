@@ -33,12 +33,13 @@ function renderSwitcher(organizationId: string) {
 describe("OrganizationSwitcher", () => {
   it("shows the own organization of the URL as active", () => {
     renderSwitcher("a2")
-    expect(screen.getByRole("button", { name: "Přepnout organizaci" })).toHaveTextContent("Skauti")
+    // The visible name is part of the accessible one (WCAG 2.5.3).
+    expect(screen.getByRole("button", { name: "Přepnout organizaci: Skauti" })).toBeInTheDocument()
   })
 
   it("names no organization for one that is not own", () => {
     renderSwitcher("b1")
-    const trigger = screen.getByRole("button", { name: "Přepnout organizaci" })
+    const trigger = screen.getByRole("button", { name: "Přepnout organizaci: Organizace" })
     expect(trigger).toHaveTextContent("Organizace")
     expect(trigger).not.toHaveTextContent("Horolezci")
     expect(trigger).not.toHaveTextContent("Skauti")
