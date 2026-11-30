@@ -61,7 +61,7 @@ test("the organizer's presentation is shown on the public detail, which leads to
   await expect(visitor.getByText(updatedDescription)).toBeVisible()
   await expect(visitor.getByText(event.location)).toBeVisible()
   await expect(visitor.getByRole("img", { name: `Fotka 1 akce ${event.name}` })).toBeVisible()
-  const termsCard = visitor.getByRole("complementary")
+  const termsCard = visitor.getByRole("region", { name: "Termíny a ceny" })
   await expect(termsCard.getByRole("listitem").filter({ hasText: "1. turnus" })).toContainText(
     "1 000 Kč",
   )

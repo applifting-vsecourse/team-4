@@ -24,6 +24,24 @@ export const getPublicEventRegistrationStatus = (
   return status
 }
 
+/** From the earliest start to the latest end of the terms, or nothing without terms. */
+function eventDates(terms: CatalogEvent["terms"]) {
+  if (terms.length === 0) return null
+  const start = terms.map((term) => term.startDate).sort()[0]!
+  const end = terms
+    .map((term) => term.endDate)
+    .sort()
+    .at(-1)!
+  return formatCalendarRange(start, end)
+}
+
+/** The lowest price, and whether the terms differ in price („od 1 200 Kč“). */
+function priceFrom(terms: CatalogEvent["terms"]) {
+  if (terms.length === 0) return null
+  const prices = terms.map((term) => term.priceMinor)
+  return { amount: formatCzk(Math.min(...prices)), isRange: new Set(prices).size > 1 }
+}
+
 /** The catalog detail as the page shows it: formatted, nothing invented. */
 export function toPublicEventDetail(publicId: string, event: CatalogEvent): PublicEventDetailProps {
   return {
@@ -32,6 +50,8 @@ export function toPublicEventDetail(publicId: string, event: CatalogEvent): Publ
     organizationName: event.organizationName,
     description: event.description,
     location: event.location,
+    dates: eventDates(event.terms),
+    priceFrom: priceFrom(event.terms),
     photos: event.photos.map((photo, index) => ({
       src: catalogPhotoUrl(publicId, photo.id),
       alt: `Fotka ${index + 1} akce ${event.name}`,
