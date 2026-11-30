@@ -18,7 +18,7 @@ vi.mock("@tanstack/react-router", () => ({
 
 const TERMS = [{ id: TERM_JULY.termId, label: "Turnus 1", capacity: 10 }]
 
-function renderSummary() {
+function renderSummary(terms = TERMS) {
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -26,11 +26,15 @@ function renderSummary() {
       <EventOverviewSummary
         organizationId="org"
         eventId="event"
-        terms={TERMS}
+        terms={terms}
       />
     </QueryClientProvider>,
   )
 }
+
+// The label may be a badge inside the term, e.g. a payment state.
+const valueOf = (label: string) =>
+  screen.getByText(label, { exact: true }).closest("dt")?.nextElementSibling?.textContent
 
 describe("EventOverviewSummary", () => {
   beforeEach(() => get.mockReset())
@@ -62,7 +66,23 @@ describe("EventOverviewSummary", () => {
     })
     renderSummary()
     expect(await screen.findByText("2 / 10")).toBeInTheDocument()
-    expect(screen.getByText("Přijato z 9 000 Kč k úhradě.")).toBeInTheDocument()
+    expect(screen.getByText("z 9 000 Kč")).toBeInTheDocument()
     expect(screen.getByText("2 z 10 lůžek")).toBeInTheDocument()
+    // Short labels with figures instead of explanatory sentences (G).
+    expect(screen.queryByText(/Počet přihlášených osob/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Potvrzená místa z celkové kapacity/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Přijato z/)).not.toBeInTheDocument()
+    expect(valueOf("Náhradníci")).toBe("0")
+    expect(valueOf("Zaplaceno")).toBe("1")
+    expect(screen.queryByText("Plno")).not.toBeInTheDocument()
+  })
+
+  it("marks a full term", async () => {
+    get.mockReturnValue({
+      json: () => Promise.resolve(makeRegistrationList([makeRegistrationSummary()])),
+    })
+    renderSummary([{ id: TERM_JULY.termId, label: "Turnus 1", capacity: 1 }])
+    expect(await screen.findByText("1 / 1")).toBeInTheDocument()
+    expect(screen.getByText("Plno")).toBeInTheDocument()
   })
 })
