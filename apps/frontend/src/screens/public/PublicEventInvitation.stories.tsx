@@ -56,11 +56,12 @@ export const Mobile: Story = {
   name: "Pozvánka · mobil 360 px",
   globals: { viewport: { value: "mobile", isRotated: false } },
   play: async ({ canvas, canvasElement }) => {
+    // The action rides in the sticky bar: on screen from the first view, above the photos.
     const registration = await canvas.findByRole("link", { name: "Vyplnit přihlášku" })
-    const photo = canvas.getByRole("img", { name: /Fotka 1 akce/ })
-    await expect(
-      registration.compareDocumentPosition(photo) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
+    await expect(registration).toBeVisible()
+    const view = canvasElement.ownerDocument.defaultView!
+    await expect(registration.getBoundingClientRect().bottom).toBeLessThanOrEqual(view.innerHeight)
+    await expect(canvas.getByRole("img", { name: /Fotka 1 akce/ })).toBeInTheDocument()
     const document = canvasElement.ownerDocument.documentElement
     await expect(document.scrollWidth).toBeLessThanOrEqual(document.clientWidth)
   },

@@ -1,5 +1,5 @@
+import { IconSettings } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { Settings } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { Button } from "@/components/ui/button"
@@ -26,7 +26,7 @@ export function EventSettingsButton({
         params={{ organizationId, eventId }}
         hash={section}
       >
-        <Settings />
+        <IconSettings />
         Nastavení
       </Link>
     </Button>

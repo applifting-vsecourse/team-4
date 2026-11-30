@@ -12,7 +12,6 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ROUTES } from "@/app/routes"
-import { SidebarProvider } from "@/components/ui/sidebar"
 
 import { EventNavigation } from "@/features/events/components/EventNavigation"
 
@@ -23,7 +22,7 @@ beforeEach(() => {
   )
 })
 
-async function renderNavigation(isSidebar = false) {
+async function renderNavigation() {
   const root = createRootRoute({ component: Outlet })
   const routes = [
     ROUTES.event,
@@ -39,13 +38,10 @@ async function renderNavigation(isSidebar = false) {
       getParentRoute: () => root,
       path,
       component: () => (
-        <SidebarProvider>
-          <EventNavigation
-            organizationId="org-a"
-            eventId="event-a"
-            isSidebar={isSidebar}
-          />
-        </SidebarProvider>
+        <EventNavigation
+          organizationId="org-a"
+          eventId="event-a"
+        />
       ),
     }),
   )
@@ -65,7 +61,6 @@ async function renderNavigation(isSidebar = false) {
 describe("EventNavigation", () => {
   it("opens settings, registrations, payments, rooms and the programme within the selected organization and event", async () => {
     const router = await renderNavigation()
-    expect(screen.queryByRole("link", { name: "Přehled" })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole("link", { name: "Nastavení" }))
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/organizations/org-a/events/event-a/settings"),
@@ -90,45 +85,54 @@ describe("EventNavigation", () => {
     )
   })
 
-  it("shows unfinished destinations as plain tiles instead of links", async () => {
+  it("lists the sections in the bar's order, settings last", async () => {
     await renderNavigation()
-    for (const name of ["Komunikace"]) {
-      const tile = screen.getByText(name).closest("li")!
-      expect(within(tile).getByText("Připravujeme")).toBeInTheDocument()
-      expect(within(tile).queryByRole("link")).not.toBeInTheDocument()
-      expect(within(tile).queryByRole("button")).not.toBeInTheDocument()
-    }
+    const navigation = screen.getByRole("navigation", { name: "Navigace organizace a akce" })
+    expect(
+      within(navigation)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      "Přehled",
+      "Přihlášky",
+      "Platby",
+      "Ubytování",
+      "Stravování",
+      "Doprava",
+      "Program",
+      "Nastavení",
+    ])
   })
 
-  it("marks only the current event section active and follows browser history", async () => {
-    const router = await renderNavigation(true)
-    expect(screen.getByRole("link", { name: "Přehled" })).toHaveAttribute("data-active", "true")
+  it("marks only the current event section as the current page and follows browser history", async () => {
+    const router = await renderNavigation()
+    expect(screen.getByRole("link", { name: "Přehled" })).toHaveAttribute("aria-current", "page")
     await userEvent.click(screen.getByRole("link", { name: "Nastavení" }))
     await waitFor(() =>
       expect(screen.getByRole("link", { name: "Nastavení" })).toHaveAttribute(
-        "data-active",
-        "true",
+        "aria-current",
+        "page",
       ),
     )
-    expect(screen.getByRole("link", { name: "Přehled" })).toHaveAttribute("data-active", "false")
+    expect(screen.getByRole("link", { name: "Přehled" })).not.toHaveAttribute("aria-current")
     router.history.back()
     await waitFor(() =>
-      expect(screen.getByRole("link", { name: "Přehled" })).toHaveAttribute("data-active", "true"),
+      expect(screen.getByRole("link", { name: "Přehled" })).toHaveAttribute("aria-current", "page"),
     )
   })
 
-  it("keeps Přihlášky active on the detail of one registration", async () => {
-    const router = await renderNavigation(true)
+  it("keeps Přihlášky current on the detail of one registration", async () => {
+    const router = await renderNavigation()
     await router.navigate({
       to: ROUTES.registration,
       params: { organizationId: "org-a", eventId: "event-a", registrationId: "registration-a" },
     })
     await waitFor(() =>
       expect(screen.getByRole("link", { name: "Přihlášky" })).toHaveAttribute(
-        "data-active",
-        "true",
+        "aria-current",
+        "page",
       ),
     )
-    expect(screen.getByRole("link", { name: "Přehled" })).toHaveAttribute("data-active", "false")
+    expect(screen.getByRole("link", { name: "Přehled" })).not.toHaveAttribute("aria-current")
   })
 })

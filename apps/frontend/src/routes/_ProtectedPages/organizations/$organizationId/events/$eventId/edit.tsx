@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { toast } from "sonner"
 
@@ -19,24 +19,19 @@ import { EventBreadcrumb } from "@/features/events/components/EventBreadcrumb"
 import { EventForm } from "@/features/events/components/EventForm"
 import { EventLockedAlert } from "@/features/events/components/EventLockedAlert"
 import { useRefreshEvent, useUpdateEvent } from "@/features/events/hooks/useEventMutations"
-import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
 
 export const Route = createFileRoute(
   "/_ProtectedPages/organizations/$organizationId/events/$eventId/edit",
 )({
   loader: ({ context, params }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(organizationQueryOptions(params.organizationId)),
-      context.queryClient.ensureQueryData(eventQueryOptions(params.organizationId, params.eventId)),
-    ]),
+    context.queryClient.ensureQueryData(eventQueryOptions(params.organizationId, params.eventId)),
   component: EditEventPage,
   errorComponent: Unavailable,
 })
 
 function EditEventPage() {
   const { organizationId, eventId } = Route.useParams()
-  const { data: organization } = useSuspenseQuery(organizationQueryOptions(organizationId))
   const { data: event } = useSuspenseQuery(eventQueryOptions(organizationId, eventId))
   const navigate = useNavigate()
   const updateEvent = useUpdateEvent(organizationId, eventId)
@@ -75,9 +70,14 @@ function EditEventPage() {
       <PageHeader
         breadcrumb={
           <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization.name}
-            event={event}
+            parent={
+              <Link
+                to={ROUTES.eventSettings}
+                params={{ organizationId, eventId }}
+              >
+                Nastavení
+              </Link>
+            }
             current="Upravit akci"
           />
         }
@@ -120,18 +120,9 @@ function EditEventPage() {
 function Unavailable() {
   const { user } = useSession()
   const { organizationId } = Route.useParams()
-  const { data: organization } = useQuery(organizationQueryOptions(organizationId))
   return (
     <WorkspacePage>
-      <PageHeader
-        breadcrumb={
-          <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization?.name}
-          />
-        }
-        title="Upravit akci"
-      />
+      <PageHeader title="Upravit akci" />
       <RecordUnavailable
         action={
           <BackToEventsButton

@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Check, ChevronsUpDown } from "lucide-react"
+import { IconCheck, IconSelector } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -72,7 +72,7 @@ function Combobox({
           <span className={cn("truncate", !selected && "text-muted-foreground")}>
             {selected?.label ?? placeholder}
           </span>
-          <ChevronsUpDown className="opacity-50" />
+          <IconSelector className="opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -94,7 +94,7 @@ function Combobox({
                     setIsOpen(false)
                   }}
                 >
-                  <Check className={cn(option.value === value ? "opacity-100" : "opacity-0")} />
+                  <IconCheck className={cn(option.value === value ? "opacity-100" : "opacity-0")} />
                   <span className="min-w-0">
                     <span className="block truncate">{option.label}</span>
                     {option.description ? (

@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_ProtectedPages")({
 })
 
 function Layout() {
-  // Pages of one organization have their own shell with the sidebar.
+  // Pages of one organization have their own shell with the organizer bar.
   const organizationShell = useMatch({
     from: "/_ProtectedPages/organizations/$organizationId",
     shouldThrow: false,

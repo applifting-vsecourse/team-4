@@ -2,6 +2,7 @@ import {
   ParticipantUpdatePayload,
   UpdateTerm,
 } from '@/modules/registrations/domain/participant-update';
+import { expectBrandG } from '@/testing/email-brand-g';
 import * as React from 'react';
 import {
   ParticipantUpdate,
@@ -70,6 +71,10 @@ const text = (html: string): string =>
     .replace(/[\s\u00a0]+/g, ' ');
 
 describe('ParticipantUpdate', () => {
+  it('is styled in brand G', async () => {
+    expectBrandG(await render(update()));
+  });
+
   it('shows each term with its own status, the compact payment summary, bank details and a QR code', async () => {
     const html = await render(update());
     const out = text(html);

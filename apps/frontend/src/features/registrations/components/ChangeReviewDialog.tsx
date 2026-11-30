@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Loader2 } from "lucide-react"
+import { IconLoader2 } from "@tabler/icons-react"
 
 import { FormError } from "@/components/FormError"
 import { Notice } from "@/components/Notice"
@@ -128,7 +128,7 @@ export function ChangeReviewDialog({
               role="status"
               className="flex items-center gap-2 text-sm text-muted-foreground"
             >
-              <Loader2 className="size-4 animate-spin" />
+              <IconLoader2 className="size-4 animate-spin" />
               Načítám kontrolu změn…
             </p>
           )}

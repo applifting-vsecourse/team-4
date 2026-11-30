@@ -1,18 +1,30 @@
-import { useState } from "react"
+import {
+  IconArrowRight,
+  IconCalendar,
+  IconMail,
+  IconMapPin,
+  IconPhone,
+  type TablerIcon,
+} from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { ArrowRight, Mail, MapPin, Phone } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
+import {
+  EventThingsIllustration,
+  OrganizerIllustration,
+  PhotoBoard,
+} from "@/components/Illustrations"
 import { Notice } from "@/components/Notice"
-import { PageHeader } from "@/components/PageHeader"
+import { OrganizerInvite } from "@/components/OrganizerInvite"
 import { PageSection } from "@/components/PageSection"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
+import { Card, CardContent } from "@/components/ui/card"
 
-// Veřejný katalog akcí → Detail akce (F55). Every value is passed in already
-// formatted; see `toPublicEventDetail` for the API mapping.
+// Veřejný katalog akcí → Detail akce (F55), in brand direction G (S5-T03): the page before the
+// registration carries the akc.io identity with illustrations that fit any kind of event; the
+// organizer supplies only the text and the photos. Every value is passed in already formatted; see
+// `toPublicEventDetail` for the API mapping.
 
 export type PublicEventPhoto = { src: string; alt: string }
 
@@ -39,6 +51,10 @@ export type PublicEventDetailProps = {
   organizationName: string
   description: string
   location: string
+  /** From the first term's start to the last term's end; none without terms. */
+  dates: string | null
+  /** The cheapest term; `isRange` when the terms differ in price. */
+  priceFrom: { amount: string; isRange: boolean } | null
   photos: PublicEventPhoto[]
   terms: PublicEventDetailTerm[]
   conditions: string[]
@@ -53,115 +69,149 @@ const STATUS_MESSAGES: Record<Exclude<PublicEventRegistrationStatus, "open">, st
   "no-terms": "Zatím se nelze přihlásit",
 }
 
-function TermList({ terms }: { terms: PublicEventDetailTerm[] }) {
-  const isSingleTerm = terms.length === 1
+function RegisterLink({ publicId }: { publicId: string }) {
   return (
-    <PageSection
-      title={isSingleTerm ? "Termín a cena" : "Termíny a ceny"}
-      className="space-y-2 rounded-lg bg-secondary px-4 py-3 text-secondary-foreground"
+    <Button
+      asChild
+      size="lg"
     >
-      <ul className="space-y-3">
-        {terms.map((term) => (
-          <li
-            key={term.id}
-            className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1"
-          >
-            <div className="min-w-0">
-              <p className="font-semibold wrap-break-word">
-                {isSingleTerm ? term.dates : term.label}
-              </p>
-              <p className="text-sm wrap-break-word text-muted-foreground">
-                {isSingleTerm ? term.label : term.dates}
-              </p>
-              <div className="mt-1 flex flex-wrap gap-1.5 empty:hidden">
-                {term.isWaitlist ? <Badge variant="warning">Náhradník</Badge> : null}
-                {term.freeSpots ? <Badge variant="outline">{term.freeSpots}</Badge> : null}
-              </div>
-            </div>
-            <span className="font-mono font-semibold tabular-nums">{term.price}</span>
-          </li>
-        ))}
-      </ul>
-    </PageSection>
+      <Link
+        to={ROUTES.publicRegistration}
+        params={{ publicId }}
+      >
+        Vyplnit přihlášku
+        <IconArrowRight aria-hidden />
+      </Link>
+    </Button>
   )
 }
 
-function RegistrationSummary({
+const priceLabel = ({ amount, isRange }: { amount: string; isRange: boolean }) =>
+  isRange ? `od ${amount}` : amount
+
+function Hero({
   publicId,
-  terms,
-  status,
-}: {
-  publicId: string
-  terms: PublicEventDetailTerm[]
-  status: PublicEventRegistrationStatus
+  name,
+  organizationName,
+  facts,
+  priceFrom,
+  registrationStatus,
+}: Pick<PublicEventDetailProps, "publicId" | "name" | "organizationName" | "priceFrom"> & {
+  facts: { icon: TablerIcon; text: string }[]
+  registrationStatus: PublicEventRegistrationStatus
 }) {
   return (
-    <aside
-      aria-label="Přihláška"
-      className="space-y-4"
-    >
-      {terms.length > 0 ? <TermList terms={terms} /> : null}
-      {status === "open" ? (
-        <Button
-          asChild
-          size="lg"
-          className="w-full max-w-sm md:w-auto"
-        >
-          <Link
-            to={ROUTES.publicRegistration}
-            params={{ publicId }}
-          >
-            Vyplnit přihlášku <ArrowRight aria-hidden />
-          </Link>
-        </Button>
-      ) : (
-        <Notice
-          tone="info"
-          title={STATUS_MESSAGES[status]}
-        />
-      )}
-    </aside>
+    <div className="grid overflow-hidden rounded-3xl bg-card text-card-foreground shadow-sm md:grid-cols-2">
+      <div className="h-40 sm:h-56 md:order-last md:h-auto md:min-h-96">
+        <EventThingsIllustration />
+      </div>
+      <div className="min-w-0 space-y-5 p-5 sm:p-8 md:self-center">
+        <div className="space-y-2">
+          <p className="text-sm font-medium wrap-break-word text-muted-foreground">
+            {organizationName}
+          </p>
+          <h1 className="text-h1 text-balance wrap-break-word">{name}</h1>
+        </div>
+        <ul className="flex flex-wrap gap-2 text-sm">
+          {facts.map(({ icon: Icon, text }) => (
+            <li
+              key={text}
+              className="flex min-w-0 items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-secondary-foreground"
+            >
+              <Icon
+                aria-hidden
+                className="size-4 shrink-0"
+              />
+              <span className="min-w-0 wrap-break-word">{text}</span>
+            </li>
+          ))}
+        </ul>
+        {registrationStatus === "open" ? (
+          // On a phone the sticky bar at the bottom carries the action instead.
+          <div className="hidden flex-wrap items-center gap-x-4 gap-y-2 md:flex">
+            <RegisterLink publicId={publicId} />
+            {priceFrom ? (
+              <p className="font-mono text-lg font-semibold">{priceLabel(priceFrom)}</p>
+            ) : null}
+          </div>
+        ) : (
+          <Notice
+            tone="info"
+            title={STATUS_MESSAGES[registrationStatus]}
+          />
+        )}
+      </div>
+    </div>
   )
 }
 
-function ContactBlock({ contact }: { contact: PublicEventContact }) {
+function TermList({ terms }: { terms: PublicEventDetailTerm[] }) {
   return (
-    <PageSection
-      title="Kontakt na organizátora"
-      className="self-start rounded-xl bg-muted p-5 text-foreground md:p-6 dark:bg-card dark:text-card-foreground"
-    >
-      <ul className="space-y-2 text-sm">
-        {contact.name ? <li className="font-medium wrap-break-word">{contact.name}</li> : null}
-        {contact.email ? (
-          <li className="flex items-start gap-2">
-            <Mail
-              aria-hidden
-              className="mt-0.5 size-4 shrink-0"
-            />
-            <a
-              href={`mailto:${contact.email}`}
-              className="wrap-anywhere underline underline-offset-4"
-            >
-              {contact.email}
-            </a>
-          </li>
-        ) : null}
-        {contact.phone ? (
-          <li className="flex items-start gap-2">
-            <Phone
-              aria-hidden
-              className="mt-0.5 size-4 shrink-0"
-            />
-            <a
-              href={`tel:${contact.phone.replaceAll(" ", "")}`}
-              className="underline underline-offset-4"
-            >
-              {contact.phone}
-            </a>
-          </li>
-        ) : null}
-      </ul>
-    </PageSection>
+    <ul className="divide-y">
+      {terms.map((term) => (
+        <li
+          key={term.id}
+          className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-4 first:pt-0 last:pb-0"
+        >
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="font-semibold wrap-break-word">{term.label}</p>
+            <p className="text-sm text-muted-foreground">{term.dates}</p>
+            <div className="flex flex-wrap gap-1.5 empty:hidden">
+              {term.isWaitlist ? <Badge variant="warning">Jen náhradníci</Badge> : null}
+              {term.freeSpots ? <Badge variant="secondary">{term.freeSpots}</Badge> : null}
+            </div>
+          </div>
+          <p className="font-mono text-lg font-semibold">{term.price}</p>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function ContactCard({ contact }: { contact: PublicEventContact }) {
+  return (
+    <Card>
+      <CardContent>
+        <PageSection title="Kontakt na organizátora">
+          <div className="flex items-start gap-4">
+            <OrganizerIllustration />
+            <ul className="min-w-0 space-y-2 text-sm">
+              {contact.name ? (
+                <li className="font-semibold wrap-break-word">{contact.name}</li>
+              ) : null}
+              {contact.email ? (
+                <li className="flex items-start gap-2">
+                  <IconMail
+                    aria-hidden
+                    className="mt-0.5 size-4 shrink-0"
+                  />
+                  <a
+                    href={`mailto:${contact.email}`}
+                    className="wrap-anywhere underline underline-offset-4"
+                  >
+                    {contact.email}
+                  </a>
+                </li>
+              ) : null}
+              {contact.phone ? (
+                <li className="flex items-start gap-2">
+                  <IconPhone
+                    aria-hidden
+                    className="mt-0.5 size-4 shrink-0"
+                  />
+                  <a
+                    href={`tel:${contact.phone.replaceAll(" ", "")}`}
+                    className="underline underline-offset-4"
+                  >
+                    {contact.phone}
+                  </a>
+                </li>
+              ) : null}
+            </ul>
+          </div>
+        </PageSection>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -171,107 +221,114 @@ export function PublicEventDetail({
   organizationName,
   description,
   location,
+  dates,
+  priceFrom,
   photos,
   terms,
   conditions,
   contact,
   registrationStatus,
 }: PublicEventDetailProps) {
-  // Promote the next usable photo or collapse the gallery when none can load.
-  const [failedPhotos, setFailedPhotos] = useState<string[]>([])
-  const [cover, ...gallery] = photos.filter((photo) => !failedPhotos.includes(photo.src))
-  const hidePhoto = (src: string) => setFailedPhotos((failed) => [...failed, src])
   const hasContact = contact && [contact.name, contact.email, contact.phone].some(Boolean)
-  const hasContactColumn = Boolean(cover && hasContact)
+  const facts = [
+    ...(dates ? [{ icon: IconCalendar, text: dates }] : []),
+    { icon: IconMapPin, text: location },
+  ]
+  const isOpen = registrationStatus === "open"
 
   return (
-    <article className={cn("space-y-5 md:space-y-6", !cover && "max-w-xl")}>
-      <Card
-        padding="none"
-        className="overflow-hidden"
-      >
-        <div className={cn("grid", cover && "md:grid-cols-2 lg:grid-cols-9")}>
-          <div className={cn("min-w-0 p-5 sm:p-7 lg:p-8", cover && "lg:col-span-4")}>
-            <PageHeader
-              title={
-                <span className="block text-balance md:text-h1 md:font-extrabold">{name}</span>
-              }
-              description={
-                <div className="space-y-2 pt-1">
-                  <p className="font-medium text-foreground">{organizationName}</p>
-                  <p className="flex items-start gap-2">
-                    <MapPin
-                      aria-hidden
-                      className="mt-0.5 size-4 shrink-0"
-                    />
-                    <span className="wrap-break-word">{location}</span>
-                  </p>
-                </div>
-              }
-            />
-            <RegistrationSummary
-              publicId={publicId}
-              terms={terms}
-              status={registrationStatus}
-            />
-          </div>
-          {cover ? (
-            <div className="relative min-w-0 bg-muted md:min-h-80 lg:col-span-5">
-              <img
-                src={cover.src}
-                alt={cover.alt}
-                onError={() => hidePhoto(cover.src)}
-                className="block aspect-video w-full object-cover md:absolute md:inset-0 md:aspect-auto md:size-full"
-              />
-            </div>
-          ) : null}
-        </div>
-      </Card>
+    <article className="space-y-8 md:space-y-10">
+      <Hero
+        publicId={publicId}
+        name={name}
+        organizationName={organizationName}
+        facts={facts}
+        priceFrom={priceFrom}
+        registrationStatus={registrationStatus}
+      />
 
-      {gallery.length > 0 ? (
-        <ul className="grid grid-cols-3 gap-2">
-          {gallery.map((photo) => (
-            <li key={photo.src}>
-              <img
-                src={photo.src}
-                alt={photo.alt}
-                onError={() => hidePhoto(photo.src)}
-                className="aspect-video w-full rounded-md object-cover"
-              />
-            </li>
-          ))}
-        </ul>
+      {photos.length > 0 ? (
+        <PageSection title="Fotky">
+          <PhotoBoard photos={photos} />
+        </PageSection>
       ) : null}
 
-      <div className={cn("grid gap-5 md:gap-6", hasContactColumn && "md:grid-cols-3")}>
-        <div
-          className={cn(
-            "min-w-0 space-y-5 rounded-xl bg-card p-5 text-card-foreground md:p-6",
-            hasContactColumn && "md:col-span-2",
-          )}
-        >
-          <PageSection title="O akci">
-            <p className="max-w-prose leading-relaxed wrap-break-word whitespace-pre-line">
-              {description}
-            </p>
-          </PageSection>
+      <div className="grid gap-6 md:grid-cols-3">
+        <div className="min-w-0 space-y-6 md:col-span-2">
+          <Card>
+            <CardContent>
+              <PageSection title="O akci">
+                <p className="max-w-prose leading-relaxed wrap-break-word whitespace-pre-line">
+                  {description}
+                </p>
+              </PageSection>
+            </CardContent>
+          </Card>
+          {terms.length > 0 ? (
+            <Card>
+              <CardContent>
+                <PageSection title={terms.length === 1 ? "Termín a cena" : "Termíny a ceny"}>
+                  <TermList terms={terms} />
+                </PageSection>
+              </CardContent>
+            </Card>
+          ) : null}
           {conditions.length > 0 ? (
-            <PageSection title="Podmínky účasti">
-              <ul className="max-w-prose list-disc space-y-1 pl-5 text-sm">
-                {conditions.map((condition, index) => (
-                  <li
-                    key={index}
-                    className="wrap-break-word"
-                  >
-                    {condition}
-                  </li>
-                ))}
-              </ul>
-            </PageSection>
+            <Card>
+              <CardContent>
+                <PageSection title="Podmínky účasti">
+                  <ul className="max-w-prose list-disc space-y-1 pl-5 text-sm">
+                    {conditions.map((condition, index) => (
+                      <li
+                        key={index}
+                        className="wrap-break-word"
+                      >
+                        {condition}
+                      </li>
+                    ))}
+                  </ul>
+                </PageSection>
+              </CardContent>
+            </Card>
           ) : null}
         </div>
-        {hasContact ? <ContactBlock contact={contact} /> : null}
+        {hasContact ? (
+          <aside
+            aria-label="Organizátor"
+            className="md:sticky md:top-24 md:self-start"
+          >
+            <ContactCard contact={contact} />
+          </aside>
+        ) : null}
       </div>
+
+      <OrganizerInvite
+        headingId="poradatele-nadpis"
+        title="Pořádáte tábor, kurz nebo soustředění?"
+        actions={
+          <Button
+            asChild
+            variant="outline"
+          >
+            <Link to={ROUTES.forOrganizers}>akc.io pro organizátory</Link>
+          </Button>
+        }
+      />
+
+      {isOpen ? (
+        // On a phone the action stays on screen while the page scrolls.
+        <div className="sticky bottom-3 z-10 flex items-center justify-between gap-3 rounded-full bg-sidebar py-2 pr-2 pl-5 text-sidebar-foreground shadow-lg md:hidden">
+          {priceFrom ? (
+            <p className="min-w-0 text-sm">
+              <span className="block text-xs">Cena</span>
+              <span className="block font-mono text-base font-semibold">
+                {priceLabel(priceFrom)}
+              </span>
+            </p>
+          ) : null}
+          <RegisterLink publicId={publicId} />
+        </div>
+      ) : null}
     </article>
   )
 }

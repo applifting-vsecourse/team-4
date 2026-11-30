@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react"
+import { IconSparkles } from "@tabler/icons-react"
 
 import { FormError } from "@/components/FormError"
 import { PendingButton } from "@/components/PendingButton"
@@ -127,7 +127,7 @@ export function ApplyProposalDialog({
           </DialogClose>
           {isStale ? (
             <Button onClick={onPropose}>
-              <Sparkles />
+              <IconSparkles />
               Navrhnout pokoje
             </Button>
           ) : (

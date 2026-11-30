@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { BedDouble, Lock, Sparkles, Users } from "lucide-react"
+import { IconBed, IconLock, IconSparkles, IconUsers } from "@tabler/icons-react"
 
 import { EmptyState } from "@/components/EmptyState"
 import { FormError } from "@/components/FormError"
@@ -135,7 +135,7 @@ function PersonName({ person }: { person: ProposalPerson }) {
   return (
     <span className="inline-flex items-center gap-1">
       {person.isLocked ? (
-        <Lock
+        <IconLock
           className="size-3.5 shrink-0"
           aria-label="Zamčené umístění"
         />
@@ -307,7 +307,7 @@ function LockConflicts({
               <TableRow key={conflict.id}>
                 <TableCell className="whitespace-normal">
                   <span className="inline-flex items-center gap-1">
-                    <Lock
+                    <IconLock
                       className="size-3.5 shrink-0"
                       aria-label="Zamčené umístění"
                     />
@@ -479,7 +479,7 @@ export function RoomProposal({
                   <PendingButton
                     variant={hasApplyAction && !isRunning ? "outline" : "default"}
                     isPending={isRunning}
-                    icon={<Sparkles />}
+                    icon={<IconSparkles />}
                     onClick={onPropose}
                   >
                     {isRunning ? "Navrhuje se…" : "Navrhnout pokoje"}
@@ -507,14 +507,14 @@ export function RoomProposal({
           {layout ? (
             layout.isEmpty ? (
               <EmptyState
-                icon={Users}
+                icon={IconUsers}
                 title="V termínu nejsou potvrzení účastníci"
               />
             ) : layout.rooms.length === 0 ? (
               // Everyone has the reason N: one message instead of a row each.
               <>
                 <EmptyState
-                  icon={BedDouble}
+                  icon={IconBed}
                   title="Termín nemá dostupný pokoj"
                 />
                 {layout.lockConflicts.length > 0 ? (

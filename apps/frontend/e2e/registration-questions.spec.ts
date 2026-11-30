@@ -9,7 +9,7 @@ import {
   setUpEvent,
   type TermSpec,
 } from "./support/api"
-import { chooseTransport } from "./support/ui"
+import { chooseTransport, sendRegistration, toRegistrationStep } from "./support/ui"
 
 // Nastavení → Otázky v přihlášce (#485): the organizer adds a categorical
 // question, the public form asks it, the answer shows on the registration and
@@ -49,16 +49,19 @@ test("a question of the organizer is asked, shown and splits rooms", async ({ pa
   const participant = await context.newPage()
   await participant.goto(`/e/${event.publicId}/registration`)
   await participant.getByRole("checkbox", { name: /1\. turnus/ }).check()
+  await toRegistrationStep(participant, "Termíny", "Účastník a kontakt")
   await participant.getByLabel("Jméno").fill(jana.firstName)
   await participant.getByLabel("Příjmení").fill(jana.lastName)
   await participant.getByLabel("E-mail").fill(jana.email)
   await participant.getByLabel("Telefon").fill("+420 777 123 456")
-  await chooseTransport(participant)
   await participant.getByRole("radio", { name: "Nechci uvést" }).check()
-  await participant.getByRole("button", { name: "Odeslat přihlášku" }).click()
+  await toRegistrationStep(participant, "Účastník a kontakt", "Doplňující údaje")
+  await chooseTransport(participant)
+  // The step with the questions does not open the summary without the required answer.
+  await participant.getByRole("button", { name: "Pokračovat" }).click()
   await expect(participant.getByText("Vyberte odpověď.")).toBeVisible()
   await participant.getByRole("radio", { name: "ZŠ Lipová" }).check()
-  await participant.getByRole("button", { name: "Odeslat přihlášku" }).click()
+  await sendRegistration(participant, "Doplňující údaje")
   await expect(participant.getByRole("heading", { name: "Přihláška je uložená" })).toBeVisible()
   await context.close()
 

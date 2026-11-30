@@ -1,6 +1,6 @@
 # DESIGN.md - akc.io design system
 
-> **Status:** living document, iterated over time ([#79](https://github.com/applifting-vsecourse/team-4/issues/79)). Tokens live in `global.css` and are documented here; anything listed under "Open questions" is not decided yet.
+> **Status:** living document, iterated over time ([#79](https://github.com/applifting-vsecourse/team-4/issues/79)). Tokens live in `global.css` and are documented here.
 
 Read this before writing or changing any UI. Everything here applies to `apps/frontend`.
 
@@ -17,16 +17,18 @@ You are extending an existing product, not designing a new one. Most UI rework s
 | ---------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ---------------------------------------------------- |
 | Public           | `/`, `/for-*`, `/events`, `/e/$publicId`, `/e/$publicId/registration`, `/login`, `/signup` | `PublicShell`; landing pages own layout; `AuthLayout` for sign-in | Anyone; **mobile first**                             |
 | Participant      | `/my-registrations/*`, `/my-profile`, `/my-notifications`, `/platba/$token`                | `ParticipantLayout`                                               | Event attendee, usually on a phone; **mobile first** |
-| Organization     | `/organizations`, `/organizations/$organizationId`                                         | sidebar + `WorkspacePage` + `PageHeader`                          | Organizer at a desktop                               |
-| Event management | `/organizations/$organizationId/events/$eventId/*`                                         | sidebar + `WorkspacePage` + `PageHeader` with `EventBreadcrumb`   | Organizer at a desktop                               |
+| Organization     | `/organizations`, `/organizations/$organizationId`                                         | `OrganizerBar` + `WorkspacePage` + `PageHeader`                   | Organizer at a desktop                               |
+| Event management | `/organizations/$organizationId/events/$eventId/*`                                         | `OrganizerBar` + `WorkspacePage` + `PageHeader`                   | Organizer at a desktop                               |
 
 **Viewport.** Public and participant screens are designed at 360 px first and must work there without horizontal page scrolling. Organizer screens are desktop screens: they must work from 1024 px up with nothing overlapping, clipped or pushed out of reach (row actions stay visible), but a phone is not a target. Dense organizer views such as Přihlášky are not meant to fit a phone; let their table scroll in its container and do not build mobile card layouts or hide columns unless the story asks.
 
 ## Layout and navigation
 
 - **One container per area.** Render pages inside the area's shell and do not add your own `mx-auto max-w-*` page wrapper. A narrow form sits inside the page, left-aligned with the header. _Why: breadcrumbs and titles must not jump when moving between sibling routes._
-- **Fixed page anatomy.** Every page title is a `PageHeader`: breadcrumb (organization shell only), title with status badge, actions on the right, short lines under the title. Auth, error, landing and e-mail pages keep their own layout. At most one primary (lime) button per view. Actions of a card or row sit at its trailing end; Cancel (`outline`) comes before the confirming button.
-- **A way back from every page.** Event management uses the breadcrumb. Public and participant sub-pages (detail, form, payment) start with a back link above the title: `Button variant="ghost" size="sm"` with `ArrowLeft`, label "Zpět na …" naming the target.
+- **One public navigation.** The header uses the `card` surface with a quiet `border` divider above the page background in both themes. Public pages, participant pages and organizer sign-in/sign-up keep the same header: logo → home; Katalog akcí, Pro účastníky, Pro organizátory; then Moje přihlášky and Správa akcí; theme and the participant account. Mobile keeps the same order in its menu, with logo left and account/menu right. Správa akcí opens the organizer workspace through its existing authentication gate; Pro organizátory is informational. Signing in changes account access, never the navigation. Reserve the account slot while its session loads and after logout. Active states follow the section: published event details/forms belong to Katalog akcí, registration details/editing to Moje přihlášky, and organizer sign-in/sign-up to Správa akcí. An unpublished event's direct registration form has no catalog selection. The organizer workspace keeps its own context navigation.
+- **The organizer bar carries the context.** Every organizer page sits under `OrganizerBar`: the brand, the organization switcher and, inside an event, the event switcher, then the account; below them the navigation of the organization or of the event. The organization and the event are never repeated in the page: a page of the bar's navigation is titled by its section („Přihlášky“, „Ubytování“; Přehled by the event's name) and has no breadcrumb.
+- **Fixed page anatomy.** Every page title is a `PageHeader`: breadcrumb (organizer sub-pages only), title with status badge, actions on the right, short lines under the title. Auth, error, landing and e-mail pages keep their own layout. At most one primary (green) button per view. Actions of a card or row sit at its trailing end; Cancel (`outline`) comes before the confirming button.
+- **A way back from every page.** An organizer sub-page (a registration's detail, editing the event, a new event) starts with `EventBreadcrumb`: its parent page, then itself („Přihlášky / Jakub Dvořák“). Public and participant sub-pages (detail, form, payment) start with a back link above the title: `Button variant="ghost" size="sm"` with `IconArrowLeft`, label "Zpět na …" naming the target.
 - **Show the result of an action.** After creating or changing something, land where the result is visible (a term added from Přehled → the term list) and confirm with a toast.
 - **State that should survive refresh or Back/Forward lives in the URL**: tab, view, filters, selected term or queue, sort. Validate it in the route's `validateSearch` (zod, `.catch(undefined)`). Keep only transient UI (open dialog, hover) in component state.
 - **In-page changes keep the scroll position.** Updating search params for a tab, filter or selection navigates with `resetScroll: false` and adds a history entry, so Back returns to the previous selection. Use `replace: true` only for values that change on every keystroke, such as a search box. Moving to another route keeps the router default (top of the page; restored on Back). A link to a section uses the router's `hash` and the target element's `id`, so it lands on that content.
@@ -51,7 +53,7 @@ You are extending an existing product, not designing a new one. Most UI rework s
 
 - **Tables align by column.** Header and cells share alignment. Amounts and counts are right-aligned in `font-mono tabular-nums`; text, statuses and badges are left-aligned. Do not right-align a column without numbers.
 - **A row that opens a detail is one link across the whole row** (hover spans every column, one keyboard stop named by the row's main text). Reuse the row-link pattern of `RegistrationsSection` and `EventsTable`; it works in Safari.
-- **The same value looks the same everywhere.** Amounts use `formatCzk` and mono digits in organizer and participant views alike; dates use the helpers in `src/lib/date.ts`.
+- **The same value looks the same everywhere.** Amounts use `formatCzk` and tabular digits (`font-mono tabular-nums`) in organizer and participant views alike; dates use the helpers in `src/lib/date.ts`.
 - **Statuses reuse the feature's badge** (`ParticipationBadge`, `PaymentStateBadge`, `EventStatusBadge`, …). The same state has the same label and variant for organizers and participants.
 - **Things on one line align.** Icon and text: `items-center`, icon `shrink-0`. A status badge sits on the line of the title it describes; buttons for that item go below it, aligned to the row end.
 
@@ -60,6 +62,7 @@ You are extending an existing product, not designing a new one. Most UI rework s
 - **Use the shared `Field` primitives for every labeled control.** Pair `Field` with `FieldLabel`; use `FieldSet` and `FieldLegend` for related options, and horizontal `Field` rows for checkbox and radio choices. The React Hook Form helpers (`FormItem`, `FormLabel`, descriptions and messages) render through the same primitives.
 - **Guide input instead of only rejecting it.** Disable impossible choices (dates that overlap a stored term or end before the start) and reveal a follow-up field as soon as its option is picked (e.g. „Jiná odpověď“ → text input).
 - **Required fields are marked**, and an invalid submit moves focus to the first invalid field without clearing the other values.
+- **Steps only where the issue asks for them.** The public registration is the one stepped form (Termíny, Účastník a kontakt, Doplňující údaje, Souhrn a odeslání). It is one form: „Pokračovat“ checks only the current step, done steps collapse into a line with „Změnit“, going back never loses a value, and a refused submit returns to the step of the first problem. The price and the way on sit in a sticky bar. Other forms stay on one page.
 
 ## Checklist before handoff
 
@@ -122,7 +125,7 @@ Recurring states and page actions have one component each in `src/components/`. 
 | Button whose action takes a while         | `PendingButton isPending icon?` + `Button` props                   | Disabled with a spinner before the label while pending; the spinner replaces `icon`. The label stays, or says what is running („Ukládám…“).                                            |
 | Footer of a dialog confirming one action  | `DialogActions submitLabel isPending onSubmit? submitVariant?`     | „Zrušit“, then the confirming `PendingButton`; without `onSubmit` it submits the dialog's form. Footers with other or alternating buttons compose `DialogFooter`.                      |
 | Reloading a list or detail                | `RefreshButton`                                                    | „Aktualizovat“ / „Aktualizuji…“.                                                                                                                                                       |
-| Way back to the parent page               | `BackLink to params`                                               | Ghost button with `ArrowLeft` above the page heading.                                                                                                                                  |
+| Way back to the parent page               | `BackLink to params`                                               | Ghost button with `IconArrowLeft` above the page heading.                                                                                                                              |
 | Titled part of a page                     | `PageSection title description? actions? isBusy? headingId?`       | A region named by its `h2`; actions on the right of the heading. `headingId` only when a link points at the section. Subsections with an `h3` stay hand-written.                       |
 | Labels and values of a record             | `DefinitionList layout?` with `DefinitionRow label isEmphasised?`  | `inline` (label left, value right) for short values such as amounts and dates; `stacked` (label above) for longer text. `isEmphasised` for the total, e.g. „Zbývá zaplatit“.           |
 | State of a registration's term            | `ParticipationBadge status`                                        | One type and label set in `src/lib/participation.ts` for every screen; a screen that cannot show a state narrows the type with `Exclude`.                                              |
@@ -149,27 +152,29 @@ Hooks used by shadcn components live in `src/hooks/` with the repo's naming (`us
 
 Light and dark values are defined in `global.css`. Utility class = `bg-`/`text-`/`border-` + token name.
 
-The visual direction is **"Ticket stub"** (S3-T2): warm paper surfaces, dark warm ink for text and outlines, lime for action. Dark mode is **"Night ticket"**, a palette of its own rather than an inversion: cool, barely tinted slate surfaces (hue 262) so lime stays the only loud colour; elevation by lighter surfaces (sidebar < background < card < popover, hover and selection lighter still); off-white text instead of pure white; slightly desaturated accents and status colours in OKLCH. In dark mode cards are outlined in `border` and stand out by their surface; form controls and buttons keep the `input` outline. No large light areas in dark mode: tooltips use the `popover` surface there, paper-coloured illustrations are dimmed, and inverted panels become dark cards (see Shape).
+The visual direction is **G „Tábor v krocích“** (S5-T03): warm sand surfaces, forest green for the action, the selection and the focus, light sage for panels that belong to the event, soft warm shadows, generous rounding and pills. akc.io serves every kind of event, so nothing in the look is camp-specific. Dark mode is a **plain neutral black**, not a dark green: green stays for the action, the selection and the focus ring; elevation by lighter surfaces (sidebar < background < card < popover); off-white text instead of pure white. In dark mode cards are outlined in `border` and there are no shadows except under floating layers. No large light areas in dark mode: illustrations are dimmed and inverted panels become dark cards (see Shape).
 
-| Token                                       | Light                                                     | Dark                                                               | Use for                                        |
-| ------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------- |
-| `background` / `foreground`                 | `oklch(0.955 0.035 95)` paper / `oklch(0.17 0.03 60)` ink | `oklch(0.175 0.012 262)` slate / `oklch(0.93 0.006 262)` off-white | Page                                           |
-| `card` / `card-foreground`                  | `oklch(0.99 0.018 95)` / ink                              | `oklch(0.212 0.014 262)` / off-white                               | Cards, tables, panels                          |
-| `popover` / `popover-foreground`            | same as `card`                                            | `oklch(0.25 0.015 262)` / off-white                                | Menus, popovers, select lists                  |
-| `primary` / `primary-foreground`            | `oklch(0.87 0.21 125)` lime / ink                         | `oklch(0.88 0.19 128)` / `oklch(0.21 0.035 135)`                   | Main action, active state (lime with ink text) |
-| `secondary`, `muted`, `accent`              | `oklch(0.91 0.04 95)`                                     | `oklch(0.262 0.014 262)`; `accent` `oklch(0.3 0.016 262)`          | Secondary buttons, subdued surfaces, hover     |
-| `muted-foreground`                          | `oklch(0.42 0.04 60)`                                     | `oklch(0.74 0.015 262)`                                            | Secondary text, descriptions                   |
-| `border`                                    | `oklch(0.78 0.04 85)`                                     | `oklch(0.33 0.014 262)`; also the card outline                     | Dividers, table rules                          |
-| `input`                                     | ink                                                       | `oklch(0.54 0.016 262)`                                            | Form control outlines                          |
-| `input-editable-surface`                    | `oklch(1 0 0)` white                                      | `oklch(0.15 0.012 262)` dark slate                                 | Editable form controls                         |
-| `ring`                                      | `oklch(0.55 0.2 30)` brick                                | `oklch(0.72 0.13 250)` blue                                        | Focus ring                                     |
-| `destructive`                               | `#b91c1c`                                                 | `oklch(0.69 0.19 23)`                                              | Destructive actions, form errors               |
-| `destructive-subtle` / `-subtle-foreground` | `#fef2f2` / `#b91c1c`                                     | `oklch(0.285 0.07 23)` / `oklch(0.81 0.11 23)`                     | Failed, error status                           |
-| `success` / `success-subtle`                | `#166534` / `#f0fdf4`                                     | `oklch(0.8 0.15 152)` / `oklch(0.28 0.055 155)`                    | Confirmed, paid                                |
-| `warning` / `warning-subtle`                | `#c2410c` / `#fff7ed`                                     | `oklch(0.82 0.14 72)` amber / `oklch(0.3 0.06 65)`                 | Waitlisted (náhradník), partially paid         |
-| `sidebar*`                                  | page surface and text; warm active item                   | `oklch(0.155 0.011 262)`, below the page; active item on `accent`  | Organizer navigation                           |
-| `chart-1` … `chart-5`                       | blue, lime, green, orange, gray                           | same                                                               | Charts only                                    |
-| `overlay`                                   | black at 50 % opacity                                     | black at 65 % opacity                                              | Scrim behind dialogs and sheets                |
+| Token                                       | Light                                                    | Dark                                               | Use for                                                    |
+| ------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------- |
+| `background` / `foreground`                 | `oklch(0.97 0.014 80)` sand / `oklch(0.25 0.03 155)` ink | `oklch(0.16 0 0)` black / `oklch(0.96 0.005 85)`   | Page                                                       |
+| `card` / `card-foreground`                  | `oklch(0.995 0.006 85)` / ink                            | `oklch(0.205 0 0)` / off-white                     | Cards, tables, panels                                      |
+| `popover` / `popover-foreground`            | same as `card`                                           | `oklch(0.235 0 0)` / off-white                     | Menus, popovers, select lists                              |
+| `primary` / `primary-foreground`            | `oklch(0.42 0.09 155)` forest green / cream              | `oklch(0.76 0.12 150)` / `oklch(0.18 0.03 150)`    | Main action, selection, active state, links that need hue  |
+| `secondary` / `secondary-foreground`        | `oklch(0.94 0.04 140)` sage / `oklch(0.36 0.08 155)`     | `oklch(0.25 0.025 150)` / `oklch(0.86 0.07 150)`   | Panels of the event (header of a registration), sage pills |
+| `muted` / `muted-foreground`                | `oklch(0.945 0.02 80)` / `oklch(0.42 0.03 120)`          | `oklch(0.25 0 0)` / `oklch(0.72 0 0)`              | Subdued surfaces and bands, secondary text                 |
+| `accent`                                    | `oklch(0.93 0.035 150)`                                  | `oklch(0.28 0.025 150)`                            | Hover and selected rows and items                          |
+| `border`                                    | `oklch(0.895 0.022 80)`                                  | `oklch(0.29 0 0)`; also the card outline           | Dividers, table rules                                      |
+| `input`                                     | `oklch(0.62 0.03 75)`                                    | `oklch(0.52 0 0)`                                  | Form control and outline button boundaries                 |
+| `input-editable-surface`                    | `oklch(1 0.003 85)` white                                | `oklch(0.18 0 0)`                                  | Editable form controls                                     |
+| `ring`                                      | `oklch(0.58 0.12 150)` green                             | `oklch(0.76 0.12 150)`                             | Focus ring                                                 |
+| `destructive`                               | `#b91c1c`                                                | `oklch(0.69 0.19 23)`                              | Destructive actions, form errors                           |
+| `destructive-subtle` / `-subtle-foreground` | `#fef2f2` / `#b91c1c`                                    | `oklch(0.285 0.07 23)` / `oklch(0.81 0.11 23)`     | Failed, error status                                       |
+| `success` / `success-subtle`                | `#166534` / `#f0fdf4`                                    | `oklch(0.8 0.15 152)` / `oklch(0.28 0.055 155)`    | Confirmed, paid                                            |
+| `warning` / `warning-subtle`                | `#c2410c` / `#fff7ed`                                    | `oklch(0.82 0.14 72)` amber / `oklch(0.3 0.06 65)` | Waitlisted (náhradník), partially paid                     |
+| `sidebar*`                                  | `oklch(0.3 0.05 155)` dark green, cream text             | `oklch(0.12 0 0)`, below the page                  | Organizer navigation bar                                   |
+| `chart-1` … `chart-5`                       | green, sage, ochre, orange, warm gray                    | the same hues, lighter                             | Charts only                                                |
+| `illustration-*`                            | ochre, three skin tones, hair (see Illustrations)        | dimmed                                             | Illustrations only, never UI                               |
+| `overlay`                                   | black at 50 % opacity                                    | black at 65 % opacity                              | Scrim behind dialogs and sheets                            |
 
 Status meaning, used consistently across the app:
 
@@ -184,46 +189,71 @@ Filled in by shadcn convention: `popover-foreground`, `accent-foreground`, `dest
 
 ### Shape
 
-The ticket-stub shape is part of the components, set once in `global.css`; pages don't recreate it:
+The shape of G is part of the components, set once in `global.css`; pages don't recreate it:
 
-- `Card`, filled and outline `Button`s, `Input`, `Textarea` and `Select` triggers have a 1.5 px `foreground` outline (focus and invalid states keep their own colour). Badges keep their 1 px border. A button keeps the shape as a trigger too (`DialogTrigger asChild` and the like): the rules match its variant and size, not its `data-slot`.
-- Editable form fields (`Input`, `Textarea`, `Select` triggers, date pickers, radio and checkbox controls, and input groups) use `input-editable-surface` by default: white in light mode and dark slate in dark mode. Cards keep the warm `card` surface, so fields remain outlined and distinguishable inside them. Checked checkboxes and radios keep the primary fill; disabled controls stay faded.
-- Cards and those buttons cast a small hard shadow (`2px 2px 0` in `foreground`); a pressed button shifts by 1 px. The `shadow-*` tokens are hard offset shadows in `foreground`, too. In dark mode there are no shadows: the `shadow-*` tokens are empty and depth comes from lighter surfaces and outlines. Ghost and link buttons have neither outline nor shadow.
+- **Cards** have no visible outline in light mode and lift off the sand with a soft warm shadow (`shadow-sm`). In dark mode they have a `border` outline and no shadow.
+- **Buttons are pills** (filled, secondary and outline variants), without a shadow and without a pressed shift. Outline buttons have an `input` boundary, so an icon-only button still reads as a button. Ghost and link buttons have no boundary. A button keeps the shape as a trigger too (`DialogTrigger asChild` and the like): the rules match its variant and size, not its `data-slot`.
+- **Fields** (`Input`, `Textarea`, `Select` triggers, date pickers, input groups) are rounded rectangles, not pills, with a 1 px `input` outline and the `input-editable-surface` fill; focus and invalid states keep their own colour. Checked checkboxes and radios keep the primary fill; disabled controls stay faded.
+- **Badges** are small tinted pills. A neutral `secondary` badge sits on `muted`, so it never reads as a settled (sage) state.
+- **Table heads** are weight 600 in `muted-foreground`; a band in `muted` groups rows.
 - A panel inverted with `bg-foreground`/`text-background` in light mode adds `dark:bg-card dark:text-card-foreground dark:border-border`, so it stays a dark card in dark mode instead of turning into a light block.
-- `h1`–`h3` and card titles are weight 800 with -0.03 em tracking.
+- `h1`–`h4` and card titles are DM Sans 700 with -0.025 em tracking.
 
 ### Contrast rules (checked against WCAG 2.2 AA)
 
-- **Never use `primary` (lime) as text, icon or border colour on light surfaces**; it nearly disappears on paper. Lime is a fill with `primary-foreground` on it (13.5:1). For links use `text-foreground underline`.
-- `foreground` on `background` is 16.9:1, on `card` 18.7:1. Active tabs use a `foreground` underline in light mode and a `primary` underline in dark mode.
-- `muted-foreground` passes on `background` (7.5:1), `card` (8.3:1) and `muted` (6.6:1); in dark mode 8.2:1, 7.7:1 and 6.7:1.
-- `destructive` text passes on `background` (5.7:1) and `card` (6.3:1); white on `destructive` is 6.5:1. In dark mode `destructive` on `card` is 5.8:1 and its text on the kit's 60 % destructive fill 6.0:1.
-- Dark mode: `foreground` on `background` is 15.4:1 (off-white, not 21:1, to avoid halation), on `card` 14.4:1; `primary-foreground` on lime 12.8:1; `input` outlines are 3.2:1 or more on every surface; `ring` is 7.7:1 on `background`.
-- `ring` is 4.7:1 on `background`; form controls are outlined in ink, so their outline is as strong as text.
-- All status pairs (`success` on `success-subtle`, etc.) and dark-mode text pass AA.
+Light / dark ratios, measured from the tokens:
+
+- `foreground` on `background` 14.5 / 17.3, on `card` 15.6 / 16.0, on `muted` 13.5 / 14.2.
+- `muted-foreground` on `background` 7.7 / 7.8, on `card` 8.3 / 7.2, on `muted` 7.1 / 6.5.
+- **`primary` may be text, icon and link colour**: on `background` 7.4 / 9.5, on `card` 8.0 / 8.7, on `muted` 6.9 / 7.8. `primary-foreground` on `primary` 7.7 / 9.1. Body links stay `text-foreground underline`; green text is for emphasis and the selection.
+- `secondary-foreground` on `secondary` (sage panels) 8.9 / 10.6.
+- Non-text: `input` boundaries are at least 3.3:1 on `background`, `card` and `input-editable-surface` in both themes; `ring` is 3.7 / 9.5 on `background`.
+- Status pairs on their `*-subtle`: success 6.8 / 8.1, warning 4.9 / 7.8, destructive 5.9 / 7.8. `destructive` text on `card` 6.4 / 5.9; white on `destructive` 6.5. In dark mode the kit fills destructive buttons at 60 %, where their text is 6.0:1; never put `destructive-foreground` on a full `destructive` fill in dark mode (2.9:1).
+- The organizer bar: `sidebar-foreground` on `sidebar` 11.6 / 18.1.
 
 ### Typography
 
-- **Bricolage Grotesque** (`font-sans`, the default) for all text. Geist Mono (`font-mono`) for code, variable symbols, amounts in tables and small uppercase labels.
+- **DM Sans** (variable, with the optical size axis) is the only family: `font-sans` for text, `font-heading` for headings, and `font-mono` maps to it too. Headings differ by weight, size and the font's display optical size, never by a second family.
+- Amounts, counts, variable symbols and account numbers use `font-mono`, which in G is DM Sans with tabular digits (set in `global.css`), so columns of digits align.
 - Heading scale, as Tailwind utilities defined in `global.css`:
 
-| Class     | Size / line height | Weight | Tracking |
-| --------- | ------------------ | ------ | -------- |
-| `text-h1` | 40 / 40 px         | 500    | -1.5 px  |
-| `text-h2` | 26 / 26 px         | 500    | -1 px    |
-| `text-h3` | 22 / 26.4 px       | 500    | -0.5 px  |
-| `text-h4` | 18 / 21.6 px       | 500    | 0        |
+| Class     | Size / line height | Weight | Tracking  |
+| --------- | ------------------ | ------ | --------- |
+| `text-h1` | 40 / 42 px         | 700    | -0.025 em |
+| `text-h2` | 26 / 28.6 px       | 700    | -0.025 em |
+| `text-h3` | 22 / 26.4 px       | 700    | -0.025 em |
+| `text-h4` | 18 / 22.5 px       | 700    | -0.01 em  |
 
-Body text is `text-sm` (14 / 20 px) or `text-base`. Use real heading elements (`h1`-`h4`) with these classes. On `h1`–`h3` the ticket-stub shape (see Shape) sets weight 800 and -0.03 em tracking over the scale above.
+Body text is `text-sm` (14 / 20 px) or `text-base`. Use real heading elements (`h1`-`h4`) with these classes.
 
 ### Radius
 
-`--radius: 0.5rem` → `rounded-lg` 8 px, `rounded-md` 6 px, `rounded-sm` 4 px, `rounded-xl` 12 px.
+`--radius: 0.875rem` → `rounded-lg` 14 px, `rounded-md` 12 px, `rounded-sm` 10 px, `rounded-xl` 18 px. Buttons and badges are pills.
 
 ### Spacing
 
 Tailwind's default scale.
 
-## Open questions
+### Logo
 
-- The screens other than the landing page use the new tokens and shape but have not been redesigned to the S3-T2 layouts yet.
+- The akc.io logo is the monogram „a.“ (a round single-storey a and the dot of akc.io on one baseline, on a tile in `primary`) next to the wordmark „akc.io“. Use `BrandMark` everywhere, in every header, bar and printout; never plain text or another icon.
+- The monogram sizes with the wordmark's font size and never shrinks; the wordmark never wraps.
+- The monogram alone is only the app icon: `public/favicon.png` (64 px, rounded tile; also the e-mail logo, inlined by `apps/backend/src/core/email/brand-logo.ts`) and `public/apple-touch-icon.png` (180 px, full bleed).
+
+### Icons
+
+- **Tabler icons** (`@tabler/icons-react`, `Icon…` components) everywhere, at the kit's sizes (`size-4` by default) and their default 2 px stroke. `components.json` sets `iconLibrary: tabler`, so shadcn components arrive with them.
+- An icon next to text is decorative; an icon-only button has an `aria-label` and a tooltip (`ActionTooltip`).
+
+### Illustrations
+
+- Public pages may carry flat illustrations in the akc.io style: the event's things (a calendar, a name badge with the monogram, a ticket, a pin), people, and a board for the organizer's photos.
+- They fit every kind of event (a camp, a course, a workshop, a weekend), never only a camp: no tents or forest scenes.
+- Colours come only from theme tokens plus `illustration-ochre`, `illustration-skin-light`, `illustration-skin-mid`, `illustration-skin-deep` and `illustration-hair`, which exist only for illustrations. In dark mode they are dimmed.
+- Illustrations are decorative (`aria-hidden`), never carry information and never sit under text.
+
+### Motion
+
+- Motion is short and functional: opacity and transform transitions of about 150–300 ms for overlays, collapsing sections and scroll reveals. No looping or decorative animation in the app.
+- Scroll interactions keep natural scrolling (no scroll hijacking) and the content readable at every scroll position.
+- With `prefers-reduced-motion: reduce` every transition and animation is off (set once in `global.css`); content must be complete without them.

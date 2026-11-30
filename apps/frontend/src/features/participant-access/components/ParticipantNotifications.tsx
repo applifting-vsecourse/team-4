@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
+import { IconBell, IconChecks } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
-import { Bell, CheckCheck } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { BackLink } from "@/components/BackLink"
@@ -46,7 +46,7 @@ export function ParticipantNotifications({ sessionEnded }: ParticipantNotificati
             <PendingButton
               variant="outline"
               size="sm"
-              icon={<CheckCheck aria-hidden />}
+              icon={<IconChecks aria-hidden />}
               isPending={markAllRead.isPending}
               onClick={() =>
                 markAllRead.mutate(
@@ -62,7 +62,7 @@ export function ParticipantNotifications({ sessionEnded }: ParticipantNotificati
       {items ? (
         items.length === 0 ? (
           <EmptyState
-            icon={Bell}
+            icon={IconBell}
             title="Zatím nemáte žádná oznámení"
           />
         ) : (

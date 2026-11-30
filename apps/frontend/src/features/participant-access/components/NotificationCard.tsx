@@ -1,5 +1,5 @@
+import { IconX } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { X } from "lucide-react"
 
 import { ROUTES, SECTIONS } from "@/app/routes"
 import { ActionTooltip } from "@/components/ActionTooltip"
@@ -104,7 +104,7 @@ export function NotificationCard({ notification, onOpen, onDismiss }: Notificati
               aria-label={`Skrýt oznámení ${title}, ${notification.eventName}`}
               onClick={onDismiss}
             >
-              <X aria-hidden />
+              <IconX aria-hidden />
             </Button>
           </ActionTooltip>
         </div>

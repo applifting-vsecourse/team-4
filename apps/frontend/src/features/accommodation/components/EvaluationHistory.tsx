@@ -1,4 +1,4 @@
-import { History } from "lucide-react"
+import { IconHistory } from "@tabler/icons-react"
 
 import { EmptyState } from "@/components/EmptyState"
 import { LoadError } from "@/components/LoadError"
@@ -187,7 +187,7 @@ export function EvaluationHistory({
           />
         ) : entries.length === 0 ? (
           <EmptyState
-            icon={History}
+            icon={IconHistory}
             title="Historie zatím neobsahuje záznamy"
           />
         ) : (

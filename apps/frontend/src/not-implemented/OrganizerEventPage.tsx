@@ -1,14 +1,14 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react"
 import {
-  BarChart3,
-  BedDouble,
-  CalendarCog,
-  ClipboardList,
-  CreditCard,
-  LayoutDashboard,
-  Mail,
-  Settings,
-} from "lucide-react"
+  IconBed,
+  IconCalendarCog,
+  IconChartBar,
+  IconClipboardList,
+  IconCreditCard,
+  IconLayoutDashboard,
+  IconMail,
+  IconSettings,
+} from "@tabler/icons-react"
 
 import { BrandMark } from "@/components/BrandMark"
 import { PageHeader } from "@/components/PageHeader"
@@ -42,12 +42,12 @@ export const EVENT_NAME = "Letní tábor Lipnice 2027"
 const SIDEBAR_STYLE = { "--sidebar-width": "14rem" } as CSSProperties
 
 const SECTIONS = [
-  { label: "Přehled", icon: LayoutDashboard },
-  { label: "Nastavení", icon: Settings },
-  { label: "Přihlášky", icon: ClipboardList },
-  { label: "Platby", icon: CreditCard },
-  { label: "Ubytování", icon: BedDouble },
-  { label: "Komunikace", icon: Mail },
+  { label: "Přehled", icon: IconLayoutDashboard },
+  { label: "Nastavení", icon: IconSettings },
+  { label: "Přihlášky", icon: IconClipboardList },
+  { label: "Platby", icon: IconCreditCard },
+  { label: "Ubytování", icon: IconBed },
+  { label: "Komunikace", icon: IconMail },
 ] as const
 
 export type EventSection = (typeof SECTIONS)[number]["label"]
@@ -82,13 +82,13 @@ export function OrganizerEventPage({
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton>
-                  <CalendarCog aria-hidden />
+                  <IconCalendarCog aria-hidden />
                   <span>Akce a turnusy</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton disabled>
-                  <BarChart3 aria-hidden />
+                  <IconChartBar aria-hidden />
                   <span>Reporty</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>

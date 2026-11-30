@@ -6,10 +6,6 @@ import { HTTPError } from "@/lib/api-client"
 
 import { EventLoadError } from "@/features/events/components/EventLoadError"
 
-vi.mock("@/features/events/components/EventBreadcrumb", () => ({
-  EventBreadcrumb: () => null,
-}))
-
 const BACK = <button type="button">Zpět na přehled akcí</button>
 
 function httpError(status: number) {
@@ -23,7 +19,6 @@ describe("EventLoadError", () => {
     const onRetry = vi.fn()
     render(
       <EventLoadError
-        organizationId="org-a"
         error={new Error("Failed to fetch")}
         onRetry={onRetry}
         backAction={BACK}
@@ -37,7 +32,6 @@ describe("EventLoadError", () => {
   it("retries after a server error", () => {
     render(
       <EventLoadError
-        organizationId="org-a"
         error={httpError(500)}
         onRetry={vi.fn()}
         backAction={BACK}
@@ -51,7 +45,6 @@ describe("EventLoadError", () => {
     (status) => {
       render(
         <EventLoadError
-          organizationId="org-a"
           error={httpError(status)}
           onRetry={vi.fn()}
           backAction={BACK}

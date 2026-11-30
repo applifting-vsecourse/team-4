@@ -11,7 +11,6 @@ import { AccommodationOverviewCard } from "@/features/accommodation/components/A
 import { usePlacedRegistrations } from "@/features/accommodation/hooks/usePlacedRegistrations"
 import { useSession } from "@/features/auth/hooks/useSession"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
-import { EventBreadcrumb } from "@/features/events/components/EventBreadcrumb"
 import { EventLoadError } from "@/features/events/components/EventLoadError"
 import { EventStatusBadge } from "@/features/events/components/EventStatusBadge"
 import { EventTips } from "@/features/events/components/EventTips"
@@ -48,7 +47,6 @@ function EventPage() {
       hash: "terms-heading",
     })
   }
-  const { data: organization } = useSuspenseQuery(organizationQueryOptions(organizationId))
   const { data: event } = useSuspenseQuery(eventQueryOptions(organizationId, eventId))
   const canUseAutomaticEvaluation =
     event.status === "open" && event.terms.some((term) => term.capacity > 0)
@@ -63,14 +61,6 @@ function EventPage() {
     <WorkspacePage>
       <Seo title={event.name} />
       <PageHeader
-        breadcrumb={
-          <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization.name}
-            event={event}
-            current="Přehled"
-          />
-        }
         title={event.name}
         badge={<EventStatusBadge status={event.status} />}
         description={event.location}
@@ -138,12 +128,9 @@ function EventPage() {
 function Unavailable({ error, reset }: ErrorComponentProps) {
   const { organizationId } = Route.useParams()
   const router = useRouter()
-  const { data: organization } = useQuery(organizationQueryOptions(organizationId))
   const { user } = useSession()
   return (
     <EventLoadError
-      organizationId={organizationId}
-      organizationName={organization?.name}
       error={error}
       onRetry={() => {
         reset()

@@ -32,12 +32,13 @@ export function ParticipationConditionsField({
       className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2
+        {/* A part of the form's last step, under its h2. */}
+        <h3
           id="registration-conditions-heading"
           className="text-h4"
         >
           Podmínky účasti
-        </h2>
+        </h3>
         <Badge variant="outline">Povinné</Badge>
       </div>
 

@@ -1,5 +1,5 @@
+import { IconPlus } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { Plus } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { Button } from "@/components/ui/button"
@@ -38,7 +38,7 @@ export function BackToEventsButton({ organizationId, userId }: BackToEventsButto
     return (
       <Button asChild>
         <Link to={ROUTES.newOrganization}>
-          <Plus />
+          <IconPlus />
           Založit organizaci
         </Link>
       </Button>

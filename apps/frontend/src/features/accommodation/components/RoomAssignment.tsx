@@ -1,5 +1,12 @@
 import { useState, type DragEvent, type ReactNode } from "react"
-import { BedDouble, ChevronDown, EllipsisVertical, GripVertical, Lock, Users } from "lucide-react"
+import {
+  IconBed,
+  IconChevronDown,
+  IconDotsVertical,
+  IconGripVertical,
+  IconLock,
+  IconUsers,
+} from "@tabler/icons-react"
 
 import { ActionTooltip } from "@/components/ActionTooltip"
 import { EmptyState } from "@/components/EmptyState"
@@ -84,7 +91,7 @@ export function RoomAssignment({
         <>
           <RuleLabel hardAttribute={board.hardAttribute} />
           <EmptyState
-            icon={Users}
+            icon={IconUsers}
             title="V termínu nejsou potvrzení účastníci"
           />
         </>
@@ -182,7 +189,7 @@ function Board({ board, isInert, isSaving, onMove, onLock }: BoardProps) {
 
       {board.rooms.length === 0 ? (
         <EmptyState
-          icon={BedDouble}
+          icon={IconBed}
           title="V termínu nejsou dostupné pokoje"
         />
       ) : (
@@ -258,7 +265,7 @@ function RoomRow({
                 className="group h-auto min-h-10 min-w-0 flex-1 justify-start text-left whitespace-normal"
                 aria-label={`${room.label}, ${room.people.length} obsazeno, ${room.isAvailable ? (isOverCapacity ? "překročena kapacita" : `${room.free} volných míst`) : "nedostupný pokoj"}`}
               >
-                <ChevronDown
+                <IconChevronDown
                   aria-hidden
                   className="shrink-0 text-muted-foreground transition-transform group-data-[state=closed]:-rotate-90 motion-reduce:transition-none"
                 />
@@ -400,7 +407,7 @@ function PersonItem({
       onDragStart={onDragStart}
       className="flex items-center gap-2 rounded-md py-1 hover:bg-accent"
     >
-      <GripVertical
+      <IconGripVertical
         aria-hidden
         className="size-4 shrink-0 cursor-grab text-muted-foreground"
       />
@@ -413,7 +420,7 @@ function PersonItem({
             aria-describedby={`locked-placement-${person.id}`}
             className="shrink-0"
           >
-            <Lock
+            <IconLock
               className="size-3.5"
               aria-hidden
             />
@@ -440,7 +447,7 @@ function PersonItem({
               disabled={isDisabled}
               aria-label={`Akce: ${person.name}`}
             >
-              <EllipsisVertical aria-hidden />
+              <IconDotsVertical aria-hidden />
             </Button>
           </ActionTooltip>
         </DropdownMenuTrigger>

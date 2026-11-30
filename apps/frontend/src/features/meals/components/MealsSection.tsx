@@ -1,6 +1,6 @@
+import { IconPrinter, IconToolsKitchen2 } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Printer, UtensilsCrossed } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { EmptyState } from "@/components/EmptyState"
@@ -45,7 +45,7 @@ export function MealsSection({ organizationId, eventId, termId }: MealsSectionPr
               disabled={isStale}
               onClick={() => window.print()}
             >
-              <Printer aria-hidden="true" />
+              <IconPrinter aria-hidden="true" />
               Vytisknout
             </Button>
           ) : null}
@@ -64,7 +64,7 @@ export function MealsSection({ organizationId, eventId, termId }: MealsSectionPr
       {data ? (
         data.participants === 0 ? (
           <EmptyState
-            icon={UtensilsCrossed}
+            icon={IconToolsKitchen2}
             title="V termínu zatím nejsou potvrzení účastníci"
             description="Počty se objeví po potvrzení první přihlášky."
             action={

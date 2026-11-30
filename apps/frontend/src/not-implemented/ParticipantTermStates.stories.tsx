@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { CircleCheck } from "lucide-react"
+import { IconCircleCheck } from "@tabler/icons-react"
 
 import { PublicShell } from "@/components/PublicShell"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -50,7 +50,7 @@ function Submitted() {
         className="space-y-6"
       >
         <div className="flex items-start gap-3">
-          <CircleCheck
+          <IconCircleCheck
             aria-hidden
             className="mt-0.5 size-6 shrink-0 text-success"
           />

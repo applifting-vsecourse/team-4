@@ -2,7 +2,13 @@ import { expect, test, type Browser, type Page } from "@playwright/test"
 
 import { API_URL, newParticipant, setUpEvent, type OpenEvent, type TermSpec } from "./support/api"
 import { closeDb, createMagicLink } from "./support/db"
-import { chooseTransport, definition, editAsOrganizer } from "./support/ui"
+import {
+  chooseTransport,
+  definition,
+  editAsOrganizer,
+  sendRegistration,
+  toRegistrationStep,
+} from "./support/ui"
 
 // Transport, diet and health (F63): entered once in the public form, read by
 // the participant and the organizer, corrected by the organizer, changed by
@@ -29,10 +35,12 @@ async function registerWithNeeds(page: Page, event: OpenEvent) {
   await page.goto(`/e/${event.publicId}/registration`)
   await page.getByRole("checkbox", { name: /Turnus 1/ }).check()
   await page.getByRole("checkbox", { name: /Turnus 2/ }).check()
+  await toRegistrationStep(page, "Termíny", "Účastník a kontakt")
   await page.getByLabel("Jméno").fill(jana.firstName)
   await page.getByLabel("Příjmení").fill(jana.lastName)
   await page.getByLabel("E-mail").fill(jana.email)
   await page.getByLabel("Telefon").fill("+420 777 123 456")
+  await toRegistrationStep(page, "Účastník a kontakt", "Doplňující údaje")
   await chooseTransport(page, { back: "Vlastní doprava" })
   await page.getByRole("button", { name: "Přidat poznámku k dopravě tam" }).click()
   await page.getByLabel("Poznámka k dopravě tam").fill("Nastupujeme v Pardubicích.")
@@ -40,7 +48,7 @@ async function registerWithNeeds(page: Page, event: OpenEvent) {
   await page.getByRole("checkbox", { name: "Bezlaktózová" }).check()
   await page.getByLabel("Vlastní text ke stravě").fill("Bez ořechů.")
   await page.getByLabel("Zdravotní omezení").fill(HEALTH)
-  await page.getByRole("button", { name: "Odeslat přihlášku" }).click()
+  await sendRegistration(page, "Doplňující údaje")
   await expect(page.getByRole("heading", { name: "Přihláška je uložená" })).toBeVisible()
   // The public result carries none of it.
   await expect(page.getByText(HEALTH)).toBeHidden()
@@ -67,7 +75,6 @@ async function openOrganizerDetail(page: Page, event: OpenEvent) {
     .first()
     .click()
   await expect(page.getByRole("heading", { name: "Jana Nováková", level: 1 })).toBeVisible()
-  await page.getByRole("tab", { name: "Potřeby" }).click()
 }
 
 test("the needs entered in the form reach the participant and the organizer, who corrects them", async ({
@@ -99,7 +106,6 @@ test("the needs entered in the form reach the participant and the organizer, who
     await page.getByLabel("Zdravotní omezení").fill("Astma, inhalátor má u sebe vedoucí.")
   })
 
-  await page.getByRole("tab", { name: "Potřeby" }).click()
   await expect(managed.getByText("Astma, inhalátor má u sebe vedoucí.")).toBeVisible()
   await expect(definition(managed, "Doprava tam")).toHaveText("Vlastní doprava")
   await expect(managed.getByText("Vegetariánská")).toBeVisible()

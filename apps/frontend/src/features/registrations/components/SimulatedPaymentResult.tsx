@@ -1,4 +1,4 @@
-import { CheckCircle2, Info } from "lucide-react"
+import { IconCircleCheck, IconInfoCircle } from "@tabler/icons-react"
 
 import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
 import { Button } from "@/components/ui/button"
@@ -34,12 +34,12 @@ export function SimulatedPaymentResult({
         <CardTitle>
           <span className="flex items-center gap-2">
             {isPaid ? (
-              <CheckCircle2
+              <IconCircleCheck
                 aria-hidden
                 className="size-5 text-success"
               />
             ) : (
-              <Info
+              <IconInfoCircle
                 aria-hidden
                 className="size-5"
               />

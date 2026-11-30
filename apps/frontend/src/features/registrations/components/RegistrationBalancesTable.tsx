@@ -1,3 +1,4 @@
+import { SECTIONS } from "@/app/routes"
 import { Money } from "@/components/Money"
 import { Card } from "@/components/ui/card"
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -42,7 +43,7 @@ export function RegistrationBalancesTable({
               organizationId,
               eventId,
               registrationId: registration.id,
-              tab: "payments" as const,
+              section: SECTIONS.registrationPayments,
             }
             return (
               <TableRow key={registration.id}>

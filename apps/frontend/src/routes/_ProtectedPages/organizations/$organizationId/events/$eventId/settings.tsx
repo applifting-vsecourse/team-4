@@ -1,7 +1,7 @@
 import { useEffect } from "react"
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
+import { IconPencil } from "@tabler/icons-react"
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useRouterState } from "@tanstack/react-router"
-import { Pencil } from "lucide-react"
 import { z } from "zod"
 
 import { ROUTES, SECTIONS } from "@/app/routes"
@@ -24,7 +24,6 @@ import { RoomProposalPreferencesSection } from "@/features/accommodation/compone
 import { useSession } from "@/features/auth/hooks/useSession"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
 import { ChangeApprovalSection } from "@/features/events/components/ChangeApprovalSection"
-import { EventBreadcrumb } from "@/features/events/components/EventBreadcrumb"
 import { EventLockedAlert } from "@/features/events/components/EventLockedAlert"
 import { EventStatusBadge } from "@/features/events/components/EventStatusBadge"
 import { PaymentSettingsSection } from "@/features/events/components/PaymentSettingsSection"
@@ -74,7 +73,6 @@ function EventPage() {
   const { tab } = Route.useSearch()
   const navigate = Route.useNavigate()
   const hash = useRouterState({ select: (state) => state.location.hash })
-  const { data: organization } = useSuspenseQuery(organizationQueryOptions(organizationId))
   const { data: event } = useSuspenseQuery(eventQueryOptions(organizationId, eventId))
   const anchorId = hash.replace(/^#/, "")
   const tabFromAnchor = tabForAnchor[anchorId]
@@ -129,14 +127,6 @@ function EventPage() {
     <WorkspacePage>
       <Seo title="Nastavení" />
       <PageHeader
-        breadcrumb={
-          <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization.name}
-            event={event}
-            current="Nastavení"
-          />
-        }
         title="Nastavení"
         badge={<EventStatusBadge status={event.status} />}
       />
@@ -179,7 +169,7 @@ function EventPage() {
                         to={ROUTES.editEvent}
                         params={{ organizationId, eventId }}
                       >
-                        <Pencil />
+                        <IconPencil />
                         Upravit akci
                       </Link>
                     </Button>
@@ -287,18 +277,9 @@ function EventPage() {
 function Unavailable() {
   const { user } = useSession()
   const { organizationId } = Route.useParams()
-  const { data: organization } = useQuery(organizationQueryOptions(organizationId))
   return (
     <WorkspacePage>
-      <PageHeader
-        breadcrumb={
-          <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization?.name}
-          />
-        }
-        title="Akce a turnusy"
-      />
+      <PageHeader title="Akce a turnusy" />
       <RecordUnavailable
         action={
           <BackToEventsButton

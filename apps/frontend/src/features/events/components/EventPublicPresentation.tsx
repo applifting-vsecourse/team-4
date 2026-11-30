@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { ExternalLink, ImageOff, ImagePlus, Trash2 } from "lucide-react"
+import { IconExternalLink, IconPhotoOff, IconPhotoPlus, IconTrash } from "@tabler/icons-react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -172,7 +172,7 @@ export function EventPublicPresentation({
                       target="_blank"
                       rel="noreferrer"
                     >
-                      <ExternalLink aria-hidden />
+                      <IconExternalLink aria-hidden />
                       Náhled veřejné stránky
                     </a>
                   </Button>
@@ -203,7 +203,7 @@ export function EventPublicPresentation({
                       size="sm"
                       className="w-full max-w-sm"
                       isPending={removingPhotoId === photo.id}
-                      icon={<Trash2 aria-hidden />}
+                      icon={<IconTrash aria-hidden />}
                       disabled={removingPhotoId !== null}
                       onClick={() => onRemovePhoto(photo.id)}
                     >
@@ -217,7 +217,7 @@ export function EventPublicPresentation({
                     variant="outline"
                     className="aspect-video h-auto w-full"
                     isPending={isUploading}
-                    icon={<ImagePlus aria-hidden />}
+                    icon={<IconPhotoPlus aria-hidden />}
                     disabled={!canAddPhoto}
                     onClick={() => fileInput.current?.click()}
                   >
@@ -416,7 +416,7 @@ function PhotoPreview({ photo }: { photo: PresentationPhoto }) {
   if (photo.src === null) {
     return (
       <div className="flex aspect-video w-full items-center justify-center rounded-md bg-muted">
-        <ImageOff
+        <IconPhotoOff
           aria-label="Fotku se nepodařilo načíst"
           className="size-6 text-muted-foreground"
         />

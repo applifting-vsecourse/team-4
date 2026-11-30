@@ -41,6 +41,27 @@ describe("toPublicEventDetail", () => {
     )
   })
 
+  it("spans the event from the first start to the last end and prices it from the cheapest term", () => {
+    const second = {
+      id: "0190c0de-0000-7000-8000-000000000102",
+      label: "Víkend",
+      startDate: "2027-06-26",
+      endDate: "2027-06-28",
+      priceMinor: 120_000,
+    }
+    const detail = toPublicEventDetail("abc", { ...EVENT, terms: [...EVENT.terms, second] })
+    expect(detail.dates).toBe("26. 6. – 17. 7. 2027")
+    expect(detail.priceFrom?.amount.replace(/\s/g, " ")).toBe("1 200 Kč")
+    expect(detail.priceFrom?.isRange).toBe(true)
+
+    const single = toPublicEventDetail("abc", EVENT)
+    expect(single.priceFrom?.isRange).toBe(false)
+    expect(toPublicEventDetail("abc", { ...EVENT, terms: [] })).toMatchObject({
+      dates: null,
+      priceFrom: null,
+    })
+  })
+
   it("invents nothing for a missing contact, phone, photos or conditions", () => {
     const detail = toPublicEventDetail("abc", {
       ...EVENT,

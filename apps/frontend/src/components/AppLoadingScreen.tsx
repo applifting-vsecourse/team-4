@@ -1,9 +1,9 @@
-import { Loader2 } from "lucide-react"
+import { IconLoader2 } from "@tabler/icons-react"
 
 export function AppLoadingScreen() {
   return (
     <div className="grid min-h-svh place-content-center">
-      <Loader2 className="size-8 animate-spin text-muted-foreground" />
+      <IconLoader2 className="size-8 animate-spin text-muted-foreground" />
     </div>
   )
 }

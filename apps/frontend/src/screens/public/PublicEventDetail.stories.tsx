@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect } from "storybook/test"
+import { expect, within } from "storybook/test"
 
 import { screenMeta, showsHeading } from "@/screens/screenMeta"
 import { showsText } from "@/screens/steps"
@@ -22,7 +22,13 @@ export const PublicEventDetail: Story = {
   beforeEach: ({ msw }) => {
     msw.use(...publicEventHandlers.catalogDetail())
   },
-  play: showsHeading("Letní tábor Modrá Hora 2027"),
+  play: async (context) => {
+    await showsHeading("Letní tábor Modrá Hora 2027")(context)
+    const header = within(context.canvasElement.querySelector("header")!)
+    await expect(
+      header.getByRole("link", { name: "Katalog akcí", current: "page" }),
+    ).toHaveAttribute("data-variant", "secondary")
+  },
 }
 
 /** Published before registration opens: the detail says so instead of the form link. */

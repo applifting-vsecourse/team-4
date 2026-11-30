@@ -1,6 +1,6 @@
+import { IconChevronRight, IconCircleCheck } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ChevronRight, CircleCheck } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { LoadError } from "@/components/LoadError"
@@ -94,7 +94,7 @@ function ToDoList({ params, items }: { params: EventParams; items: ToDoItem[] })
   if (items.length === 0) {
     return (
       <p className="flex items-center gap-2 text-sm">
-        <CircleCheck
+        <IconCircleCheck
           aria-hidden="true"
           className="size-4 shrink-0 text-success"
         />
@@ -131,7 +131,7 @@ function ToDoLink({ params, item }: { params: EventParams; item: ToDoItem }) {
     <>
       <span className="min-w-0 flex-1">{label}</span>
       <Badge variant="warning">{item.count}</Badge>
-      <ChevronRight
+      <IconChevronRight
         aria-hidden="true"
         className="size-4 shrink-0 text-muted-foreground"
       />

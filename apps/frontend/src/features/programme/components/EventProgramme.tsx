@@ -1,4 +1,4 @@
-import { CalendarDays } from "lucide-react"
+import { IconCalendar } from "@tabler/icons-react"
 
 import { EmptyState } from "@/components/EmptyState"
 import { HorizontalOverflowViewport } from "@/components/HorizontalOverflowViewport"
@@ -32,7 +32,7 @@ export function EventProgramme({
   if (!selected) {
     return (
       <EmptyState
-        icon={CalendarDays}
+        icon={IconCalendar}
         title="Akce zatím nemá žádný termín"
       />
     )

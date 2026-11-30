@@ -1,5 +1,5 @@
+import { IconBulb } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { Lightbulb } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { PageSection } from "@/components/PageSection"
@@ -75,7 +75,7 @@ export function EventTips({ organizationId, event, evaluationMode }: EventTipsPr
               <CardContent className="h-full">
                 <div className="flex h-full flex-col gap-3">
                   <div className="flex items-start gap-3">
-                    <Lightbulb
+                    <IconBulb
                       aria-hidden
                       className="mt-0.5 size-4 shrink-0 text-muted-foreground"
                     />

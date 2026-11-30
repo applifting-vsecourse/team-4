@@ -1,4 +1,4 @@
-import { RefreshCw } from "lucide-react"
+import { IconRefresh } from "@tabler/icons-react"
 
 import { PendingButton } from "@/components/PendingButton"
 
@@ -10,7 +10,7 @@ export function RefreshButton({ isRefreshing, onRefresh }: RefreshButtonProps) {
     <PendingButton
       variant="outline"
       isPending={isRefreshing}
-      icon={<RefreshCw />}
+      icon={<IconRefresh />}
       onClick={() => onRefresh()}
     >
       {isRefreshing ? "Aktualizuji…" : "Aktualizovat"}

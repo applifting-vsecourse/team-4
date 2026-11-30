@@ -119,7 +119,9 @@ test("changing a registration filter keeps the scroll position", async ({ page }
   await expect(page.getByRole("row").filter({ hasText: "Osoba11" })).toBeVisible()
   const scrollY = () => page.evaluate(() => window.scrollY)
 
-  const term = page.getByRole("combobox", { name: "Termín" })
+  const term = page.getByRole("radiogroup", { name: "Termín" }).getByRole("radio", {
+    name: "1. turnus",
+  })
   await term.evaluate((element) => element.scrollIntoView({ block: "start" }))
   const before = await scrollY()
   expect(before).toBeGreaterThan(0)
@@ -132,7 +134,6 @@ test("changing a registration filter keeps the scroll position", async ({ page }
     await route.continue()
   })
   await term.click()
-  await page.getByRole("option", { name: "1. turnus" }).click()
   await expect(page).toHaveURL(/termId=/)
   expect(await scrollY()).toBe(before)
   release()
@@ -167,7 +168,7 @@ test("every page of the organization keeps the same side margins", async ({ page
   for (const path of pages) {
     await page.goto(path)
     await expect(page.locator("h1")).toBeVisible()
-    const box = (await page.locator("main[data-slot=sidebar-inset] > section").boundingBox())!
+    const box = (await page.locator("main > section").boundingBox())!
     frames[path] = { left: Math.round(box.x), right: Math.round(box.x + box.width) }
   }
   const first = frames[organization]
@@ -199,10 +200,12 @@ test("public pages share their header and the organizer keeps the workspace navi
   await page.goto("/")
   const landing = await headerEntries(page)
   expect(landing.map((entry) => entry.name)).toEqual(
-    expect.arrayContaining(["Katalog akcí", "Moje přihlášky", "Organizátor"]),
+    expect.arrayContaining(["Katalog akcí", "Moje přihlášky", "Správa akcí"]),
   )
 
   const visitorPages = [
+    "/for-participants",
+    "/for-organizers",
     "/events",
     `/e/${event.publicId}`,
     `/e/${event.publicId}/registration`,
@@ -214,24 +217,7 @@ test("public pages share their header and the organizer keeps the workspace navi
     await page.goto(path)
     await expect(page.getByRole("heading").first()).toBeVisible()
     const entries = await headerEntries(page)
-    if (path === "/my-registrations") {
-      expect
-        .soft(
-          entries.map((entry) => entry.name),
-          path,
-        )
-        .toEqual(
-          expect.arrayContaining(["akc.io", "Katalog akcí", "Moje přihlášky", "Toggle theme"]),
-        )
-      expect
-        .soft(
-          entries.map((entry) => entry.name),
-          path,
-        )
-        .not.toContain("Organizátor")
-    } else {
-      expect.soft(entries, path).toEqual(expect.arrayContaining(landing))
-    }
+    expect.soft(entries, path).toEqual(landing)
   }
 
   // A signed-in organizer's own menu closes the row after the same entries.

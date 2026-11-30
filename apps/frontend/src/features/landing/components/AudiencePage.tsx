@@ -1,13 +1,13 @@
 import type { ReactNode } from "react"
+import type { TablerIcon } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import type { LucideIcon } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { PublicShell } from "@/components/PublicShell"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
-export type AudienceBenefit = { icon: LucideIcon; title: string; text: string }
+export type AudienceBenefit = { icon: TablerIcon; title: string; text: string }
 
 type AudiencePageProps = {
   title: string

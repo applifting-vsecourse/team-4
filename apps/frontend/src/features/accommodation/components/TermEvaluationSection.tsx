@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react"
+import { IconCalendarX } from "@tabler/icons-react"
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
-import { CalendarX } from "lucide-react"
 
 import { EmptyState } from "@/components/EmptyState"
 import { LoadError } from "@/components/LoadError"
@@ -132,7 +132,7 @@ export function TermEvaluationSection({
     return (
       <TermEvaluationFrame>
         <EmptyState
-          icon={CalendarX}
+          icon={IconCalendarX}
           title="Akce zatím nemá žádný termín"
         />
       </TermEvaluationFrame>

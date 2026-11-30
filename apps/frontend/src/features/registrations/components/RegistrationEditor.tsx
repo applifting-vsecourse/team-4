@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react"
-import { RefreshCw } from "lucide-react"
+import { IconRefresh } from "@tabler/icons-react"
 import { toast } from "sonner"
 
 import { Notice } from "@/components/Notice"
@@ -237,7 +237,7 @@ export function RegistrationEditor({
             size="sm"
             onClick={onReload}
           >
-            <RefreshCw />
+            <IconRefresh aria-hidden />
             Načíst přihlášku znovu
           </Button>
         </Notice>

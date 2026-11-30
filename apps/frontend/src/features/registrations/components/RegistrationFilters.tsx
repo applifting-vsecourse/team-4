@@ -1,21 +1,16 @@
-import { useRef } from "react"
-import { Search, X } from "lucide-react"
+import { useId, useRef } from "react"
+import { IconSearch, IconX } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
-import { Field, FieldLabel } from "@/components/ui/field"
+import { Card, CardContent } from "@/components/ui/card"
+import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { PARTICIPATION_LABELS } from "@/lib/participation"
 
 import {
@@ -25,7 +20,7 @@ import {
 import { activeParticipationStatusSchema } from "@/features/registrations/api/registrationSchemas"
 import { PAYMENT_STATE_LABELS } from "@/features/registrations/components/PaymentStateBadge"
 
-// A select cannot hold an empty value, so "no filter" has its own.
+// "Vše" is the first choice of every group: no filter on that dimension.
 const ALL = "all"
 
 type RegistrationFiltersProps = {
@@ -35,6 +30,8 @@ type RegistrationFiltersProps = {
   onChange: (filter: RegistrationFilter) => void
 }
 
+// The filters of the registrations list as a card beside the table (G): one
+// value per dimension, as before (S2-11), so a facet is a radio group.
 export function RegistrationFilters({ terms, filter, onChange }: RegistrationFiltersProps) {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const isFiltered = Boolean(filter.termId ?? filter.status ?? filter.payment ?? filter.q?.trim())
@@ -42,129 +39,119 @@ export function RegistrationFilters({ terms, filter, onChange }: RegistrationFil
     onChange({ ...filter, [key]: value === ALL ? undefined : value })
 
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:items-end">
-        <Field className="min-w-0 lg:flex-1">
-          <FieldLabel htmlFor="filter-search">Hledat účastníka</FieldLabel>
-          <InputGroup>
-            <InputGroupAddon>
-              <Search
-                aria-hidden="true"
-                className="transition-[color,transform] duration-200 ease-out group-focus-within/input-group:scale-110 group-focus-within/input-group:text-foreground"
-              />
-            </InputGroupAddon>
-            <InputGroupInput
-              ref={searchInputRef}
-              id="filter-search"
-              type="text"
-              role="searchbox"
-              value={filter.q ?? ""}
-              placeholder="Jméno nebo e-mail"
-              onChange={(event) =>
-                onChange({
-                  ...filter,
-                  q: event.currentTarget.value.trim() ? event.currentTarget.value : undefined,
-                })
-              }
-            />
-            {filter.q ? (
-              <InputGroupAddon align="inline-end">
-                <InputGroupButton
-                  aria-label="Vymazat hledání"
-                  title="Vymazat hledání"
-                  size="icon-sm"
-                  onClick={() => {
-                    onChange({ ...filter, q: undefined })
-                    searchInputRef.current?.focus()
-                  }}
-                >
-                  <X aria-hidden="true" />
-                </InputGroupButton>
+    <Card>
+      <CardContent>
+        <search
+          aria-label="Filtry přihlášek"
+          className="space-y-6"
+        >
+          <Field>
+            <FieldLabel htmlFor="filter-search">Hledat účastníka</FieldLabel>
+            <InputGroup>
+              <InputGroupAddon>
+                <IconSearch aria-hidden="true" />
               </InputGroupAddon>
-            ) : null}
-          </InputGroup>
-        </Field>
-        <FilterSelect
-          id="filter-term"
-          label="Termín"
-          value={filter.termId}
-          onValueChange={(value) => set("termId", value)}
-          options={terms.map((term) => ({ value: term.id, label: term.label }))}
-          allLabel="Všechny termíny"
-        />
-        <FilterSelect
-          id="filter-status"
-          label="Stav účasti"
-          value={filter.status}
-          onValueChange={(value) => set("status", value)}
-          options={activeParticipationStatusSchema.options.map((status) => ({
-            value: status,
-            label: PARTICIPATION_LABELS[status],
-          }))}
-          allLabel="Všechny stavy"
-        />
-        <FilterSelect
-          id="filter-payment"
-          label="Platba"
-          value={filter.payment}
-          onValueChange={(value) => set("payment", value)}
-          options={paymentStateSchema.options.map((state) => ({
-            value: state,
-            label: PAYMENT_STATE_LABELS[state],
-          }))}
-          allLabel="Všechny platby"
-        />
-        {isFiltered ? (
-          <div className="grid min-w-0 gap-1.5 self-end lg:flex-none">
+              <InputGroupInput
+                ref={searchInputRef}
+                id="filter-search"
+                type="text"
+                role="searchbox"
+                value={filter.q ?? ""}
+                placeholder="Jméno nebo e-mail"
+                onChange={(event) =>
+                  onChange({
+                    ...filter,
+                    q: event.currentTarget.value.trim() ? event.currentTarget.value : undefined,
+                  })
+                }
+              />
+              {filter.q ? (
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    aria-label="Vymazat hledání"
+                    title="Vymazat hledání"
+                    size="icon-sm"
+                    onClick={() => {
+                      onChange({ ...filter, q: undefined })
+                      searchInputRef.current?.focus()
+                    }}
+                  >
+                    <IconX aria-hidden="true" />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              ) : null}
+            </InputGroup>
+          </Field>
+          <Facet
+            legend="Stav účasti"
+            value={filter.status}
+            onValueChange={(value) => set("status", value)}
+            options={activeParticipationStatusSchema.options.map((status) => ({
+              value: status,
+              label: PARTICIPATION_LABELS[status],
+            }))}
+          />
+          <Facet
+            legend="Platba"
+            value={filter.payment}
+            onValueChange={(value) => set("payment", value)}
+            options={paymentStateSchema.options.map((state) => ({
+              value: state,
+              label: PAYMENT_STATE_LABELS[state],
+            }))}
+          />
+          <Facet
+            legend="Termín"
+            value={filter.termId}
+            onValueChange={(value) => set("termId", value)}
+            options={terms.map((term) => ({ value: term.id, label: term.label }))}
+          />
+          {isFiltered ? (
             <Button
-              variant="ghost"
+              variant="outline"
+              className="w-full"
               onClick={() => onChange({})}
             >
-              <X />
+              <IconX aria-hidden />
               Zrušit filtry
             </Button>
-          </div>
-        ) : null}
-      </div>
-    </div>
+          ) : null}
+        </search>
+      </CardContent>
+    </Card>
   )
 }
 
-type FilterSelectProps = {
-  id: string
-  label: string
+type FacetProps = {
+  legend: string
   value: string | undefined
   onValueChange: (value: string) => void
   options: { value: string; label: string }[]
-  allLabel: string
 }
 
-function FilterSelect({ id, label, value, onValueChange, options, allLabel }: FilterSelectProps) {
+function Facet({ legend, value, onValueChange, options }: FacetProps) {
+  const id = useId()
   return (
-    <Field className="min-w-0 lg:flex-1">
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Select
+    <FieldSet>
+      <FieldLegend variant="label">{legend}</FieldLegend>
+      <RadioGroup
+        aria-label={legend}
         value={value ?? ALL}
         onValueChange={onValueChange}
       >
-        <SelectTrigger
-          id={id}
-          className="w-full"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL}>{allLabel}</SelectItem>
-          {options.map((option) => (
-            <SelectItem
-              key={option.value}
+        {[{ value: ALL, label: "Vše" }, ...options].map((option) => (
+          <Field
+            key={option.value}
+            orientation="horizontal"
+          >
+            <RadioGroupItem
+              id={`${id}-${option.value}`}
               value={option.value}
-            >
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </Field>
+            />
+            <FieldLabel htmlFor={`${id}-${option.value}`}>{option.label}</FieldLabel>
+          </Field>
+        ))}
+      </RadioGroup>
+    </FieldSet>
   )
 }

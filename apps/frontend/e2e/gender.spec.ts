@@ -8,7 +8,13 @@ import {
   type TermSpec,
 } from "./support/api"
 import { closeDb, createMagicLink } from "./support/db"
-import { chooseTransport, definition, editAsOrganizer } from "./support/ui"
+import {
+  chooseTransport,
+  definition,
+  editAsOrganizer,
+  sendRegistration,
+  toRegistrationStep,
+} from "./support/ui"
 
 // The voluntary gender answer for accommodation (F64): chosen in the public
 // form, shown to the participant and the organizer, changed by the participant
@@ -37,13 +43,15 @@ test("the answer from the form is shown to both sides, changed and corrected", a
   const participant = await context.newPage()
   await participant.goto(`/e/${event.publicId}/registration`)
   await participant.getByRole("checkbox", { name: /1\. turnus/ }).check()
+  await toRegistrationStep(participant, "Termíny", "Účastník a kontakt")
   await participant.getByLabel("Jméno").fill(jana.firstName)
   await participant.getByLabel("Příjmení").fill(jana.lastName)
   await participant.getByLabel("E-mail").fill(jana.email)
   await participant.getByLabel("Telefon").fill("+420 777 123 456")
-  await chooseTransport(participant)
   await participant.getByRole("radio", { name: "Nechci uvést" }).check()
-  await participant.getByRole("button", { name: "Odeslat přihlášku" }).click()
+  await toRegistrationStep(participant, "Účastník a kontakt", "Doplňující údaje")
+  await chooseTransport(participant)
+  await sendRegistration(participant, "Doplňující údaje")
   await expect(participant.getByRole("region", { name: "Přihláška je uložená" })).toBeVisible()
 
   await participant.goto(`/my-registrations/verify?token=${await createMagicLink(jana.email)}`)
@@ -72,7 +80,6 @@ test("the answer from the form is shown to both sides, changed and corrected", a
     .getByRole("link", { name: /Jana Nováková/ })
     .first()
     .click()
-  await page.getByRole("tab", { name: "Ubytování" }).click()
   await expect(definition(page, ANSWER)).toHaveText("Žena")
   await expect(page.getByText("Ubytování je potřeba určit ručně")).toBeHidden()
 
@@ -80,7 +87,6 @@ test("the answer from the form is shown to both sides, changed and corrected", a
     await page.getByRole("radio", { name: "Jiná odpověď" }).check()
     await page.getByRole("textbox", { name: OWN_WORDS_FIELD }).fill("nebinární")
   })
-  await page.getByRole("tab", { name: "Ubytování" }).click()
   await expect(definition(page, ANSWER)).toHaveText("Jiná odpověď")
   await expect(definition(page, OWN_WORDS)).toHaveText("nebinární")
   await expect(page.getByText("Ubytování je potřeba určit ručně")).toBeVisible()
@@ -106,14 +112,16 @@ test("the own words of Jiná odpověď are sent from the form and changed in the
 
   await participant.goto(`/e/${event.publicId}/registration`)
   await participant.getByRole("checkbox", { name: /1\. turnus/ }).check()
+  await toRegistrationStep(participant, "Termíny", "Účastník a kontakt")
   await participant.getByLabel("Jméno").fill(eva.firstName)
   await participant.getByLabel("Příjmení").fill(eva.lastName)
   await participant.getByLabel("E-mail").fill(eva.email)
   await participant.getByLabel("Telefon").fill("+420 777 123 456")
-  await chooseTransport(participant)
   await participant.getByRole("radio", { name: "Jiná odpověď" }).check()
   await participant.getByRole("textbox", { name: OWN_WORDS_FIELD }).fill("nebinární")
-  await participant.getByRole("button", { name: "Odeslat přihlášku" }).click()
+  await toRegistrationStep(participant, "Účastník a kontakt", "Doplňující údaje")
+  await chooseTransport(participant)
+  await sendRegistration(participant, "Doplňující údaje")
   await expect(participant.getByRole("region", { name: "Přihláška je uložená" })).toBeVisible()
 
   await participant.goto(`/my-registrations/verify?token=${await createMagicLink(eva.email)}`)
@@ -152,7 +160,7 @@ test("an older registration without an answer reads Neuvedeno, decided by hand",
   await setHardAttribute(page.request, event, "gender")
 
   await page.goto(
-    `/organizations/${event.organizationId}/events/${event.eventId}/registrations/${registration.id}?tab=accommodation`,
+    `/organizations/${event.organizationId}/events/${event.eventId}/registrations/${registration.id}`,
   )
   await expect(definition(page, ANSWER)).toHaveText("Neuvedeno")
   await expect(page.getByText("Ubytování je potřeba určit ručně")).toBeVisible()
@@ -168,7 +176,7 @@ test("without a hard attribute nobody's accommodation is decided by hand", async
   )
 
   await page.goto(
-    `/organizations/${event.organizationId}/events/${event.eventId}/registrations/${registration.id}?tab=accommodation`,
+    `/organizations/${event.organizationId}/events/${event.eventId}/registrations/${registration.id}`,
   )
   await expect(definition(page, ANSWER)).toHaveText("Neuvedeno")
   await expect(page.getByText("Ubytování je potřeba určit ručně")).toBeHidden()

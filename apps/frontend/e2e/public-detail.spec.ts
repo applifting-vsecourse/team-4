@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext } from "@playwright/test"
 
 import { publish, setUpEvent, unpublish, type OpenEvent, type TermSpec } from "./support/api"
+import { chooseTransport, toRegistrationStep } from "./support/ui"
 
 // Public event detail (F55): the organizer's presentation reaches the catalog
 // detail, which leads to the registration form and back without losing the
@@ -61,7 +62,7 @@ test("the organizer's presentation is shown on the public detail, which leads to
   await expect(visitor.getByText(updatedDescription)).toBeVisible()
   await expect(visitor.getByText(event.location)).toBeVisible()
   await expect(visitor.getByRole("img", { name: `Fotka 1 akce ${event.name}` })).toBeVisible()
-  const termsCard = visitor.getByRole("complementary")
+  const termsCard = visitor.getByRole("region", { name: "Termíny a ceny" })
   await expect(termsCard.getByRole("listitem").filter({ hasText: "1. turnus" })).toContainText(
     "1 000 Kč",
   )
@@ -74,16 +75,25 @@ test("the organizer's presentation is shown on the public detail, which leads to
   await visitor.getByRole("link", { name: "Vyplnit přihlášku" }).click()
   await expect(visitor).toHaveURL(new RegExp(`/e/${event.publicId}/registration$`))
   await expect(visitor.getByRole("heading", { level: 1, name: event.name })).toBeVisible()
-  await visitor.getByLabel("Jméno").fill("Anna")
   await visitor.getByRole("checkbox", { name: /2\. turnus/ }).check()
+  await toRegistrationStep(visitor, "Termíny", "Účastník a kontakt")
+  await visitor.getByLabel("Jméno").fill("Anna")
+  await visitor.getByLabel("Příjmení").fill("Svobodová")
+  await visitor.getByLabel("E-mail").fill("anna.svobodova@example.test")
+  await visitor.getByLabel("Telefon").fill("+420 777 123 456")
 
+  // Back on the detail and in again: the form starts over at its first step, values kept.
   await visitor.getByRole("link", { name: "Zpět na detail akce" }).click()
   await expect(visitor).toHaveURL(new RegExp(`/e/${event.publicId}$`))
   await visitor.getByRole("link", { name: "Vyplnit přihlášku" }).click()
-  await expect(visitor.getByLabel("Jméno")).toHaveValue("Anna")
   await expect(visitor.getByRole("checkbox", { name: /2\. turnus/ })).toBeChecked()
+  await toRegistrationStep(visitor, "Termíny", "Účastník a kontakt")
+  await expect(visitor.getByLabel("Jméno")).toHaveValue("Anna")
 
   // The event has participation terms (F07): readable on request, confirmed separately.
+  await toRegistrationStep(visitor, "Účastník a kontakt", "Doplňující údaje")
+  await chooseTransport(visitor)
+  await toRegistrationStep(visitor, "Doplňující údaje", "Souhrn a odeslání")
   await visitor.getByRole("button", { name: "Zobrazit podmínky" }).click()
   await expect(visitor.getByText("Vlastní spacák.")).toBeVisible()
   await expect(
@@ -125,6 +135,6 @@ test("a published draft explains registration is not open; an unpublished event 
   await visitor.goto(`/e/${open.publicId}/registration`)
   await expect(visitor.getByRole("heading", { level: 1, name: open.name })).toBeVisible()
   await expect(visitor.getByRole("link", { name: "Zpět na detail akce" })).toBeHidden()
-  await expect(visitor.getByRole("button", { name: "Odeslat přihlášku" })).toBeVisible()
+  await expect(visitor.getByRole("button", { name: "Pokračovat" })).toBeVisible()
   await visitorContext.close()
 })

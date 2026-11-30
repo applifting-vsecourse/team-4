@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import type { LucideIcon } from "lucide-react"
+import type { TablerIcon } from "@tabler/icons-react"
 
 import {
   Empty,
@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/empty"
 
 type EmptyStateProps = {
-  icon: LucideIcon
+  icon: TablerIcon
   /** One sentence without a trailing period. */
   title: string
   description?: ReactNode

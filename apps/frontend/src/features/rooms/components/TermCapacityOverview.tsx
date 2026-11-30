@@ -1,5 +1,5 @@
+import { IconBed, IconPencil, IconPlus, IconTrash } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { BedDouble, Pencil, Plus, Trash2 } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { EmptyState } from "@/components/EmptyState"
@@ -69,7 +69,7 @@ export function TermCapacityOverview({
     return (
       <PageSection title="Pokoje">
         <EmptyState
-          icon={BedDouble}
+          icon={IconBed}
           title="Akce zatím nemá žádné termíny"
           description="Kapacita pokojů se nastavuje pro každý termín. Nejdřív přidejte termín v nastavení akce."
           action={
@@ -98,7 +98,7 @@ export function TermCapacityOverview({
           variant="outline"
           onClick={onAddRoom}
         >
-          <Plus />
+          <IconPlus />
           Přidat pokoj
         </Button>
       }
@@ -132,7 +132,7 @@ export function TermCapacityOverview({
 
         {term.rooms.length === 0 ? (
           <EmptyState
-            icon={BedDouble}
+            icon={IconBed}
             title="Zatím žádné pokoje"
           />
         ) : (
@@ -180,7 +180,7 @@ export function TermCapacityOverview({
                           aria-label={`Upravit pokoj ${room.label}`}
                           onClick={() => onEditRoom?.(room.id)}
                         >
-                          <Pencil />
+                          <IconPencil />
                           Upravit
                         </Button>
                         <Button
@@ -189,7 +189,7 @@ export function TermCapacityOverview({
                           aria-label={`Odstranit pokoj ${room.label}`}
                           onClick={() => onDeleteRoom?.(room.id)}
                         >
-                          <Trash2 />
+                          <IconTrash />
                         </Button>
                       </div>
                     </TableCell>

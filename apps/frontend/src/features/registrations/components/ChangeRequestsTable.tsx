@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { ClipboardCheck } from "lucide-react"
+import { IconClipboardCheck } from "@tabler/icons-react"
 
 import { EmptyState } from "@/components/EmptyState"
 import { Card } from "@/components/ui/card"
@@ -37,7 +37,7 @@ export function ChangeRequestsTable({ requests, renderRowLink }: ChangeRequestsT
   if (requests.length === 0) {
     return (
       <EmptyState
-        icon={ClipboardCheck}
+        icon={IconClipboardCheck}
         title="Žádné změny nečekají na schválení"
       />
     )

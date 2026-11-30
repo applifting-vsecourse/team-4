@@ -10,6 +10,7 @@ import { authSessionQueryOptions } from "@/features/auth/api/authSessionQueryOpt
 import { SignUpForm } from "@/features/auth/components/SignUpForm"
 import { useSignUp } from "@/features/auth/hooks/useSignUp"
 import { AuthFailure } from "@/features/auth/lib/auth-errors"
+import { ParticipantAwareHeader } from "@/features/participant-access/components/ParticipantAwareHeader"
 
 export const Route = createFileRoute("/signup")({
   component: SignUpPage,
@@ -42,6 +43,7 @@ function SignUpPage() {
     <>
       <Seo title="Registrace organizátora" />
       <AuthLayout
+        header={<ParticipantAwareHeader />}
         title="Registrace organizátora"
         description="Vytvořte si účet. Organizaci založíte hned poté."
         footer={

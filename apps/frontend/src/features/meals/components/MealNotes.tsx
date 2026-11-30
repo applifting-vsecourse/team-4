@@ -19,7 +19,7 @@ type MealNotesProps = { organizationId: string; eventId: string; notes: MealNote
 
 // Vlastní poznámky ke stravě with the participant. They are the participant's
 // own words, so they are not counted as a diet, and they are not printed. The
-// button opens the registration on its Potřeby tab, at the diet.
+// button opens the registration at the diet.
 export function MealNotes({ organizationId, eventId, notes }: MealNotesProps) {
   return (
     <PageSection title="Poznámky ke stravě">
@@ -93,7 +93,6 @@ function ShowRegistration({ organizationId, eventId, note }: ShowRegistrationPro
       <Link
         to={ROUTES.registration}
         params={{ organizationId, eventId, registrationId: note.registrationId }}
-        search={{ tab: "needs" }}
         hash={SECTIONS.registrationDiet}
         aria-label={`Zobrazit přihlášku: ${note.firstName} ${note.lastName}`}
       >

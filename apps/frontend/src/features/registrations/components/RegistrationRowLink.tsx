@@ -5,19 +5,17 @@ import { ROUTES } from "@/app/routes"
 import { TableCell } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 
-import { type RegistrationDetailTab } from "@/features/registrations/lib/detailTabs"
-
 type RegistrationLink = {
   organizationId: string
   eventId: string
   registrationId: string
-  /** The tab of the detail to open; the contact data without one. */
-  tab?: RegistrationDetailTab
+  /** The section of the detail to open at (`SECTIONS`); the top without one. */
+  section?: string
 }
 
-const toLink = ({ tab, ...params }: RegistrationLink) => ({
+const toLink = ({ section, ...params }: RegistrationLink) => ({
   params,
-  search: tab ? { tab } : {},
+  ...(section ? { hash: section } : {}),
 })
 
 type RegistrationNameCellProps = {

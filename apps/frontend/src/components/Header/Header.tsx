@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
-import { Link } from "@tanstack/react-router"
-import { Menu } from "lucide-react"
+import { IconMenu2 } from "@tabler/icons-react"
+import { Link, useMatchRoute } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
 import { HeaderLogo } from "@/components/Header/HeaderLogo"
@@ -16,120 +16,128 @@ import {
 } from "@/components/ui/sheet"
 
 type HeaderProps = {
-  /**
-   * The page's own account action: the organizer's menu or the participant's
-   * account menu. Passed as a slot so `components/` does not import features.
-   */
+  /** Passed as a slot so the shared header does not import account features. */
   account?: ReactNode
-  /** Keeps the account control's space stable while the participant session loads. */
   isAccountLoading?: boolean
-  /**
-   * `participant`: the signed-in participant's portal (S4-08), with only the
-   * participant's own navigation and no organizer entry or audience pages.
-   */
-  variant?: "public" | "participant"
+  /** Published event details and forms belong to the catalog despite their separate URLs. */
+  isCatalogActive?: boolean
 }
 
-/**
- * The one header of every page outside the organization's administration.
- * The logo and audience links sit on the left. Entry buttons, theme and
- * account actions sit on the right.
- */
-export function Header({ account, isAccountLoading = false, variant = "public" }: HeaderProps) {
-  const isParticipant = variant === "participant"
+const PRIMARY_LINKS = [
+  { to: ROUTES.catalog, label: "Katalog akcí" },
+  { to: ROUTES.forParticipants, label: "Pro účastníky" },
+  { to: ROUTES.forOrganizers, label: "Pro organizátory" },
+] as const
 
+const ACCESS_LINKS = [
+  { to: ROUTES.myRegistrations, label: "Moje přihlášky" },
+  { to: ROUTES.organizations, label: "Správa akcí" },
+] as const
+
+type HeaderLink = (typeof PRIMARY_LINKS)[number] | (typeof ACCESS_LINKS)[number]
+
+/** The same navigation on every public, participant and organizer sign-in page. */
+export function Header({
+  account,
+  isAccountLoading = false,
+  isCatalogActive = false,
+}: HeaderProps) {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background">
+    <header
+      data-slot="public-header"
+      className="sticky top-0 z-40 border-b border-border bg-card text-card-foreground"
+    >
       <div className="mx-auto flex w-full max-w-280 items-center justify-between gap-3 px-4 py-4 md:px-8">
         <div className="flex items-center gap-3">
           <HeaderLogo />
-          {isParticipant ? null : <AudienceLinks />}
+          <HeaderNavigation isCatalogActive={isCatalogActive} />
         </div>
         <div className="flex items-center gap-2">
-          <nav
-            aria-label={isParticipant ? "Účastnický portál" : "Vstup do aplikace"}
-            className="hidden items-center gap-2 lg:flex"
-          >
-            <AppLinks />
-            {isParticipant ? null : (
-              <Button
-                asChild
-                size="sm"
-              >
-                {/* Login offers organizer signup too; a signed-in organizer goes on to the organizations. */}
-                <Link to={ROUTES.login}>Organizátor</Link>
-              </Button>
-            )}
-          </nav>
+          <HeaderNavigation isAccess />
           <div className="hidden lg:block">
             <ThemeSwitcher />
           </div>
-          {account ??
-            (isAccountLoading ? (
-              <div
-                className="size-10 shrink-0"
-                role="status"
-                aria-label="Načítání účtu"
-              />
-            ) : null)}
-          <MobileMenu isParticipant={isParticipant} />
+          <div className="flex size-10 shrink-0 items-center justify-center">
+            {account ??
+              (isAccountLoading ? (
+                <span
+                  role="status"
+                  aria-label="Načítání účtu"
+                />
+              ) : null)}
+          </div>
+          <MobileMenu isCatalogActive={isCatalogActive} />
         </div>
       </div>
     </header>
   )
 }
 
-const AUDIENCES = [
-  { to: ROUTES.forParticipants, label: "Pro účastníky" },
-  { to: ROUTES.forOrganizers, label: "Pro organizátory" },
-] as const
-
-function AudienceLinks({ isInMenu = false }: { isInMenu?: boolean }) {
+function HeaderNavigation({
+  isAccess = false,
+  isInMenu = false,
+  isCatalogActive = false,
+}: {
+  isAccess?: boolean
+  isInMenu?: boolean
+  isCatalogActive?: boolean
+}) {
   return (
     <nav
-      aria-label="Informace o akc.io"
+      aria-label={isAccess ? "Vstup do aplikace" : "Hlavní navigace"}
       className={isInMenu ? "flex flex-col gap-2 px-4" : "hidden items-center gap-2 lg:flex"}
     >
-      {AUDIENCES.map(({ to, label }) => {
-        const link = <Link to={to}>{label}</Link>
-        return (
-          <Button
-            asChild
-            variant={isInMenu ? "outline" : "ghost"}
-            size={isInMenu ? "default" : "sm"}
-            key={to}
-          >
-            {isInMenu ? <SheetClose asChild>{link}</SheetClose> : link}
-          </Button>
-        )
-      })}
+      {(isAccess ? ACCESS_LINKS : PRIMARY_LINKS).map((item) => (
+        <NavigationLink
+          key={item.to}
+          item={item}
+          isInMenu={isInMenu}
+          isCatalogActive={isCatalogActive}
+        />
+      ))}
     </nav>
   )
 }
 
-// One order in every header, signed in or not.
-const APP_LINKS = [
-  { to: ROUTES.catalog, label: "Katalog akcí" },
-  { to: ROUTES.myRegistrations, label: "Moje přihlášky" },
-] as const
+function NavigationLink({
+  item: { to, label },
+  isInMenu,
+  isCatalogActive,
+}: {
+  item: HeaderLink
+  isInMenu: boolean
+  isCatalogActive: boolean
+}) {
+  const matchRoute = useMatchRoute()
+  const isActive =
+    Boolean(matchRoute({ to, fuzzy: true, includeSearch: false })) ||
+    (to === ROUTES.catalog && isCatalogActive) ||
+    (to === ROUTES.organizations &&
+      Boolean(matchRoute({ to: ROUTES.login }) || matchRoute({ to: ROUTES.signup })))
+  const link = (
+    <Link
+      to={to}
+      activeOptions={{ includeSearch: false }}
+      aria-current={isActive ? "page" : undefined}
+    >
+      {label}
+    </Link>
+  )
 
-function AppLinks({ isInMenu = false }: { isInMenu?: boolean }) {
-  return APP_LINKS.map(({ to, label }) => {
-    const link = <Link to={to}>{label}</Link>
-    return (
-      <Button
-        asChild
-        variant={isInMenu ? "outline" : "ghost"}
-        size={isInMenu ? "default" : "sm"}
-        key={to}
-      >
-        {isInMenu ? <SheetClose asChild>{link}</SheetClose> : link}
-      </Button>
-    )
-  })
+  return (
+    <Button
+      asChild
+      variant={
+        isActive ? "secondary" : isInMenu || to === ROUTES.organizations ? "outline" : "ghost"
+      }
+      size={isInMenu ? "default" : "sm"}
+    >
+      {isInMenu ? <SheetClose asChild>{link}</SheetClose> : link}
+    </Button>
+  )
 }
 
-function MobileMenu({ isParticipant }: { isParticipant: boolean }) {
+function MobileMenu({ isCatalogActive }: { isCatalogActive: boolean }) {
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -139,7 +147,7 @@ function MobileMenu({ isParticipant }: { isParticipant: boolean }) {
           aria-label="Otevřít menu"
           className="lg:hidden"
         >
-          <Menu aria-hidden />
+          <IconMenu2 aria-hidden />
         </Button>
       </SheetTrigger>
       <SheetContent
@@ -149,23 +157,14 @@ function MobileMenu({ isParticipant }: { isParticipant: boolean }) {
         <SheetHeader>
           <SheetTitle>Menu</SheetTitle>
         </SheetHeader>
-        {isParticipant ? null : <AudienceLinks isInMenu />}
-        <nav
-          aria-label={isParticipant ? "Účastnický portál" : "Vstup do aplikace"}
-          className="flex flex-col gap-2 px-4"
-        >
-          <AppLinks isInMenu />
-        </nav>
-        {isParticipant ? null : (
-          <div className="px-4">
-            <Button
-              asChild
-              className="w-full"
-            >
-              <Link to={ROUTES.login}>Organizátor</Link>
-            </Button>
-          </div>
-        )}
+        <HeaderNavigation
+          isInMenu
+          isCatalogActive={isCatalogActive}
+        />
+        <HeaderNavigation
+          isAccess
+          isInMenu
+        />
         <div className="flex items-center justify-between px-4">
           <span className="text-sm text-muted-foreground">Motiv</span>
           <ThemeSwitcher />

@@ -1,5 +1,5 @@
+import { IconCalendarX, IconPencil } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { CalendarX, Pencil } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { Button } from "@/components/ui/button"
@@ -27,13 +27,13 @@ export function RegistrationChangeActions({
             to={ROUTES.myRegistrationEdit}
             params={{ registrationId }}
           >
-            <Pencil />
+            <IconPencil />
             Spravovat přihlášku
           </Link>
         </Button>
       ) : (
         <Button className="max-w-full min-w-0 shrink whitespace-normal">
-          <Pencil />
+          <IconPencil />
           Spravovat přihlášku
         </Button>
       )}
@@ -43,7 +43,7 @@ export function RegistrationChangeActions({
           variant="outline"
           onClick={onCancelRegistration}
         >
-          <CalendarX />
+          <IconCalendarX />
           Zrušit účast
         </Button>
       ) : null}

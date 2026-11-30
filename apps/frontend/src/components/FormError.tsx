@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { CircleAlert } from "lucide-react"
+import { IconAlertCircle } from "@tabler/icons-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
@@ -17,7 +17,7 @@ type FormErrorProps = {
 export function FormError({ title, message, action }: FormErrorProps) {
   return (
     <Alert variant="destructive">
-      <CircleAlert aria-hidden />
+      <IconAlertCircle aria-hidden />
       {title ? <AlertTitle>{title}</AlertTitle> : null}
       {message || action ? (
         <AlertDescription>

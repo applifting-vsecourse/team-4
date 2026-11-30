@@ -21,7 +21,8 @@ const catalogSection = (canvasElement: HTMLElement) =>
 // Every way in stays available, whatever the catalog holds (F58).
 const keepsWaysIn = async ({ canvasElement }: Pick<StoryContext, "canvasElement">) => {
   const entries = within(canvasElement).getByRole("navigation", { name: "Vstup do aplikace" })
-  await expect(within(entries).getByRole("link", { name: "Katalog akcí" })).toHaveAttribute(
+  const primary = within(canvasElement).getByRole("navigation", { name: "Hlavní navigace" })
+  await expect(within(primary).getByRole("link", { name: "Katalog akcí" })).toHaveAttribute(
     "href",
     "/events",
   )
@@ -29,15 +30,15 @@ const keepsWaysIn = async ({ canvasElement }: Pick<StoryContext, "canvasElement"
     "href",
     "/my-registrations",
   )
-  await expect(within(entries).getByRole("link", { name: "Organizátor" })).toHaveAttribute(
+  await expect(within(entries).getByRole("link", { name: "Správa akcí" })).toHaveAttribute(
     "href",
-    "/login",
+    "/organizations",
   )
   await expect(
     catalogSection(canvasElement).getByRole("link", { name: "Celý katalog" }),
   ).toHaveAttribute("href", "/events")
   const audience = within(
-    within(canvasElement).getByRole("navigation", { name: "Informace o akc.io" }),
+    within(canvasElement).getByRole("navigation", { name: "Hlavní navigace" }),
   )
   await expect(audience.getByRole("link", { name: "Pro účastníky" })).toHaveAttribute(
     "href",
@@ -65,13 +66,17 @@ const showsCards = (count: number) => async (context: StoryContext) => {
   await keepsWaysIn(context)
 }
 
-/** Landing page in the S3-T2 "Ticket stub" style, previewing the soonest catalog events (F58). */
+/** Landing page in brand direction G, previewing the soonest catalog events (F58). */
 export const Landing: Story = {
   beforeEach: ({ msw }) => {
     msw.use(...publicEventHandlers.catalogList())
   },
   play: async (context) => {
     await showsCards(3)(context)
+    const header = within(context.canvas.getByRole("banner"))
+    for (const nav of header.getAllByRole("navigation")) {
+      await expect(within(nav).queryByRole("link", { current: "page" })).not.toBeInTheDocument()
+    }
     const link = catalogSection(context.canvasElement).getByRole("link", {
       name: "Letní tábor Modrá Hora 2027",
     })
@@ -79,7 +84,28 @@ export const Landing: Story = {
   },
 }
 
-/** Two published events: two cards, no stagger. */
+/** Phone at 360 px: the tour's demos sit under their steps and nothing scrolls sideways. */
+export const Mobile: Story = {
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  beforeEach: ({ msw }) => {
+    msw.use(...publicEventHandlers.catalogList())
+  },
+  play: async (context) => {
+    await showsHeading("Akce bez chaosu")(context)
+    const catalog = catalogSection(context.canvasElement)
+    await expect(await catalog.findAllByRole("heading", { level: 3 })).toHaveLength(3)
+    const tour = within(
+      within(context.canvasElement).getByRole("region", {
+        name: "Od první přihlášky po poslední platbu",
+      }),
+    )
+    await expect(tour.getAllByRole("listitem")[0]).toHaveTextContent("Založíte akci a termíny")
+    const page = context.canvasElement.ownerDocument.documentElement
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
+  },
+}
+
+/** Two published events: two cards. */
 export const TwoCatalogEvents: Story = {
   beforeEach: ({ msw }) => {
     msw.use(...publicEventHandlers.catalogListOf(2))

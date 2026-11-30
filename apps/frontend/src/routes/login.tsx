@@ -10,6 +10,7 @@ import { authSessionQueryOptions } from "@/features/auth/api/authSessionQueryOpt
 import { SignInForm } from "@/features/auth/components/SignInForm"
 import { useSignIn } from "@/features/auth/hooks/useSignIn"
 import { decodeRedirectUri } from "@/features/auth/lib/redirect"
+import { ParticipantAwareHeader } from "@/features/participant-access/components/ParticipantAwareHeader"
 
 const loginSearchParamsSchema = z.object({
   from: z.string().optional(),
@@ -46,6 +47,7 @@ function LoginPage() {
     <>
       <Seo title="Přihlášení organizátora" />
       <AuthLayout
+        header={<ParticipantAwareHeader />}
         title="Přihlášení organizátora"
         description="Přihlaste se e-mailem a heslem ke svým organizacím."
         footer={

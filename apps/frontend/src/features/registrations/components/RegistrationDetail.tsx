@@ -1,27 +1,19 @@
 import type { ReactNode } from "react"
-import { Mail, Phone } from "lucide-react"
 
-import { CardTitleRow } from "@/components/CardTitleRow"
+import { SECTIONS } from "@/app/routes"
 import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
-import { HorizontalOverflowViewport } from "@/components/HorizontalOverflowViewport"
 import { LoadError } from "@/components/LoadError"
 import { Money } from "@/components/Money"
 import { ParticipationBadge } from "@/components/ParticipationBadge"
 import { RefreshButton } from "@/components/RefreshButton"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatCalendarRange, formatPragueDate, formatPragueDateTime } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 
 import { type RegistrationDetail as Detail } from "@/features/registrations/api/eventRegistrationSchemas"
-import { BalanceAmount } from "@/features/registrations/components/BalanceAmount"
+import { PaymentStateBadge } from "@/features/registrations/components/PaymentStateBadge"
 import { QuestionAnswersList } from "@/features/registrations/components/QuestionAnswersList"
 import { ReceivedPaymentsTable } from "@/features/registrations/components/ReceivedPaymentsTable"
-import {
-  DEFAULT_REGISTRATION_DETAIL_TAB,
-  REGISTRATION_DETAIL_TABS,
-  type RegistrationDetailTab,
-} from "@/features/registrations/lib/detailTabs"
 
 type RegistrationDetailProps = {
   registration: Detail
@@ -31,13 +23,11 @@ type RegistrationDetailProps = {
   /** The last refresh failed; `registration` is still from the one before. */
   hasRefreshFailed: boolean
   onRefresh: () => unknown
-  tab?: RegistrationDetailTab
-  onTabChange?: (tab: RegistrationDetailTab) => void
-  /** Above the tabs whichever is selected, e.g. a request waiting for a decision. */
+  /** Above the columns, e.g. a request waiting for a decision. */
   notice?: ReactNode
-  /** Records a payment; belongs to the payments, not to the header. */
+  /** Records a payment; sits in the Platba card. */
   paymentAction?: ReactNode
-  /** Transport, diet and health with the organizer's correction (F63). */
+  /** Transport, diet and health (F63). */
   needs?: ReactNode
   /** The gender answer, its correction, the wishes and the rooms (F64, S4-05). */
   accommodation?: ReactNode
@@ -47,18 +37,15 @@ type RegistrationDetailProps = {
   history?: ReactNode
 }
 
-// The organizer's view of one registration (S2-11, F38-1): a common summary
-// above six tabs. Every tab stays mounted while another one is shown, so
-// switching never drops a half-written edit. Recording a payment (S2-12)
-// refreshes it through the shared query key.
+// The organizer's view of one registration in brand G (S5-T03-2): one page,
+// what the registration is about in the main column, money and contact in the
+// aside. Recording a payment (S2-12) refreshes it through the shared query key.
 export function RegistrationDetail({
   registration,
   updatedAt,
   isRefreshing,
   hasRefreshFailed,
   onRefresh,
-  tab = DEFAULT_REGISTRATION_DETAIL_TAB,
-  onTabChange,
   notice,
   paymentAction,
   needs,
@@ -92,214 +79,137 @@ export function RegistrationDetail({
         />
       ) : null}
 
-      <RegistrationSummary registration={registration} />
-
       {notice}
 
-      <Tabs
-        value={tab}
-        onValueChange={(next) => onTabChange?.(next as RegistrationDetailTab)}
-      >
-        <HorizontalOverflowViewport>
-          <TabsList
-            aria-label="Detail přihlášky"
-            className="w-max min-w-full"
-          >
-            {REGISTRATION_DETAIL_TABS.map(({ value, label }) => (
-              <TabsTrigger
-                key={value}
-                value={value}
-              >
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </HorizontalOverflowViewport>
+      {/* Two DOM blocks, so reading, Tab and the eye follow one order; one column below lg. */}
+      <div className="grid items-start gap-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
+          {terms ?? <TermList registration={registration} />}
 
-        <TabPanel value="personal">
-          <Card>
-            <CardHeader>
-              <CardTitle>Osobní údaje</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-6">
-                <section aria-label="Kontaktní údaje">
-                  <h2 className="mb-3 text-sm font-semibold">Kontaktní údaje</h2>
-                  <DefinitionList>
-                    <DefinitionRow label="Jméno a příjmení">
-                      {registration.firstName} {registration.lastName}
-                    </DefinitionRow>
-                    <DefinitionRow label="E-mail">{registration.email}</DefinitionRow>
-                    <DefinitionRow label="Telefon">{registration.phone}</DefinitionRow>
-                  </DefinitionList>
-                </section>
-                {registration.answers.length > 0 ? (
-                  <section aria-label="Otázky pořadatele">
-                    <h2 className="mb-3 text-sm font-semibold">Otázky pořadatele</h2>
-                    <QuestionAnswersList answers={registration.answers} />
-                  </section>
-                ) : null}
-              </div>
-            </CardContent>
-          </Card>
-        </TabPanel>
-
-        <TabPanel value="terms">
-          {terms ?? (
+          {registration.answers.length > 0 ? (
             <Card>
               <CardHeader>
-                <CardTitle>Termíny</CardTitle>
+                <CardTitle>Údaje z přihlášky</CardTitle>
               </CardHeader>
               <CardContent>
-                <ul className="text-sm">
-                  {registration.terms.map((term) => (
-                    <li
-                      key={term.termId}
-                      className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
-                    >
-                      <div>
-                        <p className="font-medium">{term.label}</p>
-                        <p className="text-muted-foreground">
-                          {formatCalendarRange(term.startDate, term.endDate)} ·{" "}
-                          {formatCzk(term.priceMinor)}
-                        </p>
-                      </div>
-                      <ParticipationBadge status={term.status} />
-                    </li>
-                  ))}
-                </ul>
+                <section aria-label="Otázky pořadatele">
+                  <QuestionAnswersList answers={registration.answers} />
+                </section>
               </CardContent>
             </Card>
-          )}
-        </TabPanel>
+          ) : null}
 
-        <TabPanel value="accommodation">{accommodation}</TabPanel>
+          {needs}
+          {accommodation}
+          {history}
+        </div>
 
-        <TabPanel value="payments">
-          <Card>
+        <aside
+          aria-label="Platba a kontakt"
+          className="min-w-0 space-y-6"
+        >
+          <Card id={SECTIONS.registrationPayments}>
             <CardHeader>
-              <CardTitleRow
-                title="Platby"
-                action={paymentAction}
-              />
+              <CardTitle>Platba</CardTitle>
             </CardHeader>
             <CardContent>
-              <PaymentSummary registration={registration} />
+              <Payment
+                registration={registration}
+                action={paymentAction}
+              />
             </CardContent>
           </Card>
-        </TabPanel>
 
-        <TabPanel value="needs">{needs}</TabPanel>
-
-        <TabPanel value="history">{history}</TabPanel>
-      </Tabs>
+          <Card>
+            <CardHeader>
+              <CardTitle>Kontakt</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <DefinitionList>
+                <DefinitionRow label="E-mail">
+                  <a
+                    href={`mailto:${registration.email}`}
+                    className="break-all text-foreground"
+                  >
+                    {registration.email}
+                  </a>
+                </DefinitionRow>
+                <DefinitionRow label="Telefon">
+                  <a
+                    href={`tel:${registration.phone.replace(/\s/g, "")}`}
+                    className="text-foreground tabular-nums"
+                  >
+                    {registration.phone}
+                  </a>
+                </DefinitionRow>
+              </DefinitionList>
+            </CardContent>
+          </Card>
+        </aside>
+      </div>
     </div>
   )
 }
 
-/** Stays mounted while hidden, so an unsaved edit survives a switch of the tab. */
-function TabPanel({ value, children }: { value: RegistrationDetailTab; children: ReactNode }) {
-  return (
-    <TabsContent
-      value={value}
-      forceMount
-      className="mt-6 data-[state=inactive]:hidden"
-    >
-      <div className="space-y-6">{children}</div>
-    </TabsContent>
-  )
-}
-
-// The common header of every tab: how to reach the person, how many terms are
-// confirmed or waiting (mixed participation is never one status of the whole
-// registration) and what is left to pay.
-function RegistrationSummary({ registration }: { registration: Detail }) {
-  const confirmed = registration.terms.filter((term) => term.status === "confirmed").length
-  const waiting = registration.terms.filter(
-    (term) => term.status === "pending" || term.status === "waitlisted",
-  ).length
-  const hasObligation = registration.paymentState !== "none"
-  const isOverpaid = registration.balanceMinor < 0
-
+function TermList({ registration }: { registration: Detail }) {
   return (
     <Card>
+      <CardHeader>
+        <CardTitle>Termíny</CardTitle>
+      </CardHeader>
       <CardContent>
-        <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
-          <div className="min-w-0 space-y-1 text-sm">
-            <p className="font-medium wrap-break-word">
-              {registration.firstName} {registration.lastName}
-            </p>
-            <ul className="space-y-1">
-              <li className="flex items-center gap-2">
-                <Mail className="size-4 shrink-0 text-muted-foreground" />
-                <a
-                  href={`mailto:${registration.email}`}
-                  className="wrap-break-word text-foreground"
-                >
-                  {registration.email}
-                </a>
-              </li>
-              <li className="flex items-center gap-2">
-                <Phone className="size-4 shrink-0 text-muted-foreground" />
-                <a
-                  href={`tel:${registration.phone.replace(/\s/g, "")}`}
-                  className="text-foreground"
-                >
-                  {registration.phone}
-                </a>
-              </li>
-            </ul>
-          </div>
-          <div className="space-y-1 text-sm">
-            <p className="text-muted-foreground">Termíny</p>
-            <p className="font-medium">
-              Potvrzené {confirmed} · Čekající {waiting}
-            </p>
-          </div>
-          {hasObligation ? (
-            <div className="space-y-1 text-sm">
-              <p className="text-muted-foreground">Platba</p>
-              <p className="flex items-baseline gap-2">
-                <span>{isOverpaid ? "Přeplatek" : "Zbývá zaplatit"}</span>
-                <BalanceAmount
-                  amount={formatCzk(Math.abs(registration.balanceMinor))}
-                  isSettled={registration.balanceMinor <= 0}
-                />
-              </p>
-            </div>
-          ) : null}
-        </div>
+        <ul className="divide-y divide-border text-sm">
+          {registration.terms.map((term) => (
+            <li
+              key={term.termId}
+              className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
+            >
+              <div>
+                <p className="font-semibold">{term.label}</p>
+                <p className="text-muted-foreground">
+                  {formatCalendarRange(term.startDate, term.endDate)} · {formatCzk(term.priceMinor)}
+                </p>
+              </div>
+              <ParticipationBadge status={term.status} />
+            </li>
+          ))}
+        </ul>
       </CardContent>
     </Card>
   )
 }
 
-function PaymentSummary({ registration }: { registration: Detail }) {
-  const hasNoObligation = registration.paymentState === "none"
+// The remaining amount is the figure that decides what the organizer does
+// next (G); the rest of the money and the received payments follow it.
+function Payment({ registration, action }: { registration: Detail; action: ReactNode }) {
+  const hasObligation = registration.paymentState !== "none"
   const isOverpaid = registration.balanceMinor < 0
 
   return (
-    <section aria-label="Platba">
+    <section
+      aria-label="Platba"
+      className="space-y-4"
+    >
+      {hasObligation ? (
+        <div className="flex items-start justify-between gap-3">
+          <dl>
+            <dt className="text-sm text-muted-foreground">
+              {isOverpaid ? "Přeplatek" : "Zbývá zaplatit"}
+            </dt>
+            <dd className="font-mono text-h2">{formatCzk(Math.abs(registration.balanceMinor))}</dd>
+          </dl>
+          <PaymentStateBadge state={registration.paymentState} />
+        </div>
+      ) : null}
       <DefinitionList>
-        {hasNoObligation ? null : (
+        {hasObligation ? (
           <DefinitionRow label="Celkem k úhradě">
             <Money minor={registration.amountDueMinor} />
           </DefinitionRow>
-        )}
+        ) : null}
         <DefinitionRow label="Zaplaceno">
           <Money minor={registration.paidMinor} />
         </DefinitionRow>
-        {hasNoObligation ? null : (
-          <DefinitionRow
-            label={isOverpaid ? "Přeplatek" : "Zbývá zaplatit"}
-            isEmphasised
-          >
-            <BalanceAmount
-              amount={formatCzk(Math.abs(registration.balanceMinor))}
-              isSettled={registration.balanceMinor <= 0}
-            />
-          </DefinitionRow>
-        )}
         {registration.reminderAt ? (
           <DefinitionRow label="Datum připomenutí platby">
             {formatPragueDate(registration.reminderAt)}
@@ -311,7 +221,8 @@ function PaymentSummary({ registration }: { registration: Detail }) {
           </DefinitionRow>
         ) : null}
       </DefinitionList>
-      <div className="mt-4 space-y-3 border-t border-border pt-4">
+      {action}
+      <div className="space-y-3 border-t border-border pt-4">
         <h3 className="text-sm font-semibold">Přijaté platby</h3>
         <ReceivedPaymentsTable payments={registration.payments} />
       </div>

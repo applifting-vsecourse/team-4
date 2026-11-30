@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react"
+import { IconArrowDown, IconArrowUp, IconSelector } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
 import { TableHead } from "@/components/ui/table"
@@ -22,13 +22,15 @@ export function SortableTableHead({
   onSort,
   isNumeric = false,
 }: SortableTableHeadProps) {
-  const Icon = direction === null ? ChevronsUpDown : direction === "asc" ? ArrowUp : ArrowDown
+  const Icon = direction === null ? IconSelector : direction === "asc" ? IconArrowUp : IconArrowDown
   return (
     <TableHead
       className={isNumeric ? "text-right whitespace-nowrap" : "whitespace-nowrap"}
       aria-sort={direction === null ? "none" : direction === "asc" ? "ascending" : "descending"}
     >
-      <div className="-mx-2.5 flex">
+      {/* The margin takes back the button's padding and its transparent border (2.5 + 0.25),
+          so the label lines up with the text of the cells. */}
+      <div className="-mx-2.75 flex">
         <Button
           type="button"
           variant="ghost"

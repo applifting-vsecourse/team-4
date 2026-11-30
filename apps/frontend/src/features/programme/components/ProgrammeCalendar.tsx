@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react"
+import { IconPlus } from "@tabler/icons-react"
 
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
@@ -82,7 +82,7 @@ export function ProgrammeCalendar({
                 onClick={() => onAdd?.(day.id)}
                 className="shrink-0"
               >
-                <Plus aria-hidden />
+                <IconPlus aria-hidden />
                 Přidat položku
               </Button>
             }

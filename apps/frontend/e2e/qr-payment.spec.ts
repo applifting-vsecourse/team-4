@@ -2,7 +2,7 @@ import { expect, test, type Browser } from "@playwright/test"
 
 import { API_URL, newParticipant, register, setUpEvent } from "./support/api"
 import { closeDb, createMagicLink, decideTerms, paymentToken } from "./support/db"
-import { chooseTransport, definition } from "./support/ui"
+import { chooseTransport, definition, sendRegistration, toRegistrationStep } from "./support/ui"
 
 // F21-1: a participant pays part, then the rest, through the QR link; the
 // organizer sees the same payments marked as QR payments.
@@ -97,12 +97,14 @@ test("a new registration offers the QR link only once a term is confirmed", asyn
 
   await page.goto(`/e/${event.publicId}/registration`)
   await page.getByRole("checkbox", { name: /Turnus/ }).check()
+  await toRegistrationStep(page, "Termíny", "Účastník a kontakt")
   await page.getByLabel("Jméno").fill("Marie")
   await page.getByLabel("Příjmení").fill("Nováková")
   await page.getByLabel("E-mail").fill(email)
   await page.getByLabel("Telefon").fill("+420 777 123 456")
+  await toRegistrationStep(page, "Účastník a kontakt", "Doplňující údaje")
   await chooseTransport(page)
-  await page.getByRole("button", { name: "Odeslat přihlášku" }).click()
+  await sendRegistration(page, "Doplňující údaje")
 
   // The term waits for the organizer (S3-01): nothing to pay yet, no QR.
   await expect(page.getByRole("heading", { name: "Přihláška je uložená" })).toBeVisible()

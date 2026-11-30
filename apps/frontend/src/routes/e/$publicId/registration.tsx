@@ -1,6 +1,6 @@
+import { IconCalendarX } from "@tabler/icons-react"
 import { useQueryClient, useQueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, useRouter } from "@tanstack/react-router"
-import { CalendarX } from "lucide-react"
 
 import { LoadError } from "@/components/LoadError"
 import { PublicShell } from "@/components/PublicShell"
@@ -52,7 +52,7 @@ function PublicRegistrationPage() {
   const queryClient = useQueryClient()
 
   return (
-    <PublicShell header={<ParticipantAwareHeader />}>
+    <PublicShell header={<ParticipantAwareHeader isCatalogActive={event?.isPublished} />}>
       <Seo title={event?.name ?? "Akce není dostupná"} />
       {event ? (
         <PublicEventView
@@ -80,7 +80,7 @@ function PublicRegistrationPage() {
         // A draft and an unknown event, with no data of any event.
         <RecordUnavailable
           title="Akce není dostupná"
-          icon={CalendarX}
+          icon={IconCalendarX}
         />
       )}
     </PublicShell>

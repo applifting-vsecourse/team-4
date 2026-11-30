@@ -1,8 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
-
-import { SidebarProvider } from "@/components/ui/sidebar"
+import { describe, expect, it, vi } from "vitest"
 
 import { organizationKeys } from "@/features/organizations/api/organizationQueryOptions"
 import { OrganizationSwitcher } from "@/features/organizations/components/OrganizationSwitcher"
@@ -16,14 +14,6 @@ vi.mock("@tanstack/react-router", () => ({
   useParams: () => params,
 }))
 
-// The sidebar asks whether it is on a phone.
-beforeEach(() => {
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
-  )
-})
-
 function renderSwitcher(organizationId: string) {
   params.organizationId = organizationId
   const queryClient = new QueryClient()
@@ -33,9 +23,7 @@ function renderSwitcher(organizationId: string) {
   ])
   render(
     <QueryClientProvider client={queryClient}>
-      <SidebarProvider>
-        <OrganizationSwitcher />
-      </SidebarProvider>
+      <OrganizationSwitcher />
     </QueryClientProvider>,
   )
 }
@@ -45,12 +33,13 @@ function renderSwitcher(organizationId: string) {
 describe("OrganizationSwitcher", () => {
   it("shows the own organization of the URL as active", () => {
     renderSwitcher("a2")
-    expect(screen.getByRole("button", { name: "Přepnout organizaci" })).toHaveTextContent("Skauti")
+    // The visible name is part of the accessible one (WCAG 2.5.3).
+    expect(screen.getByRole("button", { name: "Přepnout organizaci: Skauti" })).toBeInTheDocument()
   })
 
   it("names no organization for one that is not own", () => {
     renderSwitcher("b1")
-    const trigger = screen.getByRole("button", { name: "Přepnout organizaci" })
+    const trigger = screen.getByRole("button", { name: "Přepnout organizaci: Organizace" })
     expect(trigger).toHaveTextContent("Organizace")
     expect(trigger).not.toHaveTextContent("Horolezci")
     expect(trigger).not.toHaveTextContent("Skauti")

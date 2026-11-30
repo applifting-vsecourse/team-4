@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
+import { IconCheck, IconX } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
-import { Check, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { FormError } from "@/components/FormError"
@@ -261,7 +261,7 @@ function WishesForm({ registrationId, data, selected, onChange, onDone }: Wishes
                         {name}
                         {candidateIds.has(id) ? null : <NotConfirmedMark />}
                       </span>
-                      <X aria-hidden />
+                      <IconX aria-hidden />
                     </Button>
                   </li>
                 )
@@ -308,7 +308,7 @@ function WishesForm({ registrationId, data, selected, onChange, onDone }: Wishes
                           disabled={save.isPending || (isFull && !isSelected)}
                           onSelect={() => toggle(candidate.registrationId)}
                         >
-                          <Check
+                          <IconCheck
                             aria-hidden
                             className={cn(isSelected ? "opacity-100" : "opacity-0")}
                           />

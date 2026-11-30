@@ -1,6 +1,6 @@
+import { IconBus, IconPrinter } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Bus, Printer } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { EmptyState } from "@/components/EmptyState"
@@ -83,7 +83,7 @@ export function TransportSection({
                   variant="outline"
                   onClick={() => window.print()}
                 >
-                  <Printer aria-hidden="true" />
+                  <IconPrinter aria-hidden="true" />
                   Vytisknout seznam
                 </Button>
               ) : null}
@@ -134,7 +134,7 @@ function TripView({
   if (trip.own + trip.shared + trip.unanswered === 0) {
     return (
       <EmptyState
-        icon={Bus}
+        icon={IconBus}
         title={
           direction === "there"
             ? "Na začátek termínu nikdo nepřijíždí"

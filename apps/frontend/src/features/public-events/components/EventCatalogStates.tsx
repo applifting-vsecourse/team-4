@@ -1,5 +1,5 @@
+import { IconCalendarX, IconX, IconZoomCancel } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { CalendarX, SearchX, X } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { EmptyState } from "@/components/EmptyState"
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 export function EventCatalogEmpty() {
   return (
     <EmptyState
-      icon={CalendarX}
+      icon={IconCalendarX}
       title="Zatím žádné veřejné akce"
       action={
         <Button asChild>
@@ -26,11 +26,11 @@ export function EventCatalogEmpty() {
 export function EventCatalogNoResults({ onClear }: { onClear: () => void }) {
   return (
     <EmptyState
-      icon={SearchX}
+      icon={IconZoomCancel}
       title="Hledání a filtrům neodpovídá žádná akce"
       action={
         <Button onClick={onClear}>
-          <X />
+          <IconX />
           Zrušit filtry
         </Button>
       }

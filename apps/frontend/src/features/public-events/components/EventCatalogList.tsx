@@ -1,5 +1,5 @@
+import { IconCalendar, IconMapPin } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { CalendarDays, MapPin } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { AspectRatio } from "@/components/ui/aspect-ratio"
@@ -83,7 +83,7 @@ export function EventCatalogCard({
           <p className="text-sm text-muted-foreground">{event.organizationName}</p>
         </div>
         <p className="flex items-center gap-1.5 text-sm">
-          <MapPin
+          <IconMapPin
             aria-hidden
             className="size-4 shrink-0 text-muted-foreground"
           />
@@ -91,7 +91,7 @@ export function EventCatalogCard({
         </p>
         {event.terms.length > 0 || isRegistrationStatusVisible ? (
           <div className="flex items-start gap-1.5 text-sm">
-            <CalendarDays
+            <IconCalendar
               aria-hidden
               className="mt-0.5 size-4 shrink-0 text-muted-foreground"
             />
@@ -135,7 +135,7 @@ function EventImage({ imageUrl }: { imageUrl: string | null }) {
           />
         ) : (
           <div className="flex size-full items-center justify-center bg-muted">
-            <CalendarDays
+            <IconCalendar
               aria-hidden
               className="size-12 text-muted-foreground"
             />

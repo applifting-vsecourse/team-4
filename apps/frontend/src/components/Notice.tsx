@@ -1,5 +1,11 @@
 import type { ReactNode } from "react"
-import { CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from "lucide-react"
+import {
+  IconAlertCircle,
+  IconAlertTriangle,
+  IconCircleCheck,
+  IconInfoCircle,
+  type TablerIcon,
+} from "@tabler/icons-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
@@ -7,12 +13,12 @@ export type NoticeTone = "info" | "success" | "warning" | "error"
 
 const TONES: Record<
   NoticeTone,
-  { icon: LucideIcon; variant: "default" | "success" | "warning" | "destructive" }
+  { icon: TablerIcon; variant: "default" | "success" | "warning" | "destructive" }
 > = {
-  info: { icon: Info, variant: "default" },
-  success: { icon: CircleCheck, variant: "success" },
-  warning: { icon: TriangleAlert, variant: "warning" },
-  error: { icon: CircleAlert, variant: "destructive" },
+  info: { icon: IconInfoCircle, variant: "default" },
+  success: { icon: IconCircleCheck, variant: "success" },
+  warning: { icon: IconAlertTriangle, variant: "warning" },
+  error: { icon: IconAlertCircle, variant: "destructive" },
 }
 
 type NoticeProps = {
@@ -22,7 +28,7 @@ type NoticeProps = {
   /** The rest of the message and any action that belongs to it. */
   children?: ReactNode
   /** Only for a meaning beyond the tone, e.g. Lock for a locked event. */
-  icon?: LucideIcon
+  icon?: TablerIcon
   /** Live-region role, "alert" by default as in the kit. */
   role?: "alert" | "status"
 }

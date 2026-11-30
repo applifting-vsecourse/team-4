@@ -8,7 +8,7 @@ export function PublicShell({ children, header }: { children: ReactNode; header?
     <>
       {header ?? <Header />}
       <main className="min-h-svh">
-        <div className="mx-auto w-full max-w-4xl px-4 py-8 md:py-12">{children}</div>
+        <div className="mx-auto w-full max-w-5xl px-4 py-8 md:py-12">{children}</div>
       </main>
     </>
   )

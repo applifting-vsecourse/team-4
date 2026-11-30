@@ -6,7 +6,7 @@ import { authSessionQueryOptions } from "@/features/auth/api/authSessionQueryOpt
 import { organizationsQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { rememberOrganization } from "@/features/organizations/lib/lastOrganization"
 
-// Shell of every page of one organization: sidebar + workspace. On a phone the sidebar opens as a sheet.
+// Shell of every page of one organization: the organizer bar + workspace.
 export const Route = createFileRoute("/_ProtectedPages/organizations/$organizationId")({
   loader: async ({ context, params, preload: isPreload }) => {
     const [organizations, session] = await Promise.all([

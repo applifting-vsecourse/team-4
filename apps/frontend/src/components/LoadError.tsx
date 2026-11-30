@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { CircleAlert } from "lucide-react"
+import { IconAlertCircle } from "@tabler/icons-react"
 
 import { Notice } from "@/components/Notice"
 import { Button } from "@/components/ui/button"
@@ -55,7 +55,7 @@ export function LoadError({
       <Empty role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <CircleAlert />
+            <IconAlertCircle />
           </EmptyMedia>
           <EmptyTitle>{title}</EmptyTitle>
           {description ? <EmptyDescription>{description}</EmptyDescription> : null}

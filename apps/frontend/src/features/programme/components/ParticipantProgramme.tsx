@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { ChevronDown } from "lucide-react"
+import { IconChevronDown } from "@tabler/icons-react"
 
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
@@ -56,7 +56,7 @@ export function ParticipantProgramme({ terms, onRetry }: ParticipantProgrammePro
                   className="group h-auto min-h-16 w-full justify-between text-left whitespace-normal"
                 >
                   <span className="flex min-w-0 items-center gap-3">
-                    <ChevronDown
+                    <IconChevronDown
                       aria-hidden
                       className="size-4 shrink-0 transition-transform group-data-[state=closed]:-rotate-90 motion-reduce:transition-none"
                     />

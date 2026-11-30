@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { CreditCard, LayoutDashboard, MoreHorizontal, Users } from "lucide-react"
+import { IconCreditCard, IconDots, IconLayoutDashboard, IconUsers } from "@tabler/icons-react"
 import { toast } from "sonner"
 
 import {
@@ -51,9 +51,9 @@ const EVENTS = [
 ]
 
 const SIDEBAR_ITEMS = [
-  { label: "Přehled", icon: LayoutDashboard, isActive: true },
-  { label: "Přihlášky", icon: Users, isActive: false },
-  { label: "Platby", icon: CreditCard, isActive: false },
+  { label: "Přehled", icon: IconLayoutDashboard, isActive: true },
+  { label: "Přihlášky", icon: IconUsers, isActive: false },
+  { label: "Platby", icon: IconCreditCard, isActive: false },
 ]
 
 function EventCombobox() {
@@ -114,7 +114,7 @@ export function OverlaysNavigationSection() {
                   size="icon"
                   aria-label="Akce s přihláškou"
                 >
-                  <MoreHorizontal />
+                  <IconDots />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">

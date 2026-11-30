@@ -1,3 +1,4 @@
+import { expectBrandG } from '@/testing/email-brand-g';
 import * as React from 'react';
 import {
   ConfirmationPayment,
@@ -57,6 +58,10 @@ const text = (html: string): string =>
     .replace(/[\s\u00a0]+/g, ' ');
 
 describe('RegistrationConfirmation', () => {
+  it('is styled in brand G', async () => {
+    expectBrandG(await render([confirmed, waitlisted, pending], payment));
+  });
+
   it('shows waiting terms without a debt or payment instructions (S3-01)', async () => {
     const out = text(await render([pending], null));
 

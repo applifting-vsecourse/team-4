@@ -51,6 +51,17 @@ export const Overview: StoryObj<typeof meta> = {
     await expect(
       await context.canvas.findByText("Žádné žádosti nečekají na vaše rozhodnutí."),
     ).toBeVisible()
+    // The scrolling row of the bar leaves room for the 3px focus ring of its items.
+    const link = context.canvas.getByRole("link", { name: "Přehled" })
+    let viewport = link.parentElement
+    while (viewport && getComputedStyle(viewport).overflowX !== "auto") {
+      viewport = viewport.parentElement
+    }
+    if (!viewport) throw new Error("The navigation row does not scroll")
+    const style = getComputedStyle(viewport)
+    for (const side of [style.paddingTop, style.paddingBottom, style.paddingLeft]) {
+      await expect(parseFloat(side)).toBeGreaterThanOrEqual(3)
+    }
   },
 }
 

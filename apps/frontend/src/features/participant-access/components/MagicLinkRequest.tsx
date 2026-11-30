@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Mail } from "lucide-react"
+import { IconMail } from "@tabler/icons-react"
 import { useForm } from "react-hook-form"
 
 import { FormError } from "@/components/FormError"
@@ -90,7 +90,7 @@ export function MagicLinkRequest({ notice, registrationId }: MagicLinkRequestPro
             {request.isSuccess ? (
               <Notice
                 tone="success"
-                icon={Mail}
+                icon={IconMail}
                 role="status"
                 title={request.data.message}
               />

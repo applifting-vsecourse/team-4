@@ -1,5 +1,11 @@
 import { useState } from "react"
-import { Check, Copy, Download, ExternalLink, QrCode } from "lucide-react"
+import {
+  IconCheck,
+  IconCopy,
+  IconDownload,
+  IconExternalLink,
+  IconQrcode,
+} from "@tabler/icons-react"
 import { QRCodeSVG } from "qrcode.react"
 import { toast } from "sonner"
 
@@ -89,7 +95,7 @@ export function PublicEventShare({ publicId }: PublicEventShareProps) {
           type="button"
           onClick={handleCopy}
         >
-          {isCopied ? <Check aria-hidden /> : <Copy aria-hidden />}
+          {isCopied ? <IconCheck aria-hidden /> : <IconCopy aria-hidden />}
           {isCopied ? "Zkopírováno" : "Kopírovat odkaz"}
         </Button>
         <Dialog>
@@ -98,7 +104,7 @@ export function PublicEventShare({ publicId }: PublicEventShareProps) {
               type="button"
               variant="outline"
             >
-              <QrCode aria-hidden />
+              <IconQrcode aria-hidden />
               QR kód
             </Button>
           </DialogTrigger>
@@ -123,7 +129,7 @@ export function PublicEventShare({ publicId }: PublicEventShareProps) {
               variant="outline"
               onClick={handleDownload}
             >
-              <Download aria-hidden />
+              <IconDownload aria-hidden />
               Stáhnout PNG
             </Button>
           </DialogContent>
@@ -137,7 +143,7 @@ export function PublicEventShare({ publicId }: PublicEventShareProps) {
             target="_blank"
             rel="noreferrer"
           >
-            <ExternalLink aria-hidden />
+            <IconExternalLink aria-hidden />
             Otevřít
           </a>
         </Button>

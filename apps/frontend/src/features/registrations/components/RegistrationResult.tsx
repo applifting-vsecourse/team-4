@@ -1,4 +1,4 @@
-import { CircleCheck } from "lucide-react"
+import { IconCircleCheck } from "@tabler/icons-react"
 
 import { ROUTES } from "@/app/routes"
 import { Button } from "@/components/ui/button"
@@ -24,7 +24,7 @@ export function RegistrationResult({ result }: { result: Result }) {
       className="space-y-6"
     >
       <div className="flex items-start gap-3">
-        <CircleCheck
+        <IconCircleCheck
           aria-hidden
           className="mt-0.5 size-6 shrink-0 text-success"
         />

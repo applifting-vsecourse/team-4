@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { Plus } from "lucide-react"
+import { IconPlus } from "@tabler/icons-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -24,6 +24,11 @@ type RecordPaymentDialogProps = {
   organizationId: string
   eventId: string
   registrationId: string
+  /** Opened from outside, e.g. a row menu of the list; then there is no trigger button. */
+  isOpen?: boolean
+  onOpenChange?: (isOpen: boolean) => void
+  /** Where the focus goes back on close when the dialog has no trigger, e.g. the row's menu. */
+  returnFocusTo?: HTMLElement | null
 }
 
 // "Zaznamenat platbu" in the registration detail (S2-12). The form is mounted
@@ -36,8 +41,16 @@ export function RecordPaymentDialog({
   organizationId,
   eventId,
   registrationId,
+  isOpen: isOpenOutside,
+  onOpenChange,
+  returnFocusTo,
 }: RecordPaymentDialogProps) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOwnOpen, setIsOwnOpen] = useState(false)
+  // Controlled from outside (a row menu of the list) it has no trigger of its own.
+  const isControlled = isOpenOutside !== undefined
+  const isOpen = isControlled ? isOpenOutside : isOwnOpen
+  const setIsOpen = (isNext: boolean) =>
+    isControlled ? onOpenChange?.(isNext) : setIsOwnOpen(isNext)
   const [failure, setFailure] = useState<PaymentSaveError | null>(null)
   const attempt = useRef<{ content: string; key: string } | null>(null)
   // Set synchronously: `isPending` only changes after a re-render, which a
@@ -77,13 +90,22 @@ export function RecordPaymentDialog({
       open={isOpen}
       onOpenChange={handleOpenChange}
     >
-      <DialogTrigger asChild>
-        <Button>
-          <Plus />
-          Zaznamenat platbu
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
+      {isControlled ? null : (
+        <DialogTrigger asChild>
+          <Button>
+            <IconPlus />
+            Zaznamenat platbu
+          </Button>
+        </DialogTrigger>
+      )}
+      <DialogContent
+        // Without its own trigger the dialog would drop the focus on the body.
+        onCloseAutoFocus={(event) => {
+          if (!returnFocusTo) return
+          event.preventDefault()
+          returnFocusTo.focus()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Zaznamenat platbu</DialogTitle>
           <DialogDescription className="sr-only">

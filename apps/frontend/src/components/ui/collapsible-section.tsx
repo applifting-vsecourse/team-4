@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react"
+import { IconChevronDown } from "@tabler/icons-react"
 import { useRouter } from "@tanstack/react-router"
-import { ChevronDown } from "lucide-react"
 
 import "./collapsible-section.css"
 
@@ -125,7 +125,7 @@ export function CollapsibleSection({
                   </span>
                   <span className="flex shrink-0 items-center gap-2">
                     {badge}
-                    <ChevronDown
+                    <IconChevronDown
                       aria-hidden
                       className="group-data-[state=open]:rotate-180 motion-safe:transition-transform motion-safe:duration-200"
                     />

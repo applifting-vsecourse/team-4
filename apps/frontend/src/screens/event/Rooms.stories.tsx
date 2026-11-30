@@ -46,13 +46,42 @@ export const Rooms: Story = {
   globals: { viewport: { value: "organizer1024", isRotated: false } },
   play: async (context) => {
     await expect(window.innerWidth).toBe(1024)
-    await expect(await context.canvas.findByRole("tab", { name: "Obsazenost" })).toHaveAttribute(
-      "aria-selected",
-      "true",
+    const { canvas, userEvent: user } = context
+    const selectedTab = await canvas.findByRole("tab", { name: "Obsazenost" })
+    await expect(selectedTab).toHaveAttribute("aria-selected", "true")
+    const roomsTab = canvas.getByRole("tab", { name: "Pokoje a kapacity" })
+    await expect(getComputedStyle(selectedTab).backgroundColor).not.toBe(
+      getComputedStyle(roomsTab).backgroundColor,
     )
     await expect(
-      await context.canvas.findByRole("region", { name: "Obsazenost po termínech" }),
+      await canvas.findByRole("region", { name: "Obsazenost po termínech" }),
     ).toBeVisible()
+
+    const navigation = canvas.getByRole("navigation", { name: "Navigace organizace a akce" })
+    const header = navigation.closest("header")!
+    const nav = within(navigation)
+    const roomsLink = nav.getByRole("link", { name: "Ubytování" })
+    const settingsLink = nav.getByRole("link", { name: "Nastavení" })
+    await document.fonts.ready
+    const navGeometry = () =>
+      nav.getAllByRole("link").map((link) => ({ left: link.offsetLeft, width: link.offsetWidth }))
+    const before = navGeometry()
+
+    window.scrollTo({ top: 64, behavior: "instant" })
+    try {
+      await expect(window.scrollY).toBeGreaterThan(0)
+      await expect(navigation.getBoundingClientRect().top).toBeGreaterThan(0)
+      await expect(header.getBoundingClientRect().top).toBe(0)
+    } finally {
+      window.scrollTo({ top: 0, behavior: "instant" })
+    }
+
+    await user.click(settingsLink)
+    await expect(await canvas.findByRole("heading", { name: "Termíny a ceny" })).toBeVisible()
+    await expect(settingsLink).toHaveAttribute("aria-current", "page")
+    await expect(navGeometry()).toEqual(before)
+    await user.click(roomsLink)
+    await expect(await canvas.findByRole("tab", { name: "Obsazenost" })).toBeVisible()
   },
 }
 

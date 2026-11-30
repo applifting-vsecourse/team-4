@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react"
-import { RefreshCw } from "lucide-react"
+import { IconRefresh } from "@tabler/icons-react"
 
 import { FormError } from "@/components/FormError"
 import { Notice } from "@/components/Notice"
@@ -206,7 +206,7 @@ export function RegistrationChangeDialog({
               type="button"
               onClick={onReload}
             >
-              <RefreshCw />
+              <IconRefresh />
               Načíst přihlášku znovu
             </Button>
           ) : blocked ? (

@@ -17,7 +17,7 @@ export const PaymentOverviewRows = ({
   if (overview.kind === 'cancelled') {
     return (
       <>
-        <Text className="text-sm font-semibold text-gray-900 leading-5 m-0">
+        <Text className="text-sm font-semibold text-foreground leading-5 m-0">
           Účast zrušena
         </Text>
         {overview.overpaidMinor > 0 ? (
@@ -38,7 +38,7 @@ export const PaymentOverviewRows = ({
           label="Předběžná cena vybraných termínů"
           value={formatMoney(overview.priceMinor)}
         />
-        <Text className="text-sm font-semibold text-gray-900 leading-5 mt-1">
+        <Text className="text-sm font-semibold text-foreground leading-5 mt-1">
           Zatím nic neplaťte. Platit budete až za termíny, které organizátor
           potvrdí.
         </Text>
@@ -48,7 +48,7 @@ export const PaymentOverviewRows = ({
   const { dueMinor, paidMinor, remainingMinor, overpaidMinor } = overview;
   if (dueMinor === 0 && paidMinor === 0) {
     return (
-      <Text className="text-sm font-semibold text-gray-900 leading-5 m-0">
+      <Text className="text-sm font-semibold text-foreground leading-5 m-0">
         Potvrzená účast je zdarma, nic neplatíte.
       </Text>
     );
@@ -70,7 +70,7 @@ export const PaymentOverviewRows = ({
         />
       )}
       {remainingMinor === 0 && overpaidMinor === 0 ? (
-        <Text className="text-sm text-gray-900 leading-5">
+        <Text className="text-sm text-foreground leading-5">
           Vše je uhrazeno.
         </Text>
       ) : null}
@@ -80,7 +80,7 @@ export const PaymentOverviewRows = ({
 
 /** An overpayment is settled with the organizer; no further payment is asked for. */
 const Settle = (): React.JSX.Element => (
-  <Text className="text-sm text-gray-700 leading-5">
+  <Text className="text-sm text-muted-foreground leading-5">
     O naložení s přeplatkem se domluvte s organizátorem. Další platba není
     potřeba.
   </Text>

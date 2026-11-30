@@ -9,6 +9,7 @@ import {
   type SelectableTerm,
 } from "@/features/registrations/api/registrationSchemas"
 import { PublicRegistration } from "@/features/registrations/components/PublicRegistration"
+import { SCHOOL } from "@/features/registrations/fixtures/questions"
 
 const { post, FakeHTTPError } = vi.hoisted(() => {
   class FakeHTTPError extends Error {
@@ -106,12 +107,51 @@ function renderForm(terms: SelectableTerm[] = TERMS, conditions = "", isGenderRe
 
 const user = userEvent.setup()
 
+// The form runs in four steps (S5-T03); its current one is the only h2 of the form.
+const currentStep = () => screen.getByRole("heading", { level: 2 }).textContent
+
+/** „Pokračovat“; waits until the next step opens or the form shows why it cannot. */
+async function next() {
+  const before = currentStep()
+  await user.click(screen.getByRole("button", { name: "Pokračovat" }))
+  await waitFor(() =>
+    expect(
+      currentStep() !== before || document.querySelector('[aria-invalid="true"]') !== null,
+    ).toBe(true),
+  )
+}
+
+/** Moves on to the step; false when a step on the way stops at a problem. */
+async function goToStep(title: string) {
+  for (let move = 0; move < 4 && currentStep() !== title; move++) {
+    const before = currentStep()
+    await next()
+    if (currentStep() === before) return false
+  }
+  return currentStep() === title
+}
+
+/** Walks to the last step and sends, unless a step on the way stops at a problem. */
+async function send() {
+  if (await goToStep("Souhrn a odeslání")) {
+    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+  }
+}
+
+/** The contact, then the transport each way that „Doplňující údaje“ requires (S5-03). */
 async function fillContact(phone = "+420 777 123 456") {
+  await goToStep("Účastník a kontakt")
   await user.type(screen.getByLabelText(/^Jméno/), "Jana")
   await user.type(screen.getByLabelText(/^Příjmení/), "Nováková")
   await user.type(screen.getByLabelText(/^E-mail/), "jana@example.com")
   await user.type(screen.getByLabelText(/^Telefon/), phone)
-  // Required each way (S5-03).
+  // A contact the step refuses stays on screen for the test to check.
+  await fillTransport()
+}
+
+/** On to „Doplňující údaje“ and the shared transport each way, unless a step stops on the way. */
+async function fillTransport() {
+  if (!(await goToStep("Doplňující údaje"))) return
   await chooseTransport("Doprava tam", "Společná doprava")
   await chooseTransport("Doprava zpět", "Společná doprava")
 }
@@ -179,14 +219,20 @@ describe("selecting terms", () => {
 })
 
 describe("validation", () => {
-  it("shows each problem at its field, sends nothing and keeps what was filled in", async () => {
+  it("checks each step before the next, shows each problem at its field and keeps what was filled in", async () => {
     renderForm()
+
+    await next()
+    expect(await screen.findByText("Vyberte alespoň jeden termín.")).toBeInTheDocument()
+    expect(currentStep()).toBe("Termíny")
+
+    await user.click(screen.getByLabelText(/1\. turnus/))
+    await next()
     await user.type(screen.getByLabelText(/^Jméno/), "Jana")
     await user.type(screen.getByLabelText(/^E-mail/), "jana@")
+    await next()
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
-
-    expect(await screen.findByText("Vyberte alespoň jeden termín.")).toBeInTheDocument()
+    expect(currentStep()).toBe("Účastník a kontakt")
     expect(screen.getByText("Vyplňte příjmení.")).toBeInTheDocument()
     expect(screen.getByText("Zadejte platný e-mail.")).toBeInTheDocument()
     expect(screen.getByText("Vyplňte telefon.")).toBeInTheDocument()
@@ -199,7 +245,7 @@ describe("validation", () => {
     await user.click(screen.getByLabelText(/1\. turnus/))
     await fillContact(phone)
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
 
     expect(
       await screen.findByText(
@@ -220,7 +266,7 @@ describe("validation", () => {
     await user.click(screen.getByLabelText(/1\. turnus/))
     await fillContact(phone)
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
 
     await screen.findByText("Přihláška je uložená")
     expect(sentBody()).toMatchObject({ phone: e164 })
@@ -231,6 +277,8 @@ describe("usability (S4-C03)", () => {
   it("offers Czechia with +420 and takes the prefix of another chosen country", async () => {
     post.mockReturnValue(respondWith(RESULT))
     renderForm()
+    await user.click(screen.getByLabelText(/1\. turnus/))
+    await goToStep("Účastník a kontakt")
     const country = screen.getByRole("combobox", { name: "Země a předvolba" })
     expect(country).toHaveTextContent("🇨🇿 +420")
 
@@ -238,15 +286,16 @@ describe("usability (S4-C03)", () => {
     await user.click(await screen.findByRole("option", { name: /Slovensko/ }))
     expect(country).toHaveTextContent("🇸🇰 +421")
 
-    await user.click(screen.getByLabelText(/1\. turnus/))
     await fillContact("905 123 456")
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
     await screen.findByText("Přihláška je uložená")
     expect(sentBody()).toMatchObject({ phone: "+421905123456" })
   })
 
   it("keeps a prefix typed by hand while it is typed", async () => {
     renderForm()
+    await user.click(screen.getByLabelText(/1\. turnus/))
+    await goToStep("Účastník a kontakt")
     const phone = screen.getByLabelText(/^Telefon/)
     await user.type(phone, "+421905")
     expect(phone).toHaveValue("+421905")
@@ -255,6 +304,8 @@ describe("usability (S4-C03)", () => {
 
   it("keeps the digits of a number typed with its prefix when the country is changed", async () => {
     renderForm()
+    await user.click(screen.getByLabelText(/1\. turnus/))
+    await goToStep("Účastník a kontakt")
     const phone = screen.getByLabelText(/^Telefon/)
     await user.type(phone, "+421 905 123 456")
 
@@ -265,8 +316,10 @@ describe("usability (S4-C03)", () => {
     expect(screen.getByRole("combobox", { name: "Země a předvolba" })).toHaveTextContent("+420")
   })
 
-  it("marks required fields without a redundant form-wide note", () => {
+  it("marks required fields without a redundant form-wide note", async () => {
     renderForm()
+    await user.click(screen.getByLabelText(/1\. turnus/))
+    await goToStep("Účastník a kontakt")
     expect(screen.queryByText(/Pole označená hvězdičkou/)).not.toBeInTheDocument()
     expect(screen.getByLabelText(/^Jméno/)).toBeRequired()
     expect(screen.getByLabelText(/^E-mail/)).toBeRequired()
@@ -276,16 +329,79 @@ describe("usability (S4-C03)", () => {
   it("moves focus to the first invalid field and keeps the other values", async () => {
     renderForm()
     await user.click(screen.getByLabelText(/1\. turnus/))
+    await goToStep("Účastník a kontakt")
     await user.type(screen.getByLabelText(/^Jméno/), "Jana")
     const scroll = vi.fn()
     Element.prototype.scrollIntoView = scroll
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await next()
 
     await waitFor(() => expect(screen.getByLabelText(/^Příjmení/)).toHaveFocus())
     expect(scroll).toHaveBeenCalled()
     expect(screen.getByLabelText(/^Jméno/)).toHaveValue("Jana")
+    // The done step keeps its selection, summed up above the current one.
+    expect(screen.getByText("1. turnus")).toBeInTheDocument()
+  })
+
+  it("scrolls without animation when the system asks for reduced motion", async () => {
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+    })) as unknown as typeof window.matchMedia
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    try {
+      renderForm()
+      await user.click(screen.getByLabelText(/1\. turnus/))
+      await goToStep("Účastník a kontakt")
+      await next()
+
+      await waitFor(() => expect(scroll).toHaveBeenCalledTimes(2))
+      for (const [options] of scroll.mock.calls as [ScrollIntoViewOptions][]) {
+        expect(options.behavior).toBe("auto")
+      }
+    } finally {
+      delete (window as Partial<Window>).matchMedia
+    }
+  })
+
+  it("keeps every value when going back to a done step and on again", async () => {
+    renderForm()
+    await user.click(screen.getByLabelText(/1\. turnus/))
+    await fillContact()
+    await user.click(screen.getByRole("button", { name: "Změnit termíny" }))
+    expect(currentStep()).toBe("Termíny")
     expect(screen.getByLabelText(/1\. turnus/)).toBeChecked()
+
+    await next()
+    expect(screen.getByLabelText(/^Jméno/)).toHaveValue("Jana")
+    await user.click(screen.getByRole("button", { name: "Zpět" }))
+    expect(currentStep()).toBe("Termíny")
+  })
+})
+
+describe("the organizer's questions (#485)", () => {
+  it("asks for the answer to a required question before the summary opens", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PublicRegistration
+          publicId="abcdefghijkl"
+          terms={TERMS}
+          conditions=""
+          questions={[SCHOOL]}
+        />
+      </QueryClientProvider>,
+    )
+    await user.click(screen.getByLabelText(/1\. turnus/))
+    await fillContact()
+    await goToStep("Doplňující údaje")
+
+    await next()
+
+    expect(await screen.findByText("Vyberte odpověď.")).toBeInTheDocument()
+    expect(currentStep()).toBe("Doplňující údaje")
+    await user.click(screen.getByRole("radio", { name: "ZŠ Dubová" }))
+    await next()
+    expect(currentStep()).toBe("Souhrn a odeslání")
   })
 })
 
@@ -298,7 +414,7 @@ describe("the gender answer (F64)", () => {
     await user.click(screen.getByLabelText(/1\. turnus/))
     await fillContact()
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
 
     expect(await screen.findByText("Přihláška je uložená")).toBeInTheDocument()
     expect(sentBody()).toMatchObject({ gender: null })
@@ -310,7 +426,7 @@ describe("the gender answer (F64)", () => {
     await user.click(screen.getByLabelText(/1\. turnus/))
     await fillContact()
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
     expect(
       await screen.findByText("Vyberte odpověď, i kdyby to mělo být „Nechci uvést“."),
     ).toBeInTheDocument()
@@ -318,7 +434,8 @@ describe("the gender answer (F64)", () => {
     await user.click(screen.getByRole("radio", { name: "Nechci uvést" }))
     expect(screen.getByRole("radio", { name: "Žena" })).not.toBeChecked()
     expect(screen.getByRole("radio", { name: "Nechci uvést" })).toBeChecked()
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await fillTransport()
+    await send()
     expect(await screen.findByText("Přihláška je uložená")).toBeInTheDocument()
     expect(sentBody()).toMatchObject({ gender: "undisclosed" })
   })
@@ -333,7 +450,8 @@ describe("the gender answer (F64)", () => {
 
     await user.click(screen.getByRole("radio", { name: "Jiná odpověď" }))
     await user.type(screen.getByRole("textbox", wordsField), "  nebinární ")
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await fillTransport()
+    await send()
 
     expect(await screen.findByText("Přihláška je uložená")).toBeInTheDocument()
     expect(sentBody()).toMatchObject({ gender: "other", genderOther: "nebinární" })
@@ -354,7 +472,8 @@ describe("the gender answer (F64)", () => {
     expect(
       screen.queryByRole("textbox", { name: "Vlastní odpověď (nepovinné)" }),
     ).not.toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await fillTransport()
+    await send()
 
     expect(await screen.findByText("Přihláška je uložená")).toBeInTheDocument()
     expect(sentBody()).toMatchObject({ gender: "female", genderOther: null })
@@ -371,7 +490,7 @@ describe("submitting", () => {
     await user.click(screen.getByLabelText(/2\. turnus/))
     await fillContact()
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
     const pending = screen.getByRole("button", { name: "Odesílám přihlášku…" })
     expect(pending).toBeDisabled()
     await user.click(pending)
@@ -428,7 +547,7 @@ describe("submitting", () => {
     await user.click(screen.getByRole("checkbox", { name: "Vegetariánská" }))
     await user.type(screen.getByLabelText("Zdravotní omezení"), " Astma ")
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
 
     expect(await screen.findByText("Přihláška je uložená")).toBeInTheDocument()
     expect(sentBody().needs).toEqual({
@@ -446,7 +565,7 @@ describe("submitting", () => {
     await user.click(screen.getByLabelText(/1\. turnus/))
     await fillContact()
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
 
     expect(await screen.findByText("Přihláška je uložená")).toBeInTheDocument()
     expect(sentBody().needs).toEqual({
@@ -456,17 +575,20 @@ describe("submitting", () => {
     })
   })
 
-  it("asks for the transport each way before sending (S5-03)", async () => {
+  it("asks for the transport each way before the summary opens (S5-03)", async () => {
     renderForm()
     await user.click(screen.getByLabelText(/1\. turnus/))
+    await goToStep("Účastník a kontakt")
     await user.type(screen.getByLabelText(/^Jméno/), "Jana")
     await user.type(screen.getByLabelText(/^Příjmení/), "Nováková")
     await user.type(screen.getByLabelText(/^E-mail/), "jana@example.com")
     await user.type(screen.getByLabelText(/^Telefon/), "777 123 456")
+    await goToStep("Doplňující údaje")
     await chooseTransport("Doprava tam", "Vlastní doprava")
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await next()
 
+    expect(currentStep()).toBe("Doplňující údaje")
     expect(await screen.findByText("Vyberte vlastní, nebo společnou dopravu zpět.")).toBeVisible()
     expect(post).not.toHaveBeenCalled()
   })
@@ -484,7 +606,7 @@ describe("submitting", () => {
     renderForm()
     await user.click(screen.getByLabelText(/1\. turnus/))
     await fillContact()
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
 
     expect(await screen.findByText(/Zatím nic neplaťte/)).toBeInTheDocument()
     expect(screen.getAllByText("Čeká na rozhodnutí organizátora")).toHaveLength(2)
@@ -503,13 +625,13 @@ describe("submitting", () => {
     await user.click(screen.getByLabelText(/1\. turnus/))
     await fillContact()
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
     expect(await screen.findByText(/Přihlášku se nepodařilo odeslat/)).toBeInTheDocument()
     expect(screen.queryByText("Přihláška je uložená")).not.toBeInTheDocument()
-    expect(screen.getByLabelText(/^Příjmení/)).toHaveValue("Nováková")
-    expect(screen.getByLabelText(/1\. turnus/)).toBeChecked()
+    expect(screen.getByText("Jana Nováková, jana@example.com")).toBeInTheDocument()
+    expect(screen.getAllByText("1. turnus").length).toBeGreaterThan(0)
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
 
     expect(await screen.findByText("Přihláška je uložená")).toBeInTheDocument()
     expect(sentBody(1).submissionKey).toBe(sentBody(0).submissionKey)
@@ -528,7 +650,7 @@ describe("submitting", () => {
     await user.click(screen.getByLabelText(/1\. turnus/))
     await fillContact()
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
 
     expect(await screen.findByText("Přihláška s tímto e-mailem již existuje")).toBeInTheDocument()
     expect(screen.queryByText("Potvrzeno")).not.toBeInTheDocument()
@@ -536,7 +658,7 @@ describe("submitting", () => {
       "href",
       "/my-registrations",
     )
-    expect(screen.getByLabelText(/^E-mail/)).toHaveValue("jana@example.com")
+    expect(screen.getByText("Jana Nováková, jana@example.com")).toBeInTheDocument()
   })
 
   it("explains a refused submit to an event that is not open", async () => {
@@ -545,7 +667,7 @@ describe("submitting", () => {
     await user.click(screen.getByLabelText(/1\. turnus/))
     await fillContact()
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
 
     expect(await screen.findByText("Přihlašování není dostupné")).toBeInTheDocument()
     expect(screen.queryByText("Přihláška je uložená")).not.toBeInTheDocument()
@@ -563,9 +685,27 @@ describe("submitting", () => {
     await user.click(screen.getByLabelText(/1\. turnus/))
     await fillContact()
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
 
     expect(await screen.findByText("Vyberte termíny této akce.")).toBeInTheDocument()
+    expect(currentStep()).toBe("Termíny")
+  })
+
+  it("puts changed questions at the step with the answers", async () => {
+    post.mockReturnValue(
+      failWith(409, {
+        code: "questions_changed",
+        message: "Otázky přihlášky se mezitím změnily. Zkontrolujte odpovědi a odešlete je znovu.",
+      }),
+    )
+    renderForm()
+    await user.click(screen.getByLabelText(/1\. turnus/))
+    await fillContact()
+
+    await send()
+
+    expect(await screen.findByText(/Otázky přihlášky se mezitím změnily/)).toBeInTheDocument()
+    expect(currentStep()).toBe("Doplňující údaje")
   })
 })
 
@@ -573,25 +713,28 @@ describe("participation terms (F07)", () => {
   const CONDITIONS = "Záloha je splatná do 7 dnů.\nPři stornu do 30 dnů vracíme celou zálohu."
   const CHECKBOX = { name: /Potvrzuji, že jsem si přečetl\/a podmínky účasti/ }
 
+  // The terms are read and confirmed on the last step, before sending.
   async function fillValid() {
     await user.click(screen.getByLabelText(/1\. turnus/))
     await fillContact()
+    await goToStep("Souhrn a odeslání")
   }
 
   it("offers neither checkbox nor link when the event has no terms, and sends without a confirmation", async () => {
     post.mockReturnValue(respondWith(RESULT))
     renderForm(TERMS, "  \n ")
+    await fillValid()
     expect(screen.queryByRole("checkbox", CHECKBOX)).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Zobrazit podmínky" })).not.toBeInTheDocument()
-    await fillValid()
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
 
     expect(await screen.findByText("Přihláška je uložená")).toBeInTheDocument()
   })
 
-  it("starts with an unchecked checkbox and the text collapsed", () => {
+  it("starts with an unchecked checkbox and the text collapsed", async () => {
     renderForm(TERMS, CONDITIONS)
+    await fillValid()
 
     expect(screen.getByRole("checkbox", CHECKBOX)).not.toBeChecked()
     expect(screen.getByRole("button", { name: "Zobrazit podmínky" })).toHaveAttribute(
@@ -603,7 +746,7 @@ describe("participation terms (F07)", () => {
 
   it("opens and closes the text without losing typed values or ticking the checkbox", async () => {
     renderForm(TERMS, CONDITIONS)
-    await user.type(screen.getByLabelText(/^Jméno/), "Jana")
+    await fillValid()
 
     await user.click(screen.getByRole("button", { name: "Zobrazit podmínky" }))
     expect(screen.getByText(/Záloha je splatná/)).toBeVisible()
@@ -611,18 +754,18 @@ describe("participation terms (F07)", () => {
 
     await user.click(screen.getByRole("button", { name: "Skrýt podmínky" }))
     expect(screen.queryByText(/Záloha je splatná/)).not.toBeInTheDocument()
-    expect(screen.getByLabelText(/^Jméno/)).toHaveValue("Jana")
+    expect(screen.getByText("Jana Nováková, jana@example.com")).toBeInTheDocument()
   })
 
   it("does not send without the confirmation and explains what to do", async () => {
     renderForm(TERMS, CONDITIONS)
     await fillValid()
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
 
     expect(await screen.findByText("Potvrďte, že jste si přečetli podmínky účasti.")).toBeVisible()
     expect(post).not.toHaveBeenCalled()
-    expect(screen.getByLabelText(/^Jméno/)).toHaveValue("Jana")
+    expect(screen.getByText("Jana Nováková, jana@example.com")).toBeInTheDocument()
   })
 
   it("sends the confirmation once ticked, without opening the text", async () => {
@@ -631,7 +774,7 @@ describe("participation terms (F07)", () => {
     await fillValid()
     await user.click(screen.getByRole("checkbox", CHECKBOX))
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
 
     expect(await screen.findByText("Přihláška je uložená")).toBeInTheDocument()
     expect(sentBody()).toMatchObject({ conditionsConfirmed: true })
@@ -649,7 +792,7 @@ describe("participation terms (F07)", () => {
     await fillValid()
     await user.click(screen.getByRole("checkbox", CHECKBOX))
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
 
     expect(await screen.findByText("Potvrďte, že jste si přečetli podmínky účasti.")).toBeVisible()
   })
@@ -664,18 +807,20 @@ describe("participation terms (F07)", () => {
     renderForm(TERMS, "")
     await fillValid()
 
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
 
     expect(await screen.findByText(/Akce má nově podmínky účasti/)).toBeVisible()
-    expect(screen.getByLabelText(/^Jméno/)).toHaveValue("Jana")
+    expect(screen.getByText("Jana Nováková, jana@example.com")).toBeInTheDocument()
   })
 
   it("never brings the confirmation back from the draft", async () => {
     const view = renderForm(TERMS, CONDITIONS)
+    await fillValid()
     await user.click(screen.getByRole("checkbox", CHECKBOX))
     view.unmount()
 
     renderForm(TERMS, CONDITIONS)
+    await goToStep("Souhrn a odeslání")
 
     expect(screen.getByRole("checkbox", CHECKBOX)).not.toBeChecked()
   })
@@ -689,12 +834,13 @@ describe("draft for the browser tab (F55)", () => {
     first.unmount()
 
     renderForm()
+    expect(screen.getByLabelText(/1\. turnus/)).toBeChecked()
+    await goToStep("Účastník a kontakt")
     expect(screen.getByLabelText(/^Jméno/)).toHaveValue("Jana")
     expect(screen.getByLabelText(/^E-mail/)).toHaveValue("jana@example.com")
-    expect(screen.getByLabelText(/1\. turnus/)).toBeChecked()
 
     post.mockReturnValue(respondWith(RESULT))
-    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+    await send()
     expect(await screen.findByText("Přihláška je uložená")).toBeInTheDocument()
     expect(window.sessionStorage.getItem("akcio:registration-draft:abcdefghijkl")).toBeNull()
   })
@@ -715,7 +861,6 @@ describe("draft for the browser tab (F55)", () => {
         />
       </QueryClientProvider>,
     )
-    expect(screen.getByLabelText(/^Jméno/)).toHaveValue("Jana")
     expect(window.sessionStorage.getItem("akcio:registration-draft:abcdefghijkl")).toBeNull()
 
     await user.click(screen.getByLabelText(/1\. turnus/))
@@ -723,6 +868,8 @@ describe("draft for the browser tab (F55)", () => {
     expect(window.sessionStorage.getItem("akcio:registration-draft:abcdefghijkl")).toContain(
       "Nováková",
     )
+    await goToStep("Účastník a kontakt")
+    expect(screen.getByLabelText(/^Jméno/)).toHaveValue("Jana")
   })
 })
 

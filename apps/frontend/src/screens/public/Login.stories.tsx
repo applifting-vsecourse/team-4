@@ -1,10 +1,12 @@
 import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
-import { expect, userEvent } from "storybook/test"
+import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { screenMeta, showsHeading } from "@/screens/screenMeta"
 import { showsText } from "@/screens/steps"
 
 import { authHandlers } from "@/features/auth/fixtures/handlers"
+import { participantHandlers } from "@/features/participant-access/fixtures/handlers"
+import { PARTICIPANT } from "@/features/participant-access/fixtures/participant"
 
 const meta = {
   title: "Screens/Public/Login",
@@ -27,6 +29,40 @@ async function signIn({ canvas }: Pick<StoryContext, "canvas">) {
 
 /** Organizer sign-in (S2-01). */
 export const Login: Story = { play: showsHeading("Přihlášení organizátora") }
+
+/** Organizer sign-in preserves an existing participant account and all mobile destinations. */
+export const MobileParticipantAccount: Story = {
+  globals: { viewport: { value: "mobile", isRotated: false }, theme: "dark" },
+  beforeEach: ({ msw }) => {
+    msw.use(...participantHandlers.signedIn())
+  },
+  play: async (context) => {
+    await showsHeading("Přihlášení organizátora")(context)
+    const header = within(context.canvasElement.querySelector("header")!)
+    await userEvent.click(await header.findByRole("button", { name: "Účet" }))
+    const body = within(context.canvasElement.ownerDocument.body)
+    const account = within(await body.findByRole("menu"))
+    await waitFor(() => expect(account.getByText(PARTICIPANT.email)).toBeVisible())
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(body.queryByRole("menu")).not.toBeInTheDocument())
+    await userEvent.click(header.getByRole("button", { name: "Otevřít menu" }))
+    const menu = within(await body.findByRole("dialog", { name: "Menu" }))
+    await expect(menu.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Katalog akcí",
+      "Pro účastníky",
+      "Pro organizátory",
+      "Moje přihlášky",
+      "Správa akcí",
+    ])
+    await expect(menu.getByRole("link", { name: "Správa akcí", current: "page" })).toHaveAttribute(
+      "data-variant",
+      "secondary",
+    )
+    await expect(
+      context.canvasElement.ownerDocument.documentElement.scrollWidth,
+    ).toBeLessThanOrEqual(360)
+  },
+}
 
 export const ValidationErrors: Story = {
   play: async ({ canvas }) => {

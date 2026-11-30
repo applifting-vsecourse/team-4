@@ -160,8 +160,10 @@ export const AccountMenu: Story = {
     await showsHeading("Můj profil")(context)
     const header = within(context.canvasElement.querySelector("header")!)
     await expect(header.queryByText(PARTICIPANT.email)).not.toBeInTheDocument()
-    await expect(header.queryByRole("link", { name: "Organizátor" })).not.toBeInTheDocument()
-    await userEvent.click(header.getByRole("button", { name: "Účet" }))
+    await expect(header.getByRole("link", { name: "Správa akcí" })).toBeVisible()
+    const account = header.getByRole("button", { name: "Účet" })
+    await expect(account).toHaveTextContent("A")
+    await userEvent.click(account)
     const menu = await screen.findByRole("menu", {}, TIMEOUT)
     // The menu fades in.
     await waitFor(() => expect(within(menu).getByText(PARTICIPANT.email)).toBeVisible(), TIMEOUT)
@@ -185,17 +187,19 @@ export const Mobile: Story = {
   },
 }
 
-/** On a phone the participant's links fold into the menu, without the organizer entry. */
+/** On a phone participant pages retain the same public navigation. */
 export const MobileNavigation: Story = {
   globals: MOBILE,
   play: async (context) => {
     await showsHeading("Můj profil")(context)
     await userEvent.click(context.canvas.getByRole("button", { name: "Otevřít menu" }))
     const menu = await screen.findByRole("dialog", { name: "Menu" }, TIMEOUT)
-    const portal = within(menu).getByRole("navigation", { name: "Účastnický portál" })
+    const portal = within(menu).getByRole("navigation", { name: "Vstup do aplikace" })
     await expect(within(portal).getByRole("link", { name: "Moje přihlášky" })).toBeVisible()
-    await expect(within(portal).getByRole("link", { name: "Katalog akcí" })).toBeVisible()
-    await expect(within(menu).queryByRole("link", { name: "Organizátor" })).not.toBeInTheDocument()
+    await expect(within(menu).getByRole("link", { name: "Katalog akcí" })).toBeVisible()
+    await expect(within(menu).getByRole("link", { name: "Správa akcí" })).toBeVisible()
+    await expect(within(menu).getByRole("link", { name: "Pro účastníky" })).toBeVisible()
+    await expect(within(menu).getByRole("link", { name: "Pro organizátory" })).toBeVisible()
   },
 }
 
@@ -231,7 +235,8 @@ export const LoggedOut: Story = {
       () => expect(header.queryByRole("button", { name: "Účet" })).not.toBeInTheDocument(),
       TIMEOUT,
     )
-    await userEvent.click(header.getByRole("button", { name: "Otevřít menu" }))
+    // The closing account menu keeps the header hidden from assistive tech until it is gone.
+    await userEvent.click(await header.findByRole("button", { name: "Otevřít menu" }, TIMEOUT))
     const navigation = await screen.findByRole("dialog", { name: "Menu" }, TIMEOUT)
     await expect(within(navigation).getByRole("link", { name: "Moje přihlášky" })).toBeVisible()
   },

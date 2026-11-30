@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Plus, Trash2 } from "lucide-react"
+import { IconPlus, IconTrash } from "@tabler/icons-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
@@ -200,14 +200,14 @@ export function ControlsSection() {
           <Button>Výchozí</Button>
           <Button size="lg">Velké</Button>
           <Button>
-            <Plus /> Nová přihláška
+            <IconPlus /> Nová přihláška
           </Button>
           <Button
             size="icon"
             variant="outline"
             aria-label="Odstranit"
           >
-            <Trash2 />
+            <IconTrash />
           </Button>
           <Button disabled>Zakázané</Button>
           <PendingButton isPending>Ukládám…</PendingButton>

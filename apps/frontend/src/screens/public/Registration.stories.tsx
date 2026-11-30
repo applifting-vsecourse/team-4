@@ -39,20 +39,43 @@ const meta = {
 export default meta
 
 type Story = StoryObj<typeof meta>
+type Canvas = StoryContext["canvas"]
 
 const CONFIRMATION = { name: /Potvrzuji, že jsem si přečetl\/a podmínky účasti/ }
 const CONDITIONS_REQUIRED = "Potvrďte, že jste si přečetli podmínky účasti."
+const SAVED = { name: "Přihláška je uložená" }
 
-/** Fills the form for Turnus 1 the way a visitor would, then sends it. */
-async function register({ canvas }: Pick<StoryContext, "canvas">, isConfirming = true) {
+// The form runs in four steps (S5-T03); a step is open once its heading shows.
+const STEP = {
+  terms: "Termíny",
+  contact: "Účastník a kontakt",
+  extras: "Doplňující údaje",
+  summary: "Souhrn a odeslání",
+}
+const stepOpens = (canvas: Canvas, title: string) =>
+  canvas.findByRole("heading", { level: 2, name: title }, { timeout: 5000 })
+const next = (canvas: Canvas) => userEvent.click(canvas.getByRole("button", { name: "Pokračovat" }))
+const send = (canvas: Canvas) =>
+  userEvent.click(canvas.getByRole("button", { name: "Odeslat přihlášku" }))
+
+/** Turnus 1, then on to the contact step. */
+async function toContact(canvas: Canvas) {
   await userEvent.click(
     await canvas.findByRole("checkbox", { name: /Turnus 1/ }, { timeout: 5000 }),
   )
+  await next(canvas)
+  await stepOpens(canvas, STEP.contact)
+}
+
+async function fillContact(canvas: Canvas) {
   await userEvent.type(canvas.getByLabelText(/^Jméno/), "Tereza")
   await userEvent.type(canvas.getByLabelText(/^Příjmení/), "Nováková")
   await userEvent.type(canvas.getByLabelText(/^E-mail/), "tereza.novakova@example.cz")
   await userEvent.type(canvas.getByLabelText(/^Telefon/), "+420 777 123 456")
-  // Required each way (S5-03).
+}
+
+/** The transport of „Doplňující údaje“, required each way (S5-03). */
+async function chooseTransport(canvas: Canvas) {
   for (const direction of ["Doprava tam", "Doprava zpět"]) {
     await userEvent.click(
       within(canvas.getByRole("radiogroup", { name: direction })).getByRole("radio", {
@@ -60,23 +83,88 @@ async function register({ canvas }: Pick<StoryContext, "canvas">, isConfirming =
       }),
     )
   }
-  if (isConfirming) await userEvent.click(canvas.getByRole("checkbox", CONFIRMATION))
-  await userEvent.click(canvas.getByRole("button", { name: "Odeslat přihlášku" }))
+}
+
+/** Turnus 1, the contact and the transport, then on to the summary, as a visitor would. */
+async function toSummary({ canvas }: Pick<StoryContext, "canvas">) {
+  await toContact(canvas)
+  await fillContact(canvas)
+  await next(canvas)
+  await stepOpens(canvas, STEP.extras)
+  await chooseTransport(canvas)
+  await next(canvas)
+  await stepOpens(canvas, STEP.summary)
+}
+
+/** Fills the form for Turnus 1 the way a visitor would, then sends it. */
+async function register(context: Pick<StoryContext, "canvas">, isConfirming = true) {
+  await toSummary(context)
+  if (isConfirming) await userEvent.click(context.canvas.getByRole("checkbox", CONFIRMATION))
+  await send(context.canvas)
 }
 
 /** Registration form of an event with open registration, linking to its detail (S2-06, S2-07, F55). */
 export const Form: Story = {
   play: async (context) => {
     await showsHeading(PUBLIC_EVENT.name)(context)
+    const header = within(context.canvasElement.querySelector("header")!)
+    await expect(
+      header.getByRole("link", { name: "Katalog akcí", current: "page" }),
+    ).toHaveAttribute("data-variant", "secondary")
+    const { canvas } = context
     const back = within(context.canvasElement).getByRole("link", { name: "Zpět na detail akce" })
     await expect(back).toHaveAttribute("href", `/e/${PUBLIC_ID}`)
+    await stepOpens(canvas, STEP.terms)
+    const steps = within(canvas.getByRole("navigation", { name: "Kroky přihlášky" }))
+    await expect(steps.getAllByRole("listitem")).toHaveLength(4)
+    await expect(canvas.getByRole("checkbox", { name: /Turnus 1/ })).toBeVisible()
+    await expect(canvas.queryByRole("radio", { name: "Žena" })).not.toBeInTheDocument()
+  },
+}
+
+/** A direct invitation to an unpublished event does not select the public catalog. */
+export const UnpublishedEventNavigation: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...publicEventHandlers.detail({ ...PUBLIC_EVENT, isPublished: false }))
+  },
+  play: async (context) => {
+    await showsHeading(PUBLIC_EVENT.name)(context)
+    const header = within(context.canvasElement.querySelector("header")!)
+    await expect(header.getByRole("link", { name: "Katalog akcí" })).not.toHaveAttribute(
+      "aria-current",
+    )
     await expect(
-      context.canvas.queryByRole("region", { name: "Otázky k účasti" }),
+      context.canvas.queryByRole("link", { name: "Zpět na detail akce" }),
     ).not.toBeInTheDocument()
-    await expect(context.canvas.queryByRole("radio", { name: "Žena" })).not.toBeInTheDocument()
-    await expect(
-      context.canvas.getByRole("region", { name: "Doprava, strava a zdraví" }),
-    ).toBeVisible()
+  },
+}
+
+/** Back to a done step and on again: every value stays (S5-T03). */
+export const StepsKeepValues: Story = {
+  play: async ({ canvas }) => {
+    await toContact(canvas)
+    await fillContact(canvas)
+    await next(canvas)
+    await stepOpens(canvas, STEP.extras)
+    await expect(canvas.getByRole("region", { name: "Doprava, strava a zdraví" })).toBeVisible()
+    await userEvent.click(canvas.getByRole("button", { name: "Změnit účastník a kontakt" }))
+    await stepOpens(canvas, STEP.contact)
+    await expect(canvas.getByLabelText(/^Jméno/)).toHaveValue("Tereza")
+    await userEvent.click(canvas.getByRole("button", { name: "Zpět" }))
+    await stepOpens(canvas, STEP.terms)
+    await expect(canvas.getByRole("checkbox", { name: /Turnus 1/ })).toBeChecked()
+  },
+}
+
+/** Phone at 360 px: only the current step is named, with its progress; nothing scrolls sideways. */
+export const Mobile: Story = {
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  play: async ({ canvas, canvasElement }) => {
+    await toContact(canvas)
+    await showsText("Krok 2 ze 4")
+    await expect(canvas.getByRole("button", { name: "Pokračovat" })).toBeVisible()
+    const page = canvasElement.ownerDocument.documentElement
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
   },
 }
 
@@ -86,7 +174,8 @@ export const PrefilledFromProfile: Story = {
     msw.use(...participantHandlers.profile())
   },
   play: async ({ canvas }) => {
-    const firstName = await canvas.findByLabelText(/^Jméno/, {}, { timeout: 5000 })
+    await toContact(canvas)
+    const firstName = canvas.getByLabelText(/^Jméno/)
     await expect(firstName).toHaveValue(PROFILE.firstName)
     await expect(canvas.getByLabelText(/^Příjmení/)).toHaveValue(PROFILE.lastName)
     await expect(canvas.getByLabelText(/^E-mail/)).toHaveValue(PROFILE.email)
@@ -103,22 +192,22 @@ export const PrefilledFromEmptyProfile: Story = {
     msw.use(...participantHandlers.profile(EMPTY_PROFILE))
   },
   play: async ({ canvas }) => {
-    const email = await canvas.findByLabelText(/^E-mail/, {}, { timeout: 5000 })
-    await expect(email).toHaveValue(EMPTY_PROFILE.email)
+    await toContact(canvas)
+    await expect(canvas.getByLabelText(/^E-mail/)).toHaveValue(EMPTY_PROFILE.email)
     await expect(canvas.getByLabelText(/^Jméno/)).toHaveValue("")
     await expect(canvas.getByLabelText(/^Telefon/)).toHaveValue("")
   },
 }
 
-/** The terms start collapsed beside an unchecked confirmation (F07). */
+/** The terms start collapsed beside an unchecked confirmation, on the last step (F07). */
 export const ConditionsCollapsed: Story = {
-  play: async ({ canvas }) => {
-    const toggle = await canvas.findByRole(
-      "button",
-      { name: "Zobrazit podmínky" },
-      { timeout: 5000 },
+  play: async (context) => {
+    await toSummary(context)
+    const { canvas } = context
+    await expect(canvas.getByRole("button", { name: "Zobrazit podmínky" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
     )
-    await expect(toggle).toHaveAttribute("aria-expanded", "false")
     await expect(canvas.getByRole("checkbox", CONFIRMATION)).not.toBeChecked()
     await expect(canvas.queryByText(/Záloha 2 000 Kč/)).not.toBeInTheDocument()
   },
@@ -126,10 +215,10 @@ export const ConditionsCollapsed: Story = {
 
 /** Opening the terms shows the current text in the form and does not tick the confirmation (F07). */
 export const ConditionsExpanded: Story = {
-  play: async ({ canvas }) => {
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Zobrazit podmínky" }, { timeout: 5000 }),
-    )
+  play: async (context) => {
+    await toSummary(context)
+    const { canvas } = context
+    await userEvent.click(canvas.getByRole("button", { name: "Zobrazit podmínky" }))
     const conditions = within(canvas.getByRole("region", { name: "Podmínky účasti" }))
     await expect(conditions.getAllByRole("listitem")).toHaveLength(4)
     await expect(conditions.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
@@ -144,8 +233,10 @@ export const ConditionsExpanded: Story = {
 
 /** The confirmation ticked on its own, without opening the terms (F07). */
 export const ConditionsConfirmed: Story = {
-  play: async ({ canvas }) => {
-    const confirmation = await canvas.findByRole("checkbox", CONFIRMATION, { timeout: 5000 })
+  play: async (context) => {
+    await toSummary(context)
+    const { canvas } = context
+    const confirmation = canvas.getByRole("checkbox", CONFIRMATION)
     await userEvent.click(confirmation)
     await expect(confirmation).toBeChecked()
     await expect(canvas.getByRole("button", { name: "Zobrazit podmínky" })).toHaveAttribute(
@@ -162,11 +253,11 @@ export const NoConditions: Story = {
   },
   play: async (context) => {
     const { canvas } = context
-    await canvas.findByRole("checkbox", { name: /Turnus 1/ }, { timeout: 5000 })
+    await toSummary(context)
     await expect(canvas.queryByRole("checkbox", CONFIRMATION)).not.toBeInTheDocument()
     await expect(canvas.queryByRole("button", { name: "Zobrazit podmínky" })).toBeNull()
-    await register(context, false)
-    await expect(await canvas.findByRole("heading", { name: "Přihláška je uložená" })).toBeVisible()
+    await send(canvas)
+    await expect(await canvas.findByRole("heading", SAVED)).toBeVisible()
   },
 }
 
@@ -207,25 +298,34 @@ export const OwnGenderAnswer: Story = {
   },
   play: async (context) => {
     await showsHeading(PUBLIC_EVENT.name)(context)
-    const participation = within(context.canvas.getByRole("region", { name: "Otázky k účasti" }))
+    const { canvas } = context
+    await toContact(canvas)
     const words = { name: "Vlastní odpověď (nepovinné)" }
-    await expect(participation.queryByRole("textbox", words)).not.toBeInTheDocument()
-    await userEvent.click(participation.getByRole("radio", { name: "Jiná odpověď" }))
-    await userEvent.type(participation.getByRole("textbox", words), "nebinární")
-    await expect(participation.getByRole("textbox", words)).toHaveValue("nebinární")
+    await expect(canvas.queryByRole("textbox", words)).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole("radio", { name: "Jiná odpověď" }))
+    await userEvent.type(canvas.getByRole("textbox", words), "nebinární")
+    await expect(canvas.getByRole("textbox", words)).toHaveValue("nebinární")
   },
 }
 
-/** Sent empty: every required field explains itself, nothing is sent. */
+/** Each step explains its own required fields before the next one opens; nothing is sent. */
 export const ValidationErrors: Story = {
   play: async ({ canvas }) => {
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Odeslat přihlášku" }, { timeout: 5000 }),
-    )
+    await stepOpens(canvas, STEP.terms)
+    await next(canvas)
     await showsText("Vyberte alespoň jeden termín.")
-    await showsText("Vyberte vlastní, nebo společnou dopravu tam.")
+    await toContact(canvas)
+    await next(canvas)
     await showsText("Vyplňte jméno.")
     await showsText("Vyplňte telefon.")
+    await expect(canvas.getByRole("heading", { level: 2, name: STEP.contact })).toBeVisible()
+    await fillContact(canvas)
+    await next(canvas)
+    await stepOpens(canvas, STEP.extras)
+    await next(canvas)
+    await showsText("Vyberte vlastní, nebo společnou dopravu tam.")
+    await showsText("Vyberte vlastní, nebo společnou dopravu zpět.")
+    await expect(canvas.getByRole("heading", { level: 2, name: STEP.extras })).toBeVisible()
   },
 }
 
@@ -245,9 +345,7 @@ export const Submitting: Story = {
 export const SubmittedPending: Story = {
   play: async (context) => {
     await register(context)
-    await expect(
-      await context.canvas.findByRole("heading", { name: "Přihláška je uložená" }),
-    ).toBeVisible()
+    await expect(await context.canvas.findByRole("heading", SAVED)).toBeVisible()
   },
 }
 
@@ -277,9 +375,7 @@ export const SubmittedWaitlisted: Story = {
   },
   play: async (context) => {
     await register(context)
-    await expect(
-      await context.canvas.findByRole("heading", { name: "Přihláška je uložená" }),
-    ).toBeVisible()
+    await expect(await context.canvas.findByRole("heading", SAVED)).toBeVisible()
     await showsText("Pokud se místo uvolní a bude vám přiděleno, dáme vám vědět e-mailem.")
   },
 }
@@ -306,7 +402,7 @@ export const RegistrationUnavailable: Story = {
   },
 }
 
-/** A chosen term no longer exists: explained at the term selection. */
+/** A chosen term no longer exists: the form returns to the terms and explains it there. */
 export const UnknownTerm: Story = {
   beforeEach: ({ msw }) => {
     msw.use(
@@ -319,6 +415,7 @@ export const UnknownTerm: Story = {
   play: async (context) => {
     await register(context)
     await showsText("Vybraný termín už není v nabídce. Vyberte termíny znovu.")
+    await stepOpens(context.canvas, STEP.terms)
   },
 }
 
@@ -364,29 +461,36 @@ const WITH_QUESTIONS = {
   questions: [SCHOOL, TROOP],
 }
 
+/** On to the step of the organizer's questions. */
+async function toExtras(canvas: Canvas) {
+  await toContact(canvas)
+  await fillContact(canvas)
+  await next(canvas)
+  await stepOpens(canvas, STEP.extras)
+  await chooseTransport(canvas)
+  return within(canvas.getByRole("region", { name: "Otázky k účasti" }))
+}
+
 /** A required question needs an answer; an optional one can stay "Neuvádím". */
 export const Questions: Story = {
   beforeEach: ({ msw }) => {
     msw.use(...publicEventHandlers.detail(WITH_QUESTIONS))
   },
-  play: async (context) => {
-    const { canvas } = context
-    const section = within(
-      await canvas.findByRole("region", { name: "Otázky k účasti" }, { timeout: 5000 }),
-    )
-    await expect(section.getByText("Povinné", { selector: "[data-slot=badge]" })).toBeVisible()
+  play: async ({ canvas }) => {
+    const section = await toExtras(canvas)
     const radios = section.getAllByRole("radio")
     await expect(radios[0]).toHaveAccessibleName("ZŠ Lipová")
     await expect(radios[1]).toHaveAccessibleName("ZŠ Dubová")
     await expect(section.queryByText("Pohlaví pro ubytování")).not.toBeInTheDocument()
-    await expect(section.queryByText("Pro rozdělení do pokojů.")).not.toBeInTheDocument()
     await expect(section.getAllByRole("radiogroup")).toHaveLength(2)
     await expect(section.getByRole("radio", { name: "Neuvádím" })).toBeChecked()
-    await register(context, false)
+    await next(canvas)
     await showsText("Vyberte odpověď.")
     await userEvent.click(section.getByRole("radio", { name: "ZŠ Dubová" }))
-    await userEvent.click(canvas.getByRole("button", { name: "Odeslat přihlášku" }))
-    await expect(await canvas.findByRole("heading", { name: "Přihláška je uložená" })).toBeVisible()
+    await next(canvas)
+    await stepOpens(canvas, STEP.summary)
+    await send(canvas)
+    await expect(await canvas.findByRole("heading", SAVED)).toBeVisible()
   },
 }
 
@@ -401,10 +505,7 @@ export const OptionalQuestions: Story = {
     )
   },
   play: async ({ canvas }) => {
-    const section = within(
-      await canvas.findByRole("region", { name: "Otázky k účasti" }, { timeout: 5000 }),
-    )
-    await expect(section.getByText("Nepovinné", { selector: "[data-slot=badge]" })).toBeVisible()
+    const section = await toExtras(canvas)
     await expect(section.getByRole("radiogroup")).not.toHaveAttribute("aria-required", "true")
     await expect(section.getByRole("radio", { name: "Neuvádím" })).toBeVisible()
   },
@@ -421,16 +522,18 @@ export const QuestionsChanged: Story = {
       }),
     )
   },
-  play: async (context) => {
-    const { canvas } = context
-    await userEvent.click(
-      await canvas.findByRole("radio", { name: "ZŠ Lipová" }, { timeout: 5000 }),
-    )
-    await register(context, false)
+  play: async ({ canvas }) => {
+    const section = await toExtras(canvas)
+    await userEvent.click(section.getByRole("radio", { name: "ZŠ Lipová" }))
+    await next(canvas)
+    await stepOpens(canvas, STEP.summary)
+    await send(canvas)
+    // The refusal is explained where the answers are, with the other steps kept.
+    await stepOpens(canvas, STEP.extras)
     await showsText(
       "Otázky přihlášky se mezitím změnily. Zkontrolujte odpovědi a odešlete je znovu.",
     )
-    await expect(canvas.getByLabelText(/^Jméno/)).toHaveValue("Tereza")
+    await showsText("Tereza Nováková, tereza.novakova@example.cz")
   },
 }
 
@@ -441,20 +544,20 @@ export const GenderRequired: Story = {
       ...publicEventHandlers.detail({ ...PUBLIC_EVENT_WITHOUT_CONDITIONS, isGenderRequired: true }),
     )
   },
-  play: async (context) => {
-    const { canvas } = context
-    const participation = within(
-      await canvas.findByRole("region", { name: "Otázky k účasti" }, { timeout: 5000 }),
-    )
-    await expect(
-      participation.getByText("Povinné", { selector: "[data-slot=badge]" }),
-    ).toBeVisible()
-    await expect(participation.getByText("Pro rozdělení do pokojů.")).toBeVisible()
-    await expect(participation.getByRole("radiogroup")).toHaveAttribute("aria-required", "true")
-    await register(context, false)
+  play: async ({ canvas }) => {
+    await toContact(canvas)
+    await expect(canvas.getByText("Pro rozdělení do pokojů.")).toBeVisible()
+    await expect(canvas.getByRole("radiogroup")).toHaveAttribute("aria-required", "true")
+    await fillContact(canvas)
+    await next(canvas)
     await showsText("Vyberte odpověď, i kdyby to mělo být „Nechci uvést“.")
     await userEvent.click(canvas.getByRole("radio", { name: "Nechci uvést" }))
-    await userEvent.click(canvas.getByRole("button", { name: "Odeslat přihlášku" }))
-    await expect(await canvas.findByRole("heading", { name: "Přihláška je uložená" })).toBeVisible()
+    await next(canvas)
+    await stepOpens(canvas, STEP.extras)
+    await chooseTransport(canvas)
+    await next(canvas)
+    await stepOpens(canvas, STEP.summary)
+    await send(canvas)
+    await expect(await canvas.findByRole("heading", SAVED)).toBeVisible()
   },
 }

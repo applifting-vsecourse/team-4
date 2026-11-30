@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react"
+import { IconChevronDown } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -46,7 +46,7 @@ export function RegistrationHistory({ entries }: { entries: HistoryEntry[] }) {
                 className="group"
               >
                 Původní a nové hodnoty
-                <ChevronDown
+                <IconChevronDown
                   aria-hidden
                   className="transition-transform group-data-[state=open]:rotate-180"
                 />

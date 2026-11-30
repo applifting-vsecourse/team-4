@@ -34,8 +34,6 @@ function EditRegistrationPage() {
   const { organizationId, eventId, registrationId } = Route.useParams()
   const navigate = Route.useNavigate()
   const queryClient = useQueryClient()
-  const { data: organization } = useSuspenseQuery(organizationQueryOptions(organizationId))
-  const { data: event } = useSuspenseQuery(eventQueryOptions(organizationId, eventId))
   const { data: registration } = useSuspenseQuery(
     eventRegistrationQueryOptions(organizationId, eventId, registrationId),
   )
@@ -48,10 +46,7 @@ function EditRegistrationPage() {
       <PageHeader
         breadcrumb={
           <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization.name}
-            event={event}
-            section={
+            parent={
               <Link
                 to={ROUTES.registration}
                 params={detail}

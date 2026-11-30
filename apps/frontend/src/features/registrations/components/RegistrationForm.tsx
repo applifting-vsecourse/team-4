@@ -1,7 +1,7 @@
-import { useEffect, useMemo, type FormEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { CalendarX } from "lucide-react"
-import { useForm, useWatch } from "react-hook-form"
+import { IconArrowLeft, IconCalendarX, IconCheck } from "@tabler/icons-react"
+import { useForm, useWatch, type FieldPath } from "react-hook-form"
 import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
@@ -10,8 +10,8 @@ import { FormError } from "@/components/FormError"
 import { Notice } from "@/components/Notice"
 import { PendingButton } from "@/components/PendingButton"
 import { PhoneField } from "@/components/PhoneField"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import {
@@ -33,18 +33,23 @@ import {
   genderOtherSchema,
   genderSchema,
   NO_NEEDS,
+  type RegistrationNeeds,
   type SelectableTerm,
 } from "@/features/registrations/api/registrationSchemas"
 import { GenderField } from "@/features/registrations/components/GenderField"
 import { ParticipationConditionsField } from "@/features/registrations/components/ParticipationConditionsField"
 import { QuestionAnswersFields } from "@/features/registrations/components/QuestionAnswersFields"
 import { RegistrationNeedsFields } from "@/features/registrations/components/RegistrationNeedsFields"
+import { RegistrationStepRail } from "@/features/registrations/components/RegistrationStepRail"
 import { RequiredMark } from "@/features/registrations/components/RequiredMark"
 import {
   CONDITIONS_MESSAGE,
   type RegistrationSubmitError,
 } from "@/features/registrations/lib/registrationErrors"
-import { newRegistrationNeedsSchema } from "@/features/registrations/lib/registrationNeeds"
+import {
+  newRegistrationNeedsSchema,
+  sameNeeds,
+} from "@/features/registrations/lib/registrationNeeds"
 
 const baseSchema = z.object({
   firstName: z
@@ -123,6 +128,27 @@ const EMPTY: RegistrationFormValues = {
   conditionsConfirmed: false,
 }
 
+/**
+ * The four steps of the registration (S5-T03) and the fields each one validates before the next.
+ * Every field stays in the one form, so moving between the steps never loses a value.
+ */
+const STEPS: { title: string; fields: FieldPath<RegistrationFormValues>[] }[] = [
+  { title: "Termíny", fields: ["termIds"] },
+  {
+    title: "Účastník a kontakt",
+    fields: ["firstName", "lastName", "email", "phone", "gender", "genderOther"],
+  },
+  { title: "Doplňující údaje", fields: ["answers", "needs"] },
+  { title: "Souhrn a odeslání", fields: ["conditionsConfirmed"] },
+]
+const STEP_TITLES = STEPS.map((step) => step.title)
+const LAST_STEP = STEPS.length - 1
+const QUESTIONS_STEP = STEPS.findIndex((step) => step.fields.includes("answers"))
+
+/** Smooth scrolling only for those who did not ask the system for reduced motion. */
+const scrollBehavior = (): ScrollBehavior =>
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+
 type RegistrationFormProps = {
   terms: SelectableTerm[]
   /** Participation terms of the event (F07); blank means nothing to confirm. */
@@ -144,8 +170,8 @@ type RegistrationFormProps = {
 }
 
 // The fixed form of an adult participant (S2-07), with the optional
-// transport, diet and health data for the whole registration (F63). Free beds,
-// occupancy and waitlisting are deliberately absent: the server decides each
+// transport, diet and health data for the whole registration (F63), in four steps (S5-T03).
+// Free beds, occupancy and waitlisting are deliberately absent: the server decides each
 // term when saving (S2-08), and a full term can be selected like any other.
 export function RegistrationForm({
   terms,
@@ -159,8 +185,6 @@ export function RegistrationForm({
   onSubmit,
 }: RegistrationFormProps) {
   const hasConditions = conditions.trim() !== ""
-  const hasRequiredParticipationAnswer =
-    isGenderRequired || questions.some((question) => question.isRequired)
   const schema = useMemo(
     () => createSchema(hasConditions, questions, isGenderRequired),
     [hasConditions, questions, isGenderRequired],
@@ -172,12 +196,15 @@ export function RegistrationForm({
     defaultValues: { ...EMPTY, ...initialValues, conditionsConfirmed: false },
   })
   const { setError } = form
-  const selectedIds = useWatch({ control: form.control, name: "termIds" })
+  const [step, setStep] = useState(0)
+  const [reached, setReached] = useState(0)
+  const formElement = useRef<HTMLFormElement>(null)
+  const stepHeading = useRef<HTMLHeadingElement>(null)
+  const hasMoved = useRef(false)
+  const values = useWatch({ control: form.control })
+  const selectedIds = values.termIds ?? []
   const selected = terms.filter((term) => selectedIds.includes(term.id))
   const totalMinor = selected.reduce((sum, term) => sum + term.priceMinor, 0)
-  const needsErrors = form.formState.errors.needs
-
-  const genderOther = useWatch({ control: form.control, name: "genderOther" })
 
   // Only a change is reported, not the opened form: prefilled values that were
   // never touched are no draft (S4-08).
@@ -200,353 +227,505 @@ export function RegistrationForm({
     return () => subscription.unsubscribe()
   }, [form, onValuesChange])
 
+  // A new step starts at its heading, for the keyboard and the screen reader alike.
+  useEffect(() => {
+    if (!hasMoved.current) return
+    stepHeading.current?.focus({ preventScroll: true })
+    formElement.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() })
+  }, [step])
+
+  const goTo = (next: number) => {
+    hasMoved.current = true
+    setStep(next)
+    setReached((furthest) => Math.max(furthest, next))
+  }
+
+  // The first invalid field in page order, whatever kind of control it is, once its error shows.
+  const focusFirstInvalid = () =>
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const field = formElement.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+        field?.focus({ preventScroll: true })
+        field?.scrollIntoView({ block: "center", behavior: scrollBehavior() })
+      }),
+    )
+
+  const goToStepOf = (fields: string[]) => {
+    const invalid = STEPS.findIndex((candidate) =>
+      candidate.fields.some((name) => fields.includes(name)),
+    )
+    if (invalid >= 0 && invalid !== step) goTo(invalid)
+    focusFirstInvalid()
+  }
+
+  // A refused term selection is explained at the terms, so the form returns to them.
   useEffect(() => {
     if (submitError?.kind === "terms") {
       setError("termIds", { type: "server", message: submitError.message })
+      hasMoved.current = true
+      setStep(0)
     }
     if (submitError?.kind === "conditions") {
       setError("conditionsConfirmed", { type: "server", message: submitError.message })
     }
+    // Changed questions are explained where they are answered.
+    if (submitError?.kind === "questions") {
+      hasMoved.current = true
+      setStep(QUESTIONS_STEP)
+    }
   }, [submitError, setError])
 
+  const next = async () => {
+    // The answers and the needs are one field each with errors per part; react-hook-form keeps
+    // such an error from a step's check only when the check names the parts.
+    const fields: FieldPath<RegistrationFormValues>[] =
+      step === 2
+        ? [
+            ...questions.map((question) => `answers.${question.id}` as const),
+            "needs.transportThere",
+            "needs.transportThereNote",
+            "needs.transportBack",
+            "needs.transportBackNote",
+            "needs.diet",
+            "needs.dietNote",
+            "needs.health",
+          ]
+        : STEPS[step]!.fields
+    const isValid = await form.trigger(fields)
+    if (isValid) goTo(step + 1)
+    else focusFirstInvalid()
+  }
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
-    const formElement = event.currentTarget
-    return form.handleSubmit(onSubmit, () => {
-      // The first invalid field in page order, whatever kind of control it is.
-      // Wait for the errors to be rendered into the fields.
-      requestAnimationFrame(() => {
-        const field = formElement.querySelector<HTMLElement>('[aria-invalid="true"]')
-        field?.focus({ preventScroll: true })
-        field?.scrollIntoView({ block: "center", behavior: "smooth" })
-      })
-    })(event)
+    // Enter in a field of an earlier step moves on instead of sending.
+    if (step < LAST_STEP) {
+      event.preventDefault()
+      void next()
+      return
+    }
+    return form.handleSubmit(onSubmit, (errors) => goToStepOf(Object.keys(errors)))(event)
   }
 
   if (terms.length === 0) {
     return (
       <EmptyState
-        icon={CalendarX}
+        icon={IconCalendarX}
         title="Akce nemá termíny k výběru"
         description="Pořadatel zatím nevypsal žádný termín, a proto se na akci nelze přihlásit. Zkuste to později."
       />
     )
   }
 
+  const hasExtras =
+    Object.values(values.answers ?? {}).some(Boolean) ||
+    !sameNeeds(form.getValues("needs"), NO_NEEDS)
+  const doneSummaries = [
+    selected.map((term) => term.label).join(", "),
+    [`${values.firstName ?? ""} ${values.lastName ?? ""}`.trim(), values.email]
+      .filter(Boolean)
+      .join(", "),
+    hasExtras ? "Doplněno" : "Nic nedoplněno",
+  ]
+
   return (
     <Form {...form}>
       <form
+        ref={formElement}
         noValidate
         aria-label="Přihláška na akci"
         onSubmit={submit}
-        className="space-y-10"
+        className="scroll-mt-24 space-y-4"
       >
-        <section
-          aria-labelledby="registration-terms-heading"
-          className="space-y-5 rounded-lg border border-border bg-card p-4 sm:p-6"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2
-              id="registration-terms-heading"
-              className="text-h4"
-            >
-              Termíny
-            </h2>
-            <Badge variant="outline">Povinné</Badge>
-          </div>
-          <FormField
-            control={form.control}
-            name="termIds"
-            render={({ field, fieldState }) => (
-              <FormItem>
-                <FieldSet>
-                  <FieldLegend className="sr-only">Termíny</FieldLegend>
-                  <div className="space-y-3">
-                    {terms.map((term) => {
-                      const id = `registration-term-${term.id}`
-                      return (
-                        <div
-                          key={term.id}
-                          className="relative rounded-lg border border-border bg-background p-3 has-data-[state=checked]:border-foreground"
-                        >
-                          <Field
-                            orientation="horizontal"
-                            data-invalid={fieldState.error ? true : undefined}
-                          >
-                            <Checkbox
-                              id={id}
-                              aria-invalid={fieldState.error ? true : undefined}
-                              checked={field.value.includes(term.id)}
-                              onCheckedChange={(checked) =>
-                                field.onChange(
-                                  checked === true
-                                    ? [...field.value, term.id]
-                                    : field.value.filter((termId) => termId !== term.id),
-                                )
-                              }
-                            />
-                            <FieldLabel
-                              htmlFor={id}
-                              className="relative min-w-0 flex-1 after:absolute after:inset-0"
-                            >
-                              <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                                <span className="min-w-0 break-words">
-                                  {term.label}
-                                  <span className="mt-2 block font-normal text-muted-foreground">
-                                    {formatCalendarRange(term.startDate, term.endDate)}
-                                  </span>
-                                </span>
-                                <span className="tabular-nums">{formatCzk(term.priceMinor)}</span>
-                              </span>
-                            </FieldLabel>
-                          </Field>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </FieldSet>
-                <FormMessage className="min-h-0" />
-              </FormItem>
-            )}
-          />
+        <RegistrationStepRail
+          steps={STEP_TITLES}
+          current={step}
+          reached={reached}
+          onSelect={goTo}
+        />
 
-          <div className="space-y-2">
+        {STEPS.slice(0, step).map((done, index) => (
+          <Card key={done.title}>
+            <CardContent>
+              <div className="flex items-center gap-3">
+                <span
+                  aria-hidden
+                  className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"
+                >
+                  <IconCheck className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{done.title}</p>
+                  <p className="text-sm wrap-break-word text-muted-foreground">
+                    {doneSummaries[index]}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Změnit ${done.title.toLowerCase()}`}
+                  onClick={() => goTo(index)}
+                >
+                  Změnit
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+
+        <Card>
+          <CardContent>
             <section
-              aria-labelledby="registration-total-heading"
-              aria-live="polite"
-              className="flex items-center gap-3 rounded-lg bg-muted p-3"
+              aria-labelledby="registration-step-heading"
+              className="space-y-6"
             >
-              <p
-                id="registration-total-heading"
-                className="min-w-0 flex-1 text-sm font-medium"
-              >
-                Cena vybraných termínů
-              </p>
-              <span className="text-base font-semibold tabular-nums">{formatCzk(totalMinor)}</span>
-            </section>
-            <p className="text-sm text-muted-foreground">
-              Nejde o částku k úhradě. Potvrzení účasti v jednotlivých termínech a částku k úhradě
-              uvidíte po odeslání.
-            </p>
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="registration-contact-heading"
-          className="space-y-5 rounded-lg border border-border bg-card p-4 sm:p-6"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2
-              id="registration-contact-heading"
-              className="text-h4"
-            >
-              Kontaktní údaje
-            </h2>
-            <Badge variant="outline">Povinné</Badge>
-          </div>
-          <FieldSet>
-            <FieldLegend className="sr-only">Kontaktní údaje</FieldLegend>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="firstName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      Jméno <RequiredMark />
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        autoComplete="given-name"
-                        aria-required
-                        placeholder="Zadejte své jméno"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage className="min-h-0" />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="lastName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      Příjmení <RequiredMark />
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        autoComplete="family-name"
-                        aria-required
-                        placeholder="Zadejte své příjmení"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage className="min-h-0" />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      E-mail <RequiredMark />
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        type="email"
-                        aria-required
-                        autoComplete="email"
-                        placeholder="jmeno@example.cz"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage className="min-h-0" />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      Telefon <RequiredMark />
-                    </FormLabel>
-                    <FormControl>
-                      <PhoneField {...field} />
-                    </FormControl>
-                    <FormMessage className="min-h-0" />
-                  </FormItem>
-                )}
-              />
-            </div>
-          </FieldSet>
-        </section>
-
-        {questions.length > 0 || isGenderRequired ? (
-          <section
-            aria-labelledby="registration-questions-heading"
-            className="space-y-6 rounded-lg border border-border bg-card p-4 sm:p-6"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
               <h2
-                id="registration-questions-heading"
-                className="text-h4"
+                id="registration-step-heading"
+                ref={stepHeading}
+                tabIndex={-1}
+                className="text-h3 outline-none"
               >
-                Otázky k účasti
+                {STEPS[step]!.title}
               </h2>
-              {hasRequiredParticipationAnswer ? (
-                <Badge variant="outline">Povinné</Badge>
-              ) : (
-                <Badge variant="secondary">Nepovinné</Badge>
-              )}
-            </div>
-            <div className="space-y-6">
-              {isGenderRequired ? (
-                <FormField
-                  control={form.control}
-                  name="gender"
-                  render={({ field, fieldState }) => (
-                    <GenderField
-                      id="registration-gender"
-                      isRequired
-                      error={fieldState.error?.message}
-                      value={{ gender: field.value, genderOther: genderOther ?? null }}
-                      onChange={(answer) => {
-                        field.onChange(answer.gender)
-                        form.setValue("genderOther", answer.genderOther)
-                      }}
-                    />
-                  )}
-                />
+
+              {step === 0 ? (
+                <>
+                  <FormField
+                    control={form.control}
+                    name="termIds"
+                    render={({ field, fieldState }) => (
+                      <FormItem>
+                        <FieldSet>
+                          <FieldLegend className="sr-only">Termíny</FieldLegend>
+                          <div className="space-y-3">
+                            {terms.map((term) => {
+                              const id = `registration-term-${term.id}`
+                              return (
+                                <div
+                                  key={term.id}
+                                  className="relative rounded-xl border border-input bg-card p-4 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-accent"
+                                >
+                                  <Field
+                                    orientation="horizontal"
+                                    data-invalid={fieldState.error ? true : undefined}
+                                  >
+                                    <Checkbox
+                                      id={id}
+                                      aria-invalid={fieldState.error ? true : undefined}
+                                      checked={field.value.includes(term.id)}
+                                      onCheckedChange={(checked) =>
+                                        field.onChange(
+                                          checked === true
+                                            ? [...field.value, term.id]
+                                            : field.value.filter((termId) => termId !== term.id),
+                                        )
+                                      }
+                                    />
+                                    <FieldLabel
+                                      htmlFor={id}
+                                      className="relative min-w-0 flex-1 after:absolute after:inset-0"
+                                    >
+                                      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                                        <span className="min-w-0 break-words">
+                                          {term.label}
+                                          <span className="mt-2 block font-normal text-muted-foreground">
+                                            {formatCalendarRange(term.startDate, term.endDate)}
+                                          </span>
+                                        </span>
+                                        <span className="font-mono">
+                                          {formatCzk(term.priceMinor)}
+                                        </span>
+                                      </span>
+                                    </FieldLabel>
+                                  </Field>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </FieldSet>
+                        <FormMessage className="min-h-0" />
+                      </FormItem>
+                    )}
+                  />
+                  <PaymentNote />
+                </>
               ) : null}
-              {questions.length > 0 ? (
-                <FormField
-                  control={form.control}
-                  name="answers"
-                  render={({ field }) => (
-                    <QuestionAnswersFields
-                      idPrefix="registration-answer"
-                      questions={questions}
-                      value={field.value}
-                      onChange={field.onChange}
-                      errors={Object.fromEntries(
-                        questions.map((question) => [
-                          question.id,
-                          (
-                            form.formState.errors.answers as
-                              Record<string, { message?: string }> | undefined
-                          )?.[question.id]?.message,
-                        ]),
+
+              {step === 1 ? (
+                <>
+                  <FieldSet>
+                    <FieldLegend className="sr-only">Kontaktní údaje</FieldLegend>
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <FormField
+                        control={form.control}
+                        name="firstName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>
+                              Jméno <RequiredMark />
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                autoComplete="given-name"
+                                aria-required
+                                placeholder="Zadejte své jméno"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage className="min-h-0" />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="lastName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>
+                              Příjmení <RequiredMark />
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                autoComplete="family-name"
+                                aria-required
+                                placeholder="Zadejte své příjmení"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage className="min-h-0" />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <FormField
+                        control={form.control}
+                        name="email"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>
+                              E-mail <RequiredMark />
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="email"
+                                aria-required
+                                autoComplete="email"
+                                placeholder="jmeno@example.cz"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage className="min-h-0" />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="phone"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>
+                              Telefon <RequiredMark />
+                            </FormLabel>
+                            <FormControl>
+                              <PhoneField {...field} />
+                            </FormControl>
+                            <FormMessage className="min-h-0" />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </FieldSet>
+                  {isGenderRequired ? (
+                    <FormField
+                      control={form.control}
+                      name="gender"
+                      render={({ field, fieldState }) => (
+                        <GenderField
+                          id="registration-gender"
+                          isRequired
+                          error={fieldState.error?.message}
+                          value={{ gender: field.value, genderOther: values.genderOther ?? null }}
+                          onChange={(answer) => {
+                            field.onChange(answer.gender)
+                            form.setValue("genderOther", answer.genderOther)
+                          }}
+                        />
                       )}
                     />
-                  )}
-                />
+                  ) : null}
+                </>
               ) : null}
-            </div>
+
+              {step === QUESTIONS_STEP ? (
+                <>
+                  {submitError?.kind === "questions" ? (
+                    <SubmitErrorAlert
+                      error={submitError}
+                      hasConditionsField={hasConditions}
+                    />
+                  ) : null}
+                  {questions.length > 0 ? (
+                    <StepPart title="Otázky k účasti">
+                      <FormField
+                        control={form.control}
+                        name="answers"
+                        // The field's own state: it renders again when the step's check sets an error.
+                        render={({ field, fieldState }) => (
+                          <QuestionAnswersFields
+                            idPrefix="registration-answer"
+                            questions={questions}
+                            value={field.value}
+                            onChange={field.onChange}
+                            errors={Object.fromEntries(
+                              questions.map((question) => [
+                                question.id,
+                                (
+                                  fieldState.error as
+                                    Record<string, { message?: string }> | undefined
+                                )?.[question.id]?.message,
+                              ]),
+                            )}
+                          />
+                        )}
+                      />
+                    </StepPart>
+                  ) : null}
+                  <StepPart title="Doprava, strava a zdraví">
+                    <FieldSet>
+                      <FieldLegend className="sr-only">Doprava, strava a zdraví</FieldLegend>
+                      <FormField
+                        control={form.control}
+                        name="needs"
+                        render={({ field, fieldState }) => {
+                          const errors = fieldState.error as
+                            | Partial<Record<keyof RegistrationNeeds, { message?: string }>>
+                            | undefined
+                          return (
+                            <RegistrationNeedsFields
+                              defaultValue={field.value}
+                              onChange={field.onChange}
+                              errors={{
+                                transportThere: errors?.transportThere?.message,
+                                transportThereNote: errors?.transportThereNote?.message,
+                                transportBack: errors?.transportBack?.message,
+                                transportBackNote: errors?.transportBackNote?.message,
+                                diet: errors?.diet?.message,
+                                dietNote: errors?.dietNote?.message,
+                                health: errors?.health?.message,
+                              }}
+                            />
+                          )
+                        }}
+                      />
+                    </FieldSet>
+                  </StepPart>
+                </>
+              ) : null}
+
+              {step === LAST_STEP ? (
+                <>
+                  <ul className="divide-y">
+                    {selected.map((term) => (
+                      <li
+                        key={term.id}
+                        className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0"
+                      >
+                        <span className="min-w-0">
+                          <span className="block font-semibold wrap-break-word">{term.label}</span>
+                          <span className="block text-sm text-muted-foreground">
+                            {formatCalendarRange(term.startDate, term.endDate)}
+                          </span>
+                        </span>
+                        <span className="font-mono">{formatCzk(term.priceMinor)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <PaymentNote />
+                  {hasConditions ? (
+                    <ParticipationConditionsField
+                      control={form.control}
+                      conditions={conditions}
+                    />
+                  ) : null}
+                  {submitError ? (
+                    <SubmitErrorAlert
+                      error={submitError}
+                      hasConditionsField={hasConditions}
+                    />
+                  ) : null}
+                </>
+              ) : null}
+            </section>
+          </CardContent>
+        </Card>
+
+        {/* The price and the way on stay on screen while the step scrolls. */}
+        <div className="sticky bottom-3 z-10 flex items-center gap-3 rounded-full bg-sidebar py-2 pr-2 pl-5 text-sidebar-foreground shadow-lg">
+          <section
+            aria-labelledby="registration-total-heading"
+            aria-live="polite"
+            className="min-w-0 flex-1"
+          >
+            <p
+              id="registration-total-heading"
+              className="text-xs"
+            >
+              Cena vybraných termínů
+            </p>
+            <p className="font-mono text-base font-semibold">{formatCzk(totalMinor)}</p>
           </section>
-        ) : null}
-
-        <section
-          aria-label="Doprava, strava a zdraví"
-          className="space-y-6 rounded-lg border border-border bg-card p-4 sm:p-6"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-h4">Doprava, strava a zdraví</h2>
-          </div>
-          <FieldSet>
-            <FieldLegend className="sr-only">Doprava, strava a zdraví</FieldLegend>
-            <FormField
-              control={form.control}
-              name="needs"
-              render={({ field }) => (
-                <RegistrationNeedsFields
-                  defaultValue={field.value}
-                  onChange={field.onChange}
-                  errors={{
-                    transportThere: needsErrors?.transportThere?.message,
-                    transportThereNote: needsErrors?.transportThereNote?.message,
-                    transportBack: needsErrors?.transportBack?.message,
-                    transportBackNote: needsErrors?.transportBackNote?.message,
-                    diet: needsErrors?.diet?.message,
-                    dietNote: needsErrors?.dietNote?.message,
-                    health: needsErrors?.health?.message,
-                  }}
-                />
-              )}
-            />
-          </FieldSet>
-        </section>
-
-        {hasConditions ? (
-          <ParticipationConditionsField
-            control={form.control}
-            conditions={conditions}
-          />
-        ) : null}
-
-        {submitError ? (
-          <SubmitErrorAlert
-            error={submitError}
-            hasConditionsField={hasConditions}
-          />
-        ) : null}
-
-        <PendingButton
-          type="submit"
-          size="lg"
-          className="w-full max-w-sm sm:w-auto"
-          isPending={isSubmitting}
-        >
-          {isSubmitting ? "Odesílám přihlášku…" : "Odeslat přihlášku"}
-        </PendingButton>
+          {step > 0 ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              aria-label="Zpět"
+              onClick={() => goTo(step - 1)}
+            >
+              <IconArrowLeft aria-hidden />
+            </Button>
+          ) : null}
+          {step < LAST_STEP ? (
+            <Button
+              type="button"
+              onClick={() => void next()}
+            >
+              Pokračovat
+            </Button>
+          ) : (
+            <PendingButton
+              type="submit"
+              isPending={isSubmitting}
+            >
+              {isSubmitting ? "Odesílám přihlášku…" : "Odeslat přihlášku"}
+            </PendingButton>
+          )}
+        </div>
       </form>
     </Form>
+  )
+}
+
+function PaymentNote() {
+  return (
+    <p className="text-sm text-muted-foreground">
+      Nejde o částku k úhradě. Potvrzení účasti v jednotlivých termínech a částku k úhradě uvidíte
+      po odeslání.
+    </p>
+  )
+}
+
+// A titled part of a step, e.g. the questions and the needs of „Doplňující údaje“.
+function StepPart({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section
+      aria-label={title}
+      className="space-y-4 border-t pt-6 first:border-t-0 first:pt-0"
+    >
+      <h3 className="text-h4">{title}</h3>
+      {children}
+    </section>
   )
 }
 

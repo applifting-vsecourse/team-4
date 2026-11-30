@@ -20,13 +20,12 @@ const TERM_ID = TERM_JULY.termId
 const TERM_LABEL = TERM_JULY.label
 const PENDING = makeOwnChange({ registrationId: REGISTRATION_ID })
 
-const detailUrl = (tab: string, search = "") =>
-  eventUrl(`/registrations/${REGISTRATION_ID}?tab=${tab}${search}`)
+const DETAIL_URL = eventUrl(`/registrations/${REGISTRATION_ID}`)
 
 const meta = {
   title: "Screens/Event/RegistrationDetail",
   ...screenMeta,
-  args: { url: eventUrl(`/registrations/${REGISTRATION_ID}`) },
+  args: { url: DETAIL_URL },
   beforeEach: ({ msw }) => {
     msw.use(...organizerBackend())
   },
@@ -44,7 +43,6 @@ export const PoFeedbackLayoutPreview: Story = { play: showsHeading(NAME) }
 
 /** One action changes the registration for the participant (F10-1); no inline corrections. */
 export const EditAction: Story = {
-  args: { url: detailUrl("needs") },
   play: async (context) => {
     await showsHeading(NAME)(context)
     const edit = context.canvas.getByRole("link", { name: "Upravit přihlášku" })
@@ -58,7 +56,6 @@ export const EditAction: Story = {
 
 /** Historie změn names who changed the registration and keeps the old and new values (F10-1). */
 export const ChangeHistoryAuthors: Story = {
-  args: { url: detailUrl("history") },
   beforeEach: ({ msw }) => {
     msw.use(
       ...registrationHandlers.registrationChanges([
@@ -89,7 +86,6 @@ export const ChangeHistoryAuthors: Story = {
 
 /** The participant's roommate wishes, read-only for the organizer (S4-05). */
 export const RoommateWishes: Story = {
-  args: { url: detailUrl("accommodation") },
   play: async (context) => {
     await showsHeading(NAME)(context)
     await expect(await context.canvas.findByText("Přání na spolubydlící")).toBeVisible()
@@ -102,7 +98,6 @@ const ORGANIZER_WISHES_URL =
 
 /** No wishes yet. */
 export const RoommateWishesNone: Story = {
-  args: { url: detailUrl("accommodation") },
   beforeEach: ({ msw }) => {
     msw.use(
       http.get(apiUrl(ORGANIZER_WISHES_URL), () =>
@@ -118,7 +113,6 @@ export const RoommateWishesNone: Story = {
 
 /** The wishes failed to load: the rest of the detail stays, with a retry. */
 export const RoommateWishesFailed: Story = {
-  args: { url: detailUrl("accommodation") },
   beforeEach: ({ msw }) => {
     msw.use(...failOn("get", ORGANIZER_WISHES_URL))
   },
@@ -132,7 +126,6 @@ export const RoommateWishesFailed: Story = {
 
 /** "Aktualizovat" also reloads the wishes, not only the registration. */
 export const RoommateWishesRefreshed: Story = {
-  args: { url: detailUrl("accommodation") },
   beforeEach: ({ msw }) => {
     let requests = 0
     msw.use(
@@ -238,7 +231,6 @@ export const DecidedElsewhere: Story = {
 
 /** Decided requests stay in the history of the registration. */
 export const ChangeHistory: Story = {
-  args: { url: detailUrl("history") },
   beforeEach: ({ msw }) => {
     msw.use(
       ...registrationHandlers.registrationChanges([
@@ -251,7 +243,6 @@ export const ChangeHistory: Story = {
 
 /** A registration that was never changed: the history says so instead of vanishing. */
 export const ChangeHistoryEmpty: Story = {
-  args: { url: detailUrl("history") },
   beforeEach: ({ msw }) => {
     msw.use(...registrationHandlers.registrationChanges([]))
   },
@@ -259,7 +250,6 @@ export const ChangeHistoryEmpty: Story = {
 }
 
 export const ChangesLoadFailed: Story = {
-  args: { url: detailUrl("history") },
   beforeEach: ({ msw }) => {
     msw.use(...failOn("get", `${DETAIL}/changes`))
   },
@@ -268,7 +258,6 @@ export const ChangesLoadFailed: Story = {
 
 /** The answer needs the organizer's own decision about accommodation (F39-1). */
 export const NeedsDetermination: Story = {
-  args: { url: detailUrl("accommodation") },
   beforeEach: ({ msw }) => {
     msw.use(
       http.get(apiUrl(DETAIL), () =>
@@ -285,7 +274,6 @@ export const NeedsDetermination: Story = {
 }
 
 export const RecordPaymentDialog: Story = {
-  args: { url: detailUrl("payments") },
   play: async ({ canvas }) => {
     const dialog = await openDialog(canvas, "Zaznamenat platbu")
     await expect(within(dialog).getByLabelText("Přijatá částka (Kč)")).toBeVisible()
@@ -293,7 +281,6 @@ export const RecordPaymentDialog: Story = {
 }
 
 export const RecordPaymentFailed: Story = {
-  args: { url: detailUrl("payments") },
   beforeEach: ({ msw }) => {
     msw.use(...failOn("post", `${DETAIL}/payments`))
   },
@@ -341,47 +328,46 @@ export const QuestionAnswers: Story = {
   },
 }
 
-/** Opened from the evaluation: the Termíny tab points at that term (F38-1). */
+/** Opened from the evaluation: the terms point at that term (F38-1). */
 export const OpenedFromEvaluation: Story = {
-  args: { url: detailUrl("terms", `&term=${TERM_ID}&fromTerm=${TERM_ID}`) },
+  args: { url: `${DETAIL_URL}?term=${TERM_ID}&fromTerm=${TERM_ID}` },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("tab", { name: "Termíny", selected: true })).toBeVisible()
-    const current = canvas.getByText(TERM_LABEL).closest("li")
+    const current = (await canvas.findByText(TERM_LABEL)).closest("li")
     await expect(current).toHaveAttribute("aria-current", "true")
   },
 }
 
-/** An unknown tab in the link opens the personal data. */
-export const UnknownTab: Story = {
-  args: { url: detailUrl("neexistuje") },
-  play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByRole("tab", { name: "Osobní údaje", selected: true }),
-    ).toBeVisible()
-  },
-}
-
-/** The summary and a waiting request stay above every tab. */
-export const TabsKeepSummary: Story = {
+/** One page per G (S5-T03-2): no tabs; payment and contact in the aside, the rest in the main column. */
+export const OnePageWithAside: Story = {
   beforeEach: ({ msw }) => {
     msw.use(...registrationHandlers.registrationChanges([PENDING]))
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("tab", { name: "Platby" }, { timeout: 5000 }))
-    await expect(canvas.getByRole("tab", { name: "Platby", selected: true })).toBeVisible()
+  play: async (context) => {
+    await showsHeading(NAME)(context)
+    const { canvas } = context
+    await expect(canvas.queryByRole("tab")).not.toBeInTheDocument()
+    // A waiting request stays above the columns.
     await expect(await canvas.findByRole("button", { name: "Schválit" })).toBeVisible()
-    await expect(canvas.getByText(/Potvrzené \d+ · Čekající \d+/)).toBeVisible()
-    await expect(canvas.getByRole("button", { name: "Zaznamenat platbu" })).toBeVisible()
+    const aside = within(canvas.getByRole("complementary", { name: "Platba a kontakt" }))
+    await expect(aside.getByRole("button", { name: "Zaznamenat platbu" })).toBeVisible()
+    await expect(aside.getByText("Zbývá zaplatit")).toBeVisible()
+    await expect(aside.getByRole("link", { name: makeRegistrationDetail().email })).toHaveAttribute(
+      "href",
+      `mailto:${makeRegistrationDetail().email}`,
+    )
+    await expect(canvas.getByRole("link", { name: "Napsat e-mail" })).toHaveAttribute(
+      "href",
+      `mailto:${makeRegistrationDetail().email}`,
+    )
+    // The payments section is a link target of the Platby page (S4-09).
+    await expect(canvas.getByText("Přijaté platby").closest("#platby")).not.toBeNull()
   },
 }
 
-/** A link from the meal notes (S5-04) opens Potřeby and brings the diet into view. */
+/** A link from the meal notes (S5-04) brings the diet into view. */
 export const OpenedAtDiet: Story = {
-  args: { url: `${detailUrl("needs")}#strava` },
+  args: { url: `${DETAIL_URL}#strava` },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByRole("tab", { name: "Potřeby" }, { timeout: 5000 }),
-    ).toHaveAttribute("aria-selected", "true")
     const diet = await canvas.findByText("Strava", { selector: "dt" })
     await expect(diet.closest("#strava")).not.toBeNull()
     await waitFor(

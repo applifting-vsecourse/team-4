@@ -1,45 +1,50 @@
 import { type ReactNode } from "react"
-import { Link } from "@tanstack/react-router"
 import {
-  ArrowRight,
-  BedDouble,
-  CalendarCog,
-  MailCheck,
-  Search,
-  WalletCards,
-  type LucideIcon,
-} from "lucide-react"
+  IconArrowRight,
+  IconBed,
+  IconCalendarCog,
+  IconMailCheck,
+  IconSearch,
+  IconWallet,
+  type TablerIcon,
+} from "@tabler/icons-react"
+import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
 import { BrandMark } from "@/components/BrandMark"
-import { Badge } from "@/components/ui/badge"
+import {
+  EventThingsIllustration,
+  ParticipantPhoneIllustration,
+  RoomsIllustration,
+} from "@/components/Illustrations"
+import { OrganizerInvite } from "@/components/OrganizerInvite"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
 import { cn } from "@/lib/utils"
 
-import { IllustratedSections } from "./IllustratedSections"
+import { ProductTour } from "./ProductTour"
 
-// Landing page in the S3-T2 "Ticket stub" direction (A). Two audiences, one page: organizers
-// (dark panel, leads) and participants (light panel). Colours come only from semantic tokens.
-// Every catalog entry leads to the public catalog (F54-2a); the page shows a preview of it.
+// Landing page in brand direction G (S5-T03): what akc.io is, how an event runs in it, its two
+// audiences, the catalog, and a way in for each. Colours come only from tokens; the illustrations
+// fit every kind of event (PO: not only camps). Every catalog entry leads to the public catalog
+// (F54-2a); the page shows a preview of it.
 
-const WRAP = "mx-auto w-full max-w-280 px-4 md:px-8"
-const LABEL = "font-mono text-xs tracking-widest uppercase"
+const WRAP = "mx-auto w-full max-w-6xl px-4 md:px-8"
+
+const EVENT_KINDS = ["Tábory", "Kurzy", "Soustředění", "Víkendovky", "Workshopy"]
 
 const ORGANIZER_POINTS = [
   {
-    icon: CalendarCog,
+    icon: IconCalendarCog,
     title: "Termíny a kapacita",
     text: "Založíte akci s více termíny. Kapacitu spočítáme z pokojů a lůžek.",
   },
   {
-    icon: WalletCards,
+    icon: IconWallet,
     title: "Přihlášky a platby",
     text: "Vidíte, kdo je potvrzený, kdo čeká a kdo už zaplatil.",
   },
   {
-    icon: BedDouble,
+    icon: IconBed,
     title: "Do katalogu jedním klikem",
     text: "Hotovou akci zveřejníte tam, kde ji lidé hledají.",
   },
@@ -47,26 +52,20 @@ const ORGANIZER_POINTS = [
 
 const PARTICIPANT_POINTS = [
   {
-    icon: Search,
+    icon: IconSearch,
     title: "Katalog akcí",
-    text: "Projděte nabídku táborů a soustředění a vyberte termín.",
+    text: "Projděte nabídku a vyberte akci i termín.",
   },
   {
-    icon: MailCheck,
+    icon: IconMailCheck,
     title: "Návrat k přihláškám bez hesla",
     text: "Zadejte e-mail, se kterým jste se přihlásili. Odkaz pro vstup vám pošleme.",
   },
   {
-    icon: WalletCards,
+    icon: IconWallet,
     title: "Stav přihlášky a platby",
     text: "Potvrzení i platební údaje máte na jednom místě.",
   },
-]
-
-const PAIRS = [
-  ["Vytvoříte akci a termíny", "Najdou ji v katalogu"],
-  ["Nastavíte pokoje a cenu", "Přihlásí se e-mailem"],
-  ["Sledujete obsazenost a platby", "Vidí stav své přihlášky"],
 ]
 
 // Placeholders until PO delivers contact details and legal texts.
@@ -101,40 +100,38 @@ export function LandingPage({
       <main
         id="obsah"
         tabIndex={-1}
-        className="outline-none"
+        className="space-y-20 pb-16 outline-none md:space-y-28 md:pb-24"
       >
-        {/* Hero: dominant headline left, tilted event ticket right. */}
         <section
           aria-labelledby="uvod-nadpis"
-          // The tilted ticket's backdrop reaches past a 360 px viewport; clip it, not the page.
-          className="overflow-x-clip pt-12 pb-12 md:pt-24 md:pb-16"
+          className={cn(WRAP, "pt-6 md:pt-10")}
         >
-          <div className={cn(WRAP, "grid items-center gap-14 md:grid-cols-12")}>
-            <div className="flex flex-col gap-8 md:col-span-7">
-              <p className={cn(LABEL, "text-muted-foreground")}>
-                Přihlášky · ubytování · platby · katalog
+          <div className="grid overflow-hidden rounded-3xl bg-card text-card-foreground shadow-sm md:grid-cols-2">
+            <div className="h-48 sm:h-64 md:order-last md:h-auto md:min-h-112">
+              <EventThingsIllustration />
+            </div>
+            <div className="space-y-6 p-6 sm:p-10 md:self-center">
+              <p className="text-sm font-medium text-muted-foreground">
+                Přihlášky, ubytování a platby na jednom místě
               </p>
               <h1
                 id="uvod-nadpis"
-                className="text-6xl leading-tight font-semibold tracking-tighter text-balance md:text-7xl lg:text-8xl"
+                className="text-5xl text-balance md:text-6xl"
               >
-                Akce bez{" "}
-                <mark className="mt-3 inline-block bg-primary px-3 text-primary-foreground">
-                  chaosu
-                </mark>
+                Akce bez chaosu
               </h1>
               <p className="max-w-xl text-lg text-balance">
                 Pořadatelé mají celou akci pod kontrolou. Účastníci najdou akci, přihlásí se a vědí,
                 na čem jsou.
               </p>
-              <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="flex flex-wrap gap-3">
                 <Button
                   asChild
                   size="lg"
                 >
                   <Link to={ROUTES.login}>
                     Chci pořádat akci
-                    <ArrowRight aria-hidden />
+                    <IconArrowRight aria-hidden />
                   </Link>
                 </Button>
                 <Button
@@ -145,240 +142,175 @@ export function LandingPage({
                   <Link to={ROUTES.catalog}>Hledám akci</Link>
                 </Button>
               </div>
-            </div>
-
-            <div className="relative isolate md:col-span-5">
-              <div className="absolute inset-0 -z-10 translate-x-4 translate-y-4 rotate-3 rounded-xl bg-primary" />
-              <div className="-rotate-2">
-                <Card>
-                  <CardHeader>
-                    <CardDescription>12.–19. 7. 2027 · Modrá Hora</CardDescription>
-                    <CardTitle>Letní tábor Modrá Hora</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex flex-col gap-4">
-                      <div className="flex flex-col gap-2">
-                        <div className="flex items-baseline justify-between">
-                          <span className="font-mono text-3xl font-semibold tabular-nums">
-                            148 / 180
-                          </span>
-                          <span className="text-sm text-muted-foreground">obsazeno</span>
-                        </div>
-                        <Progress
-                          value={82}
-                          aria-label="Obsazenost 148 z 180 míst"
-                        />
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <Badge variant="success">Potvrzeno 139</Badge>
-                        <Badge variant="warning">Náhradníci 9</Badge>
-                        <Badge variant="secondary">Zaplaceno 87 %</Badge>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
+              <ul
+                aria-label="Pro jaké akce"
+                className="flex flex-wrap gap-2 text-sm"
+              >
+                {EVENT_KINDS.map((kind) => (
+                  <li
+                    key={kind}
+                    className="rounded-full bg-secondary px-3 py-1 text-secondary-foreground"
+                  >
+                    {kind}
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </section>
 
-        <IllustratedSections />
+        <section
+          aria-labelledby="jak-nadpis"
+          className={WRAP}
+        >
+          <div className="mb-10 max-w-2xl space-y-3">
+            <p className="text-sm font-medium text-muted-foreground">Jak to funguje</p>
+            <h2
+              id="jak-nadpis"
+              className="text-4xl text-balance md:text-5xl"
+            >
+              Od první přihlášky po poslední platbu
+            </h2>
+          </div>
+          <ProductTour />
+        </section>
 
-        {/* Two audiences: staggered, deliberately unequal. */}
         <section
           aria-labelledby="dve-strany"
-          className="pt-16 pb-16 md:pt-28 md:pb-28"
+          className={WRAP}
         >
-          <div className={WRAP}>
-            <h2
-              id="dve-strany"
-              className="mb-10 max-w-2xl text-4xl font-semibold tracking-tight text-balance md:text-5xl"
+          <h2
+            id="dve-strany"
+            className="mb-10 max-w-2xl text-4xl text-balance md:text-5xl"
+          >
+            Jedna akce, dvě strany. Každá dostane, co potřebuje.
+          </h2>
+          <div className="grid gap-6 md:grid-cols-2">
+            <article
+              aria-labelledby="pro-poradatele"
+              className="flex flex-col gap-7 overflow-hidden rounded-3xl bg-sidebar p-6 text-sidebar-foreground md:p-8"
             >
-              Jedna akce, dvě strany. Každá dostane, co potřebuje.
-            </h2>
-            <div className="grid items-start gap-6 md:grid-cols-12">
-              <article
-                aria-labelledby="pro-poradatele"
-                className="flex flex-col gap-7 rounded-xl border-2 border-background bg-foreground p-6 text-background md:col-span-7 md:p-8 dark:border-border dark:bg-card dark:text-card-foreground"
-              >
-                <p className={LABEL}>Pro pořadatele</p>
+              <RoomsIllustration className="max-w-64" />
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Pro pořadatele</p>
                 <h3
                   id="pro-poradatele"
-                  className="text-3xl font-semibold tracking-tight text-balance md:text-4xl"
+                  className="text-h2 text-balance"
                 >
                   Celá akce v jedné aplikaci, bez tabulek a e-mailových řetězců.
                 </h3>
-                <AudiencePoints points={ORGANIZER_POINTS} />
-                <div className="flex flex-wrap gap-3">
-                  <Button
-                    asChild
-                    className="w-44"
-                  >
-                    <Link to={ROUTES.login}>
-                      Přihlásit se
-                      <ArrowRight aria-hidden />
-                    </Link>
-                  </Button>
-                  <Button
-                    asChild
-                    variant="secondary"
-                    className="w-44"
-                  >
-                    <Link to={ROUTES.signup}>Založit účet</Link>
-                  </Button>
-                </div>
-                <AudienceLink to={ROUTES.forOrganizers}>Více pro organizátory</AudienceLink>
-              </article>
+              </div>
+              <AudiencePoints points={ORGANIZER_POINTS} />
+              <div className="mt-auto flex flex-wrap gap-3">
+                <Button
+                  asChild
+                  variant="secondary"
+                >
+                  <Link to={ROUTES.login}>
+                    Přihlásit se
+                    <IconArrowRight aria-hidden />
+                  </Link>
+                </Button>
+                <Button
+                  asChild
+                  variant="ghost"
+                >
+                  <Link to={ROUTES.signup}>Založit účet</Link>
+                </Button>
+              </div>
+              <AudienceLink to={ROUTES.forOrganizers}>Více pro organizátory</AudienceLink>
+            </article>
 
-              <article
-                aria-labelledby="pro-ucastniky"
-                className="flex flex-col gap-7 rounded-xl border-2 border-input bg-card p-6 md:col-span-5 md:p-8 dark:border-border"
-              >
-                <p className={cn(LABEL, "text-muted-foreground")}>Pro účastníky</p>
+            <article
+              aria-labelledby="pro-ucastniky"
+              className="flex flex-col gap-7 overflow-hidden rounded-3xl bg-secondary p-6 text-secondary-foreground md:p-8"
+            >
+              <ParticipantPhoneIllustration className="max-w-64" />
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Pro účastníky</p>
                 <h3
                   id="pro-ucastniky"
-                  className="text-2xl font-semibold tracking-tight text-balance md:text-3xl"
+                  className="text-h2 text-balance text-foreground"
                 >
                   Najdete akci, přihlásíte se a víte, na čem jste.
                 </h3>
-                <AudiencePoints
-                  points={PARTICIPANT_POINTS}
-                  isMuted
-                />
-                <div className="flex flex-wrap gap-3">
-                  <Button
-                    asChild
-                    className="w-44"
-                  >
-                    <Link to={ROUTES.catalog}>
-                      Procházet katalog
-                      <ArrowRight aria-hidden />
-                    </Link>
-                  </Button>
-                  <Button
-                    asChild
-                    variant="outline"
-                    className="w-44"
-                  >
-                    <Link to={ROUTES.myRegistrations}>Moje přihlášky</Link>
-                  </Button>
-                </div>
-                <AudienceLink to={ROUTES.forParticipants}>Více pro účastníky</AudienceLink>
-              </article>
-            </div>
+              </div>
+              <AudiencePoints points={PARTICIPANT_POINTS} />
+              <div className="mt-auto flex flex-wrap gap-3">
+                <Button asChild>
+                  <Link to={ROUTES.catalog}>
+                    Procházet katalog
+                    <IconArrowRight aria-hidden />
+                  </Link>
+                </Button>
+                <Button
+                  asChild
+                  variant="outline"
+                >
+                  <Link to={ROUTES.myRegistrations}>Moje přihlášky</Link>
+                </Button>
+              </div>
+              <AudienceLink to={ROUTES.forParticipants}>Více pro účastníky</AudienceLink>
+            </article>
           </div>
         </section>
 
         {/* Catalog preview: the soonest published events and the way into the whole catalog. */}
         <section
           aria-labelledby="katalog-nadpis"
-          className="bg-muted py-16 md:py-28"
+          className={WRAP}
         >
-          <div className={WRAP}>
-            <div className="mb-12 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-              <div className="flex flex-col gap-3">
-                <p className={LABEL}>Katalog akcí</p>
-                <h2
-                  id="katalog-nadpis"
-                  className="max-w-xl text-4xl font-semibold tracking-tight text-balance md:text-5xl"
-                >
-                  Kam se letos vydat?
-                </h2>
-              </div>
-              <div className="flex max-w-sm flex-col items-start gap-4">
-                <p>Akce, které pořadatelé zveřejnili. Vyberte termín a přihlaste se.</p>
-                <Button
-                  asChild
-                  size="lg"
-                >
-                  <Link to={ROUTES.catalog}>
-                    Celý katalog
-                    <ArrowRight aria-hidden />
-                  </Link>
-                </Button>
-              </div>
-            </div>
-            {catalogPreview}
-          </div>
-        </section>
-
-        {/* Mirrored flow: what the organizer does on the left, what the participant sees on the right. */}
-        <section
-          aria-labelledby="jak-nadpis"
-          className="py-16 md:py-28"
-        >
-          <div className={WRAP}>
-            <h2
-              id="jak-nadpis"
-              className="mb-12 max-w-2xl text-4xl font-semibold tracking-tight text-balance md:text-5xl"
-            >
-              Co uděláte vy, to vidí oni.
-            </h2>
-            <div className="mb-4 hidden grid-cols-12 gap-8 md:grid">
-              <p className={cn(LABEL, "col-span-5 text-right")}>Pořadatel</p>
-              <p className={cn(LABEL, "col-span-5 col-start-8")}>Účastník</p>
-            </div>
-            <ol className="flex flex-col">
-              {PAIRS.map(([organizer, participant]) => (
-                <li
-                  key={organizer}
-                  className="grid gap-2 border-t border-border py-6 md:grid-cols-12 md:items-center md:gap-8"
-                >
-                  <p className="text-xl font-semibold md:col-span-5 md:text-right md:text-2xl">
-                    {organizer}
-                  </p>
-                  <ArrowRight
-                    aria-hidden
-                    className="size-8 md:col-span-2 md:justify-self-center"
-                  />
-                  <p className="text-xl text-muted-foreground md:col-span-5 md:text-2xl">
-                    {participant}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="cta-nadpis"
-          className="pb-12 md:pb-20"
-        >
-          <div className={WRAP}>
-            <div className="flex flex-col items-center gap-6 rounded-xl bg-foreground px-6 py-10 text-center text-background md:px-12 md:py-14 dark:border-2 dark:border-border dark:bg-card dark:text-card-foreground">
+          <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div className="space-y-3">
+              <p className="text-sm font-medium text-muted-foreground">Katalog akcí</p>
               <h2
-                id="cta-nadpis"
-                className="max-w-2xl text-4xl font-semibold tracking-tight text-balance md:text-5xl"
+                id="katalog-nadpis"
+                className="max-w-xl text-4xl text-balance md:text-5xl"
               >
-                Připraveni na akci bez chaosu?
+                Kam se letos vydat?
               </h2>
-              <p className="max-w-2xl text-lg text-balance">
-                Věnujte méně času tabulkám a více tomu, na čem opravdu záleží.
-              </p>
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <Button
-                  asChild
-                  size="lg"
-                >
+            </div>
+            <div className="flex max-w-sm flex-col items-start gap-4">
+              <p>Akce, které pořadatelé zveřejnili. Vyberte termín a přihlaste se.</p>
+              <Button
+                asChild
+                variant="outline"
+              >
+                <Link to={ROUTES.catalog}>
+                  Celý katalog
+                  <IconArrowRight aria-hidden />
+                </Link>
+              </Button>
+            </div>
+          </div>
+          {catalogPreview}
+        </section>
+
+        <div className={WRAP}>
+          <OrganizerInvite
+            headingId="cta-nadpis"
+            title="Připraveni na akci bez chaosu?"
+            actions={
+              <>
+                <Button asChild>
                   <Link to={ROUTES.login}>
                     Chci pořádat akci
-                    <ArrowRight aria-hidden />
+                    <IconArrowRight aria-hidden />
                   </Link>
                 </Button>
                 <Button
                   asChild
-                  size="lg"
-                  variant="secondary"
+                  variant="outline"
                 >
                   <Link to={ROUTES.catalog}>Hledám akci</Link>
                 </Button>
-              </div>
-            </div>
-          </div>
-        </section>
+              </>
+            }
+          />
+        </div>
       </main>
 
-      <footer className="border-t border-border">
+      <footer>
         <div
           className={cn(
             WRAP,
@@ -411,10 +343,10 @@ function AudienceLink({
   return (
     <Link
       to={to}
-      className="inline-flex items-center gap-2 self-start rounded-sm font-semibold underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="inline-flex items-center gap-2 self-start rounded-sm font-semibold underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring"
     >
       {children}
-      <ArrowRight
+      <IconArrowRight
         aria-hidden
         className="size-4"
       />
@@ -422,17 +354,11 @@ function AudienceLink({
   )
 }
 
-type AudiencePoint = { icon: LucideIcon; title: string; text: string }
+type AudiencePoint = { icon: TablerIcon; title: string; text: string }
 
-function AudiencePoints({
-  points,
-  isMuted = false,
-}: {
-  points: AudiencePoint[]
-  isMuted?: boolean
-}) {
+function AudiencePoints({ points }: { points: AudiencePoint[] }) {
   return (
-    <ul className="flex flex-col gap-6">
+    <ul className="flex flex-col gap-5">
       {points.map(({ icon: Icon, title, text }) => (
         <li
           key={title}
@@ -440,11 +366,11 @@ function AudiencePoints({
         >
           <Icon
             aria-hidden
-            className="mt-1 size-6 shrink-0"
+            className="mt-0.5 size-6 shrink-0"
           />
           <div>
             <h4 className="font-semibold">{title}</h4>
-            <p className={cn(isMuted && "text-muted-foreground")}>{text}</p>
+            <p>{text}</p>
           </div>
         </li>
       ))}

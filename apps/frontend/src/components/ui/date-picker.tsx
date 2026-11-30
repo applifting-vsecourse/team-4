@@ -1,6 +1,6 @@
 import * as React from "react"
+import { IconCalendar } from "@tabler/icons-react"
 import { format, isValid, parse } from "date-fns"
-import { CalendarIcon } from "lucide-react"
 import { cs } from "react-day-picker/locale"
 
 import { Button } from "@/components/ui/button"
@@ -95,7 +95,7 @@ function DatePicker({
           {...props}
         >
           {selected ? format(selected, "d. M. yyyy") : placeholder}
-          <CalendarIcon className="text-muted-foreground" />
+          <IconCalendar className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
       <PopoverContent

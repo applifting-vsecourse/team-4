@@ -1,6 +1,6 @@
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
+import { IconBus } from "@tabler/icons-react"
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { Bus } from "lucide-react"
 import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
@@ -14,8 +14,6 @@ import { WorkspacePage } from "@/components/WorkspacePage"
 import { AccommodationTermTabs } from "@/features/accommodation/components/AccommodationTermTabs"
 import { useSession } from "@/features/auth/hooks/useSession"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
-import { EventBreadcrumb } from "@/features/events/components/EventBreadcrumb"
-import { EventStatusBadge } from "@/features/events/components/EventStatusBadge"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
 import { tripDirectionSchema } from "@/features/transport/api/transportSchemas"
@@ -42,7 +40,6 @@ export const Route = createFileRoute(
 
 function TransportPage() {
   const { organizationId, eventId } = Route.useParams()
-  const { data: organization } = useSuspenseQuery(organizationQueryOptions(organizationId))
   const { data: event } = useSuspenseQuery(eventQueryOptions(organizationId, eventId))
   const { term, direction = "there" } = Route.useSearch()
   const navigate = Route.useNavigate()
@@ -52,19 +49,7 @@ function TransportPage() {
     <WorkspacePage>
       <div className="print:hidden">
         <Seo title={`Doprava – ${event.name}`} />
-        <PageHeader
-          breadcrumb={
-            <EventBreadcrumb
-              organizationId={organizationId}
-              organizationName={organization.name}
-              event={event}
-              current="Doprava"
-            />
-          }
-          title={event.name}
-          badge={<EventStatusBadge status={event.status} />}
-          description={event.location}
-        />
+        <PageHeader title="Doprava" />
         {termId ? (
           <AccommodationTermTabs
             terms={event.terms}
@@ -93,7 +78,7 @@ function TransportPage() {
           </AccommodationTermTabs>
         ) : (
           <EmptyState
-            icon={Bus}
+            icon={IconBus}
             title="Akce zatím nemá žádné termíny"
             description="Cesty se odvozují od termínů akce."
             action={
@@ -130,18 +115,9 @@ function TransportPage() {
 function Unavailable() {
   const { user } = useSession()
   const { organizationId } = Route.useParams()
-  const { data: organization } = useQuery(organizationQueryOptions(organizationId))
   return (
     <WorkspacePage>
-      <PageHeader
-        breadcrumb={
-          <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization?.name}
-          />
-        }
-        title="Doprava"
-      />
+      <PageHeader title="Doprava" />
       <RecordUnavailable
         action={
           <BackToEventsButton

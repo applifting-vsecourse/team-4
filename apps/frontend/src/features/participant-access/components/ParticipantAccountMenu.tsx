@@ -1,12 +1,11 @@
 import { useId } from "react"
+import { IconBell, IconLogout, IconUser } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Bell, LogOut, UserRound } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { ActionTooltip } from "@/components/ActionTooltip"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
+import { AccountAvatarButton } from "@/components/ui/account-avatar-button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,7 +24,7 @@ type ParticipantAccountMenuProps = {
   email: string
 }
 
-// The participant's account under the user icon: the sign-in e-mail, the
+// The participant's account under their avatar: the sign-in e-mail, the
 // notifications (S4-06), the profile and the end of the session. A dot on
 // the icon and on Oznámení says that a notification was not opened yet.
 export function ParticipantAccountMenu({ email }: ParticipantAccountMenuProps) {
@@ -38,21 +37,14 @@ export function ParticipantAccountMenu({ email }: ParticipantAccountMenuProps) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <ActionTooltip label="Účet účastníka">
-          <Button
-            variant="ghost"
-            size="icon"
+          <AccountAvatarButton
+            initials={email.charAt(0).toLocaleUpperCase("cs-CZ")}
             aria-label="Účet"
             aria-describedby={hasUnread ? unreadId : undefined}
-            className="relative"
           >
-            <Avatar className="size-8">
-              <AvatarFallback>
-                <UserRound aria-hidden />
-              </AvatarFallback>
-            </Avatar>
             {hasUnread ? (
               <>
-                <UnreadDot className="absolute top-1 right-1 ring-2 ring-background" />
+                <UnreadDot className="absolute top-1 right-1 ring-2 ring-card" />
                 <span
                   id={unreadId}
                   className="sr-only"
@@ -61,7 +53,7 @@ export function ParticipantAccountMenu({ email }: ParticipantAccountMenuProps) {
                 </span>
               </>
             ) : null}
-          </Button>
+          </AccountAvatarButton>
         </ActionTooltip>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -74,7 +66,7 @@ export function ParticipantAccountMenu({ email }: ParticipantAccountMenuProps) {
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link to={ROUTES.myNotifications}>
-            <Bell aria-hidden />
+            <IconBell aria-hidden />
             Oznámení
             {hasUnread ? (
               <>
@@ -86,7 +78,7 @@ export function ParticipantAccountMenu({ email }: ParticipantAccountMenuProps) {
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to={ROUTES.myProfile}>
-            <UserRound aria-hidden />
+            <IconUser aria-hidden />
             Můj profil
           </Link>
         </DropdownMenuItem>
@@ -94,7 +86,7 @@ export function ParticipantAccountMenu({ email }: ParticipantAccountMenuProps) {
           onSelect={() => logout.mutate()}
           disabled={logout.isPending}
         >
-          <LogOut aria-hidden />
+          <IconLogout aria-hidden />
           Odhlásit se
         </DropdownMenuItem>
       </DropdownMenuContent>

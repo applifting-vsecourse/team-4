@@ -1,4 +1,4 @@
-import { Monitor, Moon, Sun } from "lucide-react"
+import { IconDeviceDesktop, IconMoon, IconSun } from "@tabler/icons-react"
 
 import { ActionTooltip } from "@/components/ActionTooltip"
 import { Button } from "@/components/ui/button"
@@ -22,20 +22,20 @@ export function ThemeSwitcher() {
             size="icon"
             aria-label="Toggle theme"
           >
-            <Sun className="size-4 dark:hidden" />
-            <Moon className="hidden size-4 dark:block" />
+            <IconSun className="size-4 dark:hidden" />
+            <IconMoon className="hidden size-4 dark:block" />
           </Button>
         </ActionTooltip>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => setTheme("light")}>
-          <Sun className="size-4" /> Light
+          <IconSun className="size-4" /> Light
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setTheme("dark")}>
-          <Moon className="size-4" /> Dark
+          <IconMoon className="size-4" /> Dark
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setTheme("system")}>
-          <Monitor className="size-4" /> System
+          <IconDeviceDesktop className="size-4" /> System
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
