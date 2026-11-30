@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 
 import { PageHeader } from "@/components/PageHeader"
@@ -8,8 +8,6 @@ import { WorkspacePage } from "@/components/WorkspacePage"
 
 import { useSession } from "@/features/auth/hooks/useSession"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
-import { EventBreadcrumb } from "@/features/events/components/EventBreadcrumb"
-import { EventStatusBadge } from "@/features/events/components/EventStatusBadge"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
 import { BankTransactionsSection } from "@/features/payments/components/BankTransactionsSection"
@@ -32,26 +30,13 @@ export const Route = createFileRoute(
 
 function PaymentsPage() {
   const { organizationId, eventId } = Route.useParams()
-  const { data: organization } = useSuspenseQuery(organizationQueryOptions(organizationId))
   const { data: event } = useSuspenseQuery(eventQueryOptions(organizationId, eventId))
   const queryClient = useQueryClient()
 
   return (
     <WorkspacePage>
       <Seo title={`Platby – ${event.name}`} />
-      <PageHeader
-        breadcrumb={
-          <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization.name}
-            event={event}
-            current="Platby"
-          />
-        }
-        title={event.name}
-        badge={<EventStatusBadge status={event.status} />}
-        description={event.location}
-      />
+      <PageHeader title="Platby" />
       <div className="space-y-10">
         <PaymentsOverviewSection
           organizationId={organizationId}
@@ -77,18 +62,9 @@ function PaymentsPage() {
 function Unavailable() {
   const { user } = useSession()
   const { organizationId } = Route.useParams()
-  const { data: organization } = useQuery(organizationQueryOptions(organizationId))
   return (
     <WorkspacePage>
-      <PageHeader
-        breadcrumb={
-          <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization?.name}
-          />
-        }
-        title="Platby"
-      />
+      <PageHeader title="Platby" />
       <RecordUnavailable
         action={
           <BackToEventsButton

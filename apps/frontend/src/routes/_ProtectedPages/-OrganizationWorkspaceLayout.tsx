@@ -1,19 +1,17 @@
-import type { CSSProperties, ReactNode } from "react"
-import { Link, useParams } from "@tanstack/react-router"
+import type { ReactNode } from "react"
+import { useParams } from "@tanstack/react-router"
 
-import { ROUTES } from "@/app/routes"
-import { BrandMark } from "@/components/BrandMark"
 import { ThemeSwitcher } from "@/components/Header/ThemeSwitcher"
-import { WithinMain } from "@/components/MainLandmark"
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { Main } from "@/components/MainLandmark"
+import { OrganizerBar, OrganizerBarSeparator } from "@/components/OrganizerBar"
 
-import { SidebarAccount } from "@/features/auth/components/SidebarAccount"
+import { HeaderMenu } from "@/features/auth/components/HeaderMenu"
 import { EventNavigation } from "@/features/events/components/EventNavigation"
-import { OrganizationSidebar } from "@/features/organizations/components/OrganizationSidebar"
+import { EventSwitcher } from "@/features/events/components/EventSwitcher"
+import { OrganizationNavigation } from "@/features/organizations/components/OrganizationNavigation"
+import { OrganizationSwitcher } from "@/features/organizations/components/OrganizationSwitcher"
 
-const SIDEBAR_STYLE = { "--sidebar-width": "14rem" } as CSSProperties
-
-/** Shared organizer workspace shell, with or without an active organization. */
+/** Shared organizer workspace shell, with or without an active organization and event. */
 export function OrganizationWorkspaceLayout({
   organizationId,
   children,
@@ -22,41 +20,37 @@ export function OrganizationWorkspaceLayout({
   children: ReactNode
 }) {
   const { eventId } = useParams({ strict: false })
+  const event = organizationId && eventId ? { organizationId, eventId } : null
 
   return (
-    <SidebarProvider style={SIDEBAR_STYLE}>
-      <OrganizationSidebar
-        eventNavigation={
-          organizationId && eventId ? (
-            <EventNavigation
-              organizationId={organizationId}
-              eventId={eventId}
-              isSidebar
-            />
-          ) : null
+    <>
+      <OrganizerBar
+        switchers={
+          <>
+            <OrganizationSwitcher />
+            {event ? (
+              <>
+                <OrganizerBarSeparator />
+                <EventSwitcher {...event} />
+              </>
+            ) : null}
+          </>
         }
-        organizationId={organizationId}
-        footer={
-          <div className="flex items-center gap-1">
-            <div className="min-w-0 flex-1">
-              <SidebarAccount />
-            </div>
+        actions={
+          <>
             <ThemeSwitcher />
-          </div>
+            <HeaderMenu />
+          </>
+        }
+        navigation={
+          event ? (
+            <EventNavigation {...event} />
+          ) : (
+            <OrganizationNavigation organizationId={organizationId} />
+          )
         }
       />
-      <SidebarInset>
-        <div className="flex h-14 items-center gap-2 border-b border-border px-4 md:hidden print:hidden">
-          <SidebarTrigger aria-label="Otevřít menu" />
-          <Link
-            to={ROUTES.home}
-            className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <BrandMark />
-          </Link>
-        </div>
-        <WithinMain>{children}</WithinMain>
-      </SidebarInset>
-    </SidebarProvider>
+      <Main className="min-h-svh">{children}</Main>
+    </>
   )
 }

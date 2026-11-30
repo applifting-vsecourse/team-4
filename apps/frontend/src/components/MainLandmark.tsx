@@ -5,7 +5,7 @@ import { createContext, useContext, type ReactNode } from "react"
 // second, nested one (axe: landmark-main-is-top-level).
 const WithinMainContext = createContext(false)
 
-/** Content of a <main> rendered elsewhere, e.g. by `SidebarInset`. */
+/** Content of a <main> rendered elsewhere, e.g. by a layout's `Main`. */
 export function WithinMain({ children }: { children: ReactNode }) {
   return <WithinMainContext.Provider value>{children}</WithinMainContext.Provider>
 }

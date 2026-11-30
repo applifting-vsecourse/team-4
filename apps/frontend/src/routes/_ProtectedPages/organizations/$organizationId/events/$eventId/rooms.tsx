@@ -22,8 +22,6 @@ import { RoomProposalSection } from "@/features/accommodation/components/RoomPro
 import { useAttributeLabels } from "@/features/accommodation/hooks/useAttributeLabels"
 import { useSession } from "@/features/auth/hooks/useSession"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
-import { EventBreadcrumb } from "@/features/events/components/EventBreadcrumb"
-import { EventStatusBadge } from "@/features/events/components/EventStatusBadge"
 import { useRefreshEvent } from "@/features/events/hooks/useEventMutations"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
@@ -54,7 +52,6 @@ export const Route = createFileRoute(
 
 function RoomsPage() {
   const { organizationId, eventId } = Route.useParams()
-  const { data: organization } = useSuspenseQuery(organizationQueryOptions(organizationId))
   const { data: event } = useSuspenseQuery(eventQueryOptions(organizationId, eventId))
   const rooms = useSuspenseQuery(roomsQueryOptions(organizationId, eventId))
   const { tab, term, view } = Route.useSearch()
@@ -107,19 +104,7 @@ function RoomsPage() {
   return (
     <WorkspacePage>
       <Seo title={`Ubytování – ${event.name}`} />
-      <PageHeader
-        breadcrumb={
-          <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization.name}
-            event={event}
-            current="Ubytování"
-          />
-        }
-        title={event.name}
-        badge={<EventStatusBadge status={event.status} />}
-        description={event.location}
-      />
+      <PageHeader title="Ubytování" />
       <Tabs
         value={selectedTab}
         onValueChange={selectTab}
@@ -258,18 +243,9 @@ function RoomsPage() {
 function Unavailable() {
   const { user } = useSession()
   const { organizationId } = Route.useParams()
-  const { data: organization } = useQuery(organizationQueryOptions(organizationId))
   return (
     <WorkspacePage>
-      <PageHeader
-        breadcrumb={
-          <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization?.name}
-          />
-        }
-        title="Ubytování"
-      />
+      <PageHeader title="Ubytování" />
       <RecordUnavailable
         action={
           <BackToEventsButton

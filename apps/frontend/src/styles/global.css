@@ -326,6 +326,10 @@
   font-weight: 700;
   letter-spacing: -0.025em;
 }
+/* On the dark green organizer bar the focus ring takes its light green, which keeps 3:1 there. */
+[data-slot="organizer-bar"] {
+  --ring: var(--sidebar-ring);
+}
 
 /* `font-mono` is DM Sans too; it keeps marking figures (amounts, variable symbols, accounts), so it
    always sets tabular digits that line up in columns. */
@@ -378,13 +382,8 @@
   size: landscape;
 }
 
-/* A printout is only the page's own content: the organizer sidebar and its
-   gap are app navigation. */
+/* A printout is only the page's own content: the organizer bar hides itself (`print:hidden`). */
 @media print {
-  [data-slot="sidebar-gap"],
-  [data-slot="sidebar-container"] {
-    display: none;
-  }
   /* A long term runs over several pages: a row is never split between two,
      and the header row repeats on each. */
   tr {

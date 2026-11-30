@@ -1,7 +1,5 @@
 import type { ReactNode } from "react"
-import { Link } from "@tanstack/react-router"
 
-import { ROUTES } from "@/app/routes"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -12,85 +10,25 @@ import {
 } from "@/components/ui/breadcrumb"
 
 type EventBreadcrumbProps = {
-  organizationId: string
-  organizationName?: string
-  /** The event, when the page belongs to one. */
-  event?: { id: string; name: string }
-  /** A link to the section the current page belongs to, e.g. "Přihlášky". */
-  section?: ReactNode
-  /** Last crumb, e.g. "Termíny". Without it the last link is the current page. */
-  current?: string
+  /** A link to the page this one belongs to, e.g. "Přihlášky". */
+  parent: ReactNode
+  /** The current page, e.g. the participant's name. */
+  current: string
 }
 
-// "Organizace / Akce a turnusy / Akce / Termíny".
-export function EventBreadcrumb({
-  organizationId,
-  organizationName,
-  event,
-  section,
-  current,
-}: EventBreadcrumbProps) {
-  const isEventsPage = !event && !current
-  const isEventPage = Boolean(event) && !current
-
+// "Přihlášky / Jakub Dvořák". The organization and the event are on the organizer bar, so a
+// sub-page names only its parent page; a page of the bar's navigation has no breadcrumb.
+export function EventBreadcrumb({ parent, current }: EventBreadcrumbProps) {
   return (
     <Breadcrumb className="mb-4">
       <BreadcrumbList>
-        {organizationName ? (
-          <>
-            <BreadcrumbItem>{organizationName}</BreadcrumbItem>
-            <BreadcrumbSeparator />
-          </>
-        ) : null}
         <BreadcrumbItem>
-          {isEventsPage ? (
-            <BreadcrumbPage>Akce a turnusy</BreadcrumbPage>
-          ) : (
-            <BreadcrumbLink asChild>
-              <Link
-                to={ROUTES.organization}
-                params={{ organizationId }}
-              >
-                Akce a turnusy
-              </Link>
-            </BreadcrumbLink>
-          )}
+          <BreadcrumbLink asChild>{parent}</BreadcrumbLink>
         </BreadcrumbItem>
-        {event ? (
-          <>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              {isEventPage ? (
-                <BreadcrumbPage>{event.name}</BreadcrumbPage>
-              ) : (
-                <BreadcrumbLink asChild>
-                  <Link
-                    to={ROUTES.event}
-                    params={{ organizationId, eventId: event.id }}
-                  >
-                    {event.name}
-                  </Link>
-                </BreadcrumbLink>
-              )}
-            </BreadcrumbItem>
-          </>
-        ) : null}
-        {section ? (
-          <>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbLink asChild>{section}</BreadcrumbLink>
-            </BreadcrumbItem>
-          </>
-        ) : null}
-        {current ? (
-          <>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>{current}</BreadcrumbPage>
-            </BreadcrumbItem>
-          </>
-        ) : null}
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          <BreadcrumbPage>{current}</BreadcrumbPage>
+        </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>
   )

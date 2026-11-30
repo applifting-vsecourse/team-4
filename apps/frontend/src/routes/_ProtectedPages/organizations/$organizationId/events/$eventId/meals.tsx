@@ -1,5 +1,5 @@
 import { IconToolsKitchen2 } from "@tabler/icons-react"
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { z } from "zod"
 
@@ -14,8 +14,6 @@ import { WorkspacePage } from "@/components/WorkspacePage"
 import { AccommodationTermTabs } from "@/features/accommodation/components/AccommodationTermTabs"
 import { useSession } from "@/features/auth/hooks/useSession"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
-import { EventBreadcrumb } from "@/features/events/components/EventBreadcrumb"
-import { EventStatusBadge } from "@/features/events/components/EventStatusBadge"
 import { MealsPrintSummary } from "@/features/meals/components/MealsPrintSummary"
 import { MealsSection } from "@/features/meals/components/MealsSection"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
@@ -40,7 +38,6 @@ export const Route = createFileRoute(
 
 function MealsPage() {
   const { organizationId, eventId } = Route.useParams()
-  const { data: organization } = useSuspenseQuery(organizationQueryOptions(organizationId))
   const { data: event } = useSuspenseQuery(eventQueryOptions(organizationId, eventId))
   const { term } = Route.useSearch()
   const navigate = Route.useNavigate()
@@ -50,19 +47,7 @@ function MealsPage() {
     <WorkspacePage>
       <div className="print:hidden">
         <Seo title={`Stravování – ${event.name}`} />
-        <PageHeader
-          breadcrumb={
-            <EventBreadcrumb
-              organizationId={organizationId}
-              organizationName={organization.name}
-              event={event}
-              current="Stravování"
-            />
-          }
-          title={event.name}
-          badge={<EventStatusBadge status={event.status} />}
-          description={event.location}
-        />
+        <PageHeader title="Stravování" />
         {termId ? (
           <AccommodationTermTabs
             terms={event.terms}
@@ -115,18 +100,9 @@ function MealsPage() {
 function Unavailable() {
   const { user } = useSession()
   const { organizationId } = Route.useParams()
-  const { data: organization } = useQuery(organizationQueryOptions(organizationId))
   return (
     <WorkspacePage>
-      <PageHeader
-        breadcrumb={
-          <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization?.name}
-          />
-        }
-        title="Stravování"
-      />
+      <PageHeader title="Stravování" />
       <RecordUnavailable
         action={
           <BackToEventsButton

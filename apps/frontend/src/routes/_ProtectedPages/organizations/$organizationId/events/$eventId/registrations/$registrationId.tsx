@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import {
   createFileRoute,
   Link,
@@ -25,7 +25,6 @@ import { RegistrationRoomPlacements } from "@/features/accommodation/components/
 import { RegistrationTermDecisions } from "@/features/accommodation/components/RegistrationTermDecisions"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
 import { EventBreadcrumb } from "@/features/events/components/EventBreadcrumb"
-import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import {
   eventRegistrationKeys,
   eventRegistrationQueryOptions,
@@ -59,7 +58,6 @@ export const Route = createFileRoute(
   }),
   loader: ({ context, params }) =>
     Promise.all([
-      context.queryClient.ensureQueryData(organizationQueryOptions(params.organizationId)),
       context.queryClient.ensureQueryData(eventQueryOptions(params.organizationId, params.eventId)),
       context.queryClient.ensureQueryData(
         eventRegistrationQueryOptions(params.organizationId, params.eventId, params.registrationId),
@@ -74,7 +72,6 @@ function RegistrationPage() {
   const { fromTerm, fromQueue, tab, term } = Route.useSearch()
   const navigate = Route.useNavigate()
   const queryClient = useQueryClient()
-  const { data: organization } = useSuspenseQuery(organizationQueryOptions(organizationId))
   const { data: event } = useSuspenseQuery(eventQueryOptions(organizationId, eventId))
   const registration = useSuspenseQuery(
     eventRegistrationQueryOptions(organizationId, eventId, registrationId),
@@ -112,10 +109,7 @@ function RegistrationPage() {
       <PageHeader
         breadcrumb={
           <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization.name}
-            event={event}
-            section={
+            parent={
               <Link
                 to={ROUTES.eventRegistrations}
                 params={{ organizationId, eventId }}
@@ -126,11 +120,10 @@ function RegistrationPage() {
                 Přihlášky
               </Link>
             }
-            current="Detail účastníka"
+            current={name}
           />
         }
         title={name}
-        description={event.name}
       />
       <RegistrationDetail
         registration={registration.data}
@@ -247,7 +240,6 @@ function RegistrationPage() {
 function RegistrationErrorPage({ error, reset }: ErrorComponentProps) {
   const { organizationId, eventId } = Route.useParams()
   const router = useRouter()
-  const { data: organization } = useQuery(organizationQueryOptions(organizationId))
   const isGone = error instanceof HTTPError && [403, 404].includes(error.response.status)
 
   return (
@@ -255,8 +247,15 @@ function RegistrationErrorPage({ error, reset }: ErrorComponentProps) {
       <PageHeader
         breadcrumb={
           <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization?.name}
+            parent={
+              <Link
+                to={ROUTES.eventRegistrations}
+                params={{ organizationId, eventId }}
+              >
+                Přihlášky
+              </Link>
+            }
+            current="Přihláška"
           />
         }
         title="Přihláška"

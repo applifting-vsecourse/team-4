@@ -1,6 +1,5 @@
 import { useState } from "react"
-import { useSuspenseQuery } from "@tanstack/react-query"
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
 import { PageHeader } from "@/components/PageHeader"
@@ -27,7 +26,6 @@ export const Route = createFileRoute("/_ProtectedPages/organizations/$organizati
 
 function NewEventPage() {
   const { organizationId } = Route.useParams()
-  const { data: organization } = useSuspenseQuery(organizationQueryOptions(organizationId))
   const navigate = useNavigate()
   const createEvent = useCreateEvent(organizationId)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -53,8 +51,14 @@ function NewEventPage() {
       <PageHeader
         breadcrumb={
           <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization.name}
+            parent={
+              <Link
+                to={ROUTES.organization}
+                params={{ organizationId }}
+              >
+                Akce a turnusy
+              </Link>
+            }
             current="Nová akce"
           />
         }

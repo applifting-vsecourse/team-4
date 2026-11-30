@@ -11,7 +11,6 @@ import { WorkspacePage } from "@/components/WorkspacePage"
 
 import { useSession } from "@/features/auth/hooks/useSession"
 import { eventsQueryOptions } from "@/features/events/api/eventQueryOptions"
-import { EventBreadcrumb } from "@/features/events/components/EventBreadcrumb"
 import { EventsEmptyState } from "@/features/events/components/EventsEmptyState"
 import { EventsTable } from "@/features/events/components/EventsTable"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
@@ -37,12 +36,6 @@ function OrganizationEventsPage() {
     <WorkspacePage>
       <Seo title={`Akce a turnusy · ${organization.name}`} />
       <PageHeader
-        breadcrumb={
-          <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization.name}
-          />
-        }
         title="Akce a turnusy"
         actions={
           events.length > 0 ? (

@@ -15,9 +15,7 @@ import { WorkspacePage } from "@/components/WorkspacePage"
 import { ACCOMMODATION_RULES_HEADING } from "@/features/accommodation/components/HardAttributeSection"
 import { TermEvaluationSection } from "@/features/accommodation/components/TermEvaluationSection"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
-import { EventBreadcrumb } from "@/features/events/components/EventBreadcrumb"
 import { EventSettingsButton } from "@/features/events/components/EventSettingsButton"
-import { EventStatusBadge } from "@/features/events/components/EventStatusBadge"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { pendingChangesQueryOptions } from "@/features/registrations/api/eventRegistrationQueryOptions"
 import {
@@ -53,7 +51,6 @@ function RegistrationsPage() {
   const { view = "list", evaluationTerm, queue, ...filter } = Route.useSearch()
   const navigate = Route.useNavigate()
   const pending = useQuery(pendingChangesQueryOptions(organizationId, eventId))
-  const { data: organization } = useSuspenseQuery(organizationQueryOptions(organizationId))
   const { data: event } = useSuspenseQuery(eventQueryOptions(organizationId, eventId))
 
   const termId =
@@ -91,17 +88,7 @@ function RegistrationsPage() {
     <WorkspacePage>
       <Seo title={`Přihlášky – ${event.name}`} />
       <PageHeader
-        breadcrumb={
-          <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization.name}
-            event={event}
-            current="Přihlášky"
-          />
-        }
-        title={event.name}
-        badge={<EventStatusBadge status={event.status} />}
-        description={event.location}
+        title="Přihlášky"
         actions={
           <EventSettingsButton
             organizationId={organizationId}
@@ -176,18 +163,9 @@ function RegistrationsPage() {
 // A foreign and a missing event look the same (S2-03).
 function Unavailable() {
   const { organizationId } = Route.useParams()
-  const { data: organization } = useQuery(organizationQueryOptions(organizationId))
   return (
     <WorkspacePage>
-      <PageHeader
-        breadcrumb={
-          <EventBreadcrumb
-            organizationId={organizationId}
-            organizationName={organization?.name}
-          />
-        }
-        title="Přihlášky"
-      />
+      <PageHeader title="Přihlášky" />
       <RecordUnavailable
         action={
           <Button asChild>
