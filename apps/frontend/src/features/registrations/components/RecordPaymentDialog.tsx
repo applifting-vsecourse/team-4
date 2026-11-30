@@ -24,6 +24,9 @@ type RecordPaymentDialogProps = {
   organizationId: string
   eventId: string
   registrationId: string
+  /** Opened from outside, e.g. a row menu of the list; then there is no trigger button. */
+  isOpen?: boolean
+  onOpenChange?: (isOpen: boolean) => void
 }
 
 // "Zaznamenat platbu" in the registration detail (S2-12). The form is mounted
@@ -36,8 +39,15 @@ export function RecordPaymentDialog({
   organizationId,
   eventId,
   registrationId,
+  isOpen: isOpenOutside,
+  onOpenChange,
 }: RecordPaymentDialogProps) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOwnOpen, setIsOwnOpen] = useState(false)
+  // Controlled from outside (a row menu of the list) it has no trigger of its own.
+  const isControlled = isOpenOutside !== undefined
+  const isOpen = isControlled ? isOpenOutside : isOwnOpen
+  const setIsOpen = (isNext: boolean) =>
+    isControlled ? onOpenChange?.(isNext) : setIsOwnOpen(isNext)
   const [failure, setFailure] = useState<PaymentSaveError | null>(null)
   const attempt = useRef<{ content: string; key: string } | null>(null)
   // Set synchronously: `isPending` only changes after a re-render, which a
@@ -77,12 +87,14 @@ export function RecordPaymentDialog({
       open={isOpen}
       onOpenChange={handleOpenChange}
     >
-      <DialogTrigger asChild>
-        <Button>
-          <IconPlus />
-          Zaznamenat platbu
-        </Button>
-      </DialogTrigger>
+      {isControlled ? null : (
+        <DialogTrigger asChild>
+          <Button>
+            <IconPlus />
+            Zaznamenat platbu
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Zaznamenat platbu</DialogTitle>

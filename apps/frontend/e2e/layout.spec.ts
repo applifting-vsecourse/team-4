@@ -119,7 +119,9 @@ test("changing a registration filter keeps the scroll position", async ({ page }
   await expect(page.getByRole("row").filter({ hasText: "Osoba11" })).toBeVisible()
   const scrollY = () => page.evaluate(() => window.scrollY)
 
-  const term = page.getByRole("combobox", { name: "Termín" })
+  const term = page.getByRole("radiogroup", { name: "Termín" }).getByRole("radio", {
+    name: "1. turnus",
+  })
   await term.evaluate((element) => element.scrollIntoView({ block: "start" }))
   const before = await scrollY()
   expect(before).toBeGreaterThan(0)
@@ -132,7 +134,6 @@ test("changing a registration filter keeps the scroll position", async ({ page }
     await route.continue()
   })
   await term.click()
-  await page.getByRole("option", { name: "1. turnus" }).click()
   await expect(page).toHaveURL(/termId=/)
   expect(await scrollY()).toBe(before)
   release()

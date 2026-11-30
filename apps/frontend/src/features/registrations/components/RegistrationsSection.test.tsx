@@ -31,16 +31,23 @@ vi.mock("@/lib/api-client", () => ({
 }))
 
 vi.mock("@tanstack/react-router", () => ({
+  // Router-only props stay out; the rest (role, ref, handlers of a menu item) reach the anchor.
   Link: ({
     children,
-    "aria-label": label,
-  }: {
-    children: React.ReactNode
-    "aria-label"?: string
+    to: _to,
+    params: _params,
+    hash: _hash,
+    search: _search,
+    ...props
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
+    to?: string
+    params?: unknown
+    hash?: string
+    search?: unknown
   }) => (
     <a
       href="#detail"
-      aria-label={label}
+      {...props}
     >
       {children}
     </a>
@@ -64,8 +71,8 @@ beforeEach(() => {
 const T1 = "0190c0de-0000-7000-8000-000000000001"
 const T2 = "0190c0de-0000-7000-8000-000000000002"
 const TERMS = [
-  { id: T1, label: "1. turnus" },
-  { id: T2, label: "2. turnus" },
+  { id: T1, label: "1. turnus", capacity: 10 },
+  { id: T2, label: "2. turnus", capacity: 4 },
 ]
 
 const registration = (overrides: Partial<RegistrationSummary> = {}): RegistrationSummary => ({
@@ -118,33 +125,68 @@ function renderSection(filter: RegistrationFilter = {}) {
 }
 
 describe("RegistrationsSection", () => {
-  it("lists each registration once with contacts, every term's status, receipt and payment", async () => {
+  it("groups the rows by term, each with that term's status and the remaining amount", async () => {
     responses.push({ total: 1, registrations: [registration()] })
     renderSection()
 
-    const row = (await screen.findByText("Eliška Svobodová")).closest("tr")!
-    expect(within(row).getByText("eliska@example.test")).toBeInTheDocument()
-    expect(within(row).getByText("+420601234567")).toBeInTheDocument()
-    const cells = within(row).getAllByRole("cell")
-    const terms = within(cells[1]!).getAllByRole("listitem")
-    const statuses = within(cells[2]!).getAllByRole("listitem")
-    expect(terms[0]).toHaveTextContent("1. turnus")
-    expect(terms[1]).toHaveTextContent("2. turnus")
-    expect(statuses[0]).toHaveTextContent("Potvrzeno")
-    expect(statuses[1]).toHaveTextContent("Náhradník")
-    expect(within(row).getByText("10. 10. 2026 9:31")).toBeInTheDocument()
-    expect(within(row).getByText("Částečně zaplaceno")).toBeInTheDocument()
-    expect(cells[5]).toHaveTextContent("7 900 Kč")
-    expect(cells[6]).toHaveTextContent("1 900 Kč")
+    await screen.findAllByText("Eliška Svobodová")
+    const july = screen.getByRole("columnheader", { name: /1\. turnus/ })
+    const august = screen.getByRole("columnheader", { name: /2\. turnus/ })
+    expect(july).toHaveTextContent("1 přihláška · volno 9 míst")
+    // The waitlisted registration does not take a place.
+    expect(august).toHaveTextContent("1 přihláška · volno 4 místa")
+
+    const [first, second] = screen
+      .getAllByText("Eliška Svobodová")
+      .map((name) => name.closest("tr")!)
+    expect(within(first!).getByText("Potvrzeno")).toBeInTheDocument()
+    expect(within(second!).getByText("Náhradník")).toBeInTheDocument()
+    for (const row of [first!, second!]) {
+      expect(within(row).getByText("přijato 10. 10. 2026 9:31")).toBeInTheDocument()
+      expect(within(row).getByText("Částečně zaplaceno")).toBeInTheDocument()
+      expect(within(row).getByText("6 000 Kč")).toBeInTheDocument()
+      expect(within(row).getByText("z 7 900 Kč")).toBeInTheDocument()
+    }
     expect(screen.getByText("Zobrazeno 1 z 1 · od nejstarší přihlášky")).toBeInTheDocument()
   })
 
-  it("links each registration row to its detail", async () => {
+  it("keeps only the term rows of the chosen status and says no free places under a filter", async () => {
+    responses.push({ total: 1, registrations: [registration()] })
+    renderSection({ status: "waitlisted" })
+
+    const [row, ...others] = await screen.findAllByText("Eliška Svobodová")
+    expect(others).toHaveLength(0)
+    expect(within(row!.closest("tr")!).getByText("Náhradník")).toBeInTheDocument()
+    expect(screen.queryByRole("columnheader", { name: /1\. turnus/ })).not.toBeInTheDocument()
+    expect(screen.getByRole("columnheader", { name: /2\. turnus/ })).not.toHaveTextContent(/volno/)
+  })
+
+  it("links each row to its detail", async () => {
     responses.push({ total: 1, registrations: [registration()] })
     renderSection()
 
-    const link = await screen.findByRole("link", { name: "Přihláška Eliška Svobodová" })
-    expect(link).toHaveTextContent("Eliška Svobodová")
+    const links = await screen.findAllByRole("link", { name: "Přihláška Eliška Svobodová" })
+    expect(links).toHaveLength(2)
+    expect(links[0]).toHaveTextContent("Eliška Svobodová")
+  })
+
+  it("offers the detail, a payment and an e-mail from the row's menu", async () => {
+    responses.push({
+      total: 1,
+      registrations: [registration({ terms: [registration().terms[0]!] })],
+    })
+    renderSection()
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Akce přihlášky Eliška Svobodová" }),
+    )
+    expect(screen.getByRole("menuitem", { name: "Otevřít detail" })).toBeInTheDocument()
+    expect(screen.getByRole("menuitem", { name: "Napsat e-mail" })).toHaveAttribute(
+      "href",
+      "mailto:eliska@example.test",
+    )
+    await userEvent.click(screen.getByRole("menuitem", { name: "Zaznamenat platbu" }))
+    expect(await screen.findByRole("dialog", { name: "Zaznamenat platbu" })).toBeInTheDocument()
   })
 
   it("tells an event without registrations from filters without a match", async () => {
@@ -173,14 +215,14 @@ describe("RegistrationsSection", () => {
 
     responses.push({ total: 1, registrations: [registration()] })
     await userEvent.click(screen.getByRole("button", { name: "Zkusit znovu" }))
-    expect(await screen.findByText("Eliška Svobodová")).toBeInTheDocument()
+    expect((await screen.findAllByText("Eliška Svobodová"))[0]).toBeInTheDocument()
   })
 
   it("refreshes with the same filters and keeps the last list when that fails", async () => {
     const filter = { termId: T2, status: "waitlisted", payment: "partial" } as const
     responses.push({ total: 4, registrations: [registration()] })
     renderSection(filter)
-    await screen.findByText("Eliška Svobodová")
+    await screen.findAllByText("Eliška Svobodová")
 
     responses.push(new Error("Failed to fetch"))
     await userEvent.click(screen.getByRole("button", { name: "Aktualizovat" }))
@@ -194,7 +236,7 @@ describe("RegistrationsSection", () => {
   it("shows progress while refreshing", async () => {
     responses.push({ total: 1, registrations: [registration()] })
     renderSection()
-    await screen.findByText("Eliška Svobodová")
+    await screen.findAllByText("Eliška Svobodová")
 
     responses.push("never")
     await userEvent.click(screen.getByRole("button", { name: "Aktualizovat" }))
@@ -204,12 +246,16 @@ describe("RegistrationsSection", () => {
   it("offers only the event's terms and passes a chosen filter on", async () => {
     responses.push({ total: 1, registrations: [registration()] })
     const { onFilterChange } = renderSection({ payment: "partial" })
-    await screen.findByText("Eliška Svobodová")
+    await screen.findAllByText("Eliška Svobodová")
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Termín" }))
-    const options = screen.getAllByRole("option").map((option) => option.textContent)
-    expect(options).toEqual(["Všechny termíny", "1. turnus", "2. turnus"])
-    await userEvent.click(screen.getByRole("option", { name: "2. turnus" }))
+    const term = screen.getByRole("radiogroup", { name: "Termín" })
+    const radios = within(term).getAllByRole("radio")
+    expect(radios).toHaveLength(3)
+    expect(radios[0]).toBe(within(term).getByRole("radio", { name: "Vše" }))
+    expect(radios[1]).toBe(within(term).getByRole("radio", { name: "1. turnus" }))
+    expect(radios[2]).toBe(within(term).getByRole("radio", { name: "2. turnus" }))
+    expect(radios[0]).toBeChecked()
+    await userEvent.click(within(term).getByRole("radio", { name: "2. turnus" }))
     await waitFor(() =>
       expect(onFilterChange).toHaveBeenCalledWith({ payment: "partial", termId: T2 }),
     )

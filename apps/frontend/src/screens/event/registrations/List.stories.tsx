@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { delay, http, HttpResponse } from "msw"
-import { expect, screen, userEvent, waitFor } from "storybook/test"
+import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { apiUrl, failOn, failsOnRefresh, neverAnswer } from "@/screens/msw"
 import { eventUrl, organizerBackend, screenMeta, showsHeading } from "@/screens/screenMeta"
@@ -47,7 +47,10 @@ export const Registrations: StoryObj<typeof meta> = {
       exact: true,
       selector: 'span[data-slot="badge"]',
     })
-    const noPayment = canvas.getByText("Bez povinnosti", { exact: true })
+    const noPayment = canvas.getByText("Bez povinnosti", {
+      exact: true,
+      selector: 'span[data-slot="badge"]',
+    })
     await expect(Math.abs(textLeft(paid) - textLeft(paymentHeader))).toBeLessThanOrEqual(1)
     await expect(Math.abs(textLeft(noPayment) - textLeft(paymentHeader))).toBeLessThanOrEqual(1)
     // The context "Nastavení" opens the event settings at the accommodation rules (#384).
@@ -62,8 +65,14 @@ export const Registrations: StoryObj<typeof meta> = {
 
 type Story = StoryObj<typeof meta>
 
-/** One attendee signed up for both event terms. */
+/** One attendee signed up for both event terms: a row in each term's group (G). */
 export const AttendeeOnBothTerms: Story = {
+  play: async ({ canvas }) => {
+    const links = await canvas.findAllByRole("link", { name: /^Přihláška / })
+    await expect(links).toHaveLength(2)
+    await expect(canvas.getAllByRole("columnheader", { name: /přihláška/ })).toHaveLength(2)
+    await expect(canvas.getAllByText("2 500 Kč")).toHaveLength(2)
+  },
   beforeEach: ({ msw }) => {
     msw.use(
       http.get(apiUrl(LIST), () =>
@@ -110,11 +119,10 @@ export const SwitchingFilter: Story = {
     await showsHeading("Seznam přihlášek")(context)
     const { canvas } = context
     const [row] = await canvas.findAllByRole("row", { name: /Zaplaceno|Bez povinnosti/ })
-    await userEvent.click(canvas.getByRole("combobox", { name: "Termín" }))
-    await userEvent.click(await screen.findByRole("option", { name: "Turnus 1" }))
-    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument())
+    const term = within(canvas.getByRole("radiogroup", { name: "Termín" }))
+    await userEvent.click(term.getByRole("radio", { name: "Turnus 1" }))
     // The filter is applied while its rows are still on the way.
-    await expect(canvas.getByRole("combobox", { name: "Termín" })).toHaveTextContent("Turnus 1")
+    await waitFor(() => expect(term.getByRole("radio", { name: "Turnus 1" })).toBeChecked())
     await expect(row).toBeVisible()
   },
 }
