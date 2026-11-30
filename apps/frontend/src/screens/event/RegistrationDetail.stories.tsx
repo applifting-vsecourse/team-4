@@ -456,6 +456,9 @@ async function groupsLongContent({ canvas }: Pick<StoryContext, "canvas">) {
     canvas.getByText("Doprava zpět", { selector: "dt" }),
   ]
   await expect(there.getBoundingClientRect().top).toBe(back.getBoundingClientRect().top)
+  const gender = canvas.getByText("Pohlaví pro ubytování", { selector: "dt" })
+  const wishes = await canvas.findByText("Přání na spolubydlící", { selector: "dt" })
+  await expect(gender.getBoundingClientRect().top).toBe(wishes.getBoundingClientRect().top)
   await fitsTheWindow()
 }
 

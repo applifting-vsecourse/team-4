@@ -13,6 +13,8 @@ type AccommodationCardProps = {
   isManualAccommodation?: boolean
   /** Render as a subsection inside a larger registration overview card. */
   isSection?: boolean
+  /** Beside the answer when the card is wide enough, e.g. the organizer's roommate wishes. */
+  beside?: ReactNode
   /** Below the answer, e.g. the organizer's determination of the accommodation (S3-01). */
   extra?: ReactNode
 }
@@ -24,16 +26,30 @@ export function AccommodationCard({
   answer,
   isManualAccommodation = false,
   isSection = false,
+  beside,
   extra,
 }: AccommodationCardProps) {
+  const answerList = (
+    <DefinitionList layout="stacked">
+      <DefinitionRow label="Pohlaví pro ubytování">{genderText(answer.gender)}</DefinitionRow>
+      {answer.genderOther ? (
+        <DefinitionRow label="Vlastní odpověď">{answer.genderOther}</DefinitionRow>
+      ) : null}
+    </DefinitionList>
+  )
   const content = (
     <div className="space-y-4">
-      <DefinitionList layout="stacked">
-        <DefinitionRow label="Pohlaví pro ubytování">{genderText(answer.gender)}</DefinitionRow>
-        {answer.genderOther ? (
-          <DefinitionRow label="Vlastní odpověď">{answer.genderOther}</DefinitionRow>
-        ) : null}
-      </DefinitionList>
+      {beside ? (
+        // Short values side by side on a wide card, as `DefinitionList layout="grid"` (S5-T07).
+        <div className="@container">
+          <div className="grid gap-x-8 gap-y-4 @lg:grid-cols-2">
+            {answerList}
+            <div className="min-w-0">{beside}</div>
+          </div>
+        </div>
+      ) : (
+        answerList
+      )}
       {extra}
       {isManualAccommodation ? (
         <Notice

@@ -41,24 +41,26 @@ export function EventToDo(params: EventParams) {
 
   if (items.length > MAX_UNFOLDED_ITEMS) {
     return (
-      <CollapsibleSection
-        headingId="event-todo"
-        title="K vyřízení"
-        badge={
-          <Badge variant="warning">
-            <span className="sr-only">Počet úkolů: </span>
-            {items.length}
-          </Badge>
-        }
-      >
-        <div className={TODO_WIDTH}>
-          {loadError}
-          <ToDoList
-            params={params}
-            items={items}
-          />
-        </div>
-      </CollapsibleSection>
+      <div className={TODO_WIDTH}>
+        <CollapsibleSection
+          headingId="event-todo"
+          title="K vyřízení"
+          badge={
+            <Badge variant="warning">
+              <span className="sr-only">Počet úkolů: </span>
+              {items.length}
+            </Badge>
+          }
+        >
+          <div className="space-y-4">
+            {loadError}
+            <ToDoList
+              params={params}
+              items={items}
+            />
+          </div>
+        </CollapsibleSection>
+      </div>
     )
   }
 
@@ -66,27 +68,27 @@ export function EventToDo(params: EventParams) {
     <PageSection
       title="K vyřízení"
       isBusy={query.isFetching}
+      className={TODO_WIDTH}
     >
-      <div className={TODO_WIDTH}>
-        {loadError}
-        {query.data ? (
-          <ToDoList
-            params={params}
-            items={items}
-          />
-        ) : query.isPending ? (
-          <LoadingBlock label="Načítání úkolů k vyřízení">
-            <Skeleton className="h-16 w-full" />
-          </LoadingBlock>
-        ) : null}
-      </div>
+      {loadError}
+      {query.data ? (
+        <ToDoList
+          params={params}
+          items={items}
+        />
+      ) : query.isPending ? (
+        <LoadingBlock label="Načítání úkolů k vyřízení">
+          <Skeleton className="h-16 w-full" />
+        </LoadingBlock>
+      ) : null}
     </PageSection>
   )
 }
 
-// A short list at a readable width in every state (loading, error, loaded), so its
-// counts stay next to their labels and the section does not change width (S5-T07).
-const TODO_WIDTH = "max-w-3xl space-y-4"
+// The whole section, its heading and toggle included, at a readable width in every state
+// (loading, error, loaded), so its counts stay next to their labels and the section does
+// not change width (S5-T07).
+const TODO_WIDTH = "max-w-3xl"
 
 const itemsOf = (pendingRequestCount: number, terms: TermToDo[]): ToDoItem[] => [
   ...(pendingRequestCount > 0 ? [{ kind: "requests" as const, count: pendingRequestCount }] : []),

@@ -494,5 +494,10 @@ export const OverviewAt1920: StoryObj<typeof meta> = {
       .getByRole("link", { name: /Žádosti o změnu/ })
       .closest<HTMLElement>("[data-slot=card]")!
     await expect(toDo.getBoundingClientRect().width).toBeLessThanOrEqual(768)
+    // The toggle's count stays at the list's end, not at the page's.
+    const count = within(canvas.getByRole("button", { name: /K vyřízení/ })).getByText("5")
+    await expect(count.getBoundingClientRect().right).toBeLessThanOrEqual(
+      toDo.getBoundingClientRect().right,
+    )
   },
 }
