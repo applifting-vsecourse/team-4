@@ -146,7 +146,7 @@ function RegistrationsPage() {
                 <Link
                   to={ROUTES.registration}
                   params={{ organizationId, eventId, registrationId: person.id }}
-                  search={{ tab: "terms", term: termId, fromTerm: termId, fromQueue: queue }}
+                  search={{ term: termId, fromTerm: termId, fromQueue: queue }}
                   className="text-foreground underline"
                 >
                   {person.name}

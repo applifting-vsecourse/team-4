@@ -68,7 +68,6 @@ async function openOrganizerDetail(page: Page, event: OpenEvent) {
     .first()
     .click()
   await expect(page.getByRole("heading", { name: "Jana Nováková", level: 1 })).toBeVisible()
-  await page.getByRole("tab", { name: "Potřeby" }).click()
 }
 
 test("the needs entered in the form reach the participant and the organizer, who corrects them", async ({
@@ -103,7 +102,6 @@ test("the needs entered in the form reach the participant and the organizer, who
     await page.getByLabel("Zdravotní omezení").fill("Astma, inhalátor má u sebe vedoucí.")
   })
 
-  await page.getByRole("tab", { name: "Potřeby" }).click()
   await expect(managed.getByText("Astma, inhalátor má u sebe vedoucí.")).toBeVisible()
   // The cleared transport reads "Neuvedeno"; the diet stays as it was.
   await expect(managed.getByText("Neuvedeno")).toBeVisible()

@@ -72,11 +72,9 @@ test("the organizer changes data and terms at once; the participant sees the sam
 
   await expect(page.getByRole("link", { name: "Upravit přihlášku" })).toBeVisible()
   await expect(page.getByText("+420731987654").first()).toBeVisible()
-  await page.getByRole("tab", { name: "Termíny" }).click()
   await expect(termRow(page, "Turnus 1")).toContainText("Odhlášeno")
   await expect(termRow(page, "Turnus 2")).toContainText("Potvrzeno")
   await expect(termRow(page, "Turnus 3")).toContainText("Čeká na rozhodnutí")
-  await page.getByRole("tab", { name: "Historie" }).click()
   await expect(page.getByText(/^Organizátor .+ · /)).toBeVisible()
 
   // The participant sees the same saved registration, by the organizer.
@@ -139,7 +137,6 @@ test("a fully cancelled registration has its data corrected while its terms stay
   })
 
   await expect(page.getByText("+420731987654").first()).toBeVisible()
-  await page.getByRole("tab", { name: "Termíny" }).click()
   await expect(termRow(page, "Turnus 2")).toContainText("Odhlášeno")
 })
 

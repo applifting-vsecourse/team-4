@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { IconPencil } from "@tabler/icons-react"
+import { IconMail, IconPencil } from "@tabler/icons-react"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import {
   createFileRoute,
@@ -38,10 +38,6 @@ import {
 } from "@/features/registrations/components/RegistrationChangeDecision"
 import { RegistrationDetail } from "@/features/registrations/components/RegistrationDetail"
 import { RegistrationNeedsSummary } from "@/features/registrations/components/RegistrationNeedsSummary"
-import {
-  DEFAULT_REGISTRATION_DETAIL_TAB,
-  registrationDetailTabSchema,
-} from "@/features/registrations/lib/detailTabs"
 
 // Správa akce → Přihlášky → Detail účastníka (S2-11): the organizer's view of
 // one registration, not the participant's account.
@@ -52,8 +48,7 @@ export const Route = createFileRoute(
   validateSearch: z.object({
     fromTerm: z.string().uuid().optional().catch(undefined),
     fromQueue: z.string().max(100).optional().catch(undefined),
-    // The tab and the term it points at (F38-1); an unknown tab opens the default.
-    tab: registrationDetailTabSchema.optional().catch(undefined),
+    // The term the terms point at (F38-1).
     term: z.string().uuid().optional().catch(undefined),
   }),
   loader: ({ context, params }) =>
@@ -69,8 +64,7 @@ export const Route = createFileRoute(
 
 function RegistrationPage() {
   const { organizationId, eventId, registrationId } = Route.useParams()
-  const { fromTerm, fromQueue, tab, term } = Route.useSearch()
-  const navigate = Route.useNavigate()
+  const { fromTerm, fromQueue, term } = Route.useSearch()
   const queryClient = useQueryClient()
   const { data: event } = useSuspenseQuery(eventQueryOptions(organizationId, eventId))
   const registration = useSuspenseQuery(
@@ -79,8 +73,8 @@ function RegistrationPage() {
   const name = `${registration.data.firstName} ${registration.data.lastName}`
   const hash = useLocation({ select: (location) => location.hash })
 
-  // The router's own hash scroll may run before the selected tab is visible
-  // (a link to the diet of a registration, S5-04): scroll again once it is.
+  // The router's own hash scroll may run before the sections below the
+  // loaded data exist (a link to the diet or the payments, S5-04): scroll again.
   useEffect(() => {
     if (!hash) return
     let firstFrame = 0
@@ -101,7 +95,7 @@ function RegistrationPage() {
       window.cancelAnimationFrame(firstFrame)
       window.cancelAnimationFrame(secondFrame)
     }
-  }, [hash, tab])
+  }, [hash])
 
   return (
     <WorkspacePage>
@@ -125,25 +119,31 @@ function RegistrationPage() {
         }
         title={name}
         actions={
-          // The one way to change the registration for the participant (F10-1).
-          <Button asChild>
-            <Link
-              to={ROUTES.registrationEdit}
-              params={{ organizationId, eventId, registrationId }}
+          <>
+            <Button
+              variant="outline"
+              asChild
             >
-              <IconPencil aria-hidden />
-              Upravit přihlášku
-            </Link>
-          </Button>
+              <a href={`mailto:${registration.data.email}`}>
+                <IconMail aria-hidden />
+                Napsat e-mail
+              </a>
+            </Button>
+            {/* The one way to change the registration for the participant (F10-1). */}
+            <Button asChild>
+              <Link
+                to={ROUTES.registrationEdit}
+                params={{ organizationId, eventId, registrationId }}
+              >
+                <IconPencil aria-hidden />
+                Upravit přihlášku
+              </Link>
+            </Button>
+          </>
         }
       />
       <RegistrationDetail
         registration={registration.data}
-        tab={tab ?? DEFAULT_REGISTRATION_DETAIL_TAB}
-        // A tab is a history entry of its own, and the scroll stays where it was.
-        onTabChange={(next) =>
-          void navigate({ search: (previous) => ({ ...previous, tab: next }), resetScroll: false })
-        }
         notice={
           <RegistrationChangeDecision
             organizationId={organizationId}

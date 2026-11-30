@@ -96,8 +96,10 @@ export const Notes: Story = {
     const open = within(notes).getByRole("link", {
       name: "Zobrazit přihlášku: Eliška Svobodová",
     })
-    await expect(open).toHaveAttribute("href", expect.stringContaining("tab=needs"))
-    await expect(open).toHaveAttribute("href", expect.stringContaining("#strava"))
+    await expect(open).toHaveAttribute(
+      "href",
+      expect.stringMatching(/\/registrations\/[^?#]+#strava$/),
+    )
     const table = within(within(notes).getByRole("region", { name: "Tabulka poznámek ke stravě" }))
     await expect(table.getByText("Alergie na ořechy, stopy nevadí.")).toBeVisible()
     // Name, note and button share one vertical centre in each row.

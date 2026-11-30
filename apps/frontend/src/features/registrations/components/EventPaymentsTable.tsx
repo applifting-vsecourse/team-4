@@ -1,5 +1,6 @@
 import { useState } from "react"
 
+import { SECTIONS } from "@/app/routes"
 import { Money } from "@/components/Money"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
@@ -84,7 +85,7 @@ export function EventPaymentsTable({ organizationId, eventId, payments }: EventP
               organizationId,
               eventId,
               registrationId: registration.id,
-              tab: "payments" as const,
+              section: SECTIONS.registrationPayments,
             }
             return (
               <TableRow key={payment.id}>

@@ -95,7 +95,6 @@ function valueOf(label: string) {
 describe("RegistrationDetail", () => {
   it("shows contacts and each term with its dates, price and own status", () => {
     renderDetail(MIXED)
-    expect(valueOf("Jméno a příjmení")).toBe("Eliška Svobodová")
     expect(valueOf("E-mail")).toBe("eliska@example.test")
     expect(valueOf("Telefon")).toBe("+420601234567")
 
@@ -202,45 +201,20 @@ describe("RegistrationDetail", () => {
     expect(screen.getByRole("button", { name: "Aktualizuji…" })).toBeDisabled()
   })
 
-  it("summarises confirmed and waiting terms and what is left to pay above the tabs", () => {
+  it("puts the payment and the contact in the aside, the terms in the main column", () => {
     renderDetail(MIXED)
-    expect(screen.getByText("Potvrzené 1 · Čekající 1")).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "eliska@example.test" })).toHaveAttribute(
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument()
+    const aside = within(screen.getByRole("complementary", { name: "Platba a kontakt" }))
+    expect(aside.getByText("6 000 Kč", { selector: ".text-h2" })).toBeInTheDocument()
+    expect(aside.getByRole("link", { name: "eliska@example.test" })).toHaveAttribute(
       "href",
       "mailto:eliska@example.test",
     )
-    expect(screen.getByRole("link", { name: "+420601234567" })).toHaveAttribute(
+    expect(aside.getByRole("link", { name: "+420601234567" })).toHaveAttribute(
       "href",
       "tel:+420601234567",
     )
-  })
-
-  it("offers the six tabs in order and reports a chosen one", async () => {
-    const onTabChange = vi.fn()
-    render(
-      <RegistrationDetail
-        registration={MIXED}
-        updatedAt={UPDATED_AT}
-        isRefreshing={false}
-        hasRefreshFailed={false}
-        onRefresh={vi.fn()}
-        tab="terms"
-        onTabChange={onTabChange}
-      />,
-    )
-    const tabs = within(screen.getByRole("tablist", { name: "Detail přihlášky" })).getAllByRole(
-      "tab",
-    )
-    expect(tabs.map((tab) => tab.textContent)).toEqual([
-      "Osobní údaje",
-      "Termíny",
-      "Ubytování",
-      "Platby",
-      "Potřeby",
-      "Historie",
-    ])
-    expect(screen.getByRole("tab", { name: "Termíny" })).toHaveAttribute("aria-selected", "true")
-    await userEvent.click(screen.getByRole("tab", { name: "Platby" }))
-    expect(onTabChange).toHaveBeenCalledWith("payments")
+    expect(aside.queryByText("Termíny")).not.toBeInTheDocument()
+    expect(screen.getByText("Termíny")).toBeInTheDocument()
   })
 })
