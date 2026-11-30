@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from "@playwright/test"
 
 import { publish, setUpEvent, unpublish, type OpenEvent, type TermSpec } from "./support/api"
-import { toRegistrationStep } from "./support/ui"
+import { chooseTransport, toRegistrationStep } from "./support/ui"
 
 // Public event detail (F55): the organizer's presentation reaches the catalog
 // detail, which leads to the registration form and back without losing the
@@ -91,7 +91,9 @@ test("the organizer's presentation is shown on the public detail, which leads to
   await expect(visitor.getByLabel("Jméno")).toHaveValue("Anna")
 
   // The event has participation terms (F07): readable on request, confirmed separately.
-  await toRegistrationStep(visitor, "Účastník a kontakt", "Souhrn a odeslání")
+  await toRegistrationStep(visitor, "Účastník a kontakt", "Doplňující údaje")
+  await chooseTransport(visitor)
+  await toRegistrationStep(visitor, "Doplňující údaje", "Souhrn a odeslání")
   await visitor.getByRole("button", { name: "Zobrazit podmínky" }).click()
   await expect(visitor.getByText("Vlastní spacák.")).toBeVisible()
   await expect(

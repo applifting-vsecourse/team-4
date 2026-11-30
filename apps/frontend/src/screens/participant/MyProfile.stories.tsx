@@ -235,7 +235,8 @@ export const LoggedOut: Story = {
       () => expect(header.queryByRole("button", { name: "Účet" })).not.toBeInTheDocument(),
       TIMEOUT,
     )
-    await userEvent.click(header.getByRole("button", { name: "Otevřít menu" }))
+    // The closing account menu keeps the header hidden from assistive tech until it is gone.
+    await userEvent.click(await header.findByRole("button", { name: "Otevřít menu" }, TIMEOUT))
     const navigation = await screen.findByRole("dialog", { name: "Menu" }, TIMEOUT)
     await expect(within(navigation).getByRole("link", { name: "Moje přihlášky" })).toBeVisible()
   },
