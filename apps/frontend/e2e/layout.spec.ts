@@ -167,7 +167,7 @@ test("every page of the organization keeps the same side margins", async ({ page
   for (const path of pages) {
     await page.goto(path)
     await expect(page.locator("h1")).toBeVisible()
-    const box = (await page.locator("main[data-slot=sidebar-inset] > section").boundingBox())!
+    const box = (await page.locator("main > section").boundingBox())!
     frames[path] = { left: Math.round(box.x), right: Math.round(box.x + box.width) }
   }
   const first = frames[organization]

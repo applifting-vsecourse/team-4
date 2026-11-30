@@ -39,7 +39,7 @@ export function Header({ account, isAccountLoading = false, variant = "public" }
   const isParticipant = variant === "participant"
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background">
+    <header className="sticky top-0 z-40 bg-background">
       <div className="mx-auto flex w-full max-w-280 items-center justify-between gap-3 px-4 py-4 md:px-8">
         <div className="flex items-center gap-3">
           <HeaderLogo />
@@ -55,8 +55,10 @@ export function Header({ account, isAccountLoading = false, variant = "public" }
               <Button
                 asChild
                 size="sm"
+                variant="outline"
               >
-                {/* Login offers organizer signup too; a signed-in organizer goes on to the organizations. */}
+                {/* Login offers organizer signup too; a signed-in organizer goes on to the organizations.
+                    Outlined, so the page's own action stays its only primary button. */}
                 <Link to={ROUTES.login}>Organizátor</Link>
               </Button>
             )}
