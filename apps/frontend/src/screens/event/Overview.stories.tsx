@@ -58,9 +58,12 @@ export const Overview: StoryObj<typeof meta> = {
 export const OverviewCharts: StoryObj<typeof meta> = {
   play: async ({ canvas }) => {
     const summary = within(await canvas.findByRole("region", { name: "Souhrn akce" }))
-    await expect(
-      await summary.findByRole("img", { name: "Přihlášená místa v čase, 5 z 42" }),
-    ).toBeVisible()
+    const chart = await summary.findByRole("img", { name: "Přihlášená místa v čase, 5 z 42" })
+    await expect(chart).toBeVisible()
+    // Clicking a chart focuses one of its layers; it shows no outline.
+    const layer = chart.querySelector<SVGGElement>("g[class*=recharts-zIndex-layer]")!
+    layer.focus()
+    await expect(getComputedStyle(layer).outlineStyle).toBe("none")
     // The journey of the registrations: each stage opens the people in it.
     const journey = within(
       summary.getByText("Cesta přihlášky").closest<HTMLElement>("[data-slot=card]")!,
