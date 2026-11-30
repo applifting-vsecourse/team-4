@@ -2,7 +2,10 @@ import { formatDateRange, formatMoney } from '@/core/email/templates/format';
 import { ResultEventPayload } from '@/modules/accommodation/domain/term-decision';
 import { ParticipationStatus } from '@/modules/registrations/domain/registration';
 import { ChangeSummary } from '@/modules/registrations/domain/registration-change';
-import { RegistrationNeeds } from '@/modules/registrations/domain/registration-needs';
+import {
+  RegistrationNeeds,
+  TransportDirection,
+} from '@/modules/registrations/domain/registration-needs';
 
 /** The saved event a participant e-mail reports (F45-1). */
 export type ParticipantUpdateReason =
@@ -113,15 +116,21 @@ const FIELD_LABELS: Record<string, string> = {
   genderOther: 'Vlastní odpověď',
 };
 
-const transportText = (needs: RegistrationNeeds): string =>
-  [
-    needs.transport
-      ? (TRANSPORT_LABELS[needs.transport] ?? needs.transport)
-      : '',
-    needs.transportNote,
-  ]
-    .filter(Boolean)
-    .join(' · ') || NOT_PROVIDED;
+const transportText =
+  (direction: TransportDirection) =>
+  (needs: RegistrationNeeds): string => {
+    const choice =
+      direction === 'there' ? needs.transportThere : needs.transportBack;
+    const note =
+      direction === 'there'
+        ? needs.transportThereNote
+        : needs.transportBackNote;
+    return (
+      [choice ? (TRANSPORT_LABELS[choice] ?? choice) : '', note]
+        .filter(Boolean)
+        .join(' · ') || NOT_PROVIDED
+    );
+  };
 
 const dietText = (needs: RegistrationNeeds): string =>
   [
@@ -194,7 +203,8 @@ export const changedValues = (
   const needs = summary.needs;
   if (needs) {
     for (const [label, format] of [
-      ['Doprava', transportText],
+      ['Doprava tam', transportText('there')],
+      ['Doprava zpět', transportText('back')],
       ['Strava', dietText],
     ] as const) {
       const original = format(needs.original);

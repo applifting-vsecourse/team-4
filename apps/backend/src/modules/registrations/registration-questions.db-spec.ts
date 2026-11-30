@@ -10,6 +10,7 @@ import { ParticipantRegistrationsController } from '@/modules/registrations/cont
 import { PublicRegistrationsController } from '@/modules/registrations/controllers/public-registrations.controller';
 import { RegistrationQuestionsController } from '@/modules/registrations/controllers/registration-questions.controller';
 import { questionsVersion } from '@/modules/registrations/domain/questions';
+import { SHARED_TRANSPORT } from '@/modules/registrations/domain/registration-needs';
 import { EventRegistrationsRepository } from '@/modules/registrations/repositories/event-registrations.repository';
 import { ParticipantRegistrationsRepository } from '@/modules/registrations/repositories/participant-registrations.repository';
 import { RegistrationChangesRepository } from '@/modules/registrations/repositories/registration-changes.repository';
@@ -228,6 +229,7 @@ const submit = (f: Fixture, extra: Record<string, unknown> = {}) =>
       email: `jana-${randomUUID().slice(0, 8)}@example.test`,
       phone: '+420 777 123 456',
       termIds: [f.terms[0].id],
+      needs: SHARED_TRANSPORT,
       ...extra,
     },
   );

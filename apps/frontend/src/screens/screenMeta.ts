@@ -16,6 +16,7 @@ import { participantHandlers } from "@/features/participant-access/fixtures/hand
 import { paymentHandlers } from "@/features/payments/fixtures/handlers"
 import { registrationHandlers } from "@/features/registrations/fixtures/handlers"
 import { roomHandlers } from "@/features/rooms/fixtures/handlers"
+import { transportHandlers } from "@/features/transport/fixtures/handlers"
 
 /** Shared by every screen story: the app's own router, full page, desktop. */
 export const screenMeta = {
@@ -36,6 +37,7 @@ export const organizerBackend = () => [
   ...eventHandlers.list(),
   ...roomHandlers.overview(),
   ...mealHandlers.overview(),
+  ...transportHandlers.overview(),
   ...paymentHandlers.transactions(),
   ...paymentHandlers.import(),
   ...registrationHandlers.event(),

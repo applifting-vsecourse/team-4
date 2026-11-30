@@ -48,20 +48,45 @@ class DietExclusive implements ValidatorConstraintInterface {
   }
 }
 
-/** Transport, diet and health (F63); every part optional, "" is not provided. */
+/** Transport each way (S5-03), diet and health (F63); "" is not provided. */
 export class RegistrationNeedsDto implements RegistrationNeeds {
-  @ApiProperty({ enum: TRANSPORT_CHOICES, nullable: true, type: String })
+  @ApiProperty({
+    enum: TRANSPORT_CHOICES,
+    nullable: true,
+    type: String,
+    description:
+      'Transport there (S5-03). Required on a new registration; a change ' +
+      'cannot clear a chosen way.',
+  })
   @ValidateIf((_: object, value: unknown) => value !== null)
   @IsIn(TRANSPORT_CHOICES, { message: 'Neplatná volba dopravy.' })
-  transport!: TransportChoice | null;
+  transportThere!: TransportChoice | null;
 
   @ApiProperty({ maxLength: TRANSPORT_NOTE_MAX })
   @Transform(trim)
   @IsString()
   @MaxLength(TRANSPORT_NOTE_MAX, {
-    message: `Poznámka k dopravě může mít nejvýše ${TRANSPORT_NOTE_MAX} znaků.`,
+    message: `Poznámka k dopravě tam může mít nejvýše ${TRANSPORT_NOTE_MAX} znaků.`,
   })
-  transportNote!: string;
+  transportThereNote!: string;
+
+  @ApiProperty({
+    enum: TRANSPORT_CHOICES,
+    nullable: true,
+    type: String,
+    description: 'Transport back, as `transportThere`.',
+  })
+  @ValidateIf((_: object, value: unknown) => value !== null)
+  @IsIn(TRANSPORT_CHOICES, { message: 'Neplatná volba dopravy.' })
+  transportBack!: TransportChoice | null;
+
+  @ApiProperty({ maxLength: TRANSPORT_NOTE_MAX })
+  @Transform(trim)
+  @IsString()
+  @MaxLength(TRANSPORT_NOTE_MAX, {
+    message: `Poznámka k dopravě zpět může mít nejvýše ${TRANSPORT_NOTE_MAX} znaků.`,
+  })
+  transportBackNote!: string;
 
   @ApiProperty({
     description: 'Explicit "Bez omezení"; false with any `diet` choice.',

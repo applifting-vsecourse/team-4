@@ -2,7 +2,13 @@ import { expect, test, type Browser, type Page } from "@playwright/test"
 
 import { API_URL, newParticipant, setUpEvent, type OpenEvent, type TermSpec } from "./support/api"
 import { closeDb, createMagicLink } from "./support/db"
-import { editAsOrganizer, sendRegistration, toRegistrationStep } from "./support/ui"
+import {
+  chooseTransport,
+  definition,
+  editAsOrganizer,
+  sendRegistration,
+  toRegistrationStep,
+} from "./support/ui"
 
 // Transport, diet and health (F63): entered once in the public form, read by
 // the participant and the organizer, corrected by the organizer, changed by
@@ -35,8 +41,9 @@ async function registerWithNeeds(page: Page, event: OpenEvent) {
   await page.getByLabel("E-mail").fill(jana.email)
   await page.getByLabel("Telefon").fill("+420 777 123 456")
   await toRegistrationStep(page, "Účastník a kontakt", "Doplňující údaje")
-  await page.getByRole("radio", { name: "Společná doprava" }).check()
-  await page.getByLabel("Poznámka k dopravě").fill("Nastupujeme v Pardubicích.")
+  await chooseTransport(page, { back: "Vlastní doprava" })
+  await page.getByRole("button", { name: "Přidat poznámku k dopravě tam" }).click()
+  await page.getByLabel("Poznámka k dopravě tam").fill("Nastupujeme v Pardubicích.")
   await page.getByRole("checkbox", { name: "Vegetariánská" }).check()
   await page.getByRole("checkbox", { name: "Bezlaktózová" }).check()
   await page.getByLabel("Vlastní text ke stravě").fill("Bez ořechů.")
@@ -81,8 +88,9 @@ test("the needs entered in the form reach the participant and the organizer, who
 
   const { participant, context } = await openOwnDetail(browser, jana.email, event.name)
   const own = needsCard(participant)
-  await expect(own.getByText("Společná doprava")).toBeVisible()
-  await expect(own.getByText("Nastupujeme v Pardubicích.")).toBeVisible()
+  await expect(definition(own, "Doprava tam")).toContainText("Společná doprava")
+  await expect(definition(own, "Doprava tam")).toContainText("Nastupujeme v Pardubicích.")
+  await expect(definition(own, "Doprava zpět")).toHaveText("Vlastní doprava")
   await expect(own.getByText("Vegetariánská")).toBeVisible()
   await expect(own.getByText("Bezlaktózová")).toBeVisible()
   await expect(own.getByText("Bez ořechů.")).toBeVisible()
@@ -92,26 +100,21 @@ test("the needs entered in the form reach the participant and the organizer, who
   const managed = needsCard(page)
   await expect(managed.getByText(HEALTH)).toBeVisible()
   await editAsOrganizer(page, async () => {
-    // The gender answer has its own "Zrušit výběr"; this one clears the transport.
-    await page
-      .getByRole("radiogroup", { name: "Doprava" })
-      .locator("..")
-      .getByRole("button", { name: "Zrušit výběr" })
-      .click()
-    await page.getByLabel("Poznámka k dopravě").fill("")
+    // A chosen way is changed, never cleared (S5-03).
+    await chooseTransport(page, { there: "Vlastní doprava" })
+    await page.getByLabel("Poznámka k dopravě tam").fill("")
     await page.getByLabel("Zdravotní omezení").fill("Astma, inhalátor má u sebe vedoucí.")
   })
 
   await expect(managed.getByText("Astma, inhalátor má u sebe vedoucí.")).toBeVisible()
-  // The cleared transport reads "Neuvedeno"; the diet stays as it was.
-  await expect(managed.getByText("Neuvedeno")).toBeVisible()
+  await expect(definition(managed, "Doprava tam")).toHaveText("Vlastní doprava")
   await expect(managed.getByText("Vegetariánská")).toBeVisible()
   await page.reload()
   await expect(needsCard(page).getByText("Astma, inhalátor má u sebe vedoucí.")).toBeVisible()
 
   await participant.reload()
   await expect(own.getByText("Astma, inhalátor má u sebe vedoucí.")).toBeVisible()
-  await expect(own.getByText("Společná doprava")).toBeHidden()
+  await expect(definition(own, "Doprava tam")).toHaveText("Vlastní doprava")
 
   // No public surface exposes them.
   const publicDetail = await page.request.get(`${API_URL}/public/events/${event.publicId}`)

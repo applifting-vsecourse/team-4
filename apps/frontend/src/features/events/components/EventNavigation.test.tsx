@@ -92,7 +92,16 @@ describe("EventNavigation", () => {
       within(navigation)
         .getAllByRole("listitem")
         .map((item) => item.textContent),
-    ).toEqual(["Přehled", "Přihlášky", "Platby", "Ubytování", "Stravování", "Program", "Nastavení"])
+    ).toEqual([
+      "Přehled",
+      "Přihlášky",
+      "Platby",
+      "Ubytování",
+      "Stravování",
+      "Doprava",
+      "Program",
+      "Nastavení",
+    ])
   })
 
   it("marks only the current event section as the current page and follows browser history", async () => {

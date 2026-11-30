@@ -8,7 +8,13 @@ import {
   type TermSpec,
 } from "./support/api"
 import { closeDb, createMagicLink } from "./support/db"
-import { definition, editAsOrganizer, sendRegistration, toRegistrationStep } from "./support/ui"
+import {
+  chooseTransport,
+  definition,
+  editAsOrganizer,
+  sendRegistration,
+  toRegistrationStep,
+} from "./support/ui"
 
 // The voluntary gender answer for accommodation (F64): chosen in the public
 // form, shown to the participant and the organizer, changed by the participant
@@ -43,7 +49,9 @@ test("the answer from the form is shown to both sides, changed and corrected", a
   await participant.getByLabel("E-mail").fill(jana.email)
   await participant.getByLabel("Telefon").fill("+420 777 123 456")
   await participant.getByRole("radio", { name: "Nechci uvést" }).check()
-  await sendRegistration(participant, "Účastník a kontakt")
+  await toRegistrationStep(participant, "Účastník a kontakt", "Doplňující údaje")
+  await chooseTransport(participant)
+  await sendRegistration(participant, "Doplňující údaje")
   await expect(participant.getByRole("region", { name: "Přihláška je uložená" })).toBeVisible()
 
   await participant.goto(`/my-registrations/verify?token=${await createMagicLink(jana.email)}`)
@@ -111,7 +119,9 @@ test("the own words of Jiná odpověď are sent from the form and changed in the
   await participant.getByLabel("Telefon").fill("+420 777 123 456")
   await participant.getByRole("radio", { name: "Jiná odpověď" }).check()
   await participant.getByRole("textbox", { name: OWN_WORDS_FIELD }).fill("nebinární")
-  await sendRegistration(participant, "Účastník a kontakt")
+  await toRegistrationStep(participant, "Účastník a kontakt", "Doplňující údaje")
+  await chooseTransport(participant)
+  await sendRegistration(participant, "Doplňující údaje")
   await expect(participant.getByRole("region", { name: "Přihláška je uložená" })).toBeVisible()
 
   await participant.goto(`/my-registrations/verify?token=${await createMagicLink(eva.email)}`)

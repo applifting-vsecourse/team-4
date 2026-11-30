@@ -3,6 +3,7 @@ import { PrismaModule } from '@/core/prisma/prisma.module';
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { Prisma } from '@/generated/prisma/client';
 import { PublicRegistrationsController } from '@/modules/registrations/controllers/public-registrations.controller';
+import { SHARED_TRANSPORT } from '@/modules/registrations/domain/registration-needs';
 import { RegistrationsRepository } from '@/modules/registrations/repositories/registrations.repository';
 import { RegistrationsService } from '@/modules/registrations/services/registrations.service';
 import { RoomsController } from '@/modules/rooms/controllers/rooms.controller';
@@ -765,6 +766,7 @@ describe('occupancy of terms', () => {
             email: `jana-${randomUUID().slice(0, 8)}@example.test`,
             phone: '+420 777 123 456',
             termIds: [f.termIds[0]],
+            needs: SHARED_TRANSPORT,
           }),
         },
       );

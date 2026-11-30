@@ -468,8 +468,10 @@ describe('payment through the QR link', () => {
 
 describe('changes by the organizer (F10-1)', () => {
   const needs = (health: string) => ({
-    transport: null,
-    transportNote: '',
+    transportThere: 'shared',
+    transportThereNote: '',
+    transportBack: 'shared',
+    transportBackNote: '',
     hasNoDietRestriction: false,
     diet: [],
     dietNote: '',

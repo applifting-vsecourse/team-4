@@ -1,0 +1,92 @@
+import {
+  eventTransportSchema,
+  type EventTransport,
+  type Trip,
+} from "@/features/transport/api/transportSchemas"
+
+// Preview data, parsed with the API schema so it can't drift from the
+// contract. Term ids match the event fixtures.
+
+const uuid = (n: number) => `0190c0de-0000-7000-8000-${String(n).padStart(12, "0")}`
+
+const NO_TRIP = (date: string): Trip => ({
+  date,
+  own: 0,
+  shared: 0,
+  unanswered: 0,
+  travellers: [],
+})
+
+/**
+ * The open summer camp: Turnus 1 goes there mostly by bus, back half by the
+ * parents; Turnus 2 has nobody confirmed yet.
+ */
+export const EVENT_TRANSPORT: EventTransport = eventTransportSchema.parse({
+  terms: [
+    {
+      id: uuid(101),
+      label: "Turnus 1",
+      startDate: "2027-07-04",
+      endDate: "2027-07-17",
+      there: {
+        date: "2027-07-04",
+        own: 1,
+        shared: 3,
+        unanswered: 1,
+        travellers: [
+          {
+            registrationId: uuid(601),
+            firstName: "Eliška",
+            lastName: "Dvořáková",
+            phone: "+420601234501",
+            note: "Přistoupí v Brně",
+          },
+          {
+            registrationId: uuid(602),
+            firstName: "Anna",
+            lastName: "Nováková",
+            phone: "+420601234567",
+            note: "",
+          },
+          {
+            registrationId: uuid(603),
+            firstName: "Tomáš",
+            lastName: "Svoboda",
+            phone: "+420601234502",
+            note: "Cestuje s mladším bratrem",
+          },
+        ],
+      },
+      back: {
+        date: "2027-07-17",
+        own: 2,
+        shared: 2,
+        unanswered: 1,
+        travellers: [
+          {
+            registrationId: uuid(601),
+            firstName: "Eliška",
+            lastName: "Dvořáková",
+            phone: "+420601234501",
+            note: "",
+          },
+          {
+            registrationId: uuid(602),
+            firstName: "Anna",
+            lastName: "Nováková",
+            phone: "+420601234567",
+            note: "Vystoupí v Pardubicích",
+          },
+        ],
+      },
+    },
+    {
+      id: uuid(102),
+      label: "Turnus 2",
+      startDate: "2027-08-01",
+      endDate: "2027-08-14",
+      there: NO_TRIP("2027-08-01"),
+      back: NO_TRIP("2027-08-14"),
+    },
+  ],
+})

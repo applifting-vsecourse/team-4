@@ -1,5 +1,6 @@
 import {
   IconBed,
+  IconBus,
   IconCalendar,
   IconClipboardList,
   IconCreditCard,
@@ -19,6 +20,7 @@ const sections = [
   { label: "Platby", icon: IconCreditCard, to: ROUTES.eventPayments },
   { label: "Ubytování", icon: IconBed, to: ROUTES.eventRooms },
   { label: "Stravování", icon: IconToolsKitchen2, to: ROUTES.eventMeals },
+  { label: "Doprava", icon: IconBus, to: ROUTES.eventTransport },
   { label: "Program", icon: IconCalendar, to: ROUTES.eventProgramme },
   { label: "Nastavení", icon: IconSettings, to: ROUTES.eventSettings },
 ] as const

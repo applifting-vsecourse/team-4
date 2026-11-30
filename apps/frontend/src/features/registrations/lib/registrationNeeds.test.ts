@@ -5,6 +5,7 @@ import {
   formatDiet,
   formatHealth,
   formatTransport,
+  newRegistrationNeedsSchema,
   validateNeeds,
 } from "@/features/registrations/lib/registrationNeeds"
 
@@ -17,11 +18,13 @@ describe("validateNeeds", () => {
     expect(
       validateNeeds({
         ...NO_NEEDS,
-        transportNote: `${"x".repeat(500)}   `,
+        transportThereNote: `${"x".repeat(500)}   `,
+        transportBackNote: "x".repeat(501),
         dietNote: "x".repeat(501),
         health: "x".repeat(2001),
       }),
     ).toEqual({
+      transportBackNote: "Poznámka k dopravě zpět může mít nejvýše 500 znaků.",
       dietNote: "Vlastní text ke stravě může mít nejvýše 500 znaků.",
       health: "Zdravotní omezení mohou mít nejvýše 2000 znaků.",
     })
@@ -34,26 +37,47 @@ describe("validateNeeds", () => {
   })
 })
 
+describe("newRegistrationNeedsSchema (S5-03)", () => {
+  it("asks for the transport each way", () => {
+    const result = newRegistrationNeedsSchema.safeParse({ ...NO_NEEDS, transportThere: "own" })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues.map((issue) => [issue.path[0], issue.message])).toEqual([
+      ["transportBack", "Vyberte vlastní, nebo společnou dopravu zpět."],
+    ])
+    expect(
+      newRegistrationNeedsSchema.safeParse({
+        ...NO_NEEDS,
+        transportThere: "own",
+        transportBack: "shared",
+      }).success,
+    ).toBe(true)
+  })
+})
+
 describe("formatting for the detail and the change summary", () => {
   it("reads “Neuvedeno” for empty parts, never “Bez omezení”", () => {
-    expect([formatTransport(NO_NEEDS), formatDiet(NO_NEEDS), formatHealth(NO_NEEDS)]).toEqual([
-      "Neuvedeno",
-      "Neuvedeno",
-      "Neuvedeno",
-    ])
+    expect([
+      formatTransport(NO_NEEDS, "there"),
+      formatDiet(NO_NEEDS),
+      formatHealth(NO_NEEDS),
+    ]).toEqual(["Neuvedeno", "Neuvedeno", "Neuvedeno"])
   })
 
   it("keeps the choice and the note apart", () => {
     const needs = {
       ...NO_NEEDS,
-      transport: "shared" as const,
-      transportNote: "Z Pardubic",
+      transportThere: "shared" as const,
+      transportThereNote: "Z Pardubic",
+      transportBack: "own" as const,
       diet: ["vegetarian" as const, "lactose_free" as const],
       dietNote: "Bez ořechů",
     }
-    expect(formatTransport(needs)).toBe("Společná doprava · Z Pardubic")
+    expect(formatTransport(needs, "there")).toBe("Společná doprava · Z Pardubic")
+    expect(formatTransport(needs, "back")).toBe("Vlastní doprava")
     expect(formatDiet(needs)).toBe("Vegetariánská, Bezlaktózová · Bez ořechů")
     expect(formatDiet({ ...NO_NEEDS, hasNoDietRestriction: true })).toBe("Bez omezení")
-    expect(formatTransport({ ...NO_NEEDS, transportNote: "Odvezou rodiče" })).toBe("Odvezou rodiče")
+    expect(formatTransport({ ...NO_NEEDS, transportBackNote: "Odvezou rodiče" }, "back")).toBe(
+      "Odvezou rodiče",
+    )
   })
 })

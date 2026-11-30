@@ -74,12 +74,24 @@ async function fillContact(canvas: Canvas) {
   await userEvent.type(canvas.getByLabelText(/^Telefon/), "+420 777 123 456")
 }
 
-/** Turnus 1 and the contact, then past the optional details to the summary, as a visitor would. */
+/** The transport of „Doplňující údaje“, required each way (S5-03). */
+async function chooseTransport(canvas: Canvas) {
+  for (const direction of ["Doprava tam", "Doprava zpět"]) {
+    await userEvent.click(
+      within(canvas.getByRole("radiogroup", { name: direction })).getByRole("radio", {
+        name: "Společná doprava",
+      }),
+    )
+  }
+}
+
+/** Turnus 1, the contact and the transport, then on to the summary, as a visitor would. */
 async function toSummary({ canvas }: Pick<StoryContext, "canvas">) {
   await toContact(canvas)
   await fillContact(canvas)
   await next(canvas)
   await stepOpens(canvas, STEP.extras)
+  await chooseTransport(canvas)
   await next(canvas)
   await stepOpens(canvas, STEP.summary)
 }
@@ -307,6 +319,13 @@ export const ValidationErrors: Story = {
     await showsText("Vyplňte jméno.")
     await showsText("Vyplňte telefon.")
     await expect(canvas.getByRole("heading", { level: 2, name: STEP.contact })).toBeVisible()
+    await fillContact(canvas)
+    await next(canvas)
+    await stepOpens(canvas, STEP.extras)
+    await next(canvas)
+    await showsText("Vyberte vlastní, nebo společnou dopravu tam.")
+    await showsText("Vyberte vlastní, nebo společnou dopravu zpět.")
+    await expect(canvas.getByRole("heading", { level: 2, name: STEP.extras })).toBeVisible()
   },
 }
 
@@ -448,6 +467,7 @@ async function toExtras(canvas: Canvas) {
   await fillContact(canvas)
   await next(canvas)
   await stepOpens(canvas, STEP.extras)
+  await chooseTransport(canvas)
   return within(canvas.getByRole("region", { name: "Otázky k účasti" }))
 }
 
@@ -534,6 +554,7 @@ export const GenderRequired: Story = {
     await userEvent.click(canvas.getByRole("radio", { name: "Nechci uvést" }))
     await next(canvas)
     await stepOpens(canvas, STEP.extras)
+    await chooseTransport(canvas)
     await next(canvas)
     await stepOpens(canvas, STEP.summary)
     await send(canvas)

@@ -9,7 +9,7 @@ import {
   setUpEvent,
   type TermSpec,
 } from "./support/api"
-import { sendRegistration, toRegistrationStep } from "./support/ui"
+import { chooseTransport, sendRegistration, toRegistrationStep } from "./support/ui"
 
 // Nastavení → Otázky v přihlášce (#485): the organizer adds a categorical
 // question, the public form asks it, the answer shows on the registration and
@@ -56,6 +56,7 @@ test("a question of the organizer is asked, shown and splits rooms", async ({ pa
   await participant.getByLabel("Telefon").fill("+420 777 123 456")
   await participant.getByRole("radio", { name: "Nechci uvést" }).check()
   await toRegistrationStep(participant, "Účastník a kontakt", "Doplňující údaje")
+  await chooseTransport(participant)
   // The step with the questions does not open the summary without the required answer.
   await participant.getByRole("button", { name: "Pokračovat" }).click()
   await expect(participant.getByText("Vyberte odpověď.")).toBeVisible()
