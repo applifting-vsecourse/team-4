@@ -26,9 +26,7 @@
     "demo:record": "DEMO=1 DEMO_PAUSE=0 DEMO_SLOWMO=700 DEMO_RECORD=1 playwright test e2e/money-path.spec.ts"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
-    "@fontsource-variable/geist": "^5.3.0",
-    "@fontsource-variable/geist-mono": "^5.3.0",
+    "@fontsource-variable/dm-sans": "^5.3.0",
     "@hookform/resolvers": "^7.0.9",
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-router": "^1.170.46",
