@@ -47,7 +47,7 @@ test("a participant picking two terms waits in both, owing nothing until a decis
   await visitorContext.close()
 })
 
-test("occupancy counts each term by its own status", async ({ page, request }) => {
+test("occupancy and K vyřízení count each term by its own status", async ({ page, request }) => {
   const event = await setUpEvent(page.request, { terms, rooms })
   const registration = await register(
     request,
@@ -63,4 +63,12 @@ test("occupancy counts each term by its own status", async ({ page, request }) =
   // Capacity, confirmed, free, waitlisted.
   await expect(occupancy.getByRole("row", { name: /1\. turnus .* 1 1 0 0$/ })).toBeVisible()
   await expect(occupancy.getByRole("row", { name: /2\. turnus .* 0 0 0 1$/ })).toBeVisible()
+
+  // K vyřízení (F36): the confirmed participation has no saved room yet.
+  await page.goto(`/organizations/${event.organizationId}/events/${event.eventId}`)
+  await page
+    .getByRole("region", { name: "K vyřízení" })
+    .getByRole("link", { name: /Bez pokoje · 1\. turnus/ })
+    .click()
+  await expect(page).toHaveURL(new RegExp(`/rooms\\?tab=split&term=${event.termIds[0]}`))
 })
