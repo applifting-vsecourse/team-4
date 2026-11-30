@@ -51,11 +51,13 @@ export function EventToDo(params: EventParams) {
           </Badge>
         }
       >
-        {loadError}
-        <ToDoList
-          params={params}
-          items={items}
-        />
+        <div className={TODO_WIDTH}>
+          {loadError}
+          <ToDoList
+            params={params}
+            items={items}
+          />
+        </div>
       </CollapsibleSection>
     )
   }
@@ -65,20 +67,26 @@ export function EventToDo(params: EventParams) {
       title="K vyřízení"
       isBusy={query.isFetching}
     >
-      {loadError}
-      {query.data ? (
-        <ToDoList
-          params={params}
-          items={items}
-        />
-      ) : query.isPending ? (
-        <LoadingBlock label="Načítání úkolů k vyřízení">
-          <Skeleton className="h-16 w-full" />
-        </LoadingBlock>
-      ) : null}
+      <div className={TODO_WIDTH}>
+        {loadError}
+        {query.data ? (
+          <ToDoList
+            params={params}
+            items={items}
+          />
+        ) : query.isPending ? (
+          <LoadingBlock label="Načítání úkolů k vyřízení">
+            <Skeleton className="h-16 w-full" />
+          </LoadingBlock>
+        ) : null}
+      </div>
     </PageSection>
   )
 }
+
+// A short list at a readable width in every state (loading, error, loaded), so its
+// counts stay next to their labels and the section does not change width (S5-T07).
+const TODO_WIDTH = "max-w-3xl space-y-4"
 
 const itemsOf = (pendingRequestCount: number, terms: TermToDo[]): ToDoItem[] => [
   ...(pendingRequestCount > 0 ? [{ kind: "requests" as const, count: pendingRequestCount }] : []),
@@ -104,10 +112,9 @@ function ToDoList({ params, items }: { params: EventParams; items: ToDoItem[] })
     )
   }
   return (
-    // A short list: at a readable width, so its counts stay next to their labels (S5-T07).
     <Card
       padding="none"
-      className="max-w-3xl overflow-hidden"
+      className="overflow-hidden"
     >
       <ul className="divide-y divide-border">
         {items.map((item) => (

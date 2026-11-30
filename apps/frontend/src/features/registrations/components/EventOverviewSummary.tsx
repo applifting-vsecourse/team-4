@@ -64,14 +64,22 @@ export function EventOverviewSummary({
 
   if (!query.data) {
     return (
+      // The rows of the loaded summary: the charts, then the section cards.
       <LoadingBlock
         label="Načítání souhrnu"
-        className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4"
+        className="space-y-4"
       >
-        <Skeleton className="h-72 w-full" />
-        <Skeleton className="h-72 w-full" />
-        <Skeleton className="h-44 w-full" />
-        <Skeleton className="h-44 w-full" />
+        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
+          <Skeleton className="h-72 w-full" />
+          <Skeleton className="h-72 w-full" />
+          <Skeleton className="h-72 w-full" />
+          <Skeleton className="h-72 w-full" />
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          <Skeleton className="h-44 w-full" />
+          <Skeleton className="h-44 w-full" />
+          <Skeleton className="h-44 w-full" />
+        </div>
       </LoadingBlock>
     )
   }

@@ -60,20 +60,25 @@ export function EventsTable({ organizationId, events }: EventsTableProps) {
             const link = { organizationId, eventId: event.id }
             return (
               <TableRow key={event.id}>
-                {/* A long name wraps; only the description is cut to one line (S5-T07). */}
-                <TableCell className="relative max-w-md min-w-60 py-3 whitespace-normal">
-                  <Link
-                    to={ROUTES.event}
-                    params={link}
-                    className="block font-medium wrap-break-word after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
-                  >
-                    {event.name}
-                  </Link>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {event.description}
-                  </span>
+                <TableCell className="relative py-3 whitespace-normal">
+                  {/* A long name wraps; only the description is cut to one line (S5-T07).
+                      A table cell ignores max-width, so the block inside carries it. */}
+                  <div className="max-w-xs min-w-60 xl:max-w-md">
+                    <Link
+                      to={ROUTES.event}
+                      params={link}
+                      className="block font-medium wrap-break-word after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                    >
+                      {event.name}
+                    </Link>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {event.description}
+                    </span>
+                  </div>
                 </TableCell>
-                <EventCell link={link}>{event.location}</EventCell>
+                <EventCell link={link}>
+                  <span className="block min-w-40 whitespace-normal">{event.location}</span>
+                </EventCell>
                 <EventCell link={link}>
                   {event.period
                     ? formatCalendarRange(event.period.startDate, event.period.endDate)

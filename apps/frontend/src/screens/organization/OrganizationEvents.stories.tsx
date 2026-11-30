@@ -59,7 +59,10 @@ export const LoadFailed: Story = {
   play: () => showsText("Záznam není dostupný"),
 }
 
-/** A long event name wraps instead of being cut, on a wide desktop (S5-T07). */
+/**
+ * A long event name wraps instead of being cut and a long description is cut to one
+ * line, so neither widens the table, on a wide desktop (S5-T07).
+ */
 export const LongEventNameAt1920: Story = {
   globals: AT_1920,
   beforeEach: ({ msw }) => {
@@ -67,7 +70,14 @@ export const LongEventNameAt1920: Story = {
       http.get(apiUrl(EVENTS), () =>
         HttpResponse.json(
           eventSummariesSchema.parse([
-            { ...EVENT_SUMMARIES[0], name: LONG_EVENT_NAME },
+            {
+              ...EVENT_SUMMARIES[0],
+              name: LONG_EVENT_NAME,
+              description:
+                "Dva týdny v chatkách nad Bedřichovem: každý den výprava po hřebenech, večer táborák a hry. ".repeat(
+                  4,
+                ),
+            },
             ...EVENT_SUMMARIES.slice(1),
           ]),
         ),
@@ -78,6 +88,8 @@ export const LongEventNameAt1920: Story = {
     await showsHeading("Akce a turnusy")({ canvas })
     const link = canvas.getByRole("link", { name: LONG_EVENT_NAME })
     await expect(link.scrollWidth).toBeLessThanOrEqual(link.clientWidth)
+    const box = canvas.getByRole("table").parentElement!
+    await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth)
     await fitsTheWindow()
   },
 }

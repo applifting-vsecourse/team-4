@@ -124,14 +124,13 @@ function EventPage() {
   }
 
   return (
-    <WorkspacePage>
+    <WorkspacePage width="form">
       <Seo title="Nastavení" />
       <PageHeader
         title="Nastavení"
         badge={<EventStatusBadge status={event.status} />}
       />
-      {/* Forms and long texts: a readable width at the frame's left edge (S5-T07). */}
-      <div className="max-w-6xl space-y-6">
+      <div className="space-y-6">
         {event.isLocked ? <EventLockedAlert status={event.status} /> : null}
         <Tabs
           value={activeTab}

@@ -35,6 +35,11 @@ export function RegistrationNeedsSummary({
   layout = "stacked",
 }: RegistrationNeedsSummaryProps) {
   const hasDiet = values.hasNoDietRestriction || values.diet.length > 0 || values.dietNote !== ""
+  const health = (
+    <DefinitionRow label="Zdravotní omezení">
+      <span className="whitespace-pre-line">{values.health || NOT_PROVIDED}</span>
+    </DefinitionRow>
+  )
 
   return (
     <Card>
@@ -92,10 +97,17 @@ export function RegistrationNeedsSummary({
               NOT_PROVIDED
             )}
           </DefinitionRow>
-          <DefinitionRow label="Zdravotní omezení">
-            <span className="whitespace-pre-line">{values.health || NOT_PROVIDED}</span>
-          </DefinitionRow>
+          {layout === "stacked" ? health : null}
         </DefinitionList>
+        {/* Health is free text: below the short values, at a readable width. */}
+        {layout === "grid" ? (
+          <DefinitionList
+            layout="stacked"
+            className="mt-4 max-w-prose"
+          >
+            {health}
+          </DefinitionList>
+        ) : null}
       </CardContent>
     </Card>
   )
