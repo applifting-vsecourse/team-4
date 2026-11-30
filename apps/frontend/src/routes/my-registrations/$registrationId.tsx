@@ -39,7 +39,7 @@ function MyRegistrationPage() {
   return (
     <>
       <Seo title="Detail přihlášky" />
-      <ParticipantLayout>
+      <ParticipantLayout isWide>
         <ParticipantRegistrationDetail
           registrationId={registrationId}
           sessionEnded={<ParticipantSessionEnded />}
