@@ -4,7 +4,6 @@ import { EmptyState } from "@/components/EmptyState"
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { Skeleton } from "@/components/ui/skeleton"
-import { cn } from "@/lib/utils"
 
 import { EventCatalogCard } from "@/features/public-events/components/EventCatalogList"
 import { useCatalogPreview } from "@/features/public-events/hooks/useCatalogPreview"
@@ -52,17 +51,13 @@ export function CatalogPreview() {
     )
   }
 
-  // Cards keep one column's width whatever their count; the middle card of a
-  // full row is shifted down, the "Ticket stub" stagger.
+  // Cards keep one column's width whatever their count.
   return (
     <ul className="grid gap-6 md:grid-cols-3">
-      {events.map((event, index) => (
+      {events.map((event) => (
         <li
           key={event.publicId}
-          className={cn(
-            "flex",
-            events.length === CATALOG_PREVIEW_SIZE && index === 1 && "md:translate-y-10",
-          )}
+          className="flex"
         >
           <EventCatalogCard
             event={event}
