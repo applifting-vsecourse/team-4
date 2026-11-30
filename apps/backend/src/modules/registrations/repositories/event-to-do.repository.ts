@@ -1,15 +1,14 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
-import { fromDate } from '@/modules/events/domain/calendar-date';
 import { EventScope } from '@/modules/events/repositories/events.repository';
-import { EventOverviewInput } from '@/modules/registrations/domain/event-overview';
+import { EventToDoInput } from '@/modules/registrations/domain/event-to-do';
 import { Injectable } from '@nestjs/common';
 
 @Injectable()
-export class EventOverviewRepository {
+export class EventToDoRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** What Přehled is derived from (F36); null for a foreign or missing event. */
-  async findInput(scope: EventScope): Promise<EventOverviewInput | null> {
+  /** What K vyřízení is derived from (F36); null for a foreign or missing event. */
+  async findInput(scope: EventScope): Promise<EventToDoInput | null> {
     const [event, pendingRequestCount] = await this.prisma.$transaction([
       this.prisma.event.findFirst({
         where: {
@@ -23,21 +22,11 @@ export class EventOverviewRepository {
             select: {
               id: true,
               label: true,
-              startDate: true,
-              endDate: true,
-              roomAvailabilities: {
-                select: { isAvailable: true, baseBeds: true, extraBeds: true },
+              registrationTerms: {
+                where: { status: { in: ['pending', 'confirmed'] } },
+                select: { registrationId: true, status: true },
               },
               roomPlacements: { select: { registrationId: true } },
-            },
-          },
-          registrations: {
-            select: {
-              id: true,
-              terms: {
-                select: { termId: true, status: true, priceMinor: true },
-              },
-              payments: { select: { amountMinor: true } },
             },
           },
         },
@@ -52,19 +41,9 @@ export class EventOverviewRepository {
       terms: event.terms.map((term) => ({
         id: term.id,
         label: term.label,
-        startDate: fromDate(term.startDate),
-        endDate: fromDate(term.endDate),
-        rooms: term.roomAvailabilities,
+        participations: term.registrationTerms,
         placedRegistrationIds: term.roomPlacements.map(
           (placement) => placement.registrationId,
-        ),
-      })),
-      registrations: event.registrations.map((registration) => ({
-        id: registration.id,
-        terms: registration.terms,
-        paidMinor: registration.payments.reduce(
-          (sum, payment) => sum + payment.amountMinor,
-          0,
         ),
       })),
       pendingRequestCount,

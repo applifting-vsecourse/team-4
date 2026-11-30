@@ -104,40 +104,24 @@ export type EventPayment = z.infer<typeof eventPaymentSchema>
 export type RegistrationBalance = z.infer<typeof registrationBalanceSchema>
 export type EventPayments = z.infer<typeof eventPaymentsSchema>
 
-/** One term on Přehled (F36): participations, beds and saved rooms. */
-export const termOverviewSchema = z.object({
+/** One term in K vyřízení (F36): what waits in it. */
+export const termToDoSchema = z.object({
   termId: z.string().uuid(),
   label: z.string(),
-  startDate: z.string(),
-  endDate: z.string(),
-  confirmed: z.number().int().nonnegative(),
+  /** Participations waiting for the evaluation. */
   pending: z.number().int().nonnegative(),
-  waitlisted: z.number().int().nonnegative(),
-  baseBeds: z.number().int().nonnegative(),
-  extraBeds: z.number().int().nonnegative(),
-  placed: z.number().int().nonnegative(),
+  /** Confirmed participations without a saved room. */
   unplaced: z.number().int().nonnegative(),
 })
 
-/** Správa akce → Přehled (F36). */
-export const eventOverviewSchema = z.object({
-  peopleCount: z.number().int().nonnegative(),
-  confirmedTotal: z.number().int().nonnegative(),
-  pendingTotal: z.number().int().nonnegative(),
-  waitlistedTotal: z.number().int().nonnegative(),
-  terms: z.array(termOverviewSchema),
-  payments: z.object({
-    receivedMinor: z.number().int(),
-    debtMinor: z.number().int().nonnegative(),
-    paidCount: z.number().int().nonnegative(),
-    partialCount: z.number().int().nonnegative(),
-    unpaidCount: z.number().int().nonnegative(),
-  }),
+/** Správa akce → Přehled → K vyřízení (F36). */
+export const eventToDoSchema = z.object({
   pendingRequestCount: z.number().int().nonnegative(),
+  terms: z.array(termToDoSchema),
 })
 
-export type TermOverview = z.infer<typeof termOverviewSchema>
-export type EventOverview = z.infer<typeof eventOverviewSchema>
+export type TermToDo = z.infer<typeof termToDoSchema>
+export type EventToDo = z.infer<typeof eventToDoSchema>
 
 /** The list filters; they live in the URL, so a refresh keeps them. */
 export const registrationFilterSchema = z.object({

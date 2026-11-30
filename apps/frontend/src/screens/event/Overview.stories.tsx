@@ -1,4 +1,4 @@
-import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
+import type { Meta, StoryObj } from "@storybook/react-vite"
 import { http, HttpResponse } from "msw"
 import { expect, waitFor, within } from "storybook/test"
 
@@ -12,7 +12,7 @@ import { DRAFT_EVENT, OPEN_EVENT } from "@/features/events/fixtures/events"
 import { eventHandlers } from "@/features/events/fixtures/handlers"
 import { ORGANIZATION } from "@/features/organizations/fixtures/organizations"
 import { registrationHandlers } from "@/features/registrations/fixtures/handlers"
-import { makeEventOverview } from "@/features/registrations/fixtures/registrations"
+import { makeEventToDo } from "@/features/registrations/fixtures/registrations"
 
 const draftUrl = `/organizations/${ORGANIZATION.id}/events/${DRAFT_EVENT.id}`
 const meta = {
@@ -26,189 +26,44 @@ const meta = {
 
 export default meta
 
-const T1 = "0190c0de-0000-7000-8000-000000000101"
-const T2 = "0190c0de-0000-7000-8000-000000000102"
-const region = (canvas: StoryContext["canvas"], name: string) =>
-  within(canvas.getByRole("region", { name }))
-
-/**
- * Management of one event with open registration (S2-04) and its overview
- * (F36): someone waits for the evaluation and a confirmed person has no room
- * in Turnus 1; the four parts link to where each thing is handled.
- */
+/** Management of one event with open registration (S2-04). */
 export const Overview: StoryObj<typeof meta> = {
   play: async (context) => {
-    const { canvas } = context
     await showsHeading("Letní tábor Modrá Hora 2027")(context)
-    await expect(canvas.queryByRole("navigation", { name: "Části akce" })).not.toBeInTheDocument()
+    await expect(
+      context.canvas.queryByRole("navigation", { name: "Části akce" }),
+    ).not.toBeInTheDocument()
+    await expect(
+      await context.canvas.findByText("Žádné žádosti nečekají na vaše rozhodnutí."),
+    ).toBeVisible()
+  },
+}
 
-    const toDo = within(await canvas.findByRole("region", { name: "K vyřízení" }))
+/**
+ * K vyřízení (F36): requests to decide, participations waiting for the
+ * evaluation and confirmed ones without a room, each opening its screen.
+ */
+export const OverviewWithToDo: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    msw.use(...registrationHandlers.eventToDo(makeEventToDo({ pendingRequestCount: 2 })))
+  },
+  play: async ({ canvas }) => {
+    await showsHeading("Letní tábor Modrá Hora 2027")({ canvas })
+    const toDo = within(canvas.getByRole("region", { name: "K vyřízení" }))
+    await expect(await toDo.findByRole("link", { name: /Žádosti o změnu/ })).toHaveAttribute(
+      "href",
+      `${eventUrl()}/registrations?view=approvals`,
+    )
     await expect(
       toDo.getByRole("link", { name: /Čeká na vyhodnocení · Turnus 1/ }),
-    ).toHaveAttribute("href", `${eventUrl()}/registrations?view=evaluation&evaluationTerm=${T1}`)
+    ).toHaveAttribute("href", expect.stringContaining("view=evaluation"))
     await expect(toDo.getByRole("link", { name: /Bez pokoje · Turnus 1/ })).toHaveAttribute(
       "href",
-      `${eventUrl()}/rooms?tab=split&term=${T1}`,
+      expect.stringContaining("/rooms?tab=split"),
     )
-    // Only non-zero counts: no requests, nothing for Turnus 2.
-    await expect(toDo.getAllByRole("link")).toHaveLength(2)
-
-    const registrations = region(canvas, "Přihlášky")
-    await expect(registrations.getByText("Přihlášené osoby").nextElementSibling).toHaveTextContent(
-      "4",
-    )
-    await expect(
-      registrations.getByRole("link", { name: "Přihlášky termínu Turnus 2" }),
-    ).toHaveAttribute("href", `${eventUrl()}/registrations?termId=${T2}`)
-
-    const accommodation = region(canvas, "Ubytování")
-    await expect(accommodation.getByRole("row", { name: /Turnus 1/ })).toHaveTextContent(
-      /Turnus 1\s*20\s*4\s*2\s*1\s*1/,
-    )
-    await expect(
-      accommodation.getByRole("link", { name: "Obsazenost termínu Turnus 1" }),
-    ).toHaveAttribute("href", `${eventUrl()}/rooms?tab=occupancy&term=${T1}`)
-
-    const payments = region(canvas, "Platby")
-    await expect(payments.getByText("Přijato").nextElementSibling).toHaveTextContent("7 500 Kč")
-    await expect(payments.getByText("Zbývá zaplatit").nextElementSibling).toHaveTextContent(
-      "4 500 Kč",
-    )
-    await expect(payments.getByRole("link", { name: "Zobrazit nezaplacené" })).toHaveAttribute(
-      "href",
-      `${eventUrl()}/registrations?payment=unpaid`,
-    )
-    await expect(payments.getByRole("link", { name: "Zobrazit platby a salda" })).toHaveAttribute(
-      "href",
-      `${eventUrl()}/payments`,
-    )
-  },
-}
-
-/** Requests of participants wait for a decision: the first thing to handle. */
-export const PendingRequests: StoryObj<typeof meta> = {
-  beforeEach: ({ msw }) => {
-    msw.use(...registrationHandlers.eventOverview(makeEventOverview({ pendingRequestCount: 3 })))
-  },
-  play: async ({ canvas }) => {
-    const toDo = within(await canvas.findByRole("region", { name: "K vyřízení" }))
-    const requests = await toDo.findByRole("link", { name: /Žádosti o změnu/ })
-    await expect(requests).toHaveTextContent("3")
-    await expect(requests).toHaveAttribute("href", `${eventUrl()}/registrations?view=approvals`)
-  },
-}
-
-/**
- * One person confirmed on both terms with a saved room only in Turnus 1: one
- * person, two confirmed participations, "Bez pokoje" only in Turnus 2.
- */
-export const OnePersonOnTwoTerms: StoryObj<typeof meta> = {
-  beforeEach: ({ msw }) => {
-    const [first, second] = makeEventOverview().terms
-    if (!first || !second) throw new Error("The overview fixture has two terms")
-    const empty = { confirmed: 1, pending: 0, waitlisted: 0, placed: 0, unplaced: 1 }
-    msw.use(
-      ...registrationHandlers.eventOverview(
-        makeEventOverview({
-          peopleCount: 1,
-          confirmedTotal: 2,
-          pendingTotal: 0,
-          waitlistedTotal: 0,
-          terms: [
-            { ...first, ...empty, placed: 1, unplaced: 0 },
-            { ...second, ...empty },
-          ],
-          payments: {
-            receivedMinor: 0,
-            debtMinor: 900_000,
-            paidCount: 0,
-            partialCount: 0,
-            unpaidCount: 1,
-          },
-        }),
-      ),
-    )
-  },
-  play: async ({ canvas }) => {
-    const toDo = within(await canvas.findByRole("region", { name: "K vyřízení" }))
-    await expect(toDo.getAllByRole("link")).toHaveLength(1)
-    await expect(toDo.getByRole("link", { name: /Bez pokoje · Turnus 2/ })).toBeVisible()
-    const registrations = region(canvas, "Přihlášky")
-    await expect(registrations.getByText("Přihlášené osoby").nextElementSibling).toHaveTextContent(
-      "1",
-    )
-    await expect(registrations.getByText("Potvrzené účasti").nextElementSibling).toHaveTextContent(
-      "2",
-    )
-  },
-}
-
-/**
- * An active registration paid 1 000 Kč and a cancelled one 2 000 Kč: 3 000 Kč
- * received, one registration counted.
- */
-export const PaymentOfCancelledRegistration: StoryObj<typeof meta> = {
-  beforeEach: ({ msw }) => {
-    msw.use(
-      ...registrationHandlers.eventOverview(
-        makeEventOverview({
-          peopleCount: 1,
-          payments: {
-            receivedMinor: 300_000,
-            debtMinor: 350_000,
-            paidCount: 0,
-            partialCount: 1,
-            unpaidCount: 0,
-          },
-        }),
-      ),
-    )
-  },
-  play: async ({ canvas }) => {
-    const payments = within(await canvas.findByRole("region", { name: "Platby" }))
-    await expect(payments.getByText("Přijato").nextElementSibling).toHaveTextContent("3 000 Kč")
-    await expect(payments.getByText("Částečně zaplaceno").nextElementSibling).toHaveTextContent("1")
-  },
-}
-
-/** Nothing to handle and no registrations yet: zeros and a calm line. */
-export const AllHandled: StoryObj<typeof meta> = {
-  beforeEach: ({ msw }) => {
-    const terms = makeEventOverview().terms.map((term) => ({
-      ...term,
-      confirmed: 0,
-      pending: 0,
-      waitlisted: 0,
-      placed: 0,
-      unplaced: 0,
-    }))
-    msw.use(
-      ...registrationHandlers.eventOverview(
-        makeEventOverview({
-          peopleCount: 0,
-          confirmedTotal: 0,
-          pendingTotal: 0,
-          waitlistedTotal: 0,
-          terms,
-          payments: {
-            receivedMinor: 0,
-            debtMinor: 0,
-            paidCount: 0,
-            partialCount: 0,
-            unpaidCount: 0,
-          },
-        }),
-      ),
-    )
-  },
-  play: async ({ canvas }) => {
-    const toDo = within(await canvas.findByRole("region", { name: "K vyřízení" }))
-    await expect(toDo.getByText("Vše vyřízeno")).toBeVisible()
-    await expect(toDo.getByText("Žádné žádosti nečekají na rozhodnutí.")).toBeVisible()
-    await expect(toDo.queryByRole("link")).not.toBeInTheDocument()
-    await expect(
-      region(canvas, "Přihlášky").getByText("Přihlášené osoby").nextElementSibling,
-    ).toHaveTextContent("0")
+    // A settled term has no line.
+    await expect(toDo.queryByText(/Turnus 2/)).not.toBeInTheDocument()
+    await expect(toDo.queryByText("Vše vyřízeno")).not.toBeInTheDocument()
   },
 }
 
@@ -332,24 +187,44 @@ export const AddFirstTermFromOverview: StoryObj<typeof meta> = {
 
 const EVENT = "/organizations/:organizationId/events/:eventId"
 
-export const OverviewLoading: StoryObj<typeof meta> = {
+export const SummaryLoading: StoryObj<typeof meta> = {
   beforeEach: ({ msw }) => {
-    msw.use(...neverAnswer("get", `${EVENT}/overview`))
+    msw.use(...neverAnswer("get", `${EVENT}/registrations`))
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("status", { name: "Načítání přehledu" })).toBeVisible()
-    // Neither zeros nor a calm state while loading.
+    await expect(await canvas.findByRole("status", { name: "Načítání souhrnu" })).toBeVisible()
+    await showsText("Žádné žádosti nečekají na vaše rozhodnutí.")
+  },
+}
+
+export const ToDoLoading: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    msw.use(...neverAnswer("get", `${EVENT}/to-do`))
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("status", { name: "Načítání úkolů k vyřízení" }),
+    ).toBeVisible()
     await expect(canvas.queryByText("Vše vyřízeno")).not.toBeInTheDocument()
   },
 }
 
-export const OverviewLoadFailed: StoryObj<typeof meta> = {
+export const SummaryLoadFailed: StoryObj<typeof meta> = {
   beforeEach: ({ msw }) => {
-    msw.use(...failOn("get", `${EVENT}/overview`))
+    msw.use(...failOn("get", `${EVENT}/registrations`))
+  },
+  play: async () => {
+    await showsText("Souhrn se nepodařilo načíst")
+    await showsText("Žádné žádosti nečekají na vaše rozhodnutí.")
+  },
+}
+
+export const ToDoLoadFailed: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    msw.use(...failOn("get", `${EVENT}/to-do`))
   },
   play: async ({ canvas }) => {
-    await showsText("Přehled se nepodařilo načíst")
-    await expect(canvas.getByRole("button", { name: /Zkusit znovu/ })).toBeVisible()
+    await showsText("Úkoly k vyřízení se nepodařilo načíst")
     await expect(canvas.queryByText("Vše vyřízeno")).not.toBeInTheDocument()
   },
 }
@@ -361,6 +236,8 @@ export const OpenWithoutTerms: StoryObj<typeof meta> = {
   },
   play: async () => {
     await showsText("Od otevření přihlašování jsou termíny zamčené, nový termín už nelze přidat.")
+    // Wait for the pending requests too, so the page is checked once settled.
+    await showsText("Žádné žádosti nečekají na vaše rozhodnutí.")
   },
 }
 

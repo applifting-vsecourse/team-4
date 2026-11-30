@@ -1,20 +1,19 @@
 import { PrismaModule } from '@/core/prisma/prisma.module';
 import { PrismaService } from '@/core/prisma/prisma.service';
-import { EventOverviewController } from '@/modules/registrations/controllers/event-overview.controller';
-import { EventOverviewRepository } from '@/modules/registrations/repositories/event-overview.repository';
-import { EventOverviewService } from '@/modules/registrations/services/event-overview.service';
+import { EventToDoController } from '@/modules/registrations/controllers/event-to-do.controller';
+import { EventToDoRepository } from '@/modules/registrations/repositories/event-to-do.repository';
+import { EventToDoService } from '@/modules/registrations/services/event-to-do.service';
 import {
   createEvent,
   createOrganization,
   createOrganizer,
-  createPayment,
   createRegistration,
 } from '@/testing/factories';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
-// F36 through the HTTP API against a real database: the overview of one event
-// (registrations, accommodation, payments, requests) and its scope. Only the BetterAuth session is
+// F36 through the HTTP API against a real database: what waits for the
+// organizer on one event (requests, evaluation, rooms) and its scope. Only the BetterAuth session is
 // replaced: the `x-test-user` header names the caller.
 // Needs a migrated Postgres in DATABASE_URL: `pnpm backend test:db`.
 
@@ -47,8 +46,8 @@ let prisma: PrismaService;
 beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({
     imports: [PrismaModule],
-    controllers: [EventOverviewController],
-    providers: [EventOverviewService, EventOverviewRepository],
+    controllers: [EventToDoController],
+    providers: [EventToDoService, EventToDoRepository],
   }).compile();
   app = moduleRef.createNestApplication();
   await app.listen(0);
@@ -83,32 +82,24 @@ const T2 = {
 };
 
 const pathOf = (organizationId: string, eventId: string): string =>
-  `organizations/${organizationId}/events/${eventId}/overview`;
+  `organizations/${organizationId}/events/${eventId}/to-do`;
 
-describe('the overview of an event (F36)', () => {
-  it('counts people, participations per term, saved rooms, money and requests', async () => {
+describe('what waits on an event (F36)', () => {
+  it('counts the requests, the evaluation and the confirmed without a saved room per term', async () => {
     const organization = await createOrganization(prisma);
     const ownerId = organization.ownerId;
     const { event, terms, rooms } = await createEvent(prisma, {
       organizationId: organization.id,
       terms: [T1, T2],
-      rooms: [
-        { baseBeds: 4, extraBeds: 1, termIndexes: [0, 1] },
-        { baseBeds: 2, termIndexes: [0] },
-      ],
+      rooms: [{ baseBeds: 4, termIndexes: [0, 1] }],
     });
-    // Anna: confirmed on both terms, a saved room only on T1, owes everything.
+    // Anna: confirmed on both terms, a saved room only on T1.
     const anna = await createRegistration(prisma, {
       event,
       terms: [
         { term: terms[0], status: 'confirmed' },
         { term: terms[1], status: 'confirmed' },
       ],
-    });
-    // Petr: confirmed on T1 and overpaid.
-    const petr = await createRegistration(prisma, {
-      event,
-      terms: [{ term: terms[0], status: 'confirmed' }],
     });
     const eva = await createRegistration(prisma, {
       event,
@@ -117,22 +108,10 @@ describe('the overview of an event (F36)', () => {
         { term: terms[1], status: 'waitlisted' },
       ],
     });
-    // Fully cancelled, with a payment: received, but not a person.
-    const gone = await createRegistration(prisma, {
+    await createRegistration(prisma, {
       event,
       terms: [{ term: terms[0], status: 'cancelled' }],
     });
-    for (const [registration, amountMinor] of [
-      [petr, 150_000],
-      [gone, 200_000],
-    ] as const) {
-      await createPayment(prisma, {
-        registration,
-        recordedById: ownerId,
-        amountMinor,
-        receivedOn: '2026-10-01',
-      });
-    }
     await prisma.roomPlacement.create({
       data: {
         registrationId: anna.id,
@@ -156,52 +135,17 @@ describe('the overview of an event (F36)', () => {
 
     expect(result.status).toBe(200);
     expect(result.body).toEqual({
-      peopleCount: 3,
-      confirmedTotal: 3,
-      pendingTotal: 1,
-      waitlistedTotal: 1,
-      terms: [
-        {
-          termId: terms[0].id,
-          label: 'T1',
-          startDate: '2027-07-01',
-          endDate: '2027-07-07',
-          confirmed: 2,
-          pending: 1,
-          waitlisted: 0,
-          baseBeds: 6,
-          extraBeds: 1,
-          placed: 1,
-          unplaced: 1,
-        },
-        {
-          termId: terms[1].id,
-          label: 'T2',
-          startDate: '2027-08-01',
-          endDate: '2027-08-07',
-          confirmed: 1,
-          pending: 0,
-          waitlisted: 1,
-          baseBeds: 4,
-          extraBeds: 1,
-          placed: 0,
-          unplaced: 1,
-        },
-      ],
-      payments: {
-        receivedMinor: 350_000,
-        debtMinor: 200_000,
-        paidCount: 1,
-        partialCount: 0,
-        unpaidCount: 1,
-      },
       pendingRequestCount: 1,
+      terms: [
+        { termId: terms[0].id, label: 'T1', pending: 1, unplaced: 0 },
+        { termId: terms[1].id, label: 'T2', pending: 0, unplaced: 1 },
+      ],
     });
   });
 
-  it('shows zeros for an event without registrations', async () => {
+  it('has nothing for an event without registrations', async () => {
     const organization = await createOrganization(prisma);
-    const { event } = await createEvent(prisma, {
+    const { event, terms } = await createEvent(prisma, {
       organizationId: organization.id,
       terms: [T1],
     });
@@ -211,11 +155,9 @@ describe('the overview of an event (F36)', () => {
       pathOf(organization.id, event.id),
     );
 
-    expect(result.status).toBe(200);
-    expect(result.body).toMatchObject({
-      peopleCount: 0,
-      payments: { receivedMinor: 0, debtMinor: 0 },
+    expect(result.body).toEqual({
       pendingRequestCount: 0,
+      terms: [{ termId: terms[0].id, label: 'T1', pending: 0, unplaced: 0 }],
     });
   });
 

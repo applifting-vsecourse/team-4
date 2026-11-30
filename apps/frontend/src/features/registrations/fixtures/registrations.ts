@@ -1,11 +1,11 @@
 import {
-  eventOverviewSchema,
   eventPaymentsSchema,
+  eventToDoSchema,
   registrationDetailSchema,
   registrationListSchema,
   registrationSummarySchema,
-  type EventOverview,
   type EventPayments,
+  type EventToDo,
   type RegistrationDetail,
   type RegistrationList,
   type RegistrationSummary,
@@ -209,51 +209,16 @@ export function makeEventWithoutPayments(): EventPayments {
 }
 
 /**
- * Přehled of the summer camp (F36): Turnus 1 has someone waiting for the
+ * K vyřízení of the summer camp (F36): Turnus 1 has someone waiting for the
  * evaluation and a confirmed person without a room; Turnus 2 is settled.
  */
-export function makeEventOverview(overrides: Partial<EventOverview> = {}): EventOverview {
-  return eventOverviewSchema.parse({
-    peopleCount: 4,
-    confirmedTotal: 4,
-    pendingTotal: 1,
-    waitlistedTotal: 1,
-    terms: [
-      {
-        termId: uuid(101),
-        label: "Turnus 1",
-        startDate: "2027-07-04",
-        endDate: "2027-07-17",
-        confirmed: 2,
-        pending: 1,
-        waitlisted: 1,
-        baseBeds: 20,
-        extraBeds: 4,
-        placed: 1,
-        unplaced: 1,
-      },
-      {
-        termId: uuid(102),
-        label: "Turnus 2",
-        startDate: "2027-08-01",
-        endDate: "2027-08-14",
-        confirmed: 2,
-        pending: 0,
-        waitlisted: 0,
-        baseBeds: 16,
-        extraBeds: 2,
-        placed: 2,
-        unplaced: 0,
-      },
-    ],
-    payments: {
-      receivedMinor: 750_000,
-      debtMinor: 450_000,
-      paidCount: 2,
-      partialCount: 1,
-      unpaidCount: 1,
-    },
+export function makeEventToDo(overrides: Partial<EventToDo> = {}): EventToDo {
+  return eventToDoSchema.parse({
     pendingRequestCount: 0,
+    terms: [
+      { termId: uuid(101), label: "Turnus 1", pending: 1, unplaced: 1 },
+      { termId: uuid(102), label: "Turnus 2", pending: 0, unplaced: 0 },
+    ],
     ...overrides,
   })
 }

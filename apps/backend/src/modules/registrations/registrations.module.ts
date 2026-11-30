@@ -2,10 +2,10 @@ import { PrismaModule } from '@/core/prisma/prisma.module';
 import { ParticipantAccessModule } from '@/modules/participant-access/participant-access.module';
 import { AuthModule } from '@/shared/auth/auth.module';
 import { Module } from '@nestjs/common';
-import { EventOverviewController } from './controllers/event-overview.controller';
 import { EventPaymentsController } from './controllers/event-payments.controller';
 import { EventRegistrationsController } from './controllers/event-registrations.controller';
 import { EventRoommateWishesController } from './controllers/event-roommate-wishes.controller';
+import { EventToDoController } from './controllers/event-to-do.controller';
 import { ParticipantRegistrationsController } from './controllers/participant-registrations.controller';
 import { ParticipantRoommateWishesController } from './controllers/participant-roommate-wishes.controller';
 import { PaymentsController } from './controllers/payments.controller';
@@ -13,8 +13,8 @@ import { PublicRegistrationsController } from './controllers/public-registration
 import { QrPaymentsController } from './controllers/qr-payments.controller';
 import { RegistrationChangesController } from './controllers/registration-changes.controller';
 import { RegistrationQuestionsController } from './controllers/registration-questions.controller';
-import { EventOverviewRepository } from './repositories/event-overview.repository';
 import { EventRegistrationsRepository } from './repositories/event-registrations.repository';
+import { EventToDoRepository } from './repositories/event-to-do.repository';
 import { ParticipantRegistrationsRepository } from './repositories/participant-registrations.repository';
 import { ParticipantUpdatesRepository } from './repositories/participant-updates.repository';
 import { PaymentsRepository } from './repositories/payments.repository';
@@ -23,9 +23,9 @@ import { RegistrationChangesRepository } from './repositories/registration-chang
 import { RegistrationQuestionsRepository } from './repositories/registration-questions.repository';
 import { RegistrationsRepository } from './repositories/registrations.repository';
 import { RoommateWishesRepository } from './repositories/roommate-wishes.repository';
-import { EventOverviewService } from './services/event-overview.service';
 import { EventPaymentsService } from './services/event-payments.service';
 import { EventRegistrationsService } from './services/event-registrations.service';
+import { EventToDoService } from './services/event-to-do.service';
 import { ParticipantRegistrationsService } from './services/participant-registrations.service';
 import { ParticipantResultMailService } from './services/participant-result-mail.service';
 import { ParticipantUpdateService } from './services/participant-update.service';
@@ -43,7 +43,7 @@ import { RoommateWishesService } from './services/roommate-wishes.service';
     PublicRegistrationsController,
     EventRegistrationsController,
     EventPaymentsController,
-    EventOverviewController,
+    EventToDoController,
     PaymentsController,
     ParticipantRegistrationsController,
     RegistrationChangesController,
@@ -53,8 +53,8 @@ import { RoommateWishesService } from './services/roommate-wishes.service';
     EventRoommateWishesController,
   ],
   providers: [
-    EventOverviewService,
-    EventOverviewRepository,
+    EventToDoService,
+    EventToDoRepository,
     RegistrationsService,
     RegistrationConfirmationService,
     ParticipantUpdateService,

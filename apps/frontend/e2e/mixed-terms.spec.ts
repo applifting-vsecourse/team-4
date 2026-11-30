@@ -47,7 +47,7 @@ test("a participant picking two terms waits in both, owing nothing until a decis
   await visitorContext.close()
 })
 
-test("occupancy and Přehled count each term by its own status", async ({ page, request }) => {
+test("occupancy and K vyřízení count each term by its own status", async ({ page, request }) => {
   const event = await setUpEvent(page.request, { terms, rooms })
   const registration = await register(
     request,
@@ -64,13 +64,8 @@ test("occupancy and Přehled count each term by its own status", async ({ page, 
   await expect(occupancy.getByRole("row", { name: /1\. turnus .* 1 1 0 0$/ })).toBeVisible()
   await expect(occupancy.getByRole("row", { name: /2\. turnus .* 0 0 0 1$/ })).toBeVisible()
 
-  // Přehled (F36): one person, one confirmed and one waitlisted participation,
-  // and the confirmed one has no saved room yet.
+  // K vyřízení (F36): the confirmed participation has no saved room yet.
   await page.goto(`/organizations/${event.organizationId}/events/${event.eventId}`)
-  const registrations = page.getByRole("region", { name: "Přihlášky" })
-  await expect(definition(registrations, "Přihlášené osoby")).toHaveText("1")
-  await expect(definition(registrations, "Potvrzené účasti")).toHaveText("1")
-  await expect(definition(registrations, "Náhradnické účasti")).toHaveText("1")
   await page
     .getByRole("region", { name: "K vyřízení" })
     .getByRole("link", { name: /Bez pokoje · 1\. turnus/ })
