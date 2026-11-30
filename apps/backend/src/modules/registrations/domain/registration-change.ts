@@ -142,6 +142,15 @@ export type ChangePlan = {
   requiresApproval: boolean;
 };
 
+/**
+ * Who files the change. `participant`: own change, approval by the event's
+ * rules. `organizer`: made at once without approval or the self-service
+ * deadline, and may add a term to a registration whose terms are all
+ * cancelled (F10-1). `request`: a waiting participant's request re-planned
+ * under the questions of its day.
+ */
+export type ChangeMode = 'participant' | 'organizer' | 'request';
+
 export type ChangeErrorCode =
   | 'no_change'
   | 'registration_cancelled'
@@ -162,7 +171,7 @@ const MESSAGES: Record<ChangeErrorCode, string> = {
   gender_other_mismatch: 'Vlastní odpověď lze uvést jen u „Jiná odpověď“.',
   questions_changed: ANSWER_MESSAGES.questions_changed,
   answer_required:
-    'Nejdřív odpovězte na povinné otázky přihlášky, pak lze uložit i další změny.',
+    'Odpovězte na povinné otázky přihlášky. Bez odpovědi nelze přidat ani nahradit termín.',
   gender_required: ANSWER_MESSAGES.gender_required,
 };
 
@@ -203,31 +212,30 @@ const money = (
   return { dueMinor, paidMinor, balanceMinor: dueMinor - paidMinor };
 };
 
-/** Whether the proposal only cancels terms, changing nothing else (#485). */
-export const isCancellationOnly = (proposal: ChangeProposal): boolean =>
-  proposal.cancelledTermIds.length > 0 &&
-  proposal.moves.length === 0 &&
-  !proposal.addedTermIds?.length &&
-  !proposal.answers?.length &&
-  proposal.firstName === undefined &&
-  proposal.lastName === undefined &&
-  proposal.phone === undefined &&
-  proposal.needs === undefined &&
-  proposal.gender === undefined &&
-  proposal.genderOther === undefined;
+/** How strictly the answers are checked; a waiting request checks neither (#485). */
+type AnswerRules = {
+  /** The questions shown must still be the event's (`questions_changed`). */
+  checksVersion: boolean;
+  /**
+   * Every required question and the gender for accommodation end up
+   * answered: the terms added or moved to are evaluated by them (F10-1).
+   */
+  requiresComplete: boolean;
+};
 
 /**
  * The answers a proposal changes, against the questions as they are now: an
- * unknown question or option means the form changed (#485). With
- * `asksMissingAnswers`, every required question must end up answered.
+ * unknown question or option means the form changed (#485). A required answer
+ * is never cleared; one still missing is needed only by `requiresComplete`,
+ * so a data correction or a cancellation is saved without it (F10-1).
  */
 function planAnswers(
   subject: ChangeSubject,
   proposal: ChangeProposal,
-  asksMissingAnswers: boolean,
+  rules: AnswerRules,
 ): AnswerChange[] {
   if (
-    asksMissingAnswers &&
+    rules.checksVersion &&
     proposal.questionsVersion !== undefined &&
     proposal.questionsVersion !==
       questionsVersion({
@@ -254,6 +262,8 @@ function planAnswers(
     if (option === undefined) throw new InvalidChangeError('questions_changed');
     const before = after.get(question.id) ?? null;
     if ((option?.id ?? null) === before) continue;
+    if (rules.checksVersion && question.isRequired && option === null)
+      throw new InvalidChangeError('answer_required');
     const original = question.options.find((o) => o.id === before);
     changes.push({
       questionId: question.id,
@@ -271,13 +281,18 @@ function planAnswers(
     optionId,
   }));
   if (
-    asksMissingAnswers &&
+    rules.requiresComplete &&
     missingRequired(subject.questions, finalAnswers).length > 0
   )
     throw new InvalidChangeError('answer_required');
   const finalGender =
     proposal.gender !== undefined ? proposal.gender : subject.gender;
-  if (asksMissingAnswers && subject.isGenderRequired && finalGender === null)
+  const clearsGender = subject.gender !== null && finalGender === null;
+  if (
+    subject.isGenderRequired &&
+    finalGender === null &&
+    (rules.requiresComplete || (rules.checksVersion && clearsGender))
+  )
     throw new InvalidChangeError('gender_required');
   return changes;
 }
@@ -285,8 +300,9 @@ function planAnswers(
 /**
  * Works out a proposal against the registration and the event's terms: what
  * changes, what each term ends as, and whether the organizer must approve
- * (affected terms by kind of change, F35-2a). A moved-to term waits for the
- * organizer's decision (S3-01), whatever its capacity. Pure.
+ * (affected terms by kind of change, F35-2a). A moved-to or added term waits
+ * for the organizer's decision (S3-01), whatever its capacity, and is never
+ * confirmed by the change itself. Pure.
  */
 export const planChange = (
   subject: ChangeSubject,
@@ -294,16 +310,16 @@ export const planChange = (
   eventTerms: ReadonlyMap<string, EventTermInfo>,
   approvalDays: number | null,
   now: Date,
-  /**
-   * The participant files the change: a required question still without an
-   * answer must be answered first (#485). Off when re-planning a waiting
-   * request, which was filed under the questions of its day.
-   */
-  asksMissingAnswers = true,
+  mode: ChangeMode = 'participant',
 ): ChangePlan => {
+  // A waiting request was filed under the questions of its day (#485).
+  const checksAnswers = mode !== 'request';
   const own = new Map(subject.terms.map((term) => [term.termId, term]));
   const active = subject.terms.filter((term) => term.status !== 'cancelled');
-  if (active.length === 0)
+  // The organizer corrects the data of a fully cancelled registration or
+  // brings it back by adding a term (F10-1); its terms stay cancelled
+  // otherwise. The participant cannot change it.
+  if (active.length === 0 && mode !== 'organizer')
     throw new InvalidChangeError('registration_cancelled');
   const isActive = (termId: string): boolean =>
     active.some((term) => term.termId === termId);
@@ -361,13 +377,14 @@ export const planChange = (
       proposed: genderOther,
     });
   }
-  // Cancelling is always possible; any other change answers a missing
-  // required question first (#485).
-  const answerChanges = planAnswers(
-    subject,
-    proposal,
-    asksMissingAnswers && !isCancellationOnly(proposal),
-  );
+  // A term added or moved to is evaluated by the answers, so they are
+  // complete first; a data correction or a cancellation needs no unrelated
+  // missing answer (F10-1, #485).
+  const answerChanges = planAnswers(subject, proposal, {
+    checksVersion: checksAnswers,
+    requiresComplete:
+      checksAnswers && proposal.moves.length + addedIds.length > 0,
+  });
   const needs: NeedsChange | null =
     proposal.needs !== undefined && !sameNeeds(subject.needs, proposal.needs)
       ? { original: subject.needs, proposed: normalizeNeeds(proposal.needs) }
@@ -472,7 +489,8 @@ export const planChange = (
   return {
     kinds,
     moves,
-    requiresApproval: requiresApproval(approvalDays, affected, now),
+    requiresApproval:
+      mode !== 'organizer' && requiresApproval(approvalDays, affected, now),
     summary: {
       values,
       answers: answerChanges,

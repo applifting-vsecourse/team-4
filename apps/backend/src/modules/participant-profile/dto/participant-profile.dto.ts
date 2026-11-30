@@ -1,11 +1,11 @@
 import { ParticipantProfile } from '@/modules/participant-profile/domain/participant-profile';
 import {
-  PHONE_MESSAGE,
+  IsInternationalPhone,
   toE164,
 } from '@/modules/registrations/dto/registration-input.dto';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
 
 /** Trimmed; an empty value is no value (null). */
 const trimToNull = ({ value }: { value: unknown }): unknown => {
@@ -61,8 +61,7 @@ export class UpdateParticipantProfileDto {
   })
   @Transform(phoneOrNull)
   @IsOptional()
-  @IsString({ message: PHONE_MESSAGE })
-  @Matches(/^\+[1-9]\d{6,14}$/, { message: PHONE_MESSAGE })
+  @IsInternationalPhone()
   phone?: string | null;
 }
 

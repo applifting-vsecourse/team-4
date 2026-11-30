@@ -33,6 +33,7 @@ const change = (overrides: Record<string, unknown> = {}) => ({
   decidedAt: null,
   isStale: false,
   participant: { firstName: "Jana", lastName: "Nováková", email: "jana@example.com" },
+  author: { role: "participant" as const, name: null },
   summary: {
     values: [],
     answers: [],

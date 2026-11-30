@@ -9,6 +9,8 @@ import { Injectable } from '@nestjs/common';
 
 export type ClaimedUpdate = {
   deliveryId: string;
+  /** The registration the message is about; its link opens it. */
+  registrationId: string | null;
   /** Null when the delivery has no account; sending then fails explicitly. */
   accountId: string | null;
   recipient: string;
@@ -60,11 +62,12 @@ export class ParticipantUpdatesRepository {
         recipientEmail: true,
         participantAccountId: true,
         payload: true,
-        registration: { select: { paymentToken: true } },
+        registration: { select: { id: true, paymentToken: true } },
       },
     });
     return {
       deliveryId,
+      registrationId: row.registration?.id ?? null,
       accountId: row.participantAccountId,
       recipient: row.recipientEmail,
       paymentToken: row.registration?.paymentToken ?? null,

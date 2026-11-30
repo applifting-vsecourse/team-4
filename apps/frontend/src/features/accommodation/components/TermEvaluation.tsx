@@ -62,7 +62,7 @@ export type OrderPerson = {
   position: number
   name: string
   /** Already formatted, e.g. "12. 3. 2027 18:41". */
-  receivedAt: string
+  queuedAt: string
   /** The participant's own answer to the hard attribute, e.g. "Nechci uvést". */
   answer: string
   /** The organizer's determination of the effective value (spec v4 §4), e.g. "Žena". */
@@ -237,7 +237,7 @@ function OrderTable({ people, attribute, decisions, renderName }: OrderTableProp
                     {person.isMovedByHand ? <Badge variant="outline">Přesunuto ručně</Badge> : null}
                   </div>
                   <p className="text-muted-foreground">
-                    Přihlášeno <span className="whitespace-nowrap">{person.receivedAt}</span>
+                    Zařazeno <span className="whitespace-nowrap">{person.queuedAt}</span>
                   </p>
                   <div className="mt-1 @2xl:hidden">
                     <ParticipationBadge status={person.state} />

@@ -18,6 +18,7 @@ import { formOf } from '@/modules/registrations/domain/questions';
 import {
   changedFields,
   ChangeKind,
+  ChangeMode,
   ChangePlan,
   ChangeProposal,
   ChangeSubject,
@@ -72,10 +73,19 @@ export type RegistrationChangeModel = {
   summary: ChangeSummary;
   /** Pending, and the registration changed after the proposal was made. */
   isStale: boolean;
+  /** The organizer who made the change (F10-1); null for the participant's own. */
+  author: { name: string } | null;
   registration: { firstName: string; lastName: string; email: string };
 };
 
 export type ChangePreview = { version: number; plan: ChangePlan };
+
+/** What the organizer's edit form offers (F10-1), beside the registration detail. */
+export type ChangeForm = {
+  subject: ChangeSubject;
+  /** Every term of the event, by start, with today's price. */
+  availableTerms: EventTermInfo[];
+};
 
 export type PreviewOutcome =
   | { kind: 'preview'; preview: ChangePreview }
@@ -155,6 +165,7 @@ const changeSelect = {
   registration: {
     select: { firstName: true, lastName: true, email: true, version: true },
   },
+  author: { select: { name: true } },
 } satisfies Prisma.RegistrationChangeSelect;
 
 type ChangeRow = Prisma.RegistrationChangeGetPayload<{
@@ -202,6 +213,7 @@ const toModel = (
     decidedAt: row.decidedAt,
     summary: {
       values: summary.values,
+      answers: summary.answers ?? [],
       // Summaries stored before F63 have no needs.
       needs: summary.needs ?? null,
       terms: summary.terms,
@@ -211,6 +223,7 @@ const toModel = (
     isStale:
       row.status === 'pending' &&
       proposal.baseVersion !== row.registration.version,
+    author: row.author ? { name: row.author.name } : null,
     registration: {
       firstName: row.registration.firstName,
       lastName: row.registration.lastName,
@@ -315,13 +328,34 @@ export class RegistrationChangesRepository {
         snapshot,
         row.proposal as unknown as ChangeProposal,
         new Date(),
-        false,
+        'request',
       );
       return toModel(row, plan);
     } catch (error) {
       if (error instanceof InvalidChangeError) return toModel(row);
       throw error;
     }
+  }
+
+  /** The organizer's edit form of a registration of the scope's event (F10-1). */
+  async findChangeForm(
+    scope: EventScope,
+    registrationId: string,
+  ): Promise<ChangeForm | null> {
+    const snapshot = await this.prisma.registration.findFirst({
+      where: { id: registrationId, ...inScope(scope) },
+      select: snapshotSelect,
+    });
+    if (!snapshot) return null;
+    const terms = await this.prisma.eventTerm.findMany({
+      where: { eventId: snapshot.eventId },
+      orderBy: termOrder,
+      select: termInfoSelect,
+    });
+    return {
+      subject: subjectOf(snapshot),
+      availableTerms: terms.map(toTermInfo),
+    };
   }
 
   /** The event's terms the registration could move to, by start. */
@@ -462,6 +496,108 @@ export class RegistrationChangesRepository {
     });
   }
 
+  // ─── Organizer: own change (F10-1) ────────────────────────────────────────
+
+  /** What the organizer's change would do, without making it. */
+  async previewManaged(
+    scope: EventScope,
+    registrationId: string,
+    proposal: ChangeProposal,
+  ): Promise<PreviewOutcome> {
+    const snapshot = await this.prisma.registration.findFirst({
+      where: { id: registrationId, ...inScope(scope) },
+      select: snapshotSelect,
+    });
+    if (!snapshot) return { kind: 'not_found' };
+    if (await this.hasPending(this.prisma, registrationId)) {
+      return { kind: 'change_pending' };
+    }
+    try {
+      const plan = await this.plan(
+        this.prisma,
+        snapshot,
+        proposal,
+        new Date(),
+        'organizer',
+      );
+      return { kind: 'preview', preview: { version: snapshot.version, plan } };
+    } catch (error) {
+      return invalid(error);
+    }
+  }
+
+  /**
+   * Makes the organizer's change at once, without approval or the
+   * self-service deadline, and records who made it. Locks like the
+   * participant's change; a waiting request of the participant is decided
+   * first. The participant is told about every saved change.
+   */
+  async submitManaged(
+    scope: EventScope,
+    registrationId: string,
+    input: { proposal: ChangeProposal; expectedVersion: number },
+    authorId: string,
+    now: Date,
+  ): Promise<
+    Extract<
+      SubmitOutcome,
+      {
+        kind: 'applied' | 'not_found' | 'stale' | 'change_pending' | 'invalid';
+      }
+    >
+  > {
+    return this.prisma.$transaction(async (tx) => {
+      const found = await tx.registration.findFirst({
+        where: { id: registrationId, ...inScope(scope) },
+        select: { id: true },
+      });
+      if (!found) return { kind: 'not_found' };
+      await tx.$queryRaw`
+        SELECT "id" FROM "registration"
+        WHERE "id" = ${registrationId}::uuid FOR UPDATE`;
+      await lockQuestions(tx, scope.eventId, input.proposal);
+      const snapshot = await tx.registration.findUniqueOrThrow({
+        where: { id: registrationId },
+        select: snapshotSelect,
+      });
+      if (snapshot.version !== input.expectedVersion) return { kind: 'stale' };
+      if (await this.hasPending(tx, registrationId)) {
+        return { kind: 'change_pending' };
+      }
+      let plan: ChangePlan;
+      try {
+        await this.lockTerms(tx, snapshot, input.proposal);
+        plan = await this.plan(tx, snapshot, input.proposal, now, 'organizer');
+      } catch (error) {
+        return invalid(error);
+      }
+      await this.apply(tx, snapshot, plan, now);
+      const row = await tx.registrationChange.create({
+        data: {
+          registrationId,
+          eventId: snapshot.eventId,
+          status: 'applied',
+          decidedAt: now,
+          authorId,
+          proposal: {
+            ...input.proposal,
+            baseVersion: snapshot.version,
+          } as unknown as Prisma.InputJsonValue,
+          summary: storedSummary(plan),
+        },
+        select: changeSelect,
+      });
+      // After the recomputation, so the message shows the saved result.
+      await queueParticipantUpdate(tx, {
+        registrationId,
+        reason: 'organizerChange',
+        dedupKey: `change-applied:${row.id}`,
+        changeId: row.id,
+      });
+      return { kind: 'applied', change: toModel(row) };
+    });
+  }
+
   // ─── Organizer: decide ────────────────────────────────────────────────────
 
   async approve(
@@ -487,7 +623,7 @@ export class RegistrationChangesRepository {
         try {
           await this.lockTerms(tx, snapshot, proposal);
           // Approved as filed: a question added since is asked for later.
-          plan = await this.plan(tx, snapshot, proposal, now, false);
+          plan = await this.plan(tx, snapshot, proposal, now, 'request');
         } catch (error) {
           return invalid(error);
         }
@@ -609,7 +745,7 @@ export class RegistrationChangesRepository {
     snapshot: Snapshot,
     proposal: ChangeProposal,
     now: Date,
-    asksMissingAnswers = true,
+    mode: ChangeMode = 'participant',
   ): Promise<ChangePlan> {
     const targets = await db.eventTerm.findMany({
       where: {
@@ -632,7 +768,7 @@ export class RegistrationChangesRepository {
       eventTerms,
       snapshot.event.changeApprovalDays,
       now,
-      asksMissingAnswers,
+      mode,
     );
   }
 
@@ -664,11 +800,18 @@ export class RegistrationChangesRepository {
           data: { status: 'cancelled', decidedAt: now },
         });
       } else {
+        // New interest in the term (added, moved to or re-added) waits from
+        // now, behind everyone already queued there; a term that stays
+        // selected keeps its moment (F10-1).
+        const isNewInterest =
+          row.original === null || row.original === 'cancelled';
         const data = {
           status: row.proposed,
           priceMinor: row.priceMinor,
           decidedAt: now,
+          ...(isNewInterest ? { queuedAt: now } : {}),
         };
+        if (isNewInterest) await leaveStoredOrder(tx, row.termId, snapshot.id);
         await tx.registrationTerm.upsert({
           where: {
             registrationId_termId: {
@@ -681,6 +824,7 @@ export class RegistrationChangesRepository {
             eventId: snapshot.eventId,
             termId: row.termId,
             ...data,
+            queuedAt: now,
           },
           update: data,
         });
@@ -750,6 +894,23 @@ export class RegistrationChangesRepository {
     }
     await termLayoutChanged(tx, snapshot.eventId, [...new Set(layout)]);
   }
+}
+
+/**
+ * A person re-added to a term does not get back a manual position (F39-1)
+ * from before they left it: they queue again by their new moment (F10-1).
+ */
+async function leaveStoredOrder(
+  tx: Db,
+  termId: string,
+  registrationId: string,
+): Promise<void> {
+  await tx.$executeRaw`
+    UPDATE "accommodation_term_order"
+    SET "registrationIds" = array_remove("registrationIds", ${registrationId}::uuid),
+        "updatedAt" = now()
+    WHERE "termId" = ${termId}::uuid
+      AND ${registrationId}::uuid = ANY("registrationIds")`;
 }
 
 const needsConsent = (move: {

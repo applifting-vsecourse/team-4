@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react"
 import { FormError } from "@/components/FormError"
 import { Notice } from "@/components/Notice"
 import { ParticipationBadge } from "@/components/ParticipationBadge"
+import { PhoneField } from "@/components/PhoneField"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -23,6 +24,8 @@ import {
   type AnswerValues,
 } from "@/features/registrations/components/QuestionAnswersFields"
 import { RegistrationNeedsFields } from "@/features/registrations/components/RegistrationNeedsFields"
+import { RequiredMark } from "@/features/registrations/components/RequiredMark"
+import { CHANGE_COPY, type ChangeAudience } from "@/features/registrations/lib/changeCopy"
 import { type RegistrationNeedsErrors } from "@/features/registrations/lib/registrationNeeds"
 
 export type ContactValues = {
@@ -64,7 +67,8 @@ export type RegistrationChangeFormProps = {
   onNeedsChange?: (needs: RegistrationNeeds) => void
   /** Reports every term that is ticked after each edit. */
   onSelectedTermsChange?: (termIds: string[]) => void
-  onReview?: () => void
+  /** Opens the review; false when a field must be fixed first, which is then focused. */
+  onReview?: () => boolean
   onCancel?: () => void
   accommodationContent?: ReactNode
   errors?: ContactErrors
@@ -82,6 +86,8 @@ export type RegistrationChangeFormProps = {
   isGenderRequired?: boolean
   /** E.g. a required gender answer still missing. */
   genderError?: string
+  /** Who edits: the sentences speak to the participant or to the organizer (F10-1). */
+  audience?: ChangeAudience
 }
 
 // Moje přihlášky → Detail přihlášky → Úprava přihlášky (F35-2a): personal and
@@ -109,7 +115,10 @@ export function RegistrationChangeForm({
   answerErrors,
   isGenderRequired = false,
   genderError,
+  audience = "participant",
 }: RegistrationChangeFormProps) {
+  const copy = CHANGE_COPY[audience]
+  const [phone, setPhone] = useState(contact.phone)
   const [answers, setAnswers] = useState<AnswerValues>(initialAnswers)
   const chooseAnswers = (next: AnswerValues) => {
     setAnswers(next)
@@ -132,8 +141,9 @@ export function RegistrationChangeForm({
     onSelectedTermsChange?.(next)
   }
   const isEveryTermHeld = terms.every((term) => term.status !== null)
-  // What the selection does, shown as soon as it differs from the held terms.
-  const isEverythingRemoved = selected.length === 0
+  // What the selection does, shown as soon as it differs from the held terms;
+  // a registration already without terms has nothing left to cancel (F10-1).
+  const isEverythingRemoved = selected.length === 0 && terms.some((term) => term.status !== null)
 
   return (
     <form
@@ -142,7 +152,19 @@ export function RegistrationChangeForm({
       className="space-y-6"
       onSubmit={(event) => {
         event.preventDefault()
-        onReview?.()
+        const form = event.currentTarget
+        if (onReview?.() !== false) return
+        // The first invalid field in page order, once the errors are rendered.
+        requestAnimationFrame(() => {
+          const invalid = form.querySelector<HTMLElement>('[aria-invalid="true"]')
+          // A radio group is focused on its chosen option, else on its first.
+          const field = invalid?.matches('[role="radiogroup"]')
+            ? (invalid.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]') ??
+              invalid.querySelector<HTMLElement>('[role="radio"]'))
+            : invalid
+          field?.focus({ preventScroll: true })
+          field?.scrollIntoView({ block: "center", behavior: "smooth" })
+        })
       }}
     >
       <Card>
@@ -152,29 +174,37 @@ export function RegistrationChangeForm({
         <CardContent>
           <FieldGroup>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="change-first-name">Jméno</FieldLabel>
+              <Field data-invalid={errors.firstName ? true : undefined}>
+                <FieldLabel htmlFor="change-first-name">
+                  Jméno <RequiredMark />
+                </FieldLabel>
                 <Input
                   id="change-first-name"
                   autoComplete="given-name"
                   placeholder="Jan"
                   defaultValue={contact.firstName}
+                  aria-required
                   aria-invalid={errors.firstName ? true : undefined}
+                  aria-describedby={errors.firstName ? "change-first-name-error" : undefined}
                   onChange={(event) => onContactChange?.("firstName", event.target.value)}
                 />
-                <FieldError>{errors.firstName}</FieldError>
+                <FieldError id="change-first-name-error">{errors.firstName}</FieldError>
               </Field>
-              <Field>
-                <FieldLabel htmlFor="change-last-name">Příjmení</FieldLabel>
+              <Field data-invalid={errors.lastName ? true : undefined}>
+                <FieldLabel htmlFor="change-last-name">
+                  Příjmení <RequiredMark />
+                </FieldLabel>
                 <Input
                   id="change-last-name"
                   autoComplete="family-name"
                   placeholder="Novák"
                   defaultValue={contact.lastName}
+                  aria-required
                   aria-invalid={errors.lastName ? true : undefined}
+                  aria-describedby={errors.lastName ? "change-last-name-error" : undefined}
                   onChange={(event) => onContactChange?.("lastName", event.target.value)}
                 />
-                <FieldError>{errors.lastName}</FieldError>
+                <FieldError id="change-last-name-error">{errors.lastName}</FieldError>
               </Field>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -194,25 +224,29 @@ export function RegistrationChangeForm({
                   disabled
                 />
               </Field>
-              <Field>
+              <Field data-invalid={errors.phone ? true : undefined}>
                 <FieldLabel
                   htmlFor="change-phone"
                   className="h-6 items-center"
                 >
-                  Telefon
+                  Telefon <RequiredMark />
                 </FieldLabel>
-                <Input
+                <PhoneField
                   id="change-phone"
-                  type="tel"
-                  autoComplete="tel"
-                  placeholder="+420 777 123 456"
-                  defaultValue={contact.phone}
+                  value={phone}
                   aria-invalid={errors.phone ? true : undefined}
-                  onChange={(event) => onContactChange?.("phone", event.target.value)}
+                  aria-describedby={errors.phone ? "change-phone-error" : undefined}
+                  onChange={(value) => {
+                    setPhone(value)
+                    onContactChange?.("phone", value)
+                  }}
                 />
-                <FieldError>{errors.phone}</FieldError>
+                <FieldError id="change-phone-error">{errors.phone}</FieldError>
               </Field>
             </div>
+            <p className="text-sm text-muted-foreground">
+              Pole označená <RequiredMark /> jsou povinná.
+            </p>
           </FieldGroup>
         </CardContent>
       </Card>
@@ -272,9 +306,7 @@ export function RegistrationChangeForm({
                           role="status"
                           title={`Přidání termínu ${term.label}`}
                         >
-                          Stávající termíny zůstanou. Účast se vyhodnotí podle kapacity: při volném
-                          místě bude potvrzena, jinak budete náhradníkem. Cena se přičte po
-                          potvrzení místa.
+                          {copy.addedTerm}
                         </Notice>
                       ) : (
                         <Notice
@@ -282,7 +314,7 @@ export function RegistrationChangeForm({
                           role="status"
                           title={`Odhlášení z termínu ${term.label}`}
                         >
-                          Místo se uvolní a storno poplatek řeší organizátor podle podmínek akce.
+                          {copy.removedTerm}
                         </Notice>
                       )}
                     </div>
@@ -298,14 +330,12 @@ export function RegistrationChangeForm({
                 role="status"
                 title="Odhlášení ze všech termínů"
               >
-                Celá přihláška bude odhlášená. Storno poplatek řeší organizátor podle podmínek akce.
+                {copy.removedAll}
               </Notice>
             </div>
           ) : null}
           {isEveryTermHeld ? (
-            <p className="mt-6 text-sm text-muted-foreground">
-              Další termín není k dispozici, na přihlášce už máte všechny termíny akce.
-            </p>
+            <p className="mt-6 text-sm text-muted-foreground">{copy.everyTermHeld}</p>
           ) : null}
         </CardContent>
       </Card>

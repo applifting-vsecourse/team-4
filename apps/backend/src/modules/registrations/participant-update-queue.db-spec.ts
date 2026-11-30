@@ -211,7 +211,9 @@ describe('sending', () => {
     const [mail] = mailbox.sent;
     expect(mail.to).toBe('rodice@example.test');
     const props = JSON.parse(mail.html) as { url: string };
-    expect(props.url).toBe('http://app.test/my-registrations');
+    expect(props.url).toBe(
+      `http://app.test/my-registrations/${registration.id}`,
+    );
     expect(
       await prisma.participantMagicLink.count({
         where: { participantAccountId: registration.participantAccountId },

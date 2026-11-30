@@ -114,6 +114,11 @@ export const registrationChangeSchema = z.object({
   /** Waiting, and the registration changed after the proposal was made. */
   isStale: z.boolean(),
   participant: z.object({ firstName: z.string(), lastName: z.string(), email: z.string() }),
+  /** Who made it (F10-1); the organizer's name only in the organizer's view. */
+  author: z.object({
+    role: z.enum(["participant", "organizer"]),
+    name: z.string().nullable(),
+  }),
 })
 
 export type RegistrationChange = z.infer<typeof registrationChangeSchema>

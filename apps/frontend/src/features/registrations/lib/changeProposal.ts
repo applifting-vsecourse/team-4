@@ -1,3 +1,6 @@
+import { toE164 } from "@/lib/phone"
+import { PHONE_FIELD_MESSAGE } from "@/lib/phoneCountries"
+
 import { type ChangeProposal } from "@/features/registrations/api/registrationChangeSchemas"
 import {
   type Gender,
@@ -41,17 +44,29 @@ type Current = {
   answers: AnswerValues
 } & GenderAnswer
 
-const squash = (phone: string) => phone.replace(/\s+/g, "")
+/** The limits of the registration form (S2-07); the server checks them again. */
+export const NAME_MAX_LENGTH = 100
 
-/** The fields the registration form requires; the server validates them again. */
+const nameError = (value: string, empty: string, label: string) => {
+  const trimmed = value.trim()
+  if (trimmed === "") return empty
+  if (trimmed.length > NAME_MAX_LENGTH) return `${label} může mít nejvýše ${NAME_MAX_LENGTH} znaků.`
+  return undefined
+}
+
+/** The fields the registration form requires, by its rules; the server validates them again. */
 export function validateContact(state: EditState): ContactErrors {
-  const errors: ContactErrors = {}
-  if (state.firstName.trim() === "") errors.firstName = "Vyplňte jméno."
-  if (state.lastName.trim() === "") errors.lastName = "Vyplňte příjmení."
-  if (!/^\+[1-9]\d{6,14}$/.test(squash(state.phone))) {
-    errors.phone = "Zadejte telefon s mezinárodní předvolbou, např. +420 777 123 456."
+  const errors: ContactErrors = {
+    firstName: nameError(state.firstName, "Vyplňte jméno.", "Jméno"),
+    lastName: nameError(state.lastName, "Vyplňte příjmení.", "Příjmení"),
+    phone:
+      state.phone.trim() === ""
+        ? "Vyplňte telefon."
+        : toE164(state.phone) === null
+          ? PHONE_FIELD_MESSAGE
+          : undefined,
   }
-  return errors
+  return Object.fromEntries(Object.entries(errors).filter(([, message]) => message !== undefined))
 }
 
 /**
@@ -63,7 +78,9 @@ export function buildProposal(contact: Current, state: EditState): ChangeProposa
   const proposal: ChangeProposal = { moves: [], cancelledTermIds: [] }
   if (state.firstName.trim() !== contact.firstName) proposal.firstName = state.firstName.trim()
   if (state.lastName.trim() !== contact.lastName) proposal.lastName = state.lastName.trim()
-  if (squash(state.phone) !== squash(contact.phone)) proposal.phone = state.phone.trim()
+  // Compared and sent as E.164, however it is typed: "+420 (777) 123-456".
+  const phone = toE164(state.phone) ?? state.phone.trim()
+  if (phone !== (toE164(contact.phone) ?? contact.phone)) proposal.phone = phone
   // Null is sent as such: it clears the answer. Another answer than "Jiná
   // odpověď" drops its own words on the server by itself.
   const answer = toGenderAnswer(state)
@@ -97,15 +114,10 @@ export function buildProposal(contact: Current, state: EditState): ChangeProposa
   return isChanged ? proposal : null
 }
 
-/** Only cancels terms: possible even while a required answer is missing (#485). */
-export const isCancellationOnly = (proposal: ChangeProposal): boolean =>
-  proposal.cancelledTermIds.length > 0 &&
-  proposal.moves.length === 0 &&
-  !proposal.addedTermIds?.length &&
-  !proposal.answers?.length &&
-  proposal.firstName === undefined &&
-  proposal.lastName === undefined &&
-  proposal.phone === undefined &&
-  proposal.needs === undefined &&
-  proposal.gender === undefined &&
-  proposal.genderOther === undefined
+/**
+ * Adds or replaces a term: the term is evaluated by the answers, so every
+ * required one is needed first. A data correction or a cancellation is saved
+ * without an unrelated missing answer (F10-1, #485).
+ */
+export const changesTerms = (proposal: ChangeProposal): boolean =>
+  proposal.moves.length > 0 || (proposal.addedTermIds?.length ?? 0) > 0

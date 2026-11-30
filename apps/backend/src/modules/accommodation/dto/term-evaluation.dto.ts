@@ -188,8 +188,13 @@ export class OrderedPersonDto {
   @ApiProperty()
   lastName!: string;
 
-  @ApiProperty({ format: 'date-time' })
-  receivedAt!: string;
+  @ApiProperty({
+    format: 'date-time',
+    description:
+      'When the person was queued for this term (F10-1): the receipt for a ' +
+      'submitted term, the moment of adding for one added later. The order key.',
+  })
+  queuedAt!: string;
 
   @ApiProperty({ enum: ['pending', 'waitlisted'] })
   status!: 'pending' | 'waitlisted';
@@ -235,7 +240,7 @@ export class OrderedPersonDto {
   reason?: (typeof REASONS)[number];
 
   static from(person: OrderedPerson): OrderedPersonDto {
-    return { ...person, receivedAt: person.receivedAt.toISOString() };
+    return { ...person, queuedAt: person.queuedAt.toISOString() };
   }
 }
 
@@ -440,8 +445,13 @@ export class EvidencePersonDto {
   @ApiProperty()
   lastName!: string;
 
-  @ApiProperty({ format: 'date-time' })
-  receivedAt!: string;
+  @ApiProperty({
+    format: 'date-time',
+    description:
+      'When the person was queued for this term (F10-1): the receipt for a ' +
+      'submitted term, the moment of adding for one added later. The order key.',
+  })
+  queuedAt!: string;
 
   @ApiProperty({ type: String, nullable: true })
   answer!: string | null;
@@ -533,7 +543,12 @@ export class RunEvidenceDto extends RunListItemDto {
     ): Omit<EvidencePersonDto, 'position' | 'result' | 'reason'> => ({
       registrationId: snapshot.registrationId,
       ...name(snapshot.registrationId),
-      receivedAt: snapshot.receivedAt,
+      // Runs are immutable evidence: one made before F10-1 stored its order
+      // key as `receivedAt`, which was the moment it ordered by.
+      queuedAt:
+        snapshot.queuedAt ??
+        (snapshot as { receivedAt?: string }).receivedAt ??
+        '',
       answer: snapshot.answer,
       manualValue: snapshot.manualValue,
       effectiveValue: snapshot.effectiveValue,

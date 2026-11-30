@@ -34,6 +34,8 @@ export type ChangeSummaryProps = {
   values?: ChangedValue[]
   terms?: AffectedTerm[]
   money?: MoneyLine[]
+  /** The level of its section headings: 3 under a dialog title, 2 directly under the page. */
+  headingLevel?: 2 | 3
 }
 
 // Original and proposed registration side by side (F35-2a): changed personal
@@ -41,11 +43,17 @@ export type ChangeSummaryProps = {
 // and the price of participation with the balance. Shared by the participant's
 // review, the participant's request and the organizer's decision.
 // Design only: every value is passed in, already formatted.
-export function ChangeSummary({ values = [], terms = [], money = [] }: ChangeSummaryProps) {
+export function ChangeSummary({
+  values = [],
+  terms = [],
+  money = [],
+  headingLevel = 3,
+}: ChangeSummaryProps) {
   return (
     <div className="space-y-6">
       {values.length > 0 ? (
         <ComparisonTable
+          headingLevel={headingLevel}
           heading="Údaje"
           firstColumn="Údaj"
         >
@@ -73,6 +81,7 @@ export function ChangeSummary({ values = [], terms = [], money = [] }: ChangeSum
 
       {terms.length > 0 ? (
         <ComparisonTable
+          headingLevel={headingLevel}
           heading="Termíny"
           firstColumn="Termín"
         >
@@ -97,6 +106,7 @@ export function ChangeSummary({ values = [], terms = [], money = [] }: ChangeSum
 
       {money.length > 0 ? (
         <ComparisonTable
+          headingLevel={headingLevel}
           heading="Cena a saldo"
           firstColumn="Položka"
           isNumeric
@@ -180,16 +190,24 @@ function TermStateBadge({ state }: { state: TermParticipation | null }) {
 
 type ComparisonTableProps = {
   heading: string
+  headingLevel: 2 | 3
   firstColumn: string
   /** The compared columns hold amounts: header and values align to the right. */
   isNumeric?: boolean
   children: ReactNode
 }
 
-function ComparisonTable({ heading, firstColumn, isNumeric, children }: ComparisonTableProps) {
+function ComparisonTable({
+  heading,
+  headingLevel,
+  firstColumn,
+  isNumeric,
+  children,
+}: ComparisonTableProps) {
+  const Heading = headingLevel === 2 ? "h2" : "h3"
   return (
     <section className="space-y-2">
-      <h3 className="text-sm font-medium">{heading}</h3>
+      <Heading className="text-sm font-medium">{heading}</Heading>
       <Table>
         {/* Narrow screens label each value in its row instead (StackedRow). */}
         <TableHeader className="max-sm:hidden">

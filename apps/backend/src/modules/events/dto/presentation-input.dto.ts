@@ -1,29 +1,19 @@
+import {
+  IsInternationalPhone,
+  toE164,
+} from '@/modules/registrations/dto/registration-input.dto';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
   IsNotEmpty,
   IsString,
-  Matches,
   MaxLength,
   ValidateIf,
 } from 'class-validator';
-import { parsePhoneNumberFromString } from 'libphonenumber-js';
 
 const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
-
-/** Like the registration form: a valid international number becomes E.164. */
-const toE164 = ({ value }: { value: unknown }): unknown => {
-  if (typeof value !== 'string') return value;
-  const trimmed = value.trim();
-  if (!trimmed.startsWith('+')) return trimmed;
-  const phone = parsePhoneNumberFromString(trimmed);
-  return phone?.isValid() ? phone.number : trimmed;
-};
-
-const PHONE_MESSAGE =
-  'Zadejte telefon s mezinárodní předvolbou, např. +420 777 123 456.';
 
 type ContactFields = {
   contactEmail?: unknown;
@@ -79,6 +69,6 @@ export class PresentationInputDto {
   @Transform(toE164)
   @IsString()
   @ValidateIf((input: ContactFields) => input.contactPhone !== '')
-  @Matches(/^\+[1-9]\d{6,14}$/, { message: PHONE_MESSAGE })
+  @IsInternationalPhone()
   contactPhone!: string;
 }
