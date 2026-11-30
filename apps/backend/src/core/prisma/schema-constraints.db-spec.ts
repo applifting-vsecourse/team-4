@@ -279,6 +279,7 @@ describe('registration', () => {
           status: 'confirmed',
           priceMinor: 0,
           decidedAt: new Date(),
+          queuedAt: new Date(),
         },
       }),
     ).rejects.toThrow(/Foreign key constraint/);

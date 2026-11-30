@@ -24,6 +24,7 @@ import {
   createOrganization,
   createRegistration,
 } from '@/testing/factories';
+import { organizerChange } from '@/testing/organizer-change';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
@@ -170,14 +171,17 @@ const register = async (
     event: f.event,
     terms: f.terms.map((term) => ({ term, status })),
   });
+  const moment = new Date(
+    `2027-03-01T10:${String(minute).padStart(2, '0')}:00Z`,
+  );
+  // The submitted terms wait from the receipt (F10-1).
+  await prisma.registrationTerm.updateMany({
+    where: { registrationId: registration.id },
+    data: { queuedAt: moment },
+  });
   return prisma.registration.update({
     where: { id: registration.id },
-    data: {
-      gender,
-      receivedAt: new Date(
-        `2027-03-01T10:${String(minute).padStart(2, '0')}:00Z`,
-      ),
-    },
+    data: { gender, receivedAt: moment },
   });
 };
 
@@ -215,20 +219,22 @@ const records = (f: Fixture): Promise<number> =>
     where: { eventId: f.event.id, kind: 'position' },
   });
 
-/** The organizer's gender correction (F64), the way the API makes it. */
+/** The organizer's gender correction (F10-1), the way the API makes it. */
 const correctGender = (
   f: Fixture,
   registration: Registration,
   gender: Gender,
-): Promise<unknown> =>
-  app.get(EventRegistrationsRepository).updateGender(
+  genderOther: string | null = null,
+): Promise<void> =>
+  organizerChange(
+    app,
     {
       organizationId: f.event.organizationId,
       ownerId: f.ownerId,
       eventId: f.event.id,
     },
     registration.id,
-    { gender, genderOther: null },
+    { gender, genderOther },
   );
 
 describe('moving a person in the queue', () => {

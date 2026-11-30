@@ -109,9 +109,15 @@ const person = async (
     terms: terms.map((index) => ({ term: fixture.terms[index], status })),
   });
   clock += 60_000;
+  const moment = receivedAt ?? new Date(clock);
   await prisma.registration.update({
     where: { id: registration.id },
-    data: { receivedAt: receivedAt ?? new Date(clock) },
+    data: { receivedAt: moment },
+  });
+  // The submitted terms wait from the receipt (F10-1).
+  await prisma.registrationTerm.updateMany({
+    where: { registrationId: registration.id },
+    data: { queuedAt: moment },
   });
   answers.byRegistration.set(registration.id, answer);
   return registration;

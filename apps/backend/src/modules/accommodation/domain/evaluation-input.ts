@@ -29,7 +29,7 @@ export type TermParticipant = {
   registrationId: string;
   /** Unconfirmed (pending or waitlisted) ones are candidates. */
   isConfirmed: boolean;
-  receivedAt: Date;
+  queuedAt: Date;
   /** The answer to the hard attribute; null when not given. */
   answer: string | null;
   manualValue: ManualValue | null;
@@ -38,7 +38,7 @@ export type TermParticipant = {
 /** One participant as the run used them; the evidence of the order (F39-1). */
 export type SnapshotParticipant = {
   registrationId: string;
-  receivedAt: string;
+  queuedAt: string;
   answer: string | null;
   /** The organizer's determination, when it was valid for this answer. */
   manualValue: string | null;
@@ -71,7 +71,7 @@ const snapshotOf = (
     participant.manualValue.basedOnAnswer === participant.answer;
   return {
     registrationId: participant.registrationId,
-    receivedAt: participant.receivedAt.toISOString(),
+    queuedAt: participant.queuedAt.toISOString(),
     answer: participant.answer,
     manualValue: isManualUsed
       ? (participant.manualValue as ManualValue).value

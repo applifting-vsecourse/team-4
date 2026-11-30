@@ -20,11 +20,22 @@ Run from the repository root:
 pnpm backend start:dev
 pnpm backend build
 pnpm backend test
+pnpm backend test:db
 pnpm backend prisma:migrations:run
 pnpm backend prisma:studio
 pnpm backend seed
 pnpm backend email:dev
 ```
+
+## Databases
+
+| Command                                         | Database                                        |
+| ----------------------------------------------- | ----------------------------------------------- |
+| `pnpm dev`, `pnpm backend start:dev`, E2E specs | `DATABASE_URL` from `.env` (`akcio`)            |
+| `pnpm backend test:db`                          | `akcio_test` beside it, or `TEST_DATABASE_URL`  |
+| CI                                              | `akcio_ci` for both                             |
+
+`test:db` creates its database when it is missing and applies the migrations before every run, so the `*.db-spec.ts` files never write into the database of the running dev server. Arguments go to Jest, for example a spec path.
 
 See the [root README](../../README.md) for environment setup and deployment. Swagger is available at http://localhost:4050/api/docs.
 

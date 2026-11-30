@@ -5,12 +5,13 @@
 /** A participant of the term, by registration. */
 export type OrderEntry = {
   registrationId: string;
-  receivedAt: Date;
+  /** When the interest in this term was recorded (F10-1). */
+  queuedAt: Date;
 };
 
-/** Received earlier first; at the same millisecond the lower id (uuid v7). */
+/** Queued earlier first; at the same millisecond the lower id (uuid v7). */
 const compare = (a: OrderEntry, b: OrderEntry): number =>
-  a.receivedAt.getTime() - b.receivedAt.getTime() ||
+  a.queuedAt.getTime() - b.queuedAt.getTime() ||
   (a.registrationId < b.registrationId
     ? -1
     : a.registrationId > b.registrationId
@@ -19,8 +20,10 @@ const compare = (a: OrderEntry, b: OrderEntry): number =>
 
 /**
  * The term order: the stored manual order (F39-1) where there is one, else by
- * receipt. Someone the stored order does not list (registered or moved into
- * the term later) goes right after everyone received before them, the moved
+ * the moment each person was queued for the term (F10-1), so a term added to
+ * an older registration never overtakes those queued for it before. Someone
+ * the stored order does not list (registered, added, moved or re-added into
+ * the term later) goes right after everyone queued before them, the moved
  * ones included. Ids in the stored order who are no longer unconfirmed in the
  * term are left out.
  */

@@ -76,3 +76,4 @@ applies or changes an accepted decision mentions the ADR in its description.
 | [0005](0005-native-github-delivery.md)                        | Deliver through native GitHub rules                  | Accepted   |
 | [0006](0006-role-based-code-ownership.md)                     | Assign code ownership by team role                   | Proposed   |
 | [0007](0007-codeowners-guide-review-routing.md)               | Use code ownership to guide reviewer routing         | Proposed   |
+| [0008](0008-per-term-waitlist-order.md)                       | Order each term's waitlist by when it was added      | Proposed   |

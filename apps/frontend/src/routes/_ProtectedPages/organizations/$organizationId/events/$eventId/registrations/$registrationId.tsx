@@ -7,6 +7,7 @@ import {
   useRouter,
   type ErrorComponentProps,
 } from "@tanstack/react-router"
+import { Pencil } from "lucide-react"
 import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
@@ -18,7 +19,6 @@ import { Button } from "@/components/ui/button"
 import { WorkspacePage } from "@/components/WorkspacePage"
 import { HTTPError } from "@/lib/api-client"
 
-import { evaluationKeys } from "@/features/accommodation/api/evaluationQueryOptions"
 import { RegistrationDeterminationPanel } from "@/features/accommodation/components/RegistrationDeterminationPanel"
 import { RegistrationEvaluationHistory } from "@/features/accommodation/components/RegistrationEvaluationHistory"
 import { RegistrationRoomPlacements } from "@/features/accommodation/components/RegistrationRoomPlacements"
@@ -31,7 +31,6 @@ import {
   eventRegistrationQueryOptions,
 } from "@/features/registrations/api/eventRegistrationQueryOptions"
 import { OrganizerAccommodationCard } from "@/features/registrations/components/OrganizerAccommodationCard"
-import { OrganizerNeedsSection } from "@/features/registrations/components/OrganizerNeedsSection"
 import { OrganizerRoommateWishes } from "@/features/registrations/components/OrganizerRoommateWishes"
 import { RecordPaymentDialog } from "@/features/registrations/components/RecordPaymentDialog"
 import {
@@ -39,6 +38,7 @@ import {
   RegistrationChangeHistory,
 } from "@/features/registrations/components/RegistrationChangeDecision"
 import { RegistrationDetail } from "@/features/registrations/components/RegistrationDetail"
+import { RegistrationNeedsSummary } from "@/features/registrations/components/RegistrationNeedsSummary"
 import {
   DEFAULT_REGISTRATION_DETAIL_TAB,
   registrationDetailTabSchema,
@@ -131,6 +131,18 @@ function RegistrationPage() {
         }
         title={name}
         description={event.name}
+        actions={
+          // The one way to change the registration for the participant (F10-1).
+          <Button asChild>
+            <Link
+              to={ROUTES.registrationEdit}
+              params={{ organizationId, eventId, registrationId }}
+            >
+              <Pencil />
+              Upravit přihlášku
+            </Link>
+          </Button>
+        }
       />
       <RegistrationDetail
         registration={registration.data}
@@ -165,15 +177,7 @@ function RegistrationPage() {
         }
         accommodation={
           <OrganizerAccommodationCard
-            organizationId={organizationId}
-            eventId={eventId}
             registration={registration.data}
-            // The answer is an input of the evaluation: its proposals turn stale.
-            onAnswerSaved={() =>
-              void queryClient.invalidateQueries({
-                queryKey: evaluationKeys.event(organizationId, eventId),
-              })
-            }
             determination={
               <RegistrationDeterminationPanel
                 organizationId={organizationId}
@@ -229,14 +233,7 @@ function RegistrationPage() {
             />
           </>
         }
-        needs={
-          <OrganizerNeedsSection
-            organizationId={organizationId}
-            eventId={eventId}
-            registration={registration.data}
-            onReload={() => registration.refetch()}
-          />
-        }
+        needs={<RegistrationNeedsSummary values={registration.data.needs} />}
       />
     </WorkspacePage>
   )

@@ -3,7 +3,10 @@ import { z } from "zod"
 
 import { env } from "@/config/env"
 
-import type { EventPayments } from "@/features/registrations/api/eventRegistrationSchemas"
+import type {
+  EventPayments,
+  EventToDo,
+} from "@/features/registrations/api/eventRegistrationSchemas"
 import type {
   AvailableTerm,
   ParticipantRegistration,
@@ -14,7 +17,6 @@ import type {
   ChangePreview,
   RegistrationChange,
 } from "@/features/registrations/api/registrationChangeSchemas"
-import { registrationNeedsSchema } from "@/features/registrations/api/registrationSchemas"
 import type { RegistrationResult } from "@/features/registrations/api/registrationSchemas"
 import {
   roommateWishesInputSchema,
@@ -34,7 +36,9 @@ import {
   makeOwnChange,
 } from "@/features/registrations/fixtures/registrationChanges"
 import {
+  makeChangeForm,
   makeEventPayments,
+  makeEventToDo,
   makeRegistrationDetail,
   makeRegistrationList,
 } from "@/features/registrations/fixtures/registrations"
@@ -51,11 +55,6 @@ const PUBLIC_SUBMIT = `${env.VITE_API_URL}/public/events/:publicId/registrations
 const QR_PAYMENT = `${env.VITE_API_URL}/public/payments/:token`
 
 const qrPaymentInputSchema = z.object({ amountMinor: z.number().int() })
-
-const registrationNeedsCorrectionSchema = z.object({
-  expectedVersion: z.number().int(),
-  needs: registrationNeedsSchema,
-})
 
 const notFound = () => HttpResponse.json({ message: "Not Found" }, { status: 404 })
 
@@ -74,6 +73,10 @@ export const registrationHandlers = {
         balanceMinor: page.balanceMinor - amountMinor,
       })
     }),
+  ],
+  /** Správa akce → Přehled → K vyřízení (F36). */
+  eventToDo: (toDo: EventToDo = makeEventToDo()) => [
+    http.get(`${EVENT_CHANGES}/to-do`, () => HttpResponse.json(toDo)),
   ],
   /** Správa akce → Platby: received payments and balances (S4-09). */
   eventPayments: (overview: EventPayments = makeEventPayments()) => [
@@ -110,18 +113,24 @@ export const registrationHandlers = {
   event: () => [
     http.get(EVENT_LIST, () => HttpResponse.json(makeRegistrationList())),
     http.get(`${EVENT_CHANGES}/payments`, () => HttpResponse.json(makeEventPayments())),
+    // Nothing waits unless a story says so.
+    http.get(`${EVENT_CHANGES}/to-do`, () =>
+      HttpResponse.json(
+        makeEventToDo({
+          terms: makeEventToDo().terms.map((term) => ({ ...term, pending: 0, unplaced: 0 })),
+        }),
+      ),
+    ),
     http.get(`${EVENT_CHANGES}/change-requests`, () => HttpResponse.json({ changes: [] })),
     http.get(`${EVENT_LIST}/:registrationId/changes`, () => HttpResponse.json({ changes: [] })),
     // The participant's roommate wishes, read-only for the organizer (S4-05).
     http.get(`${EVENT_LIST}/:registrationId/roommate-wishes`, () =>
       HttpResponse.json(ORGANIZER_WISHES),
     ),
-    http.put(`${EVENT_LIST}/:registrationId/needs`, async ({ request }) => {
-      const { needs, expectedVersion } = registrationNeedsCorrectionSchema.parse(
-        await request.json(),
-      )
-      return HttpResponse.json(makeRegistrationDetail({ needs, version: expectedVersion + 1 }))
-    }),
+    // What the organizer's edit form offers (F10-1).
+    http.get(`${EVENT_LIST}/:registrationId/change-form`, () =>
+      HttpResponse.json(makeChangeForm()),
+    ),
     http.get(`${EVENT_LIST}/:registrationId`, () =>
       HttpResponse.json(
         makeRegistrationDetail({
@@ -190,6 +199,20 @@ export const registrationHandlers = {
       }),
     ]
   },
+  /** What the server shows before the organizer's change (F10-1), and how it stores it. */
+  managedChange: (preview: ChangePreview = makeChangePreview({ requiresApproval: false })) => [
+    http.post(`${EVENT_LIST}/:registrationId/changes/preview`, () => HttpResponse.json(preview)),
+    http.post(`${EVENT_LIST}/:registrationId/changes`, () =>
+      HttpResponse.json(
+        makeOwnChange({
+          status: "applied",
+          kinds: preview.kinds,
+          summary: preview.summary,
+          author: { role: "organizer", name: "Petr Svoboda" },
+        }),
+      ),
+    ),
+  ],
   /** What the server shows before a change, and how it stores it. */
   ownChange: (
     preview: ChangePreview = makeChangePreview(),

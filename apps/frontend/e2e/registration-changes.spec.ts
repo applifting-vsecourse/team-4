@@ -167,7 +167,7 @@ test("a change inside the threshold waits for the organizer, who approves it", a
   await expect(review.getByText("Změnu musí schválit organizátor")).toBeVisible()
   await review.getByRole("button", { name: "Odeslat žádost o schválení" }).click()
 
-  await expect(participant.getByText("Čeká na schválení")).toBeVisible()
+  await expect(participant.getByText("Čeká na schválení", { exact: true })).toBeVisible()
   // Form changes stay blocked, while management remains available for wishes.
   await expect(participant.getByRole("link", { name: "Spravovat přihlášku" })).toBeVisible()
 
@@ -192,7 +192,7 @@ test("a rejected request leaves the registration as it was", async ({ page, brow
   await participant.getByRole("button", { name: "Zrušit účast" }).click()
   const review = participant.getByRole("dialog", { name: "Odhlášení" })
   await review.getByRole("button", { name: "Odeslat žádost o schválení" }).click()
-  await expect(participant.getByText("Čeká na schválení")).toBeVisible()
+  await expect(participant.getByText("Čeká na schválení", { exact: true })).toBeVisible()
 
   await openOrganizerRequest(page, event, registration.id)
   await page.getByRole("button", { name: "Zamítnout" }).click()

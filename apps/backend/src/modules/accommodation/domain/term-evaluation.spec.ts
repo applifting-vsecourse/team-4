@@ -30,7 +30,7 @@ const person = (
   registrationId: id,
   firstName: id,
   lastName: 'Nováková',
-  receivedAt: at(minute),
+  queuedAt: at(minute),
   status,
   answer,
   manualValue: null,

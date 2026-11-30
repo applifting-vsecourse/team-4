@@ -214,6 +214,7 @@ const ensureRegistration = async (
             status,
             priceMinor: prices.get(termId) ?? 0,
             decidedAt: receivedAt,
+            queuedAt: receivedAt,
           })),
         },
       },

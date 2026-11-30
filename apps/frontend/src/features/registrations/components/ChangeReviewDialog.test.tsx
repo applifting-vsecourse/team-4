@@ -84,6 +84,7 @@ const CHANGE_RESULT = {
   summary: preview().summary,
   isStale: false,
   participant: { firstName: "Jana", lastName: "Nováková", email: "jana@example.com" },
+  author: { role: "participant" as const, name: null },
 }
 
 /** The preview call first, then whatever the test queues for the submit. */
@@ -102,8 +103,9 @@ function renderReview(proposal = PROPOSAL) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <ChangeReviewDialog
-        registrationId={REGISTRATION}
+        target={{ kind: "own", registrationId: REGISTRATION }}
         proposal={proposal}
+        openedVersion={3}
         onClose={onClose}
         onDone={onDone}
         onReload={onReload}

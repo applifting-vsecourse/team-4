@@ -96,6 +96,7 @@ model User {
   organizationMemberships OrganizationMember[]
   ownedOrganizations      Organization[]       @relation("OrganizationOwner")
   recordedPayments        Payment[]
+  registrationChanges     RegistrationChange[]
   importedTransactions    BankTransaction[]
 
   @@unique([email])
@@ -498,6 +499,10 @@ model RegistrationTerm {
   status         ParticipationStatus
   priceMinor     Int
   decidedAt      DateTime            @db.Timestamptz(3)
+  // When the interest in this term was recorded (F10-1): the registration's
+  // receipt for the terms it was submitted with, the moment of adding for a
+  // term added, moved to or re-added later. The waitlist order key.
+  queuedAt       DateTime            @db.Timestamptz(3)
 
   registration Registration   @relation(fields: [registrationId, eventId], references: [id, eventId], onDelete: Restrict)
   term         EventTerm      @relation(fields: [termId, eventId], references: [id, eventId], onDelete: Restrict)
@@ -509,8 +514,9 @@ model RegistrationTerm {
   @@map("registration_term")
 }
 
-// A participant's change of an own registration (F35-2a): executed at once
-// (`applied`) or waiting for the organizer. At most one is pending per
+// A change of a registration (F35-2a): the participant's, executed at once
+// (`applied`) or waiting for the organizer, or the organizer's own (F10-1),
+// always `applied`. At most one is pending per
 // registration (partial unique index in the migration).
 enum RegistrationChangeStatus {
   pending
@@ -532,8 +538,11 @@ model RegistrationChange {
   summary        Json
   createdAt      DateTime                 @default(now()) @db.Timestamptz(3)
   decidedAt      DateTime?                @db.Timestamptz(3)
+  // The organizer who made the change (F10-1); null for the participant's own.
+  authorId       String?
 
   registration Registration @relation(fields: [registrationId, eventId], references: [id, eventId], onDelete: Restrict)
+  author       User?        @relation(fields: [authorId], references: [id], onDelete: Restrict)
 
   @@index([registrationId, createdAt])
   @@index([eventId, status, createdAt])

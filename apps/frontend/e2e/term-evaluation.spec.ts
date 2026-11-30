@@ -9,6 +9,7 @@ import {
   type TermSpec,
 } from "./support/api"
 import { closeDb } from "./support/db"
+import { editAsOrganizer } from "./support/ui"
 
 // Přihlášky → Vyhodnocení (S3-01): the proposal of a term with its queues and
 // order, recalculated on request in the manual mode and on its own after a
@@ -176,10 +177,10 @@ test("the organizer determines the accommodation from the order and the detail; 
   await expect(history.getByRole("listitem")).toHaveCount(2)
 
   // A corrected answer cancels it: the notice and "Určit ubytování" are back.
+  await editAsOrganizer(page, async () => {
+    await page.getByRole("radio", { name: "Jiná odpověď" }).check()
+  })
   await page.getByRole("tab", { name: "Ubytování" }).click()
-  await page.getByRole("button", { name: "Opravit" }).click()
-  await page.getByRole("radio", { name: "Jiná odpověď" }).check()
-  await page.getByRole("button", { name: "Uložit", exact: true }).click()
   await expect(page.getByText("Ubytování je potřeba určit ručně")).toBeVisible()
   await expect(page.getByRole("button", { name: "Určit ubytování" })).toBeVisible()
   await page.getByRole("tab", { name: "Historie" }).click()

@@ -28,7 +28,8 @@ function MyRegistrationPage() {
         <Seo title="Moje přihlášky" />
         <ParticipantLayout>
           <div className="mx-auto w-full max-w-md">
-            <MagicLinkRequest />
+            {/* The new link comes back to this registration. */}
+            <MagicLinkRequest registrationId={registrationId} />
           </div>
         </ParticipantLayout>
       </>

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { RefreshCw } from "lucide-react"
 
 import { FormError } from "@/components/FormError"
@@ -21,6 +21,11 @@ import {
   ChangeSummary,
   type ChangeSummaryProps,
 } from "@/features/registrations/components/ChangeSummary"
+import {
+  CHANGE_COPY,
+  ORGANIZER_MAIL_NOTICE,
+  type ChangeAudience,
+} from "@/features/registrations/lib/changeCopy"
 
 /**
  * The move gives up a confirmed place for a term the organizer has not
@@ -61,12 +66,19 @@ export type RegistrationChangeDialogProps = {
   isStale?: boolean
   /** What changed meanwhile; the registration itself unless told. */
   staleTitle?: string
+  /**
+   * Why the change cannot be confirmed now, with the way to resolve it in
+   * place of the confirmation, e.g. a request to decide first (F10-1).
+   */
+  blocked?: { title: string; action: ReactNode }
   isSubmitting?: boolean
   onOpenChange?: (isOpen: boolean) => void
   /** Confirms the change; `isReleaseAccepted` is the state of the consent checkbox. */
   onConfirm?: (isReleaseAccepted: boolean) => void
   /** Loads the registration again after a stale proposal. */
   onReload?: () => void
+  /** Who confirms: the sentences speak to the participant or to the organizer (F10-1). */
+  audience?: ChangeAudience
 }
 
 // Moje přihlášky → Detail přihlášky → Úprava / odhlášení (F35-2a): the
@@ -87,11 +99,14 @@ export function RegistrationChangeDialog({
   errorMessage,
   isStale = false,
   staleTitle = "Přihláška se mezitím změnila. Načtěte ji znovu a změnu potvrďte.",
+  blocked,
   isSubmitting = false,
   onOpenChange,
   onConfirm,
   onReload,
+  audience = "participant",
 }: RegistrationChangeDialogProps) {
+  const copy = CHANGE_COPY[audience]
   const releaseKey = release ? `${release.lostTerm}→${release.targetTerm}` : ""
   const [consent, setConsent] = useState({ key: releaseKey, isGiven: release?.isGiven ?? false })
   const isReleaseConsentGiven = consent.key === releaseKey && consent.isGiven
@@ -124,6 +139,13 @@ export function RegistrationChangeDialog({
             />
           ) : null}
 
+          {blocked ? (
+            <Notice
+              tone="warning"
+              title={blocked.title}
+            />
+          ) : null}
+
           {errorMessage ? <FormError message={errorMessage} /> : null}
 
           {isApprovalNewlyRequired ? (
@@ -143,14 +165,21 @@ export function RegistrationChangeDialog({
           {hasFinancialImpact ? (
             <Notice
               tone="info"
-              title="Storno poplatek a případnou vratku řeší organizátor podle podmínek akce."
+              title={copy.financialImpact}
             />
           ) : null}
 
           {added ? (
             <Notice
               tone="info"
-              title={`Účast v termínu ${added.labels} se vyhodnotí podle kapacity: při volném místě bude potvrzena, jinak budete náhradníkem. Potvrzená místa ve stávajících termínech zůstávají. Po potvrzení místa se k ceně přidá ${added.price}.`}
+              title={copy.addedTerms(added.labels, added.price)}
+            />
+          ) : null}
+
+          {audience === "organizer" ? (
+            <Notice
+              tone="info"
+              title={ORGANIZER_MAIL_NOTICE}
             />
           ) : null}
 
@@ -180,6 +209,8 @@ export function RegistrationChangeDialog({
               <RefreshCw />
               Načíst přihlášku znovu
             </Button>
+          ) : blocked ? (
+            blocked.action
           ) : (
             <PendingButton
               type="button"

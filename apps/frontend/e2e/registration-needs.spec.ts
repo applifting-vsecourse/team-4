@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test"
 
 import { API_URL, newParticipant, setUpEvent, type OpenEvent, type TermSpec } from "./support/api"
 import { closeDb, createMagicLink } from "./support/db"
+import { editAsOrganizer } from "./support/ui"
 
 // Transport, diet and health (F63): entered once in the public form, read by
 // the participant and the organizer, corrected by the organizer, changed by
@@ -89,18 +90,18 @@ test("the needs entered in the form reach the participant and the organizer, who
   await openOrganizerDetail(page, event)
   const managed = needsCard(page)
   await expect(managed.getByText(HEALTH)).toBeVisible()
-  await managed.getByRole("button", { name: "Upravit" }).click()
-  // The gender answer has its own "Zrušit výběr"; this one clears the transport.
-  await page
-    .getByRole("radiogroup", { name: "Doprava" })
-    .locator("..")
-    .getByRole("button", { name: "Zrušit výběr" })
-    .click()
-  await page.getByLabel("Poznámka k dopravě").fill("")
-  await page.getByLabel("Zdravotní omezení").fill("Astma, inhalátor má u sebe vedoucí.")
-  await page.getByRole("button", { name: "Uložit údaje" }).click()
+  await editAsOrganizer(page, async () => {
+    // The gender answer has its own "Zrušit výběr"; this one clears the transport.
+    await page
+      .getByRole("radiogroup", { name: "Doprava" })
+      .locator("..")
+      .getByRole("button", { name: "Zrušit výběr" })
+      .click()
+    await page.getByLabel("Poznámka k dopravě").fill("")
+    await page.getByLabel("Zdravotní omezení").fill("Astma, inhalátor má u sebe vedoucí.")
+  })
 
-  await expect(managed.getByRole("button", { name: "Upravit" })).toBeVisible()
+  await page.getByRole("tab", { name: "Potřeby" }).click()
   await expect(managed.getByText("Astma, inhalátor má u sebe vedoucí.")).toBeVisible()
   // The cleared transport reads "Neuvedeno"; the diet stays as it was.
   await expect(managed.getByText("Neuvedeno")).toBeVisible()

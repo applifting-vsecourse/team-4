@@ -20,7 +20,7 @@ export type TermData = {
   participants: {
     registrationId: string;
     isConfirmed: boolean;
-    receivedAt: Date;
+    queuedAt: Date;
     manualValue: ManualValue | null;
   }[];
   storedOrder: string[] | null;
@@ -113,10 +113,10 @@ export class AccommodationEvaluationRepository {
           where: { status: { not: 'cancelled' } },
           select: {
             status: true,
+            queuedAt: true,
             registration: {
               select: {
                 id: true,
-                receivedAt: true,
                 accommodationManualValue: {
                   select: { attribute: true, value: true, basedOnAnswer: true },
                 },
@@ -140,12 +140,14 @@ export class AccommodationEvaluationRepository {
         baseBeds: availability.baseBeds,
         extraBeds: availability.extraBeds,
       })),
-      participants: term.registrationTerms.map(({ status, registration }) => ({
-        registrationId: registration.id,
-        isConfirmed: status === 'confirmed',
-        receivedAt: registration.receivedAt,
-        manualValue: registration.accommodationManualValue,
-      })),
+      participants: term.registrationTerms.map(
+        ({ status, queuedAt, registration }) => ({
+          registrationId: registration.id,
+          isConfirmed: status === 'confirmed',
+          queuedAt,
+          manualValue: registration.accommodationManualValue,
+        }),
+      ),
       storedOrder: term.accommodationOrder?.registrationIds ?? null,
       inputVersion: term.accommodationState?.inputVersion ?? 0,
     };

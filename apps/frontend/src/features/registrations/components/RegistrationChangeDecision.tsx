@@ -17,9 +17,9 @@ import { ChangeRequestCard } from "@/features/registrations/components/ChangeReq
 import { RegistrationHistory } from "@/features/registrations/components/RegistrationHistory"
 import { useDecideChange } from "@/features/registrations/hooks/useRegistrationChange"
 import {
-  describeHistoryEntry,
   describeKinds,
   formatChangeTime,
+  historyEntryOf,
   toSummaryProps,
 } from "@/features/registrations/lib/changeSummary"
 
@@ -168,13 +168,7 @@ function RegistrationChangeHistoryCard({
       </CardHeader>
       <CardContent>
         {changes.length ? (
-          <RegistrationHistory
-            entries={changes.map((change) => ({
-              id: change.id,
-              at: formatChangeTime(change.decidedAt ?? change.createdAt),
-              text: describeHistoryEntry(change),
-            }))}
-          />
+          <RegistrationHistory entries={changes.map(historyEntryOf)} />
         ) : (
           <EmptyState
             icon={History}

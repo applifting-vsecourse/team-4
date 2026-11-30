@@ -11,55 +11,14 @@ import { eventDetailSchema, eventTermSchema } from "@/features/events/api/eventS
 import { DRAFT_EVENT, OPEN_EVENT } from "@/features/events/fixtures/events"
 import { eventHandlers } from "@/features/events/fixtures/handlers"
 import { ORGANIZATION } from "@/features/organizations/fixtures/organizations"
-import { registrationChangeListSchema } from "@/features/registrations/api/registrationChangeSchemas"
+import { registrationHandlers } from "@/features/registrations/fixtures/handlers"
 import {
+  makeEventToDo,
   makeRegistrationList,
   makeRegistrationSummary,
 } from "@/features/registrations/fixtures/registrations"
 
 const draftUrl = `/organizations/${ORGANIZATION.id}/events/${DRAFT_EVENT.id}`
-const pendingChanges = registrationChangeListSchema.parse({
-  changes: [
-    {
-      id: "0190c0de-0000-7000-8000-000000000701",
-      registrationId: "0190c0de-0000-7000-8000-000000000001",
-      status: "pending",
-      kinds: ["move"],
-      createdAt: "2027-03-02T09:15:00.000Z",
-      decidedAt: null,
-      summary: {
-        values: [],
-        answers: [],
-        needs: null,
-        terms: [
-          {
-            termId: "0190c0de-0000-7000-8000-000000000101",
-            label: "Turnus 1",
-            startDate: "2027-07-04",
-            endDate: "2027-07-17",
-            priceMinor: 450_000,
-            original: "confirmed",
-            proposed: "cancelled",
-          },
-          {
-            termId: "0190c0de-0000-7000-8000-000000000102",
-            label: "Turnus 2",
-            startDate: "2027-08-01",
-            endDate: "2027-08-14",
-            priceMinor: 450_000,
-            original: null,
-            proposed: "confirmed",
-          },
-        ],
-        original: { dueMinor: 450_000, paidMinor: 200_000, balanceMinor: 250_000 },
-        proposed: { dueMinor: 450_000, paidMinor: 200_000, balanceMinor: 250_000 },
-      },
-      isStale: false,
-      participant: { firstName: "Anna", lastName: "Nováková", email: "anna@example.cz" },
-    },
-  ],
-})
-
 const meta = {
   title: "Screens/Event/Overview",
   ...screenMeta,
@@ -70,6 +29,17 @@ const meta = {
 } satisfies Meta<typeof screenMeta.component>
 
 export default meta
+
+async function expectRoundedToDoCorners(region: HTMLElement) {
+  const list = within(region).getByRole("list")
+  list.scrollIntoView({ block: "center" })
+  const { left, right, top, bottom } = list.getBoundingClientRect()
+  for (const x of [left + 1, right - 1]) {
+    for (const y of [top + 1, bottom - 1]) {
+      await expect(list.contains(document.elementFromPoint(x, y))).toBe(false)
+    }
+  }
+}
 
 /** Management of one event with open registration (S2-04). */
 export const Overview: StoryObj<typeof meta> = {
@@ -173,25 +143,65 @@ export const OverviewWithManyDays: StoryObj<typeof meta> = {
   },
 }
 
-export const OverviewWithPendingApprovals: StoryObj<typeof meta> = {
+/**
+ * K vyřízení (F36): requests to decide, participations waiting for the
+ * evaluation and confirmed ones without a room, each opening its screen.
+ */
+export const OverviewWithToDo: StoryObj<typeof meta> = {
   beforeEach: ({ msw }) => {
-    msw.use(
-      http.get(`${env.VITE_API_URL}${eventUrl()}/change-requests`, () =>
-        HttpResponse.json(pendingChanges),
-      ),
-    )
+    msw.use(...registrationHandlers.eventToDo(makeEventToDo({ pendingRequestCount: 2 })))
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await showsHeading("Letní tábor Modrá Hora 2027")({ canvas })
-    const attention = within(canvas.getByRole("region", { name: "Vyžaduje vaši pozornost" }))
-    await expect(await attention.findByText("1 žádost čeká na rozhodnutí")).toBeVisible()
-    await expect(await attention.findByText("Nejstarší: Anna Nováková")).toBeVisible()
-    await expect(await attention.findByText(/Přesun termínu/)).toBeVisible()
-    await expect(attention.getByRole("link", { name: "Vyřídit žádosti" })).toHaveAttribute(
+    const region = canvas.getByRole("region", { name: "K vyřízení" })
+    const toDo = within(region)
+    await expect(await toDo.findByRole("link", { name: /Žádosti o změnu/ })).toHaveAttribute(
       "href",
       `${eventUrl()}/registrations?view=approvals`,
     )
+    await expect(
+      toDo.getByRole("link", { name: /Čeká na vyhodnocení · Turnus 1/ }),
+    ).toHaveAttribute("href", expect.stringContaining("view=evaluation"))
+    await expect(toDo.getByRole("link", { name: /Bez pokoje · Turnus 1/ })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/rooms?tab=split"),
+    )
+    // A settled term has no line.
+    await expect(toDo.queryByText(/Turnus 2/)).not.toBeInTheDocument()
+    await expect(toDo.queryByText("Vše vyřízeno")).not.toBeInTheDocument()
+    for (const link of [
+      toDo.getByRole("link", { name: /Žádosti o změnu/ }),
+      toDo.getByRole("link", { name: /Bez pokoje · Turnus 1/ }),
+    ]) {
+      await userEvent.hover(link)
+      await expectRoundedToDoCorners(region)
+    }
   },
+}
+
+export const OverviewWithSingleToDo: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...registrationHandlers.eventToDo(
+        makeEventToDo({
+          terms: makeEventToDo()
+            .terms.filter((term) => term.unplaced > 0)
+            .map((term) => ({ ...term, pending: 0 })),
+        }),
+      ),
+    )
+  },
+  play: async ({ canvas, userEvent }) => {
+    const region = await canvas.findByRole("region", { name: "K vyřízení" })
+    const link = await within(region).findByRole("link", { name: /Bez pokoje · Turnus 1/ })
+    await userEvent.hover(link)
+    await expectRoundedToDoCorners(region)
+  },
+}
+
+export const OverviewWithSingleToDoDark: StoryObj<typeof meta> = {
+  ...OverviewWithSingleToDo,
+  globals: { theme: "dark" },
 }
 
 export const OverviewWithTips: StoryObj<typeof meta> = {
@@ -324,14 +334,15 @@ export const SummaryLoading: StoryObj<typeof meta> = {
   },
 }
 
-export const PendingApprovalsLoading: StoryObj<typeof meta> = {
+export const ToDoLoading: StoryObj<typeof meta> = {
   beforeEach: ({ msw }) => {
-    msw.use(...neverAnswer("get", `${EVENT}/change-requests`))
+    msw.use(...neverAnswer("get", `${EVENT}/to-do`))
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByRole("status", { name: "Načítání čekajících žádostí" }),
+      await canvas.findByRole("status", { name: "Načítání úkolů k vyřízení" }),
     ).toBeVisible()
+    await expect(canvas.queryByText("Vše vyřízeno")).not.toBeInTheDocument()
   },
 }
 
@@ -345,11 +356,14 @@ export const SummaryLoadFailed: StoryObj<typeof meta> = {
   },
 }
 
-export const PendingApprovalsLoadFailed: StoryObj<typeof meta> = {
+export const ToDoLoadFailed: StoryObj<typeof meta> = {
   beforeEach: ({ msw }) => {
-    msw.use(...failOn("get", `${EVENT}/change-requests`))
+    msw.use(...failOn("get", `${EVENT}/to-do`))
   },
-  play: () => showsText("Čekající žádosti se nepodařilo načíst"),
+  play: async ({ canvas }) => {
+    await showsText("Úkoly k vyřízení se nepodařilo načíst")
+    await expect(canvas.queryByText("Vše vyřízeno")).not.toBeInTheDocument()
+  },
 }
 
 /** Open without a term: none can be added any more. */

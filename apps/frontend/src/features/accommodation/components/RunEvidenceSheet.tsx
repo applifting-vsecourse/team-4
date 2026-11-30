@@ -33,7 +33,7 @@ export type EvidencePerson = {
   position: number
   name: string
   /** Already formatted, e.g. "12. 3. 2027 18:41:07.120". */
-  receivedAt: string
+  queuedAt: string
   answer: string
   /** The determination valid for that answer, e.g. "Žena". */
   determinedAs?: string
@@ -177,7 +177,7 @@ export function RunEvidenceSheet({
                     )}
                   </div>
                   <p className="text-muted-foreground">
-                    {person.receivedAt}
+                    {person.queuedAt}
                     {rules ? ` · ${person.answer}` : ""}
                     {person.determinedAs ? ` → určeno ${person.determinedAs}` : ""}
                   </p>

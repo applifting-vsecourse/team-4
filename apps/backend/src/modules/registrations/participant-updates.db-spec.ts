@@ -152,20 +152,6 @@ const call = async (
   return { status: response.status, body: text ? JSON.parse(text) : null };
 };
 
-const put = async (
-  path: string,
-  who: { user: string },
-  body: unknown,
-): Promise<Call> => {
-  const response = await fetch(`${baseUrl}/${path}`, {
-    method: 'PUT',
-    headers: { 'content-type': 'application/json', 'x-test-user': who.user },
-    body: JSON.stringify(body),
-  });
-  const text = await response.text();
-  return { status: response.status, body: text ? JSON.parse(text) : null };
-};
-
 const inDays = (days: number): string =>
   new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
@@ -372,6 +358,8 @@ describe('direct changes by the participant', () => {
     );
     expect(payUrl).toBe(`http://app.test/platba/${registration.paymentToken}`);
     expect(url).toContain('/my-registrations/verify?token=');
+    // Sign-in goes on to the registration the message is about (F10-1).
+    expect(new URL(url).searchParams.get('registration')).toBe(registration.id);
   });
 });
 
@@ -478,7 +466,7 @@ describe('payment through the QR link', () => {
   });
 });
 
-describe('corrections by the organizer', () => {
+describe('changes by the organizer (F10-1)', () => {
   const needs = (health: string) => ({
     transport: null,
     transportNote: '',
@@ -488,65 +476,78 @@ describe('corrections by the organizer', () => {
     health,
   });
 
-  it('send one message for a real change of the needs and none for a repeat', async () => {
-    const fixture = await setup(null);
-    const registration = await register(fixture, [1]);
-    const path = `${managed(fixture, registration)}/needs`;
-
-    const first = await put(
-      path,
-      { user: fixture.ownerId },
-      {
-        needs: needs('Alergie'),
-        expectedVersion: 0,
-      },
-    );
-    // The same needs again, on the new version: nothing changes.
-    const same = await put(
-      path,
-      { user: fixture.ownerId },
-      {
-        needs: needs('Alergie'),
-        expectedVersion: first.body.version,
-      },
-    );
+  /** Reviews and saves the way the organizer's form does. */
+  const change = async (
+    fixture: Fixture,
+    registration: Registration,
+    proposal: Record<string, unknown>,
+  ): Promise<Call> => {
+    const full = { moves: [], cancelledTermIds: [], ...proposal };
+    const who = { user: fixture.ownerId };
+    const path = `${managed(fixture, registration)}/changes`;
+    const preview = await call(`${path}/preview`, who, full);
+    expect(preview.status).toBe(200);
+    const result = await call(path, who, {
+      ...full,
+      expectedVersion: preview.body.version,
+    });
     await updates.settle();
+    return result;
+  };
 
-    expect(first.status).toBe(200);
-    expect(same.status).toBe(200);
+  it('sends one summary with the changed values, terms and amount and a link', async () => {
+    const fixture = await setup(14);
+    const registration = await register(fixture, [0, 1]);
+
+    const result = await change(fixture, registration, {
+      phone: '+420731987654',
+      needs: needs('Alergie'),
+      cancelledTermIds: [fixture.terms[0].id],
+    });
+
+    expect(result.status).toBe(200);
     expect(sent()).toHaveLength(1);
-    expect(sent()[0].props.update.reason).toBe('organizerChange');
+    const [mail] = sent();
+    expect(mail.props.update.reason).toBe('organizerChange');
+    expect(mail.props.url).toBeTruthy();
+    expect(
+      mail.props.update.changes.map((row: { label: string }) => row.label),
+    ).toEqual([
+      'Telefon',
+      'Zdravotní omezení',
+      expect.stringMatching(/^Termín Turnus 1 /),
+      'Celkem k úhradě',
+    ]);
     // Health details stay in the app.
     expect(mailbox.sent[0].html).not.toContain('Alergie');
     const [delivery] = await deliveries(registration);
-    expect(delivery.dedupKey).toBe(`organizer:${registration.id}:1`);
+    expect(delivery.dedupKey).toBe(`change-applied:${result.body.id}`);
   });
 
-  it('send one message for a changed gender answer and none for the same one', async () => {
+  it('sends nothing for a refused change', async () => {
     const fixture = await setup(null);
     const registration = await register(fixture, [1]);
-    const path = `${managed(fixture, registration)}/gender`;
+    const path = `${managed(fixture, registration)}/changes`;
 
-    await put(path, { user: fixture.ownerId }, { gender: 'female' });
-    await put(path, { user: fixture.ownerId }, { gender: 'female' });
-    await updates.settle();
-
-    expect(sent()).toHaveLength(1);
-    expect(sent()[0].props.update.reason).toBe('organizerChange');
-  });
-
-  it('send nothing for a refused correction', async () => {
-    const fixture = await setup(null);
-    const registration = await register(fixture, [1]);
-
-    const stale = await put(
-      `${managed(fixture, registration)}/needs`,
+    const stale = await call(
+      path,
       { user: fixture.ownerId },
-      { needs: needs('x'), expectedVersion: 99 },
+      {
+        moves: [],
+        cancelledTermIds: [],
+        needs: needs('x'),
+        expectedVersion: 99,
+      },
+    );
+    const unchanged = await call(
+      path,
+      { user: fixture.ownerId },
+      { moves: [], cancelledTermIds: [], expectedVersion: 0 },
     );
     await updates.settle();
 
     expect(stale.status).toBe(409);
+    expect(unchanged.status).toBe(400);
     expect(mailbox.sent).toHaveLength(0);
     expect(await deliveries(registration)).toHaveLength(0);
   });
@@ -606,7 +607,9 @@ describe('recipient and access', () => {
     const [mail] = sent();
     expect(mail.to).toBe('rodice@example.test');
     expect(mail.props.update.hasMagicLink).toBe(false);
-    expect(mail.props.url).toBe('http://app.test/my-registrations');
+    expect(mail.props.url).toBe(
+      `http://app.test/my-registrations/${registration.id}`,
+    );
     expect(
       await prisma.participantMagicLink.count({
         where: { participantAccountId: registration.participantAccountId },
