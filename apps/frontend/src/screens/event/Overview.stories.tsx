@@ -26,6 +26,17 @@ const meta = {
 
 export default meta
 
+async function expectRoundedToDoCorners(region: HTMLElement) {
+  const list = within(region).getByRole("list")
+  list.scrollIntoView({ block: "center" })
+  const { left, right, top, bottom } = list.getBoundingClientRect()
+  for (const x of [left + 1, right - 1]) {
+    for (const y of [top + 1, bottom - 1]) {
+      await expect(list.contains(document.elementFromPoint(x, y))).toBe(false)
+    }
+  }
+}
+
 /** Management of one event with open registration (S2-04). */
 export const Overview: StoryObj<typeof meta> = {
   play: async (context) => {
@@ -47,9 +58,10 @@ export const OverviewWithToDo: StoryObj<typeof meta> = {
   beforeEach: ({ msw }) => {
     msw.use(...registrationHandlers.eventToDo(makeEventToDo({ pendingRequestCount: 2 })))
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await showsHeading("Letní tábor Modrá Hora 2027")({ canvas })
-    const toDo = within(canvas.getByRole("region", { name: "K vyřízení" }))
+    const region = canvas.getByRole("region", { name: "K vyřízení" })
+    const toDo = within(region)
     await expect(await toDo.findByRole("link", { name: /Žádosti o změnu/ })).toHaveAttribute(
       "href",
       `${eventUrl()}/registrations?view=approvals`,
@@ -64,7 +76,39 @@ export const OverviewWithToDo: StoryObj<typeof meta> = {
     // A settled term has no line.
     await expect(toDo.queryByText(/Turnus 2/)).not.toBeInTheDocument()
     await expect(toDo.queryByText("Vše vyřízeno")).not.toBeInTheDocument()
+    for (const link of [
+      toDo.getByRole("link", { name: /Žádosti o změnu/ }),
+      toDo.getByRole("link", { name: /Bez pokoje · Turnus 1/ }),
+    ]) {
+      await userEvent.hover(link)
+      await expectRoundedToDoCorners(region)
+    }
   },
+}
+
+export const OverviewWithSingleToDo: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...registrationHandlers.eventToDo(
+        makeEventToDo({
+          terms: makeEventToDo()
+            .terms.filter((term) => term.unplaced > 0)
+            .map((term) => ({ ...term, pending: 0 })),
+        }),
+      ),
+    )
+  },
+  play: async ({ canvas, userEvent }) => {
+    const region = await canvas.findByRole("region", { name: "K vyřízení" })
+    const link = await within(region).findByRole("link", { name: /Bez pokoje · Turnus 1/ })
+    await userEvent.hover(link)
+    await expectRoundedToDoCorners(region)
+  },
+}
+
+export const OverviewWithSingleToDoDark: StoryObj<typeof meta> = {
+  ...OverviewWithSingleToDo,
+  globals: { theme: "dark" },
 }
 
 export const OverviewWithTips: StoryObj<typeof meta> = {

@@ -76,7 +76,10 @@ function ToDoList({ params, items }: { params: EventParams; items: ToDoItem[] })
     )
   }
   return (
-    <Card padding="none">
+    <Card
+      padding="none"
+      className="overflow-hidden"
+    >
       <ul className="divide-y divide-border">
         {items.map((item) => (
           <li key={item.kind === "requests" ? item.kind : `${item.kind}-${item.term.termId}`}>
@@ -92,7 +95,7 @@ function ToDoList({ params, items }: { params: EventParams; items: ToDoItem[] })
 }
 
 const TODO_LINK =
-  "flex items-center gap-3 px-6 py-3 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+  "flex items-center gap-3 px-6 py-3 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none"
 
 // Each line opens the screen where it is handled; clicking changes nothing.
 function ToDoLink({ params, item }: { params: EventParams; item: ToDoItem }) {
