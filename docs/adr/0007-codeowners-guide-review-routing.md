@@ -1,6 +1,6 @@
 # ADR-0007: Use code ownership to guide reviewer routing
 
-- **Status:** Proposed
+- **Status:** Superseded by ADR-0009
 - **Proposed:** 2026-11-25
 - **Deciders:** tech lead (`rmnskb`); PM (`darebakdavca`) for team workflow
 - **Related:** #499, #506, ADR-0005, ADR-0006

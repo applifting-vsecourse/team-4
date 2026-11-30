@@ -1,6 +1,6 @@
 # ADR-0006: Assign code ownership by team role
 
-- **Status:** Proposed
+- **Status:** Superseded by ADR-0009
 - **Proposed:** 2026-11-25
 - **Deciders:** tech lead (`rmnskb`); PM (`darebakdavca`) for team role boundaries
 - **Related:** #499, #506, ADR-0005

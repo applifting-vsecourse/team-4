@@ -12,7 +12,7 @@ const ACTIONS_APP = 15368;
  * other than its author or last pusher (an older approval is dismissed by a
  * new commit), resolved conversations, and the merge through a merge queue
  * that runs the required checks, the whole E2E suite included, on the merge
- * result. CODEOWNERS guides reviewer assignment but is not a merge gate.
+ * result. The QA notifier selects one default reviewer by PR author.
  */
 export function mainRuleset() {
   return {
@@ -102,65 +102,6 @@ export function rulesetDifferences(stored, proposed) {
   return differences;
 }
 
-/** CODEOWNERS entries used for area ownership and default QA routing. */
-export const OWNERSHIP_RULES = [
-  { path: '/.github/', owners: ['@MatejKrones', '@rmnskb'] },
-  { path: '/scripts/', owners: ['@MatejKrones', '@rmnskb'] },
-  { path: '/package.json', owners: ['@MatejKrones', '@rmnskb'] },
-  { path: '/pnpm-lock.yaml', owners: ['@MatejKrones', '@rmnskb'] },
-  { path: '/pnpm-workspace.yaml', owners: ['@MatejKrones', '@rmnskb'] },
-  { path: '/apps/*/package.json', owners: ['@MatejKrones', '@rmnskb'] },
-  { path: '/docker-compose.yml', owners: ['@MatejKrones', '@rmnskb'] },
-  { path: '/apps/*/docker-compose.yml', owners: ['@MatejKrones', '@rmnskb'] },
-  { path: '/apps/*/Dockerfile*', owners: ['@MatejKrones', '@rmnskb'] },
-  { path: '/apps/frontend/nginx.conf', owners: ['@MatejKrones', '@rmnskb'] },
-  { path: '/apps/*/.env*', owners: ['@MatejKrones', '@rmnskb'] },
-  {
-    path: '/apps/backend/prisma/migrations/',
-    owners: ['@MatejKrones', '@rmnskb'],
-  },
-  { path: '/docs/adr/', owners: ['@MatejKrones', '@rmnskb'] },
-  { path: '/apps/backend/', owners: ['@MatejKrones', '@rmnskb'] },
-  { path: '/apps/frontend/', owners: ['@JakubHerr', '@rmnskb'] },
-  { path: '/apps/frontend/e2e/', owners: ['@JakubHerr', '@MatejKrones'] },
-  {
-    path: '/apps/backend/src/core/email/',
-    owners: ['@MatejKrones', '@rmnskb'],
-  },
-  {
-    path: '/apps/backend/src/modules/registrations/services/participant-result-mail.service.ts',
-    owners: ['@MatejKrones', '@rmnskb'],
-  },
-  {
-    path: '/apps/backend/src/modules/registrations/participant-result-mail.db-spec.ts',
-    owners: ['@MatejKrones', '@rmnskb'],
-  },
-  {
-    path: '/apps/backend/src/testing/confirmation-mail.ts',
-    owners: ['@MatejKrones', '@rmnskb'],
-  },
-  { path: '/docs/local-qa.md', owners: ['@MatejKrones', '@rmnskb'] },
-  { path: '/CLAUDE.md', owners: ['@MatejKrones', '@rmnskb'] },
-  { path: '/docs/delivery-workflow.md', owners: ['@MatejKrones', '@rmnskb'] },
-];
-
-/** Paths CODEOWNERS is missing or assigns to the wrong co-owners. */
-export function codeownersProblems(text) {
-  const lines = new Map(
-    text
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line && !line.startsWith('#'))
-      .map((line) => {
-        const [path, ...owners] = line.split(/\s+/);
-        return [path, owners.sort().join(' ')];
-      }),
-  );
-  return OWNERSHIP_RULES.filter(
-    ({ path, owners }) => lines.get(path) !== [...owners].sort().join(' '),
-  ).map(({ path }) => path);
-}
-
 /**
  * What the installer will do, or why it refuses. `stored` is the stored main
  * ruleset (null when there is none); the trees are the git object ids of
@@ -170,18 +111,12 @@ export function planInstall({
   repo,
   rulesets,
   stored,
-  codeowners,
   localTree,
   trustedTree,
 }) {
   if (localTree !== trustedTree)
     return {
       refuse: 'scripts/rules differ from origin/main; merge them first.',
-    };
-  const problems = codeownersProblems(codeowners);
-  if (problems.length)
-    return {
-      refuse: `CODEOWNERS on main does not give the required owners: ${problems.join(', ')}`,
     };
   const current = selectRuleset(rulesets, repo, MAIN_RULESET);
   return {
