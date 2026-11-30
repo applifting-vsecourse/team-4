@@ -453,9 +453,13 @@ model Registration {
   // Bumped by every executed change (F35-2a); a proposal made on an older one is stale.
   version           Int       @default(0)
 
-  // Optional needs for the whole registration (F63); empty text is "not provided".
-  transport            TransportChoice?
-  transportNote        String           @default("") @db.VarChar(500)
+  // Needs for the whole registration (F63); empty text is "not provided".
+  // Transport each way (S5-03): required on a new registration, null only on
+  // one received before it was asked.
+  transportThere       TransportChoice?
+  transportThereNote   String           @default("") @db.VarChar(500)
+  transportBack        TransportChoice?
+  transportBackNote    String           @default("") @db.VarChar(500)
   // Explicit "Bez omezení"; never stored together with a diet choice.
   hasNoDietRestriction Boolean          @default(false)
   diet                 DietChoice[]     @default([])

@@ -6,6 +6,7 @@ import {
   type ChangeSummaryData,
   type RegistrationChange,
 } from "@/features/registrations/api/registrationChangeSchemas"
+import { type RegistrationNeeds } from "@/features/registrations/api/registrationSchemas"
 import {
   type ChangedValue,
   type ChangeSummaryProps,
@@ -39,7 +40,8 @@ const balanceText = (balanceMinor: number) => {
 }
 
 const NEEDS_PARTS = [
-  { label: "Doprava", format: formatTransport },
+  { label: "Doprava tam", format: (needs: RegistrationNeeds) => formatTransport(needs, "there") },
+  { label: "Doprava zpět", format: (needs: RegistrationNeeds) => formatTransport(needs, "back") },
   { label: "Strava", format: formatDiet },
   { label: "Zdravotní omezení", format: formatHealth },
 ]

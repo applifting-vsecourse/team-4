@@ -2,7 +2,7 @@ import { test } from "@playwright/test"
 
 import { closeDb, decideTerms, registrationIdOf } from "./support/db"
 import { contextOptions, endDemo, expect, step, type } from "./support/demo"
-import { definition, pickDate } from "./support/ui"
+import { chooseTransport, definition, pickDate } from "./support/ui"
 
 // The money path end to end, through the real UI, API and database: an
 // organizer prepares an event with one bed, two participants register and
@@ -113,6 +113,7 @@ test("an organizer opens an event, participants register and payments settle the
     await type(visitor.getByLabel("Příjmení"), lastName)
     await type(visitor.getByLabel("E-mail"), email)
     await type(visitor.getByLabel("Telefon"), "+420 777 123 456")
+    await chooseTransport(visitor)
     await visitor.getByRole("button", { name: "Odeslat přihlášku" }).click()
     return visitor.getByRole("region", { name: "Přihláška je uložená" })
   }

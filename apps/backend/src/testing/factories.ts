@@ -12,6 +12,10 @@ import {
   User,
 } from '@/generated/prisma/client';
 import { submissionHash } from '@/modules/registrations/domain/registration';
+import {
+  RegistrationNeeds,
+  SHARED_TRANSPORT,
+} from '@/modules/registrations/domain/registration-needs';
 
 // Isolated test data (data-model.md §9). Every call uses a fresh suffix for
 // names, e-mails and keys, so tests can share one database and run in parallel
@@ -147,6 +151,8 @@ export const createRegistration = async (
     event: Event;
     terms: { term: EventTerm; status: ParticipationStatus }[];
     email?: string;
+    /** Shared transport both ways unless told (S5-03). */
+    needs?: Partial<RegistrationNeeds>;
   },
 ): Promise<Registration> => {
   const s = suffix();
@@ -164,6 +170,7 @@ export const createRegistration = async (
     email,
     phone: '+420600000000',
     termIds: options.terms.map(({ term }) => term.id),
+    needs: { ...SHARED_TRANSPORT, ...options.needs },
   };
   return prisma.registration.create({
     data: {
@@ -176,6 +183,7 @@ export const createRegistration = async (
       lastName: submission.lastName,
       email,
       phone: submission.phone,
+      ...submission.needs,
       bankAccountNumber: options.event.bankAccountNumber ?? '123457',
       bankCode: options.event.bankCode ?? '0100',
       paymentReminderDays: options.event.paymentReminderDays ?? 14,

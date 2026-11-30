@@ -142,6 +142,17 @@ export function newParticipant(firstName: string): Participant {
   }
 }
 
+const SHARED_TRANSPORT = {
+  transportThere: "shared" as "shared" | "own",
+  transportThereNote: "",
+  transportBack: "shared" as "shared" | "own",
+  transportBackNote: "",
+  hasNoDietRestriction: false,
+  diet: [] as string[],
+  dietNote: "",
+  health: "",
+}
+
 /** Submits the public form for `termIds`; anonymous, like a visitor. */
 export async function register(
   request: APIRequestContext,
@@ -152,6 +163,8 @@ export async function register(
     gender?: "female" | "male" | "other" | "undisclosed"
     /** Answers to the organizer's questions (#485). */
     answers?: { questionId: string; optionId: string }[]
+    /** Transport each way and the rest of the needs; shared both ways otherwise. */
+    needs?: Partial<typeof SHARED_TRANSPORT>
   } = {},
 ): Promise<{ id: string }> {
   return post(request, `/public/events/${publicId}/registrations`, {
@@ -160,6 +173,8 @@ export async function register(
     phone: "+420 777 123 456",
     termIds,
     ...answers,
+    // Required each way (S5-03); shared unless told.
+    needs: { ...SHARED_TRANSPORT, ...answers.needs },
   })
 }
 

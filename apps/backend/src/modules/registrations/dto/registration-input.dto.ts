@@ -4,6 +4,10 @@ import {
   GENDERS,
 } from '@/modules/registrations/domain/gender';
 import { MAX_QUESTIONS } from '@/modules/registrations/domain/questions';
+import {
+  hasTransport,
+  RegistrationNeeds,
+} from '@/modules/registrations/domain/registration-needs';
 import { RegistrationNeedsDto } from '@/modules/registrations/dto/registration-needs.dto';
 import { AnswerInputDto } from '@/modules/registrations/dto/registration-questions.dto';
 import { applyDecorators } from '@nestjs/common';
@@ -15,6 +19,7 @@ import {
   ArrayUnique,
   IsArray,
   IsBoolean,
+  IsDefined,
   IsEmail,
   IsIn,
   IsNotEmpty,
@@ -71,6 +76,9 @@ export const IsInternationalPhone = () =>
   );
 
 export const GENDER_MESSAGE = 'Vyberte jednu z nabízených odpovědí.';
+
+export const TRANSPORT_REQUIRED_MESSAGE =
+  'Vyberte vlastní, nebo společnou dopravu tam i zpět.';
 
 const GENDER_OTHER_LENGTH_MESSAGE = `Vlastní odpověď může mít nejvýše ${GENDER_OTHER_MAX_LENGTH} znaků.`;
 export const GENDER_OTHER_MESSAGE =
@@ -174,16 +182,29 @@ export class RegistrationInputDto {
   @IsUUID('all', { each: true, message: 'Neplatný termín.' })
   termIds!: string[];
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     type: RegistrationNeedsDto,
     description:
-      'Transport, diet and health (F63), once for the whole registration. ' +
-      'Left out, nothing is provided. Sent, every field is required (else 400).',
+      'Transport each way (S5-03), diet and health (F63), once for the ' +
+      'whole registration. Every field is required; both transport ways ' +
+      'must be chosen (else 400).',
   })
-  @IsOptional()
+  @IsDefined({ message: TRANSPORT_REQUIRED_MESSAGE })
   @ValidateNested()
   @Type(() => RegistrationNeedsDto)
-  needs?: RegistrationNeedsDto;
+  @ValidateBy(
+    {
+      name: 'transportChosen',
+      validator: {
+        validate: (needs: unknown) =>
+          typeof needs === 'object' &&
+          needs !== null &&
+          hasTransport(needs as RegistrationNeeds),
+      },
+    },
+    { message: TRANSPORT_REQUIRED_MESSAGE },
+  )
+  needs!: RegistrationNeedsDto;
 
   @ApiPropertyOptional({
     enum: GENDERS,

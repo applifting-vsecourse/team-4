@@ -38,6 +38,7 @@ import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdPayments
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdProgrammeRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/programme'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdRoomsRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/rooms'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdSettingsRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/settings'
+import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/transport'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsIndexRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/index'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsRegistrationIdRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/$registrationId'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsRegistrationIdEditRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/$registrationId_.edit'
@@ -212,6 +213,14 @@ const ProtectedPagesOrganizationsOrganizationIdEventsEventIdSettingsRoute =
       getParentRoute: () => ProtectedPagesOrganizationsOrganizationIdRoute,
     } as any,
   )
+const ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRoute =
+  ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRouteImport.update(
+    {
+      id: '/events/$eventId/transport',
+      path: '/events/$eventId/transport',
+      getParentRoute: () => ProtectedPagesOrganizationsOrganizationIdRoute,
+    } as any,
+  )
 const ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsIndexRoute =
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsIndexRouteImport.update(
     {
@@ -265,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/organizations/$organizationId/events/$eventId/programme': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdProgrammeRoute
   '/organizations/$organizationId/events/$eventId/rooms': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRoomsRoute
   '/organizations/$organizationId/events/$eventId/settings': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdSettingsRoute
+  '/organizations/$organizationId/events/$eventId/transport': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRoute
   '/organizations/$organizationId/events/$eventId/': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRoute
   '/organizations/$organizationId/events/$eventId/registrations/$registrationId': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsRegistrationIdRoute
   '/organizations/$organizationId/events/$eventId/registrations/': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsIndexRoute
@@ -297,6 +307,7 @@ export interface FileRoutesByTo {
   '/organizations/$organizationId/events/$eventId/programme': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdProgrammeRoute
   '/organizations/$organizationId/events/$eventId/rooms': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRoomsRoute
   '/organizations/$organizationId/events/$eventId/settings': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdSettingsRoute
+  '/organizations/$organizationId/events/$eventId/transport': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRoute
   '/organizations/$organizationId/events/$eventId': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRoute
   '/organizations/$organizationId/events/$eventId/registrations/$registrationId': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsRegistrationIdRoute
   '/organizations/$organizationId/events/$eventId/registrations': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsIndexRoute
@@ -332,6 +343,7 @@ export interface FileRoutesById {
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/programme': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdProgrammeRoute
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/rooms': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRoomsRoute
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/settings': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdSettingsRoute
+  '/_ProtectedPages/organizations/$organizationId/events/$eventId/transport': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRoute
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRoute
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/$registrationId': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsRegistrationIdRoute
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsIndexRoute
@@ -367,6 +379,7 @@ export interface FileRouteTypes {
     | '/organizations/$organizationId/events/$eventId/programme'
     | '/organizations/$organizationId/events/$eventId/rooms'
     | '/organizations/$organizationId/events/$eventId/settings'
+    | '/organizations/$organizationId/events/$eventId/transport'
     | '/organizations/$organizationId/events/$eventId/'
     | '/organizations/$organizationId/events/$eventId/registrations/$registrationId'
     | '/organizations/$organizationId/events/$eventId/registrations/'
@@ -399,6 +412,7 @@ export interface FileRouteTypes {
     | '/organizations/$organizationId/events/$eventId/programme'
     | '/organizations/$organizationId/events/$eventId/rooms'
     | '/organizations/$organizationId/events/$eventId/settings'
+    | '/organizations/$organizationId/events/$eventId/transport'
     | '/organizations/$organizationId/events/$eventId'
     | '/organizations/$organizationId/events/$eventId/registrations/$registrationId'
     | '/organizations/$organizationId/events/$eventId/registrations'
@@ -433,6 +447,7 @@ export interface FileRouteTypes {
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/programme'
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/rooms'
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/settings'
+    | '/_ProtectedPages/organizations/$organizationId/events/$eventId/transport'
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/'
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/$registrationId'
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/'
@@ -664,6 +679,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdSettingsRouteImport
       parentRoute: typeof ProtectedPagesOrganizationsOrganizationIdRoute
     }
+    '/_ProtectedPages/organizations/$organizationId/events/$eventId/transport': {
+      id: '/_ProtectedPages/organizations/$organizationId/events/$eventId/transport'
+      path: '/events/$eventId/transport'
+      fullPath: '/organizations/$organizationId/events/$eventId/transport'
+      preLoaderRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRouteImport
+      parentRoute: typeof ProtectedPagesOrganizationsOrganizationIdRoute
+    }
     '/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/': {
       id: '/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/'
       path: '/events/$eventId/registrations'
@@ -697,6 +719,7 @@ interface ProtectedPagesOrganizationsOrganizationIdRouteChildren {
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdProgrammeRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdProgrammeRoute
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdRoomsRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRoomsRoute
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdSettingsRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdSettingsRoute
+  ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRoute
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRoute
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsRegistrationIdRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsRegistrationIdRoute
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsIndexRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsIndexRoute
@@ -721,6 +744,8 @@ const ProtectedPagesOrganizationsOrganizationIdRouteChildren: ProtectedPagesOrga
       ProtectedPagesOrganizationsOrganizationIdEventsEventIdRoomsRoute,
     ProtectedPagesOrganizationsOrganizationIdEventsEventIdSettingsRoute:
       ProtectedPagesOrganizationsOrganizationIdEventsEventIdSettingsRoute,
+    ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRoute:
+      ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRoute,
     ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRoute:
       ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRoute,
     ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsRegistrationIdRoute:

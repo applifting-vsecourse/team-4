@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test"
 
 import { newParticipant, register, setUpEvent, type TermSpec } from "./support/api"
 import { decideTerms } from "./support/db"
-import { definition } from "./support/ui"
+import { chooseTransport, definition } from "./support/ui"
 
 // A participant choosing two terms waits for the organizer in both and owes
 // nothing (S3-01). Once decided, each term has its own status and only the
@@ -34,6 +34,7 @@ test("a participant picking two terms waits in both, owing nothing until a decis
   await visitor.getByLabel("Příjmení").fill(participant.lastName)
   await visitor.getByLabel("E-mail").fill(participant.email)
   await visitor.getByLabel("Telefon").fill("+420 777 123 456")
+  await chooseTransport(visitor)
   await visitor.getByRole("button", { name: "Odeslat přihlášku" }).click()
 
   const result = visitor.getByRole("region", { name: "Přihláška je uložená" })

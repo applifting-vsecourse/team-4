@@ -111,6 +111,17 @@ async function fillContact(phone = "+420 777 123 456") {
   await user.type(screen.getByLabelText(/^Příjmení/), "Nováková")
   await user.type(screen.getByLabelText(/^E-mail/), "jana@example.com")
   await user.type(screen.getByLabelText(/^Telefon/), phone)
+  // Required each way (S5-03).
+  await chooseTransport("Doprava tam", "Společná doprava")
+  await chooseTransport("Doprava zpět", "Společná doprava")
+}
+
+async function chooseTransport(direction: string, choice: string) {
+  await user.click(
+    within(screen.getByRole("radiogroup", { name: direction })).getByRole("radio", {
+      name: choice,
+    }),
+  )
 }
 
 const total = () =>
@@ -412,7 +423,7 @@ describe("submitting", () => {
     await user.click(screen.getByLabelText(/1\. turnus/))
     await user.click(screen.getByLabelText(/2\. turnus/))
     await fillContact()
-    await user.click(screen.getByRole("radio", { name: "Společná doprava" }))
+    await chooseTransport("Doprava zpět", "Vlastní doprava")
     await user.click(screen.getByRole("checkbox", { name: "Bezlaktózová" }))
     await user.click(screen.getByRole("checkbox", { name: "Vegetariánská" }))
     await user.type(screen.getByLabelText("Zdravotní omezení"), " Astma ")
@@ -422,13 +433,14 @@ describe("submitting", () => {
     expect(await screen.findByText("Přihláška je uložená")).toBeInTheDocument()
     expect(sentBody().needs).toEqual({
       ...NO_NEEDS,
-      transport: "shared",
+      transportThere: "shared",
+      transportBack: "own",
       diet: ["vegetarian", "lactose_free"],
       health: "Astma",
     })
   })
 
-  it("sends needs left empty as not provided, never as “Bez omezení”", async () => {
+  it("sends the optional needs left empty as not provided, never as “Bez omezení”", async () => {
     post.mockReturnValue(respondWith(RESULT))
     renderForm()
     await user.click(screen.getByLabelText(/1\. turnus/))
@@ -437,7 +449,26 @@ describe("submitting", () => {
     await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
 
     expect(await screen.findByText("Přihláška je uložená")).toBeInTheDocument()
-    expect(sentBody().needs).toEqual(NO_NEEDS)
+    expect(sentBody().needs).toEqual({
+      ...NO_NEEDS,
+      transportThere: "shared",
+      transportBack: "shared",
+    })
+  })
+
+  it("asks for the transport each way before sending (S5-03)", async () => {
+    renderForm()
+    await user.click(screen.getByLabelText(/1\. turnus/))
+    await user.type(screen.getByLabelText(/^Jméno/), "Jana")
+    await user.type(screen.getByLabelText(/^Příjmení/), "Nováková")
+    await user.type(screen.getByLabelText(/^E-mail/), "jana@example.com")
+    await user.type(screen.getByLabelText(/^Telefon/), "777 123 456")
+    await chooseTransport("Doprava tam", "Vlastní doprava")
+
+    await user.click(screen.getByRole("button", { name: "Odeslat přihlášku" }))
+
+    expect(await screen.findByText("Vyberte vlastní, nebo společnou dopravu zpět.")).toBeVisible()
+    expect(post).not.toHaveBeenCalled()
   })
 
   it("shows a new registration waiting for the organizer in every term, with nothing owed (S3-01)", async () => {

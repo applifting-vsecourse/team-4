@@ -2,6 +2,7 @@ import { Link, useMatchRoute } from "@tanstack/react-router"
 import {
   ArrowUpRight,
   BedDouble,
+  Bus,
   CalendarDays,
   ClipboardList,
   CreditCard,
@@ -24,6 +25,7 @@ const sections = [
   { label: "Platby", icon: CreditCard, to: ROUTES.eventPayments },
   { label: "Ubytování", icon: BedDouble, to: ROUTES.eventRooms },
   { label: "Stravování", icon: UtensilsCrossed, to: ROUTES.eventMeals },
+  { label: "Doprava", icon: Bus, to: ROUTES.eventTransport },
   { label: "Program", icon: CalendarDays, to: ROUTES.eventProgramme },
   { label: "Komunikace", icon: Mail },
 ] as const

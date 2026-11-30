@@ -12,6 +12,7 @@ import { PublicRegistrationsController } from './controllers/public-registration
 import { QrPaymentsController } from './controllers/qr-payments.controller';
 import { RegistrationChangesController } from './controllers/registration-changes.controller';
 import { RegistrationQuestionsController } from './controllers/registration-questions.controller';
+import { TransportController } from './controllers/transport.controller';
 import { EventRegistrationsRepository } from './repositories/event-registrations.repository';
 import { ParticipantRegistrationsRepository } from './repositories/participant-registrations.repository';
 import { ParticipantUpdatesRepository } from './repositories/participant-updates.repository';
@@ -21,6 +22,7 @@ import { RegistrationChangesRepository } from './repositories/registration-chang
 import { RegistrationQuestionsRepository } from './repositories/registration-questions.repository';
 import { RegistrationsRepository } from './repositories/registrations.repository';
 import { RoommateWishesRepository } from './repositories/roommate-wishes.repository';
+import { TransportRepository } from './repositories/transport.repository';
 import { EventPaymentsService } from './services/event-payments.service';
 import { EventRegistrationsService } from './services/event-registrations.service';
 import { ParticipantRegistrationsService } from './services/participant-registrations.service';
@@ -33,6 +35,7 @@ import { RegistrationConfirmationService } from './services/registration-confirm
 import { RegistrationQuestionsService } from './services/registration-questions.service';
 import { RegistrationsService } from './services/registrations.service';
 import { RoommateWishesService } from './services/roommate-wishes.service';
+import { TransportService } from './services/transport.service';
 
 @Module({
   imports: [AuthModule, PrismaModule, ParticipantAccessModule],
@@ -47,8 +50,11 @@ import { RoommateWishesService } from './services/roommate-wishes.service';
     QrPaymentsController,
     ParticipantRoommateWishesController,
     EventRoommateWishesController,
+    TransportController,
   ],
   providers: [
+    TransportService,
+    TransportRepository,
     RegistrationsService,
     RegistrationConfirmationService,
     ParticipantUpdateService,

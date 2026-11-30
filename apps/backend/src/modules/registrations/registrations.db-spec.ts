@@ -4,6 +4,10 @@ import { PrismaService } from '@/core/prisma/prisma.service';
 import { EventScope } from '@/modules/events/repositories/events.repository';
 import { ParticipantAccessService } from '@/modules/participant-access/services/participant-access.service';
 import { PublicRegistrationsController } from '@/modules/registrations/controllers/public-registrations.controller';
+import {
+  RegistrationNeeds,
+  SHARED_TRANSPORT,
+} from '@/modules/registrations/domain/registration-needs';
 import { RegistrationsRepository } from '@/modules/registrations/repositories/registrations.repository';
 import { RegistrationConfirmationService } from '@/modules/registrations/services/registration-confirmation.service';
 import { RegistrationsService } from '@/modules/registrations/services/registrations.service';
@@ -105,6 +109,7 @@ type FormBody = {
   email: string;
   phone: string;
   termIds: string[];
+  needs: RegistrationNeeds;
 };
 
 const eventWith = async (
@@ -143,6 +148,7 @@ const form = (
   email: `jana-${randomUUID().slice(0, 8)}@example.test`,
   phone: '+420 777 123 456',
   termIds,
+  needs: SHARED_TRANSPORT,
   ...overrides,
 });
 

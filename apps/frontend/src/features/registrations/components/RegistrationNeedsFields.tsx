@@ -2,20 +2,32 @@ import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Textarea } from "@/components/ui/textarea"
 
 import {
   transportChoiceSchema,
+  transportDirectionSchema,
   type DietChoice,
   type RegistrationNeeds,
+  type TransportDirection,
 } from "@/features/registrations/api/registrationSchemas"
+import { RequiredMark } from "@/features/registrations/components/RequiredMark"
 import {
   DIET_CHOICES,
   DIET_LABELS,
+  DIRECTION_LABELS,
   NO_DIET_RESTRICTION,
+  TRANSPORT_FIELDS,
   TRANSPORT_LABELS,
   type RegistrationNeedsErrors,
 } from "@/features/registrations/lib/registrationNeeds"
@@ -27,9 +39,10 @@ export type RegistrationNeedsFieldsProps = {
   errors?: RegistrationNeedsErrors
 }
 
-// Přihláška na akci / Úprava přihlášky (F63): optional transport, diet and
-// health data, entered once for the whole registration. "Bez omezení" and the
-// predefined diet choices are mutually exclusive: picking one clears the other.
+// Přihláška na akci / Úprava přihlášky (F63): transport each way, required
+// (S5-03), and optional diet and health data, entered once for the whole
+// registration. "Bez omezení" and the predefined diet choices are mutually
+// exclusive: picking one clears the other.
 export function RegistrationNeedsFields({
   defaultValue,
   onChange,
@@ -55,51 +68,21 @@ export function RegistrationNeedsFields({
     <div className="flex w-full flex-col gap-6">
       <div className="rounded-lg border border-border bg-background p-4 sm:p-5">
         <FieldSet>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <FieldLegend>Doprava</FieldLegend>
-            {needs.transport ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => update({ transport: null })}
-              >
-                Zrušit výběr
-              </Button>
-            ) : null}
-          </div>
-          <RadioGroup
-            value={needs.transport ?? ""}
-            onValueChange={(value) => update({ transport: transportChoiceSchema.parse(value) })}
-            aria-label="Doprava"
-          >
-            {transportChoiceSchema.options.map((choice) => (
-              <Field
-                key={choice}
-                orientation="horizontal"
-              >
-                <RadioGroupItem
-                  id={`needs-transport-${choice}`}
-                  value={choice}
-                />
-                <FieldLabel htmlFor={`needs-transport-${choice}`}>
-                  {TRANSPORT_LABELS[choice]}
-                </FieldLabel>
-              </Field>
+          <FieldLegend>Doprava</FieldLegend>
+          <FieldDescription>
+            Jednou za přihlášku. Navazující termíny jsou jeden pobyt, mezi nimi se necestuje.
+          </FieldDescription>
+          <div className="grid gap-6 sm:grid-cols-2">
+            {transportDirectionSchema.options.map((direction) => (
+              <TransportDirectionField
+                key={direction}
+                direction={direction}
+                needs={needs}
+                errors={errors}
+                onChange={update}
+              />
             ))}
-          </RadioGroup>
-          <Field data-invalid={errors.transportNote ? true : undefined}>
-            <FieldLabel htmlFor="needs-transport-note">Poznámka k dopravě</FieldLabel>
-            <Input
-              id="needs-transport-note"
-              placeholder="Např. odjezd z Brna"
-              value={needs.transportNote}
-              onChange={(event) => update({ transportNote: event.target.value })}
-              aria-invalid={errors.transportNote ? true : undefined}
-              aria-describedby={errors.transportNote ? "needs-transport-note-error" : undefined}
-            />
-            <FieldError id="needs-transport-note-error">{errors.transportNote}</FieldError>
-          </Field>
+          </div>
         </FieldSet>
       </div>
 
@@ -188,5 +171,86 @@ export function RegistrationNeedsFields({
         </FieldSet>
       </div>
     </div>
+  )
+}
+
+const NOTE_PLACEHOLDER: Record<TransportDirection, string> = {
+  there: "Např. přistoupím v Brně",
+  back: "Např. vyzvedne mě rodič",
+}
+
+// One way of the journey: own or shared, never cleared once chosen (S5-03).
+// An empty note opens on request, so the form stays short on a phone.
+function TransportDirectionField({
+  direction,
+  needs,
+  errors,
+  onChange,
+}: {
+  direction: TransportDirection
+  needs: RegistrationNeeds
+  errors: RegistrationNeedsErrors
+  onChange: (change: Partial<RegistrationNeeds>) => void
+}) {
+  const fields = TRANSPORT_FIELDS[direction]
+  const note = needs[fields.note]
+  const [isNoteOpen, setIsNoteOpen] = useState(note !== "")
+  const id = `needs-transport-${direction}`
+  const choiceError = errors[fields.choice]
+  const noteError = errors[fields.note]
+  const label = DIRECTION_LABELS[direction]
+
+  return (
+    <FieldSet data-invalid={choiceError ? true : undefined}>
+      <FieldLegend variant="label">
+        {label} <RequiredMark />
+      </FieldLegend>
+      <RadioGroup
+        value={needs[fields.choice] ?? ""}
+        onValueChange={(value) => onChange({ [fields.choice]: transportChoiceSchema.parse(value) })}
+        aria-label={`Doprava ${label.toLowerCase()}`}
+        aria-required
+        aria-invalid={choiceError ? true : undefined}
+        aria-describedby={choiceError ? `${id}-error` : undefined}
+      >
+        {transportChoiceSchema.options.map((choice) => (
+          <Field
+            key={choice}
+            orientation="horizontal"
+          >
+            <RadioGroupItem
+              id={`${id}-${choice}`}
+              value={choice}
+            />
+            <FieldLabel htmlFor={`${id}-${choice}`}>{TRANSPORT_LABELS[choice]}</FieldLabel>
+          </Field>
+        ))}
+      </RadioGroup>
+      {choiceError ? <FieldError id={`${id}-error`}>{choiceError}</FieldError> : null}
+      {isNoteOpen || noteError ? (
+        <Field data-invalid={noteError ? true : undefined}>
+          <FieldLabel htmlFor={`${id}-note`}>Poznámka k dopravě {label.toLowerCase()}</FieldLabel>
+          <Input
+            id={`${id}-note`}
+            placeholder={NOTE_PLACEHOLDER[direction]}
+            value={note}
+            onChange={(event) => onChange({ [fields.note]: event.target.value })}
+            aria-invalid={noteError ? true : undefined}
+            aria-describedby={noteError ? `${id}-note-error` : undefined}
+          />
+          <FieldError id={`${id}-note-error`}>{noteError}</FieldError>
+        </Field>
+      ) : (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="self-start"
+          onClick={() => setIsNoteOpen(true)}
+        >
+          Přidat poznámku k dopravě {label.toLowerCase()}
+        </Button>
+      )}
+    </FieldSet>
   )
 }

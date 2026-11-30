@@ -11,7 +11,7 @@ const DRAFT = {
   termIds: ["t1", "t2"],
   gender: "other" as const,
   genderOther: "nebinární",
-  needs: { ...NO_NEEDS, transport: "shared" as const, diet: ["vegan" as const] },
+  needs: { ...NO_NEEDS, transportThere: "shared" as const, diet: ["vegan" as const] },
   answers: { q1: "o2" },
 }
 

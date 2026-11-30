@@ -8,7 +8,7 @@ import {
   type TermSpec,
 } from "./support/api"
 import { closeDb, createMagicLink } from "./support/db"
-import { definition, editAsOrganizer } from "./support/ui"
+import { chooseTransport, definition, editAsOrganizer } from "./support/ui"
 
 // The voluntary gender answer for accommodation (F64): chosen in the public
 // form, shown to the participant and the organizer, changed by the participant
@@ -41,6 +41,7 @@ test("the answer from the form is shown to both sides, changed and corrected", a
   await participant.getByLabel("Příjmení").fill(jana.lastName)
   await participant.getByLabel("E-mail").fill(jana.email)
   await participant.getByLabel("Telefon").fill("+420 777 123 456")
+  await chooseTransport(participant)
   await participant.getByRole("radio", { name: "Nechci uvést" }).check()
   await participant.getByRole("button", { name: "Odeslat přihlášku" }).click()
   await expect(participant.getByRole("region", { name: "Přihláška je uložená" })).toBeVisible()
@@ -109,6 +110,7 @@ test("the own words of Jiná odpověď are sent from the form and changed in the
   await participant.getByLabel("Příjmení").fill(eva.lastName)
   await participant.getByLabel("E-mail").fill(eva.email)
   await participant.getByLabel("Telefon").fill("+420 777 123 456")
+  await chooseTransport(participant)
   await participant.getByRole("radio", { name: "Jiná odpověď" }).check()
   await participant.getByRole("textbox", { name: OWN_WORDS_FIELD }).fill("nebinární")
   await participant.getByRole("button", { name: "Odeslat přihlášku" }).click()
