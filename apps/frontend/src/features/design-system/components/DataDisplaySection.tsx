@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { CalendarX, Lock } from "lucide-react"
+import { IconCalendarX, IconLock } from "@tabler/icons-react"
 
 import { ROUTES } from "@/app/routes"
 import { BackLink } from "@/components/BackLink"
@@ -132,7 +132,7 @@ export function DataDisplaySection() {
           <ShowcaseItem label="Notice s vlastní ikonou">
             <Notice
               tone="info"
-              icon={Lock}
+              icon={IconLock}
               title="Od otevření přihlašování jsou název, popis, místo, termíny a ceny zamčené"
             />
           </ShowcaseItem>
@@ -253,7 +253,7 @@ export function DataDisplaySection() {
           </ShowcaseItem>
           <ShowcaseItem label="EmptyState">
             <EmptyState
-              icon={CalendarX}
+              icon={IconCalendarX}
               title="Zatím žádné akce"
               description="Vytvořte první akci a otevřete přihlášky."
               action={<Button>Vytvořit akci</Button>}

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { Mail, Phone } from "lucide-react"
+import { IconMail, IconPhone } from "@tabler/icons-react"
 
 import { CardTitleRow } from "@/components/CardTitleRow"
 import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
@@ -231,7 +231,7 @@ function RegistrationSummary({ registration }: { registration: Detail }) {
             </p>
             <ul className="space-y-1">
               <li className="flex items-center gap-2">
-                <Mail className="size-4 shrink-0 text-muted-foreground" />
+                <IconMail className="size-4 shrink-0 text-muted-foreground" />
                 <a
                   href={`mailto:${registration.email}`}
                   className="wrap-break-word text-foreground"
@@ -240,7 +240,7 @@ function RegistrationSummary({ registration }: { registration: Detail }) {
                 </a>
               </li>
               <li className="flex items-center gap-2">
-                <Phone className="size-4 shrink-0 text-muted-foreground" />
+                <IconPhone className="size-4 shrink-0 text-muted-foreground" />
                 <a
                   href={`tel:${registration.phone.replace(/\s/g, "")}`}
                   className="text-foreground"

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { Plus } from "lucide-react"
+import { IconPlus } from "@tabler/icons-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -79,7 +79,7 @@ export function RecordPaymentDialog({
     >
       <DialogTrigger asChild>
         <Button>
-          <Plus />
+          <IconPlus />
           Zaznamenat platbu
         </Button>
       </DialogTrigger>

@@ -1,4 +1,4 @@
-import { HeartHandshake } from "lucide-react"
+import { IconHeartHandshake } from "@tabler/icons-react"
 
 import { EmptyState } from "@/components/EmptyState"
 import { LoadError } from "@/components/LoadError"
@@ -77,7 +77,7 @@ export function RoommateWishStates({
         </LoadingBlock>
       ) : rows.length === 0 ? (
         <EmptyState
-          icon={HeartHandshake}
+          icon={IconHeartHandshake}
           title="V termínu nejsou přání na spolubydlící"
           description="Zobrazí se přání mezi dvěma potvrzenými účastníky termínu."
         />

@@ -1,5 +1,5 @@
 import { useRef } from "react"
-import { Upload } from "lucide-react"
+import { IconUpload } from "@tabler/icons-react"
 
 import { PendingButton } from "@/components/PendingButton"
 import { Input } from "@/components/ui/input"
@@ -30,7 +30,7 @@ export function StatementImportButton({ isPending, onSelect }: StatementImportBu
       <PendingButton
         type="button"
         isPending={isPending}
-        icon={<Upload aria-hidden />}
+        icon={<IconUpload aria-hidden />}
         onClick={() => fileInput.current?.click()}
       >
         {isPending ? "Importuji…" : "Import výpisu"}

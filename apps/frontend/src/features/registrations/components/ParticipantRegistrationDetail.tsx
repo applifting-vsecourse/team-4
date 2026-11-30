@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
+import { IconChevronDown, IconMapPin } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { Link, useRouterState } from "@tanstack/react-router"
-import { ChevronDown, MapPin } from "lucide-react"
 
 import { ROUTES, SECTIONS } from "@/app/routes"
 import { BackLink } from "@/components/BackLink"
@@ -173,7 +173,7 @@ export function ParticipantRegistrationDetail({
             badge={data.isCancelled ? <Badge variant="secondary">Odhlášená přihláška</Badge> : null}
             description={
               <p className="flex items-start gap-2">
-                <MapPin
+                <IconMapPin
                   aria-hidden
                   className="mt-0.5 size-4 shrink-0"
                 />
@@ -241,7 +241,7 @@ export function ParticipantRegistrationDetail({
                       className="group w-full justify-between"
                     >
                       <span>Žádosti o změnu ({resolvedRequests.length})</span>
-                      <ChevronDown
+                      <IconChevronDown
                         aria-hidden
                         className="transition-transform group-data-[state=open]:rotate-180"
                       />

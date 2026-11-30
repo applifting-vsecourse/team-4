@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { ChevronDown, Search, X } from "lucide-react"
+import { IconChevronDown, IconSearch, IconX } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -55,7 +55,7 @@ export function EventCatalogFilters({ filter, onChange }: EventCatalogFiltersPro
             <FieldLabel htmlFor="catalog-search">Hledat akci</FieldLabel>
             <InputGroup>
               <InputGroupAddon>
-                <Search aria-hidden="true" />
+                <IconSearch aria-hidden="true" />
               </InputGroupAddon>
               <InputGroupInput
                 ref={searchInputRef}
@@ -79,7 +79,7 @@ export function EventCatalogFilters({ filter, onChange }: EventCatalogFiltersPro
                       searchInputRef.current?.focus()
                     }}
                   >
-                    <X aria-hidden="true" />
+                    <IconX aria-hidden="true" />
                   </InputGroupButton>
                 </InputGroupAddon>
               ) : null}
@@ -93,7 +93,7 @@ export function EventCatalogFilters({ filter, onChange }: EventCatalogFiltersPro
               className="group w-fit"
             >
               Filtry ({activeFilterCount})
-              <ChevronDown
+              <IconChevronDown
                 aria-hidden="true"
                 className="group-data-[state=open]:rotate-180 motion-safe:transition-transform motion-safe:duration-200"
               />
@@ -150,7 +150,7 @@ export function EventCatalogFilters({ filter, onChange }: EventCatalogFiltersPro
                   variant="ghost"
                   onClick={() => onChange({})}
                 >
-                  <X />
+                  <IconX />
                   Zrušit filtry
                 </Button>
               ) : null}

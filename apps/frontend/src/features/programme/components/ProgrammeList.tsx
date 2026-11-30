@@ -1,5 +1,11 @@
 import { useState, type ReactNode } from "react"
-import { CalendarDays, ChevronDown, Clock, MapPin, Pencil } from "lucide-react"
+import {
+  IconCalendar,
+  IconChevronDown,
+  IconClock,
+  IconMapPin,
+  IconPencil,
+} from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -39,7 +45,7 @@ export function ProgrammeItemContent({
     <div className="flex min-w-0 flex-1 flex-col items-start gap-2 font-normal sm:flex-row sm:gap-4">
       <div className="block min-w-0 space-y-1 sm:w-44 sm:shrink-0">
         <p className="flex items-center gap-1.5 font-mono text-sm font-semibold tabular-nums">
-          <Clock
+          <IconClock
             aria-hidden
             className="size-4 shrink-0 text-muted-foreground"
           />
@@ -47,7 +53,7 @@ export function ProgrammeItemContent({
         </p>
         {item.place ? (
           <p className="flex min-w-0 items-start gap-1.5 text-sm text-muted-foreground">
-            <MapPin
+            <IconMapPin
               aria-hidden
               className="mt-0.5 size-4 shrink-0"
             />
@@ -95,7 +101,7 @@ export function ProgrammeDaySection({
               variant="ghost"
               className="group h-auto min-h-10 min-w-0 flex-1 justify-start text-left whitespace-normal"
             >
-              <ChevronDown
+              <IconChevronDown
                 aria-hidden
                 className="shrink-0 transition-transform group-data-[state=closed]:-rotate-90 motion-reduce:transition-none"
               />
@@ -128,7 +134,7 @@ export function ProgrammeDaySection({
                         item={item}
                         action={
                           <>
-                            <Pencil aria-hidden />
+                            <IconPencil aria-hidden />
                             Upravit
                           </>
                         }
@@ -142,7 +148,7 @@ export function ProgrammeDaySection({
             </ul>
           ) : emptyMessage ? (
             <div className="flex items-center gap-2 border-t border-border bg-card px-4 py-3 text-sm text-muted-foreground">
-              <CalendarDays
+              <IconCalendar
                 aria-hidden
                 className="size-4 shrink-0"
               />

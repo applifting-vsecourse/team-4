@@ -1,6 +1,13 @@
 import type { ReactNode } from "react"
+import {
+  IconArrowRight,
+  IconCalendar,
+  IconFilePencil,
+  IconRosetteDiscountCheck,
+  IconSend,
+  IconWallet,
+} from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { ArrowRight, BadgeCheck, CalendarDays, FilePen, Send, WalletCards } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { Badge } from "@/components/ui/badge"
@@ -14,27 +21,27 @@ import { AudiencePage, type AudienceBenefit } from "./AudiencePage"
 
 const BENEFITS: AudienceBenefit[] = [
   {
-    icon: Send,
+    icon: IconSend,
     title: "Podání přihlášky",
     text: "Akci najdete v katalogu, vyberete termín a vyplníte přihlášku. Účet nepotřebujete.",
   },
   {
-    icon: BadgeCheck,
+    icon: IconRosetteDiscountCheck,
     title: "Stav účasti",
     text: "Vidíte, jestli je vaše účast potvrzená, nebo čekáte jako náhradník.",
   },
   {
-    icon: FilePen,
+    icon: IconFilePencil,
     title: "Změny vlastních údajů",
     text: "Své údaje v přihlášce upravíte sami, bez psaní organizátorovi.",
   },
   {
-    icon: WalletCards,
+    icon: IconWallet,
     title: "Přehled úhrad",
     text: "Kolik máte zaplatit, kolik už je uhrazeno a co zbývá.",
   },
   {
-    icon: CalendarDays,
+    icon: IconCalendar,
     title: "Program termínu",
     text: "Po potvrzení účasti uvidíte program svého termínu.",
   },
@@ -103,7 +110,7 @@ export function ForParticipantsPage({ header }: { header: ReactNode }) {
           >
             <Link to={ROUTES.catalog}>
               Hledat v katalogu
-              <ArrowRight aria-hidden />
+              <IconArrowRight aria-hidden />
             </Link>
           </Button>
           <Button

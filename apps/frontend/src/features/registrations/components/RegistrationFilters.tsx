@@ -1,5 +1,5 @@
 import { useRef } from "react"
-import { Search, X } from "lucide-react"
+import { IconSearch, IconX } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -48,7 +48,7 @@ export function RegistrationFilters({ terms, filter, onChange }: RegistrationFil
           <FieldLabel htmlFor="filter-search">Hledat účastníka</FieldLabel>
           <InputGroup>
             <InputGroupAddon>
-              <Search
+              <IconSearch
                 aria-hidden="true"
                 className="transition-[color,transform] duration-200 ease-out group-focus-within/input-group:scale-110 group-focus-within/input-group:text-foreground"
               />
@@ -78,7 +78,7 @@ export function RegistrationFilters({ terms, filter, onChange }: RegistrationFil
                     searchInputRef.current?.focus()
                   }}
                 >
-                  <X aria-hidden="true" />
+                  <IconX aria-hidden="true" />
                 </InputGroupButton>
               </InputGroupAddon>
             ) : null}
@@ -120,7 +120,7 @@ export function RegistrationFilters({ terms, filter, onChange }: RegistrationFil
               variant="ghost"
               onClick={() => onChange({})}
             >
-              <X />
+              <IconX />
               Zrušit filtry
             </Button>
           </div>

@@ -1,15 +1,15 @@
-import { Link, useMatchRoute } from "@tanstack/react-router"
 import {
-  ArrowUpRight,
-  BedDouble,
-  CalendarDays,
-  ClipboardList,
-  CreditCard,
-  LayoutDashboard,
-  Mail,
-  Settings,
-  UtensilsCrossed,
-} from "lucide-react"
+  IconArrowUpRight,
+  IconBed,
+  IconCalendar,
+  IconClipboardList,
+  IconCreditCard,
+  IconLayoutDashboard,
+  IconMail,
+  IconSettings,
+  IconToolsKitchen2,
+} from "@tabler/icons-react"
+import { Link, useMatchRoute } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
 import { Badge } from "@/components/ui/badge"
@@ -18,14 +18,14 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui
 import { cn } from "@/lib/utils"
 
 const sections = [
-  { label: "Přehled", icon: LayoutDashboard, to: ROUTES.event },
-  { label: "Nastavení", icon: Settings, to: ROUTES.eventSettings },
-  { label: "Přihlášky", icon: ClipboardList, to: ROUTES.eventRegistrations },
-  { label: "Platby", icon: CreditCard, to: ROUTES.eventPayments },
-  { label: "Ubytování", icon: BedDouble, to: ROUTES.eventRooms },
-  { label: "Stravování", icon: UtensilsCrossed, to: ROUTES.eventMeals },
-  { label: "Program", icon: CalendarDays, to: ROUTES.eventProgramme },
-  { label: "Komunikace", icon: Mail },
+  { label: "Přehled", icon: IconLayoutDashboard, to: ROUTES.event },
+  { label: "Nastavení", icon: IconSettings, to: ROUTES.eventSettings },
+  { label: "Přihlášky", icon: IconClipboardList, to: ROUTES.eventRegistrations },
+  { label: "Platby", icon: IconCreditCard, to: ROUTES.eventPayments },
+  { label: "Ubytování", icon: IconBed, to: ROUTES.eventRooms },
+  { label: "Stravování", icon: IconToolsKitchen2, to: ROUTES.eventMeals },
+  { label: "Program", icon: IconCalendar, to: ROUTES.eventProgramme },
+  { label: "Komunikace", icon: IconMail },
 ] as const
 
 type Props = { organizationId: string; eventId: string; isSidebar?: boolean }
@@ -106,7 +106,7 @@ export function EventNavigation({ organizationId, eventId, isSidebar = false }: 
               </span>
               {to ? (
                 <CardAction>
-                  <ArrowUpRight
+                  <IconArrowUpRight
                     aria-hidden="true"
                     className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
                   />

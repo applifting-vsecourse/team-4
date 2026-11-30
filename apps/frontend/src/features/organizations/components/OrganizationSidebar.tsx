@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
+import { IconBuilding, IconCalendarCog, IconChartBar } from "@tabler/icons-react"
 import { Link, useParams } from "@tanstack/react-router"
-import { BarChart3, Building2, CalendarCog } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { BrandMark } from "@/components/BrandMark"
@@ -62,14 +62,14 @@ export function OrganizationSidebar({
                         to={ROUTES.organization}
                         params={{ organizationId }}
                       >
-                        <CalendarCog />
+                        <IconCalendarCog />
                         <span>Akce a turnusy</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
                     <SidebarMenuButton disabled>
-                      <BarChart3 aria-hidden />
+                      <IconChartBar aria-hidden />
                       <span>Reporty</span>
                       <Badge
                         variant="secondary"
@@ -87,7 +87,7 @@ export function OrganizationSidebar({
                     isActive
                   >
                     <Link to={ROUTES.organizations}>
-                      <Building2 />
+                      <IconBuilding />
                       <span>Přehled organizací</span>
                     </Link>
                   </SidebarMenuButton>

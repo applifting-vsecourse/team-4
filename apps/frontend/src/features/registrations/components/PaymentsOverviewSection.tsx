@@ -1,6 +1,6 @@
 import { useId } from "react"
+import { IconCash, IconWallet } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
-import { Banknote, WalletCards } from "lucide-react"
 
 import { EmptyState } from "@/components/EmptyState"
 import { LoadError } from "@/components/LoadError"
@@ -86,7 +86,7 @@ function Overview({ organizationId, eventId, overview }: OverviewProps) {
         </h3>
         {overview.balances.length === 0 ? (
           <EmptyState
-            icon={WalletCards}
+            icon={IconWallet}
             title="Žádná přihláška zatím nemá platební povinnost"
           />
         ) : (
@@ -110,7 +110,7 @@ function Overview({ organizationId, eventId, overview }: OverviewProps) {
         </h3>
         {overview.payments.length === 0 ? (
           <EmptyState
-            icon={Banknote}
+            icon={IconCash}
             title="Zatím žádné přijaté platby"
           />
         ) : (

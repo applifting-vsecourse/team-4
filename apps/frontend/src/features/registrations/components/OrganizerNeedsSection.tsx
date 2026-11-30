@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Pencil } from "lucide-react"
+import { IconPencil } from "@tabler/icons-react"
 
 import { FormError } from "@/components/FormError"
 import { Notice } from "@/components/Notice"
@@ -52,7 +52,7 @@ export function OrganizerNeedsSection({
             size="sm"
             onClick={() => setEditing({ version: registration.version })}
           >
-            <Pencil />
+            <IconPencil />
             Upravit
           </Button>
         }

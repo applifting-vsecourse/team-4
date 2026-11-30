@@ -1,4 +1,4 @@
-import { QrCode } from "lucide-react"
+import { IconQrcode } from "@tabler/icons-react"
 
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
@@ -102,7 +102,7 @@ export function EmailPaymentSummary({
             ) : null}
           </dl>
           <div className="flex size-40 items-center justify-center rounded-lg border border-border bg-card">
-            <QrCode
+            <IconQrcode
               role="img"
               aria-label="QR kód pro platbu"
               className="size-28"

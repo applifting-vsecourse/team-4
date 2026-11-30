@@ -1,6 +1,6 @@
+import { IconToolsKitchen2 } from "@tabler/icons-react"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { UtensilsCrossed } from "lucide-react"
 import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
@@ -79,7 +79,7 @@ function MealsPage() {
           </AccommodationTermTabs>
         ) : (
           <EmptyState
-            icon={UtensilsCrossed}
+            icon={IconToolsKitchen2}
             title="Akce zatím nemá žádné termíny"
             description="Počty strávníků se odvozují od termínů akce."
             action={

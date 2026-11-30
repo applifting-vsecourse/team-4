@@ -1,4 +1,4 @@
-import { Lock } from "lucide-react"
+import { IconLock } from "@tabler/icons-react"
 
 import { Notice } from "@/components/Notice"
 
@@ -17,7 +17,7 @@ export function MissingTermNotice({ event }: MissingTermNoticeProps) {
     <div className="mb-6">
       <Notice
         tone="info"
-        icon={Lock}
+        icon={IconLock}
         title="Tato akce zatím nemá žádný termín."
       >
         Od otevření přihlašování jsou termíny zamčené, nový termín už nelze přidat.

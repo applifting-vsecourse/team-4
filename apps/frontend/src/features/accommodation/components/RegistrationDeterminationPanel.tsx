@@ -1,6 +1,6 @@
 import { useState } from "react"
+import { IconEdit, IconPlus } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
-import { PencilLine, Plus } from "lucide-react"
 
 import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
 import { LoadError } from "@/components/LoadError"
@@ -72,7 +72,7 @@ export function RegistrationDeterminationPanel({
           size="sm"
           onClick={() => setIsOpen(true)}
         >
-          {valid ? <PencilLine /> : <Plus />}
+          {valid ? <IconEdit /> : <IconPlus />}
           {valid ? "Změnit určení" : "Určit ubytování"}
         </Button>
       </div>

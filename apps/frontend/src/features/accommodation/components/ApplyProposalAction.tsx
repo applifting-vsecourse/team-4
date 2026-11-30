@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Check } from "lucide-react"
+import { IconCheck } from "@tabler/icons-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -75,7 +75,7 @@ export function ApplyProposalAction({
     <>
       {canApply && hasApplyChanges(changes) ? (
         <Button onClick={open}>
-          <Check />
+          <IconCheck />
           Použít návrh
         </Button>
       ) : null}

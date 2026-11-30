@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react"
+import { IconChevronDown } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -43,7 +43,7 @@ export function AnswerSelectionDisclosure({
               {summary}
             </span>
           </span>
-          <ChevronDown
+          <IconChevronDown
             aria-hidden="true"
             className="size-4 shrink-0 transition-transform group-data-[state=open]:rotate-180"
           />

@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Check, Copy, ExternalLink, Lock } from "lucide-react"
+import { IconCheck, IconCopy, IconExternalLink, IconLock } from "@tabler/icons-react"
 import { toast } from "sonner"
 
 import { FormError } from "@/components/FormError"
@@ -101,7 +101,7 @@ export function RegistrationSection({ organizationId, event }: RegistrationSecti
               type="button"
               onClick={handleCopy}
             >
-              {isCopied ? <Check aria-hidden /> : <Copy aria-hidden />}
+              {isCopied ? <IconCheck aria-hidden /> : <IconCopy aria-hidden />}
               {isCopied ? "Zkopírováno" : "Kopírovat přihlášku"}
             </Button>
             {event.status === "open" ? (
@@ -114,7 +114,7 @@ export function RegistrationSection({ organizationId, event }: RegistrationSecti
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <ExternalLink aria-hidden />
+                  <IconExternalLink aria-hidden />
                   Otevřít
                 </a>
               </Button>
@@ -142,7 +142,7 @@ export function RegistrationSection({ organizationId, event }: RegistrationSecti
 
             <Notice
               tone="warning"
-              icon={Lock}
+              icon={IconLock}
               title="Otevřením přihlašování zamknete název, místo, termíny a ceny. Popis akce zůstane upravitelný ve Veřejné prezentaci."
             />
 

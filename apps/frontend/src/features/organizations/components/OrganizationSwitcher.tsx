@@ -1,5 +1,5 @@
+import { IconBuilding, IconCheck, IconPlus, IconSelector } from "@tabler/icons-react"
 import { Link, useNavigate, useParams } from "@tanstack/react-router"
-import { Building2, Check, ChevronsUpDown, Plus } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import {
@@ -31,9 +31,9 @@ export function OrganizationSwitcher() {
               aria-label="Přepnout organizaci"
               className="justify-center"
             >
-              <Building2 aria-hidden />
+              <IconBuilding aria-hidden />
               <span className="truncate">{active?.name ?? "Organizace"}</span>
-              <ChevronsUpDown aria-hidden />
+              <IconSelector aria-hidden />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -51,10 +51,10 @@ export function OrganizationSwitcher() {
                   })
                 }
               >
-                <Building2 aria-hidden />
+                <IconBuilding aria-hidden />
                 <span className="truncate">{organization.name}</span>
                 {organization.id === active?.id ? (
-                  <Check
+                  <IconCheck
                     aria-label="Aktivní organizace"
                     className="ml-auto size-4"
                   />
@@ -64,7 +64,7 @@ export function OrganizationSwitcher() {
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <Link to={ROUTES.newOrganization}>
-                <Plus aria-hidden />
+                <IconPlus aria-hidden />
                 Založit organizaci
               </Link>
             </DropdownMenuItem>

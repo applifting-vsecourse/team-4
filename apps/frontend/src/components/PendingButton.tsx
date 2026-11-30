@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from "react"
-import { Loader2 } from "lucide-react"
+import { IconLoader2 } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
 
@@ -18,7 +18,7 @@ export function PendingButton({ isPending, icon, children, ...props }: PendingBu
       disabled={isPending || props.disabled}
     >
       {isPending ? (
-        <Loader2
+        <IconLoader2
           aria-hidden
           className="animate-spin"
         />

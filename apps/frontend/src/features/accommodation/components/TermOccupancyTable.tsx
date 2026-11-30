@@ -1,4 +1,4 @@
-import { RefreshCw } from "lucide-react"
+import { IconRefresh } from "@tabler/icons-react"
 
 import { LoadError } from "@/components/LoadError"
 import { PageSection } from "@/components/PageSection"
@@ -48,7 +48,7 @@ export function TermOccupancyTable({
       title="Obsazenost po termínech"
       actions={
         <Button variant="outline">
-          <RefreshCw />
+          <IconRefresh />
           Aktualizovat
         </Button>
       }

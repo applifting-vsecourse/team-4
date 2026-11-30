@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { BedDouble, ClipboardList, WalletCards } from "lucide-react"
+import { IconBed, IconClipboardList, IconWallet } from "@tabler/icons-react"
 
 import { cn } from "@/lib/utils"
 
@@ -62,17 +62,17 @@ function IllustratedSection({
 
 const TOOLKIT_FEATURES = [
   {
-    icon: ClipboardList,
+    icon: IconClipboardList,
     title: "Přihlášky a účastníci",
     description: "Mějte přehled o přihlášených, potvrzených účastnících i náhradnících.",
   },
   {
-    icon: BedDouble,
+    icon: IconBed,
     title: "Ubytování a kapacity",
     description: "Sledujte obsazenost pokojů a dostupná místa.",
   },
   {
-    icon: WalletCards,
+    icon: IconWallet,
     title: "Platby a přehled stavu",
     description: "Na jednom místě vidíte, kdo zaplatil a co zbývá vyřešit.",
   },

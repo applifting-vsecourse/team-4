@@ -1,14 +1,14 @@
 import type { ReactNode } from "react"
-import { Link } from "@tanstack/react-router"
 import {
-  ArrowRight,
-  BedDouble,
-  CalendarCog,
-  ClipboardList,
-  ListChecks,
-  UserRoundPlus,
-  WalletCards,
-} from "lucide-react"
+  IconArrowRight,
+  IconBed,
+  IconCalendarCog,
+  IconClipboardList,
+  IconListCheck,
+  IconUserPlus,
+  IconWallet,
+} from "@tabler/icons-react"
+import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
 import { Badge } from "@/components/ui/badge"
@@ -30,32 +30,32 @@ import { AudiencePage, type AudienceBenefit } from "./AudiencePage"
 
 const BENEFITS: AudienceBenefit[] = [
   {
-    icon: ClipboardList,
+    icon: IconClipboardList,
     title: "Přihlášky",
     text: "Všechny přihlášky na jednom místě, s údaji, které jste od účastníků chtěli.",
   },
   {
-    icon: CalendarCog,
+    icon: IconCalendarCog,
     title: "Termíny a kapacita",
     text: "Akce může mít více termínů. U každého vidíte, kolik míst zbývá.",
   },
   {
-    icon: BedDouble,
+    icon: IconBed,
     title: "Ubytování",
     text: "Nastavíte pokoje a lůžka a sledujete jejich obsazenost.",
   },
   {
-    icon: ListChecks,
+    icon: IconListCheck,
     title: "Vyhodnocení",
     text: "Aplikace navrhne, koho přijmout. Účast potvrdíte až po vlastní kontrole.",
   },
   {
-    icon: UserRoundPlus,
+    icon: IconUserPlus,
     title: "Náhradníci",
     text: "Kdo se nevešel, čeká jako náhradník a uvolněné místo může dostat on.",
   },
   {
-    icon: WalletCards,
+    icon: IconWallet,
     title: "Přijaté platby",
     text: "Přehled, kdo už zaplatil a kolik zbývá vybrat.",
   },
@@ -141,7 +141,7 @@ export function ForOrganizersPage({ header }: { header: ReactNode }) {
           >
             <Link to={ROUTES.signup}>
               Založit účet
-              <ArrowRight aria-hidden />
+              <IconArrowRight aria-hidden />
             </Link>
           </Button>
           <Button

@@ -1,5 +1,11 @@
+import {
+  IconCalendarCog,
+  IconListCheck,
+  IconPencil,
+  IconPlus,
+  IconTrash,
+} from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { CalendarCog, ListChecks, Pencil, Plus, Trash2 } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { ActionTooltip } from "@/components/ActionTooltip"
@@ -46,7 +52,7 @@ export function TermsSection({ organizationId, event }: TermsSectionProps) {
       allTerms={event.terms}
       trigger={
         <Button variant={event.terms.length === 0 ? "default" : "outline"}>
-          <Plus />
+          <IconPlus />
           Přidat termín
         </Button>
       }
@@ -62,7 +68,7 @@ export function TermsSection({ organizationId, event }: TermsSectionProps) {
     >
       {event.terms.length === 0 ? (
         <EmptyState
-          icon={CalendarCog}
+          icon={IconCalendarCog}
           title="Zatím žádné termíny"
         />
       ) : (
@@ -101,7 +107,7 @@ export function TermsSection({ organizationId, event }: TermsSectionProps) {
                           params={{ organizationId, eventId: event.id }}
                           search={{ term: term.id }}
                         >
-                          <ListChecks />
+                          <IconListCheck />
                           Program
                         </Link>
                       </Button>
@@ -119,7 +125,7 @@ export function TermsSection({ organizationId, event }: TermsSectionProps) {
                                   size="icon"
                                   aria-label={`Upravit termín ${term.label}`}
                                 >
-                                  <Pencil />
+                                  <IconPencil />
                                 </Button>
                               </ActionTooltip>
                             }
@@ -135,7 +141,7 @@ export function TermsSection({ organizationId, event }: TermsSectionProps) {
                                   size="icon"
                                   aria-label={`Odstranit termín ${term.label}`}
                                 >
-                                  <Trash2 />
+                                  <IconTrash />
                                 </Button>
                               </ActionTooltip>
                             }

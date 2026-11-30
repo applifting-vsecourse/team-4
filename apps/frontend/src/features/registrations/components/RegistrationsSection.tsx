@@ -1,5 +1,5 @@
+import { IconClipboardList, IconX, IconZoomCancel } from "@tabler/icons-react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { ClipboardList, SearchX, X } from "lucide-react"
 
 import { EmptyState } from "@/components/EmptyState"
 import { LoadError } from "@/components/LoadError"
@@ -138,7 +138,7 @@ function RegistrationsResult({
   if (total === 0) {
     return (
       <EmptyState
-        icon={ClipboardList}
+        icon={IconClipboardList}
         title="Tato akce zatím nemá žádné přihlášky"
       />
     )
@@ -147,11 +147,11 @@ function RegistrationsResult({
   if (filteredRegistrations.length === 0) {
     return (
       <EmptyState
-        icon={SearchX}
+        icon={IconZoomCancel}
         title="Žádná přihláška neodpovídá filtrům"
         action={
           <Button onClick={onClearFilters}>
-            <X />
+            <IconX />
             Zrušit filtry
           </Button>
         }

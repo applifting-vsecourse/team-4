@@ -1,4 +1,4 @@
-import { RefreshCw } from "lucide-react"
+import { IconRefresh } from "@tabler/icons-react"
 
 import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
 import { FormError } from "@/components/FormError"
@@ -262,7 +262,7 @@ export function QueueMoveDialog({
           ) : null}
           {step === "stale" ? (
             <Button onClick={onReload}>
-              <RefreshCw />
+              <IconRefresh />
               Načíst aktuální frontu
             </Button>
           ) : null}

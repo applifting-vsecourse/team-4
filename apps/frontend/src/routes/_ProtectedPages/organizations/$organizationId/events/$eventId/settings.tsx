@@ -1,7 +1,7 @@
 import { useEffect } from "react"
+import { IconPencil } from "@tabler/icons-react"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useRouterState } from "@tanstack/react-router"
-import { Pencil } from "lucide-react"
 import { z } from "zod"
 
 import { ROUTES, SECTIONS } from "@/app/routes"
@@ -179,7 +179,7 @@ function EventPage() {
                         to={ROUTES.editEvent}
                         params={{ organizationId, eventId }}
                       >
-                        <Pencil />
+                        <IconPencil />
                         Upravit akci
                       </Link>
                     </Button>

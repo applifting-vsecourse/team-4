@@ -1,6 +1,6 @@
+import { IconPlus } from "@tabler/icons-react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { Plus } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { PageHeader } from "@/components/PageHeader"
@@ -51,7 +51,7 @@ function OrganizationEventsPage() {
                 to={ROUTES.newEvent}
                 params={{ organizationId }}
               >
-                <Plus />
+                <IconPlus />
                 Nová akce
               </Link>
             </Button>

@@ -1,6 +1,6 @@
 import { useState } from "react"
+import { IconArrowRight, IconMail, IconMapPin, IconPhone } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { ArrowRight, Mail, MapPin, Phone } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { Notice } from "@/components/Notice"
@@ -111,7 +111,7 @@ function RegistrationSummary({
             to={ROUTES.publicRegistration}
             params={{ publicId }}
           >
-            Vyplnit přihlášku <ArrowRight aria-hidden />
+            Vyplnit přihlášku <IconArrowRight aria-hidden />
           </Link>
         </Button>
       ) : (
@@ -134,7 +134,7 @@ function ContactBlock({ contact }: { contact: PublicEventContact }) {
         {contact.name ? <li className="font-medium wrap-break-word">{contact.name}</li> : null}
         {contact.email ? (
           <li className="flex items-start gap-2">
-            <Mail
+            <IconMail
               aria-hidden
               className="mt-0.5 size-4 shrink-0"
             />
@@ -148,7 +148,7 @@ function ContactBlock({ contact }: { contact: PublicEventContact }) {
         ) : null}
         {contact.phone ? (
           <li className="flex items-start gap-2">
-            <Phone
+            <IconPhone
               aria-hidden
               className="mt-0.5 size-4 shrink-0"
             />
@@ -200,7 +200,7 @@ export function PublicEventDetail({
                 <div className="space-y-2 pt-1">
                   <p className="font-medium text-foreground">{organizationName}</p>
                   <p className="flex items-start gap-2">
-                    <MapPin
+                    <IconMapPin
                       aria-hidden
                       className="mt-0.5 size-4 shrink-0"
                     />

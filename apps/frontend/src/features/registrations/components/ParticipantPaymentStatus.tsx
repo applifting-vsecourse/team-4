@@ -1,6 +1,12 @@
 import type { ReactNode } from "react"
+import {
+  IconAlertCircle,
+  IconCircleCheck,
+  IconCircleX,
+  IconClock,
+  type TablerIcon,
+} from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { CircleAlert, CircleCheck, CircleX, Clock, type LucideIcon } from "lucide-react"
 
 import { ROUTES, SECTIONS } from "@/app/routes"
 import { Button } from "@/components/ui/button"
@@ -31,7 +37,7 @@ export function ParticipantPaymentStatus({
           <CardContent>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-x-4">
               <StatusLine
-                icon={CircleAlert}
+                icon={IconAlertCircle}
                 tone="text-destructive"
               >
                 <span>Zbývá zaplatit</span>
@@ -78,7 +84,7 @@ function StatusLine({
   tone,
   children,
 }: {
-  icon: LucideIcon
+  icon: TablerIcon
   tone: string
   children: ReactNode
 }) {
@@ -98,7 +104,7 @@ function describe(overview: ReturnType<typeof paymentOverview>) {
     return (
       <>
         <StatusLine
-          icon={CircleX}
+          icon={IconCircleX}
           tone="text-muted-foreground"
         >
           Účast zrušena
@@ -111,7 +117,7 @@ function describe(overview: ReturnType<typeof paymentOverview>) {
     return (
       <>
         <StatusLine
-          icon={Clock}
+          icon={IconClock}
           tone="text-foreground"
         >
           Předběžná cena vybraných termínů {formatCzk(overview.priceMinor)}
@@ -127,7 +133,7 @@ function describe(overview: ReturnType<typeof paymentOverview>) {
   if (overview.dueMinor === 0 && overview.paidMinor === 0) {
     return (
       <StatusLine
-        icon={CircleCheck}
+        icon={IconCircleCheck}
         tone="text-success"
       >
         Potvrzená účast je zdarma, nic neplatíte.
@@ -137,7 +143,7 @@ function describe(overview: ReturnType<typeof paymentOverview>) {
   return (
     <>
       <StatusLine
-        icon={CircleCheck}
+        icon={IconCircleCheck}
         tone="text-success"
       >
         Zaplaceno

@@ -1,4 +1,4 @@
-import { Lock } from "lucide-react"
+import { IconLock } from "@tabler/icons-react"
 
 import { Notice } from "@/components/Notice"
 
@@ -9,7 +9,7 @@ export function EventLockedAlert({ status }: { status: EventStatus }) {
   return (
     <Notice
       tone="info"
-      icon={Lock}
+      icon={IconLock}
       title={
         status === "closed"
           ? "Název, popis, místo, termíny a ceny zůstávají zamčené i po zavření přihlašování"

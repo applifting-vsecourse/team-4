@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
-import { GripVertical, Plus, X } from "lucide-react"
+import { IconGripVertical, IconPlus, IconX } from "@tabler/icons-react"
 
 import { ActionTooltip } from "@/components/ActionTooltip"
 import { FormError } from "@/components/FormError"
@@ -301,7 +301,7 @@ export function RoomProposalPreferences({
                               }}
                               className="cursor-grab active:cursor-grabbing"
                             >
-                              <GripVertical
+                              <IconGripVertical
                                 aria-hidden
                                 className="size-4 text-muted-foreground"
                               />
@@ -350,7 +350,7 @@ export function RoomProposalPreferences({
                               aria-label={`Odebrat ${label}`}
                               onClick={() => setItems(items.filter((_, i) => i !== index))}
                             >
-                              <X />
+                              <IconX />
                             </Button>
                           </ActionTooltip>
                         </div>
@@ -372,7 +372,7 @@ export function RoomProposalPreferences({
                   variant="outline"
                   size="sm"
                 >
-                  <Plus />
+                  <IconPlus />
                   Přidat preferenci
                 </Button>
               </DropdownMenuTrigger>

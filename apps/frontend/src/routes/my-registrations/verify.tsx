@@ -1,6 +1,6 @@
 import { useEffect } from "react"
+import { IconLoader2 } from "@tabler/icons-react"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { Loader2 } from "lucide-react"
 import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
@@ -43,7 +43,7 @@ function VerifyPage() {
               role="status"
               className="flex items-center gap-2 text-sm text-muted-foreground"
             >
-              <Loader2 className="size-4 animate-spin" />
+              <IconLoader2 className="size-4 animate-spin" />
               Ověřujeme váš odkaz…
             </div>
           )}

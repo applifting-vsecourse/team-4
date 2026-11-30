@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react"
 import type { DragEvent } from "react"
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { ChevronDown, GripVertical, Users } from "lucide-react"
+import { IconChevronDown, IconGripVertical, IconUsers } from "@tabler/icons-react"
 
 import { PageSection } from "@/components/PageSection"
 import { Badge } from "@/components/ui/badge"
@@ -177,7 +177,7 @@ function PersonRow({
       onDragStart={(event) => onDragStart(event, person, sourceRoomId)}
       className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1 hover:bg-accent"
     >
-      <GripVertical
+      <IconGripVertical
         aria-hidden="true"
         className="size-4 shrink-0 cursor-grab text-muted-foreground"
       />
@@ -239,9 +239,9 @@ function RoomRoster({
             size="sm"
             aria-label={`${isExpanded ? "Skrýt" : "Zobrazit"} účastníky pokoje ${room.name}`}
           >
-            <Users aria-hidden="true" />
+            <IconUsers aria-hidden="true" />
             Účastníci · {room.people.length}
-            <ChevronDown
+            <IconChevronDown
               aria-hidden="true"
               className={isExpanded ? "rotate-180" : undefined}
             />
@@ -550,9 +550,9 @@ function RoomBoard({ density }: { density: Density }) {
                               aria-label={`${isExpanded ? "Skrýt" : "Zobrazit"} účastníky pokoje ${room.name}`}
                               onClick={() => updateExpanded(room.id, !isExpanded)}
                             >
-                              <Users aria-hidden="true" />
+                              <IconUsers aria-hidden="true" />
                               Účastníci · {room.people.length}
-                              <ChevronDown
+                              <IconChevronDown
                                 aria-hidden="true"
                                 className={isExpanded ? "rotate-180" : undefined}
                               />

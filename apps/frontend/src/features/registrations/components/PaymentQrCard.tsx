@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Check, Copy, ExternalLink } from "lucide-react"
+import { IconCheck, IconCopy, IconExternalLink } from "@tabler/icons-react"
 import { QRCodeSVG } from "qrcode.react"
 
 import { PageSection } from "@/components/PageSection"
@@ -45,7 +45,7 @@ export function PaymentQrCard({ link }: PaymentQrCardProps) {
                 size="sm"
                 onClick={() => void copy()}
               >
-                {isCopied ? <Check aria-hidden /> : <Copy aria-hidden />}
+                {isCopied ? <IconCheck aria-hidden /> : <IconCopy aria-hidden />}
                 {isCopied ? "Odkaz zkopírován" : "Zkopírovat odkaz"}
               </Button>
               <Button
@@ -54,7 +54,7 @@ export function PaymentQrCard({ link }: PaymentQrCardProps) {
                 asChild
               >
                 <a href={link}>
-                  <ExternalLink aria-hidden />
+                  <IconExternalLink aria-hidden />
                   Otevřít platbu
                 </a>
               </Button>

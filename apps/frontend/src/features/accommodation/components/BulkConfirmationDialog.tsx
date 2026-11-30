@@ -1,4 +1,4 @@
-import { RefreshCw } from "lucide-react"
+import { IconRefresh } from "@tabler/icons-react"
 
 import { FormError } from "@/components/FormError"
 import { PendingButton } from "@/components/PendingButton"
@@ -111,7 +111,7 @@ export function BulkConfirmationDialog({
           </DialogClose>
           {isStale ? (
             <Button onClick={onReload}>
-              <RefreshCw />
+              <IconRefresh />
               Načíst nový návrh
             </Button>
           ) : (

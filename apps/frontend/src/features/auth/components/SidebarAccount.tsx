@@ -1,4 +1,4 @@
-import { ChevronsUpDown, LogOut } from "lucide-react"
+import { IconLogout, IconSelector } from "@tabler/icons-react"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
@@ -46,7 +46,7 @@ export function SidebarAccount() {
                 <span className="truncate font-medium">{user.name}</span>
                 <span className="truncate text-xs opacity-70">{user.email}</span>
               </div>
-              <ChevronsUpDown
+              <IconSelector
                 aria-hidden
                 className="ml-auto"
               />
@@ -65,7 +65,7 @@ export function SidebarAccount() {
               onSelect={() => signOut.mutate()}
               disabled={signOut.isPending}
             >
-              <LogOut className="size-4" />
+              <IconLogout className="size-4" />
               Odhlásit se
             </DropdownMenuItem>
           </DropdownMenuContent>

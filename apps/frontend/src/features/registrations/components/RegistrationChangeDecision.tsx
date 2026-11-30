@@ -1,5 +1,5 @@
+import { IconCheck, IconHistory, IconX } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
-import { Check, History, X } from "lucide-react"
 
 import { EmptyState } from "@/components/EmptyState"
 import { FormError } from "@/components/FormError"
@@ -94,14 +94,14 @@ export function RegistrationChangeDecision({
                 disabled={decide.isPending}
                 onClick={() => decide.mutate({ changeId: shown.id, decision: "reject" })}
               >
-                <X />
+                <IconX />
                 Zamítnout
               </Button>
               <Button
                 disabled={decide.isPending || shown.isStale || isConsentMissing}
                 onClick={() => decide.mutate({ changeId: shown.id, decision: "approve" })}
               >
-                <Check />
+                <IconCheck />
                 Schválit
               </Button>
             </>
@@ -177,7 +177,7 @@ function RegistrationChangeHistoryCard({
           />
         ) : (
           <EmptyState
-            icon={History}
+            icon={IconHistory}
             title="Přihláška zatím nebyla změněna"
           />
         )}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, type FormEvent } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { CalendarX } from "lucide-react"
+import { IconCalendarX } from "@tabler/icons-react"
 import { useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
 
@@ -224,7 +224,7 @@ export function RegistrationForm({
   if (terms.length === 0) {
     return (
       <EmptyState
-        icon={CalendarX}
+        icon={IconCalendarX}
         title="Akce nemá termíny k výběru"
         description="Pořadatel zatím nevypsal žádný termín, a proto se na akci nelze přihlásit. Zkuste to později."
       />

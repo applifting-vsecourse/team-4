@@ -1,5 +1,5 @@
+import { IconArrowUpRight, IconBuilding, IconPlus } from "@tabler/icons-react"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { ArrowUpRight, Building2, Plus } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { PageHeader } from "@/components/PageHeader"
@@ -36,7 +36,7 @@ function OrganizationsPage() {
             actions={
               <Button asChild>
                 <Link to={ROUTES.newOrganization}>
-                  <Plus aria-hidden="true" />
+                  <IconPlus aria-hidden="true" />
                   Založit organizaci
                 </Link>
               </Button>
@@ -64,12 +64,12 @@ function OrganizationsPage() {
                     <span className="flex min-h-28 w-full flex-col justify-between gap-6">
                       <span className="flex w-full items-start justify-between gap-4">
                         <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted transition-colors group-hover:bg-card group-focus-visible:bg-card">
-                          <Building2
+                          <IconBuilding
                             aria-hidden="true"
                             className="size-6 text-muted-foreground"
                           />
                         </span>
-                        <ArrowUpRight
+                        <IconArrowUpRight
                           aria-hidden="true"
                           className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
                         />

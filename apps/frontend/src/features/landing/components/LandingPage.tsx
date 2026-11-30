@@ -1,14 +1,14 @@
 import { type ReactNode } from "react"
-import { Link } from "@tanstack/react-router"
 import {
-  ArrowRight,
-  BedDouble,
-  CalendarCog,
-  MailCheck,
-  Search,
-  WalletCards,
-  type LucideIcon,
-} from "lucide-react"
+  IconArrowRight,
+  IconBed,
+  IconCalendarCog,
+  IconMailCheck,
+  IconSearch,
+  IconWallet,
+  type TablerIcon,
+} from "@tabler/icons-react"
+import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
 import { BrandMark } from "@/components/BrandMark"
@@ -29,17 +29,17 @@ const LABEL = "font-mono text-xs tracking-widest uppercase"
 
 const ORGANIZER_POINTS = [
   {
-    icon: CalendarCog,
+    icon: IconCalendarCog,
     title: "Termíny a kapacita",
     text: "Založíte akci s více termíny. Kapacitu spočítáme z pokojů a lůžek.",
   },
   {
-    icon: WalletCards,
+    icon: IconWallet,
     title: "Přihlášky a platby",
     text: "Vidíte, kdo je potvrzený, kdo čeká a kdo už zaplatil.",
   },
   {
-    icon: BedDouble,
+    icon: IconBed,
     title: "Do katalogu jedním klikem",
     text: "Hotovou akci zveřejníte tam, kde ji lidé hledají.",
   },
@@ -47,17 +47,17 @@ const ORGANIZER_POINTS = [
 
 const PARTICIPANT_POINTS = [
   {
-    icon: Search,
+    icon: IconSearch,
     title: "Katalog akcí",
     text: "Projděte nabídku táborů a soustředění a vyberte termín.",
   },
   {
-    icon: MailCheck,
+    icon: IconMailCheck,
     title: "Návrat k přihláškám bez hesla",
     text: "Zadejte e-mail, se kterým jste se přihlásili. Odkaz pro vstup vám pošleme.",
   },
   {
-    icon: WalletCards,
+    icon: IconWallet,
     title: "Stav přihlášky a platby",
     text: "Potvrzení i platební údaje máte na jednom místě.",
   },
@@ -134,7 +134,7 @@ export function LandingPage({
                 >
                   <Link to={ROUTES.login}>
                     Chci pořádat akci
-                    <ArrowRight aria-hidden />
+                    <IconArrowRight aria-hidden />
                   </Link>
                 </Button>
                 <Button
@@ -216,7 +216,7 @@ export function LandingPage({
                   >
                     <Link to={ROUTES.login}>
                       Přihlásit se
-                      <ArrowRight aria-hidden />
+                      <IconArrowRight aria-hidden />
                     </Link>
                   </Button>
                   <Button
@@ -252,7 +252,7 @@ export function LandingPage({
                   >
                     <Link to={ROUTES.catalog}>
                       Procházet katalog
-                      <ArrowRight aria-hidden />
+                      <IconArrowRight aria-hidden />
                     </Link>
                   </Button>
                   <Button
@@ -293,7 +293,7 @@ export function LandingPage({
                 >
                   <Link to={ROUTES.catalog}>
                     Celý katalog
-                    <ArrowRight aria-hidden />
+                    <IconArrowRight aria-hidden />
                   </Link>
                 </Button>
               </div>
@@ -327,7 +327,7 @@ export function LandingPage({
                   <p className="text-xl font-semibold md:col-span-5 md:text-right md:text-2xl">
                     {organizer}
                   </p>
-                  <ArrowRight
+                  <IconArrowRight
                     aria-hidden
                     className="size-8 md:col-span-2 md:justify-self-center"
                   />
@@ -362,7 +362,7 @@ export function LandingPage({
                 >
                   <Link to={ROUTES.login}>
                     Chci pořádat akci
-                    <ArrowRight aria-hidden />
+                    <IconArrowRight aria-hidden />
                   </Link>
                 </Button>
                 <Button
@@ -414,7 +414,7 @@ function AudienceLink({
       className="inline-flex items-center gap-2 self-start rounded-sm font-semibold underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       {children}
-      <ArrowRight
+      <IconArrowRight
         aria-hidden
         className="size-4"
       />
@@ -422,7 +422,7 @@ function AudienceLink({
   )
 }
 
-type AudiencePoint = { icon: LucideIcon; title: string; text: string }
+type AudiencePoint = { icon: TablerIcon; title: string; text: string }
 
 function AudiencePoints({
   points,

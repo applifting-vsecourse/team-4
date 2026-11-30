@@ -1,7 +1,7 @@
 import { useId } from "react"
+import { IconBell, IconLogout, IconUser } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Bell, LogOut, UserRound } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { ActionTooltip } from "@/components/ActionTooltip"
@@ -47,7 +47,7 @@ export function ParticipantAccountMenu({ email }: ParticipantAccountMenuProps) {
           >
             <Avatar className="size-8">
               <AvatarFallback>
-                <UserRound aria-hidden />
+                <IconUser aria-hidden />
               </AvatarFallback>
             </Avatar>
             {hasUnread ? (
@@ -74,7 +74,7 @@ export function ParticipantAccountMenu({ email }: ParticipantAccountMenuProps) {
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link to={ROUTES.myNotifications}>
-            <Bell aria-hidden />
+            <IconBell aria-hidden />
             Oznámení
             {hasUnread ? (
               <>
@@ -86,7 +86,7 @@ export function ParticipantAccountMenu({ email }: ParticipantAccountMenuProps) {
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to={ROUTES.myProfile}>
-            <UserRound aria-hidden />
+            <IconUser aria-hidden />
             Můj profil
           </Link>
         </DropdownMenuItem>
@@ -94,7 +94,7 @@ export function ParticipantAccountMenu({ email }: ParticipantAccountMenuProps) {
           onSelect={() => logout.mutate()}
           disabled={logout.isPending}
         >
-          <LogOut aria-hidden />
+          <IconLogout aria-hidden />
           Odhlásit se
         </DropdownMenuItem>
       </DropdownMenuContent>

@@ -1,5 +1,5 @@
+import { IconLogout } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { LogOut } from "lucide-react"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -66,7 +66,7 @@ export function HeaderMenu() {
           onSelect={() => signOut.mutate()}
           disabled={signOut.isPending}
         >
-          <LogOut className="size-4" />
+          <IconLogout className="size-4" />
           Odhlásit se
         </DropdownMenuItem>
       </DropdownMenuContent>

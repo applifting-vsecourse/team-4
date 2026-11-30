@@ -1,5 +1,5 @@
+import { IconAlertTriangle, IconCircleCheck } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { CircleCheck, TriangleAlert } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { PageSection } from "@/components/PageSection"
@@ -135,12 +135,12 @@ function ConditionRow({
   return (
     <li className="flex min-h-9 items-center gap-2 text-sm">
       {isMissing ? (
-        <TriangleAlert
+        <IconAlertTriangle
           aria-hidden
           className="size-4 shrink-0 text-warning"
         />
       ) : (
-        <CircleCheck
+        <IconCircleCheck
           aria-hidden
           className="size-4 shrink-0 text-success"
         />

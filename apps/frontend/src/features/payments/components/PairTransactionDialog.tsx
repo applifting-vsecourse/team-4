@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
+import { IconLink } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
-import { Link2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
@@ -118,7 +118,7 @@ export function PairTransactionDialog({
           size="sm"
           aria-label={`Přiřadit transakci ${formatCzk(transaction.amountMinor)} z ${formatCalendarDate(transaction.bookedOn)}`}
         >
-          <Link2 />
+          <IconLink />
           Přiřadit
         </Button>
       </DialogTrigger>

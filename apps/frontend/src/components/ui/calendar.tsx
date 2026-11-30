@@ -1,5 +1,5 @@
 import * as React from "react"
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { IconChevronDown, IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
 import { DayPicker, getDefaultClassNames, type DayButton } from "react-day-picker"
 
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -119,7 +119,7 @@ function Calendar({
         Chevron: ({ className, orientation, ...props }) => {
           if (orientation === "left") {
             return (
-              <ChevronLeftIcon
+              <IconChevronLeft
                 className={cn("size-4", className)}
                 {...props}
               />
@@ -128,7 +128,7 @@ function Calendar({
 
           if (orientation === "right") {
             return (
-              <ChevronRightIcon
+              <IconChevronRight
                 className={cn("size-4", className)}
                 {...props}
               />
@@ -136,7 +136,7 @@ function Calendar({
           }
 
           return (
-            <ChevronDownIcon
+            <IconChevronDown
               className={cn("size-4", className)}
               {...props}
             />

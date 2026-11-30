@@ -1,6 +1,6 @@
+import { IconArrowLeft } from "@tabler/icons-react"
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { ArrowLeft } from "lucide-react"
 import { toast } from "sonner"
 import { z } from "zod"
 
@@ -165,7 +165,7 @@ function RoomsPage() {
                     size="sm"
                     onClick={() => selectSplitView("assignment")}
                   >
-                    <ArrowLeft aria-hidden="true" />
+                    <IconArrowLeft aria-hidden="true" />
                     Zpět na uložené rozdělení
                   </Button>
                   <RoomProposalSection

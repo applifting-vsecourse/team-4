@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { ClipboardList, Ellipsis, RefreshCw } from "lucide-react"
+import { IconClipboardList, IconDots, IconRefresh } from "@tabler/icons-react"
 
 import { ActionTooltip } from "@/components/ActionTooltip"
 import { EmptyState } from "@/components/EmptyState"
@@ -169,7 +169,7 @@ function DecisionMenu({ person, decisions }: { person: OrderPerson; decisions: P
             size="icon"
             aria-label={`Akce: ${person.name}`}
           >
-            <Ellipsis />
+            <IconDots />
           </Button>
         </ActionTooltip>
       </DropdownMenuTrigger>
@@ -447,7 +447,7 @@ export function TermEvaluation({
                       <PendingButton
                         variant="outline"
                         isPending={isRunning}
-                        icon={<RefreshCw />}
+                        icon={<IconRefresh />}
                         onClick={onRecalculate}
                       >
                         {isRunning ? "Přepočítává se…" : "Přepočítat"}
@@ -499,7 +499,7 @@ export function TermEvaluation({
 
               {people.length === 0 ? (
                 <EmptyState
-                  icon={ClipboardList}
+                  icon={IconClipboardList}
                   title="V termínu nikdo nečeká na rozhodnutí ani na místo"
                 />
               ) : (

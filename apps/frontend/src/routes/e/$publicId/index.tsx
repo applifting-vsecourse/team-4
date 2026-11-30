@@ -1,6 +1,6 @@
+import { IconCalendarX } from "@tabler/icons-react"
 import { useQueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router"
-import { CalendarX } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { BackLink } from "@/components/BackLink"
@@ -56,7 +56,7 @@ function CatalogEventPage() {
         // Unpublished, unknown and unavailable events look the same and show no event data.
         <RecordUnavailable
           title="Akce není dostupná"
-          icon={CalendarX}
+          icon={IconCalendarX}
           action={catalogLink}
         />
       )}

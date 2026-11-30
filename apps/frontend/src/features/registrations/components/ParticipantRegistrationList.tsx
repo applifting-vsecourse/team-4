@@ -1,8 +1,8 @@
 import { useState } from "react"
 import type { ReactNode } from "react"
+import { IconChevronDown, IconClipboardList } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ChevronDown, ClipboardList } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { BackLink } from "@/components/BackLink"
@@ -81,7 +81,7 @@ export function ParticipantRegistrationList({
       {data ? (
         data.length === 0 ? (
           <EmptyState
-            icon={ClipboardList}
+            icon={IconClipboardList}
             title="Zatím nemáte žádné přihlášky"
           />
         ) : (
@@ -112,7 +112,7 @@ export function ParticipantRegistrationList({
                         className="group w-full justify-between"
                       >
                         <span>Proběhlé akce ({pastRegistrations.length})</span>
-                        <ChevronDown
+                        <IconChevronDown
                           aria-hidden
                           className="transition-transform group-data-[state=open]:rotate-180"
                         />

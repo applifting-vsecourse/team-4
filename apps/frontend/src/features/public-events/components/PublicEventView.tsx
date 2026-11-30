@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { MapPin } from "lucide-react"
+import { IconMapPin } from "@tabler/icons-react"
 
 import { ROUTES } from "@/app/routes"
 import { BackLink } from "@/components/BackLink"
@@ -35,7 +35,7 @@ export function PublicEventView({
         title={event.name}
         description={
           <p className="flex items-center gap-1.5">
-            <MapPin
+            <IconMapPin
               aria-hidden
               className="size-4 shrink-0"
             />

@@ -1,4 +1,4 @@
-import { CalendarX } from "lucide-react"
+import { IconCalendarX } from "@tabler/icons-react"
 
 import { EmptyState } from "@/components/EmptyState"
 import { LoadError } from "@/components/LoadError"
@@ -46,7 +46,7 @@ export function CatalogPreview() {
   if (events.length === 0) {
     return (
       <EmptyState
-        icon={CalendarX}
+        icon={IconCalendarX}
         title="Zatím žádné veřejné akce"
       />
     )

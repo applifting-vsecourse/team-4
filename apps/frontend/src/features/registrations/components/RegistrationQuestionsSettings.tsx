@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react"
-import { ChevronDown, GripVertical, ListChecks, Plus, X } from "lucide-react"
+import {
+  IconChevronDown,
+  IconGripVertical,
+  IconListCheck,
+  IconPlus,
+  IconX,
+} from "@tabler/icons-react"
 
 import { ActionTooltip } from "@/components/ActionTooltip"
 import { EmptyState } from "@/components/EmptyState"
@@ -267,7 +273,7 @@ export function RegistrationQuestionsSettings({
         <div className="space-y-3">
           {drafts.length === 0 ? (
             <EmptyState
-              icon={ListChecks}
+              icon={IconListCheck}
               title="Akce nemá vlastní otázky"
               description="Formulář se ptá jen na základní údaje a pohlaví."
             />
@@ -342,7 +348,7 @@ export function RegistrationQuestionsSettings({
                             }}
                             className="cursor-grab active:cursor-grabbing"
                           >
-                            <GripVertical
+                            <IconGripVertical
                               aria-hidden
                               className="size-4 text-muted-foreground"
                             />
@@ -361,7 +367,7 @@ export function RegistrationQuestionsSettings({
                             {draft.isRequired || isSplittingRooms ? (
                               <Badge variant="secondary">Povinná</Badge>
                             ) : null}
-                            <ChevronDown
+                            <IconChevronDown
                               aria-hidden
                               className={`size-4 shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
                             />
@@ -381,7 +387,7 @@ export function RegistrationQuestionsSettings({
                               if (expandedKey === draft.key) setExpandedKey(null)
                             }}
                           >
-                            <X />
+                            <IconX />
                           </Button>
                         </ActionTooltip>
                       </div>
@@ -541,7 +547,7 @@ export function RegistrationQuestionsSettings({
                                             }))
                                           }
                                         >
-                                          <X />
+                                          <IconX />
                                         </Button>
                                       </ActionTooltip>
                                     </li>
@@ -566,7 +572,7 @@ export function RegistrationQuestionsSettings({
                                     }))
                                   }
                                 >
-                                  <Plus />
+                                  <IconPlus />
                                   Přidat možnost
                                 </Button>
                               ) : null}
@@ -587,7 +593,7 @@ export function RegistrationQuestionsSettings({
               size="sm"
               onClick={addQuestion}
             >
-              <Plus />
+              <IconPlus />
               Přidat otázku
             </Button>
           ) : (

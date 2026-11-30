@@ -1,6 +1,6 @@
 import { forwardRef, type AnchorHTMLAttributes } from "react"
+import { IconArrowLeft } from "@tabler/icons-react"
 import { createLink } from "@tanstack/react-router"
-import { ArrowLeft } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 
@@ -18,7 +18,7 @@ const BackAnchor = forwardRef<HTMLAnchorElement, AnchorHTMLAttributes<HTMLAnchor
           ref={ref}
           {...anchor}
         >
-          <ArrowLeft aria-hidden />
+          <IconArrowLeft aria-hidden />
           {children}
         </a>
       </Button>

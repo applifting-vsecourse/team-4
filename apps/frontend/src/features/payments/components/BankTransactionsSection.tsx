@@ -1,6 +1,6 @@
 import { useState } from "react"
+import { IconBuildingBank } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
-import { Landmark } from "lucide-react"
 
 import { EmptyState } from "@/components/EmptyState"
 import { FormError } from "@/components/FormError"
@@ -97,7 +97,7 @@ export function BankTransactionsSection({
           />
         ) : transactions.data.length === 0 ? (
           <EmptyState
-            icon={Landmark}
+            icon={IconBuildingBank}
             title="Žádné nespárované transakce"
           />
         ) : (

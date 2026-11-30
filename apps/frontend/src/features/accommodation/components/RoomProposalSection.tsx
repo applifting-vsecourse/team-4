@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
+import { IconCalendarX, IconEye, IconSettings, IconSparkles } from "@tabler/icons-react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { CalendarX, Eye, Settings, Sparkles } from "lucide-react"
 
 import { EmptyState } from "@/components/EmptyState"
 import { FormError } from "@/components/FormError"
@@ -127,7 +127,7 @@ function RoomProposalSectionContent({
     return (
       <RoomProposalFrame>
         <EmptyState
-          icon={CalendarX}
+          icon={IconCalendarX}
           title="Akce zatím nemá žádný termín"
         />
       </RoomProposalFrame>
@@ -340,7 +340,7 @@ function ProposalSummary({
                   variant="outline"
                   onClick={() => setIsRulesOpen(true)}
                 >
-                  <Settings aria-hidden="true" />
+                  <IconSettings aria-hidden="true" />
                   Upravit pravidla
                 </Button>
                 {layout ? (
@@ -348,7 +348,7 @@ function ProposalSummary({
                     variant="outline"
                     onClick={onViewProposal}
                   >
-                    <Eye aria-hidden="true" />
+                    <IconEye aria-hidden="true" />
                     Zobrazit návrh
                   </Button>
                 ) : null}
@@ -356,7 +356,7 @@ function ProposalSummary({
                   <PendingButton
                     variant="default"
                     isPending={isRunning}
-                    icon={<Sparkles aria-hidden="true" />}
+                    icon={<IconSparkles aria-hidden="true" />}
                     onClick={onPropose}
                   >
                     {isRunning ? "Navrhuje se…" : "Navrhnout pokoje"}

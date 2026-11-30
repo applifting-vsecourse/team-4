@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
+import { IconMenu2 } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
-import { Menu } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
 import { HeaderLogo } from "@/components/Header/HeaderLogo"
@@ -139,7 +139,7 @@ function MobileMenu({ isParticipant }: { isParticipant: boolean }) {
           aria-label="Otevřít menu"
           className="lg:hidden"
         >
-          <Menu aria-hidden />
+          <IconMenu2 aria-hidden />
         </Button>
       </SheetTrigger>
       <SheetContent
