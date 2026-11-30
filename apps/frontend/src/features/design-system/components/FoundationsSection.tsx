@@ -26,6 +26,11 @@ const COLOR_TOKENS = [
   { name: "chart-3", className: "bg-chart-3" },
   { name: "chart-4", className: "bg-chart-4" },
   { name: "chart-5", className: "bg-chart-5" },
+  { name: "illustration-ochre", className: "bg-illustration-ochre" },
+  { name: "illustration-skin-light", className: "bg-illustration-skin-light" },
+  { name: "illustration-skin-mid", className: "bg-illustration-skin-mid" },
+  { name: "illustration-skin-deep", className: "bg-illustration-skin-deep" },
+  { name: "illustration-hair", className: "bg-illustration-hair" },
 ] as const
 
 const TYPE_STYLES = [
@@ -35,7 +40,7 @@ const TYPE_STYLES = [
   { name: "text-h4", className: "text-h4" },
   { name: "text-sm (paragraph small)", className: "text-sm" },
   { name: "text-sm text-muted-foreground", className: "text-sm text-muted-foreground" },
-  { name: "font-mono", className: "font-mono text-sm" },
+  { name: "font-mono tabular-nums", className: "font-mono text-sm tabular-nums" },
 ] as const
 
 const RADII = ["rounded-sm", "rounded-md", "rounded-lg", "rounded-xl", "rounded-full"] as const
@@ -64,7 +69,7 @@ export function FoundationsSection() {
       <ShowcaseSection
         id="typography"
         title="Typografie"
-        description="Bricolage Grotesque pro text, Geist Mono pro kód a čísla v tabulkách."
+        description="DM Sans pro nadpisy, text i čísla; částky s tabulkovými číslicemi."
       >
         <div className="space-y-4">
           {TYPE_STYLES.map((style) => (
@@ -82,7 +87,7 @@ export function FoundationsSection() {
       <ShowcaseSection
         id="radius"
         title="Zaoblení"
-        description="--radius je 10 px; md a sm se odvozují (8 a 6 px)."
+        description="--radius je 14 px; md a sm se odvozují (12 a 10 px). Tlačítka a štítky jsou pilulky."
       >
         <div className="flex flex-wrap gap-4">
           {RADII.map((radius) => (
