@@ -37,7 +37,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "relative inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-t-md px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground group-data-[orientation=vertical]/tabs:justify-start hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=active]:text-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+        "relative inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-t-md px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground group-data-[orientation=vertical]/tabs:justify-start hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=active]:bg-card data-[state=active]:text-card-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
         "after:absolute after:bg-foreground after:opacity-0 data-[orientation=horizontal]:after:inset-x-0 data-[orientation=horizontal]:after:bottom-0 data-[orientation=horizontal]:after:h-0.5 data-[orientation=vertical]:after:inset-y-0 data-[orientation=vertical]:after:end-0 data-[orientation=vertical]:after:w-0.5 data-[state=active]:after:opacity-100 dark:after:bg-primary",
         className,
       )}

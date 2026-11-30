@@ -92,26 +92,7 @@ describe("EventNavigation", () => {
       within(navigation)
         .getAllByRole("listitem")
         .map((item) => item.textContent),
-    ).toEqual([
-      "Přehled",
-      "Přihlášky",
-      "Platby",
-      "Ubytování",
-      "Stravování",
-      "Program",
-      "KomunikacePřipravujeme",
-      "Nastavení",
-    ])
-  })
-
-  it("shows unfinished destinations as plain items instead of links", async () => {
-    await renderNavigation()
-    for (const name of ["Komunikace"]) {
-      const item = screen.getByText(name).closest("li")!
-      expect(within(item).getByText("Připravujeme")).toBeInTheDocument()
-      expect(within(item).queryByRole("link")).not.toBeInTheDocument()
-      expect(within(item).queryByRole("button")).not.toBeInTheDocument()
-    }
+    ).toEqual(["Přehled", "Přihlášky", "Platby", "Ubytování", "Stravování", "Program", "Nastavení"])
   })
 
   it("marks only the current event section as the current page and follows browser history", async () => {

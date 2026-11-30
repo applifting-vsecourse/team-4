@@ -108,10 +108,7 @@ export function RegistrationDetail({
           aria-label="Platba a kontakt"
           className="min-w-0 space-y-6"
         >
-          <Card
-            id={SECTIONS.registrationPayments}
-            className="scroll-mt-20"
-          >
+          <Card id={SECTIONS.registrationPayments}>
             <CardHeader>
               <CardTitle>Platba</CardTitle>
             </CardHeader>

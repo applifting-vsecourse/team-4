@@ -24,12 +24,12 @@ export function OrganizerBar({ switchers, actions, navigation }: OrganizerBarPro
   return (
     <header
       data-slot="organizer-bar"
-      className="bg-sidebar text-sidebar-foreground print:hidden"
+      className="sticky top-0 z-40 bg-sidebar text-sidebar-foreground print:hidden"
     >
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-6 pt-3 pb-2">
         <Link
           to={ROUTES.home}
-          className="rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring"
+          className="flex shrink-0 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring"
         >
           <BrandMark />
         </Link>
@@ -75,9 +75,9 @@ export function OrganizerBarItem({
       aria-current={isActive ? "page" : undefined}
       aria-disabled={isDisabled || undefined}
       className={cn(
-        "flex items-center gap-2 rounded-full px-3 py-1.5 text-sm whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
+        "flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
         isActive
-          ? "bg-sidebar-primary font-semibold text-sidebar-primary-foreground"
+          ? "bg-sidebar-primary text-sidebar-primary-foreground"
           : "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
         isDisabled && "pointer-events-none opacity-60",
       )}

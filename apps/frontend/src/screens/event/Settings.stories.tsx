@@ -110,9 +110,14 @@ export const SettingsDirectSectionLink: Story = {
     )
     const heading = await canvas.findByRole("heading", { name: "Platební údaje" })
     await expect(heading).toBeVisible()
-    await waitFor(() =>
-      expect(heading.getBoundingClientRect().top).toBeLessThan(window.innerHeight),
-    )
+    const header = canvas
+      .getByRole("navigation", { name: "Navigace organizace a akce" })
+      .closest("header")!
+    await waitFor(async () => {
+      const { top } = heading.getBoundingClientRect()
+      await expect(top).toBeLessThan(window.innerHeight)
+      await expect(top).toBeGreaterThanOrEqual(header.getBoundingClientRect().bottom)
+    })
   },
 }
 

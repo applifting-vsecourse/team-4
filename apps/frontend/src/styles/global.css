@@ -381,6 +381,10 @@
   html {
     scrollbar-gutter: stable;
   }
+  /* Keep anchor targets and focused controls below both rows of the organizer bar. */
+  html:has([data-slot="organizer-bar"]) {
+    scroll-padding-top: 7rem;
+  }
   /* The gutter already keeps the scrollbar's place while an overlay locks the
      scroll; the lock's own margin for it would move the page a second time. */
   html body[data-scroll-locked] {
