@@ -103,11 +103,9 @@ Run what fits the change before you push, for example:
 before a commit, push or PR: CI runs every lane on every PR.
 
 E2E specs run in parallel (four workers locally, override with
-`E2E_WORKERS`). Run `pnpm backend test:db` after, not before, an E2E run: it
-shares the local database and leaves evaluations queued that slow the next
-E2E run down until they are processed
-([#396](https://github.com/applifting-vsecourse/team-4/issues/396) separates
-the databases).
+`E2E_WORKERS`) against the running dev servers and their database (`akcio`).
+`pnpm backend test:db` uses its own `akcio_test` in the same PostgreSQL,
+created and migrated on every run, so the two can run in any order.
 
 ## E2E selection in CI
 
