@@ -1,9 +1,18 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
 import { delay, http, HttpResponse } from "msw"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { apiUrl, failOn, failsOnRefresh, neverAnswer } from "@/screens/msw"
-import { eventUrl, organizerBackend, screenMeta, showsHeading } from "@/screens/screenMeta"
+import {
+  AT_1024,
+  AT_1440,
+  AT_1920,
+  eventUrl,
+  fitsTheWindow,
+  organizerBackend,
+  screenMeta,
+  showsHeading,
+} from "@/screens/screenMeta"
 import { refresh, showsText } from "@/screens/steps"
 
 import {
@@ -64,6 +73,73 @@ export const Registrations: StoryObj<typeof meta> = {
 }
 
 type Story = StoryObj<typeof meta>
+
+const LONG_NAME = "Maximilián Alexandr Procházka-Dvořáček"
+const longContent = () => [
+  http.get(apiUrl(LIST), () =>
+    HttpResponse.json(
+      makeRegistrationList([
+        ...makeRegistrationList().registrations,
+        makeRegistrationSummary({
+          id: "0190c0de-0000-7000-8000-000000000099",
+          firstName: "Maximilián Alexandr",
+          lastName: "Procházka-Dvořáček",
+          email: "maximilian.alexandr.prochazka-dvoracek@velmi-dlouha-domena-oddilu.example.cz",
+          terms: [TERM_JULY, TERM_AUGUST],
+          amountDueMinor: 12_450_000,
+          paidMinor: 150_000,
+          balanceMinor: 12_300_000,
+          paymentState: "partial",
+        }),
+      ]),
+    ),
+  ),
+]
+
+/** A row stays readable and its menu within reach; the page does not scroll sideways (S5-T07). */
+async function readsLongRow({ canvas }: Pick<StoryContext, "canvas">) {
+  const [row] = await canvas.findAllByRole("link", { name: `Přihláška ${LONG_NAME}` })
+  await expect(row).toBeVisible()
+  await expect(canvas.getAllByText("123 000 Kč")[0]).toBeVisible()
+  const [menu] = canvas.getAllByRole("button", { name: `Akce přihlášky ${LONG_NAME}` })
+  await expect(menu!.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth)
+  await fitsTheWindow()
+}
+
+/** At 1024 px: name, statuses, the remaining amount and the row's menu with long content. */
+export const LongContentAt1024: Story = {
+  globals: AT_1024,
+  beforeEach: ({ msw }) => {
+    msw.use(...longContent())
+  },
+  play: readsLongRow,
+}
+
+/** At 1440 px in the dark theme, with long content. */
+export const LongContentAt1440Dark: Story = {
+  globals: { ...AT_1440, theme: "dark" },
+  beforeEach: ({ msw }) => {
+    msw.use(...longContent())
+  },
+  play: readsLongRow,
+}
+
+/** At 1920 px the filters keep a narrow panel and the added width goes to the table. */
+export const LongContentAt1920: Story = {
+  globals: AT_1920,
+  beforeEach: ({ msw }) => {
+    msw.use(...longContent())
+  },
+  play: async ({ canvas }) => {
+    await readsLongRow({ canvas })
+    const filters = canvas
+      .getByRole("searchbox", { name: "Hledat účastníka" })
+      .closest('[data-slot="card"]')!
+    const table = canvas.getByRole("table")
+    await expect(filters.getBoundingClientRect().width).toBeLessThanOrEqual(240)
+    await expect(table.getBoundingClientRect().width).toBeGreaterThan(1300)
+  },
+}
 
 /** One attendee signed up for both event terms: a row in each term's group (G). */
 export const AttendeeOnBothTerms: Story = {

@@ -60,11 +60,12 @@ export function EventsTable({ organizationId, events }: EventsTableProps) {
             const link = { organizationId, eventId: event.id }
             return (
               <TableRow key={event.id}>
-                <TableCell className="relative max-w-72 py-3">
+                {/* A long name wraps; only the description is cut to one line (S5-T07). */}
+                <TableCell className="relative max-w-md min-w-60 py-3 whitespace-normal">
                   <Link
                     to={ROUTES.event}
                     params={link}
-                    className="block truncate font-medium after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                    className="block font-medium wrap-break-word after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
                   >
                     {event.name}
                   </Link>

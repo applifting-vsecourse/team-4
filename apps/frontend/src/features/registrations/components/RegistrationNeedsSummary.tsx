@@ -23,11 +23,17 @@ export type RegistrationNeedsSummaryProps = {
   values: RegistrationNeeds
   /** E.g. the organizer's "Upravit". */
   action?: ReactNode
+  /** `grid` puts the values side by side on a wide page, e.g. the organizer's detail. */
+  layout?: "stacked" | "grid"
 }
 
 // Detail přihlášky, participant and organizer (F63): the stored transport,
 // diet and health data. Empty values read "Neuvedeno", never "Bez omezení".
-export function RegistrationNeedsSummary({ values, action }: RegistrationNeedsSummaryProps) {
+export function RegistrationNeedsSummary({
+  values,
+  action,
+  layout = "stacked",
+}: RegistrationNeedsSummaryProps) {
   const hasDiet = values.hasNoDietRestriction || values.diet.length > 0 || values.dietNote !== ""
 
   return (
@@ -39,7 +45,7 @@ export function RegistrationNeedsSummary({ values, action }: RegistrationNeedsSu
         />
       </CardHeader>
       <CardContent>
-        <DefinitionList layout="stacked">
+        <DefinitionList layout={layout}>
           {transportDirectionSchema.options.map((direction) => {
             const fields = TRANSPORT_FIELDS[direction]
             const choice = values[fields.choice]

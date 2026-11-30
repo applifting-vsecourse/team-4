@@ -130,7 +130,8 @@ function EventPage() {
         title="Nastavení"
         badge={<EventStatusBadge status={event.status} />}
       />
-      <div className="space-y-6">
+      {/* Forms and long texts: a readable width at the frame's left edge (S5-T07). */}
+      <div className="max-w-6xl space-y-6">
         {event.isLocked ? <EventLockedAlert status={event.status} /> : null}
         <Tabs
           value={activeTab}
@@ -178,13 +179,20 @@ function EventPage() {
               >
                 <Card>
                   <CardContent>
-                    <DefinitionList layout="stacked">
-                      <DefinitionRow label="Název">{event.name}</DefinitionRow>
-                      <DefinitionRow label="Místo">{event.location}</DefinitionRow>
-                      <DefinitionRow label="Popis">
-                        <span className="whitespace-pre-line">{event.description}</span>
-                      </DefinitionRow>
-                    </DefinitionList>
+                    <div className="space-y-4">
+                      <DefinitionList layout="grid">
+                        <DefinitionRow label="Název">{event.name}</DefinitionRow>
+                        <DefinitionRow label="Místo">{event.location}</DefinitionRow>
+                      </DefinitionList>
+                      <DefinitionList
+                        layout="stacked"
+                        className="max-w-prose"
+                      >
+                        <DefinitionRow label="Popis">
+                          <span className="whitespace-pre-line">{event.description}</span>
+                        </DefinitionRow>
+                      </DefinitionList>
+                    </div>
                   </CardContent>
                 </Card>
               </CollapsibleSection>

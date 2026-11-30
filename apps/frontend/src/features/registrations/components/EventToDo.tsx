@@ -104,9 +104,10 @@ function ToDoList({ params, items }: { params: EventParams; items: ToDoItem[] })
     )
   }
   return (
+    // A short list: at a readable width, so its counts stay next to their labels (S5-T07).
     <Card
       padding="none"
-      className="overflow-hidden"
+      className="max-w-3xl overflow-hidden"
     >
       <ul className="divide-y divide-border">
         {items.map((item) => (

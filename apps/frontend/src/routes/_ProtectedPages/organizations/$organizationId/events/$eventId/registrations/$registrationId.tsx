@@ -226,7 +226,12 @@ function RegistrationPage() {
             />
           </>
         }
-        needs={<RegistrationNeedsSummary values={registration.data.needs} />}
+        needs={
+          <RegistrationNeedsSummary
+            values={registration.data.needs}
+            layout="grid"
+          />
+        }
       />
     </WorkspacePage>
   )

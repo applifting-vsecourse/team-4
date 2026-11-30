@@ -2,12 +2,16 @@ import { createContext, useContext, type ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
 
-type Layout = "inline" | "stacked"
+type Layout = "inline" | "stacked" | "grid"
 
 const LayoutContext = createContext<Layout>("inline")
 
 type DefinitionListProps = {
-  /** `inline`: label left, value right (amounts, dates). `stacked`: label above a longer value. */
+  /**
+   * `inline`: label left, value right (amounts, dates). `stacked`: label above a longer value.
+   * `grid`: stacked pairs side by side in as many columns as the list's width allows, for
+   * several short values of one record (S5-T07).
+   */
   layout?: Layout
   children: ReactNode
   /** Layout only, e.g. a separator above the list. */
@@ -16,6 +20,23 @@ type DefinitionListProps = {
 
 // Label and value pairs of a record, e.g. contact details or a payment overview.
 export function DefinitionList({ layout = "inline", children, className }: DefinitionListProps) {
+  if (layout === "grid") {
+    return (
+      <LayoutContext value={layout}>
+        <div className="@container">
+          <dl
+            className={cn(
+              "grid gap-x-8 gap-y-4 text-sm @lg:grid-cols-2 @4xl:grid-cols-3",
+              className,
+            )}
+          >
+            {children}
+          </dl>
+        </div>
+      </LayoutContext>
+    )
+  }
+
   return (
     <LayoutContext value={layout}>
       <dl className={cn("text-sm", layout === "inline" ? "space-y-2" : "space-y-3", className)}>
@@ -37,11 +58,11 @@ type DefinitionRowProps = {
 export function DefinitionRow({ label, children, isEmphasised = false, id }: DefinitionRowProps) {
   const layout = useContext(LayoutContext)
 
-  if (layout === "stacked") {
+  if (layout !== "inline") {
     return (
       <div
         id={id}
-        className="space-y-1"
+        className="min-w-0 space-y-1"
       >
         <dt className="text-muted-foreground">{label}</dt>
         <dd className="wrap-break-word">{children}</dd>

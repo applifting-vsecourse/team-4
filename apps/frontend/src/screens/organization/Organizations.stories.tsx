@@ -3,11 +3,19 @@ import { http, HttpResponse } from "msw"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { apiUrl, failOn } from "@/screens/msw"
-import { organizerBackend, screenMeta, showsHeading } from "@/screens/screenMeta"
+import {
+  AT_1440,
+  AT_1920,
+  fitsTheWindow,
+  organizerBackend,
+  screenMeta,
+  showsHeading,
+} from "@/screens/screenMeta"
 import { showsText } from "@/screens/steps"
 
 import { ORGANIZER } from "@/features/auth/fixtures/session"
-import { ORGANIZATION } from "@/features/organizations/fixtures/organizations"
+import { organizationsSchema } from "@/features/organizations/api/organizationSchemas"
+import { ORGANIZATION, ORGANIZATIONS } from "@/features/organizations/fixtures/organizations"
 
 const showsOrganizerShell = async ({ canvas }: Pick<StoryContext, "canvas">) => {
   await expect(canvas.getByRole("navigation", { name: "Navigace organizace a akce" })).toBeVisible()
@@ -83,5 +91,44 @@ export const LoadFailed: Story = {
   play: async ({ canvasElement }) => {
     await showsText("Stránku se nepodařilo načíst")
     await expect(canvasElement.querySelectorAll("main")).toHaveLength(1)
+  },
+}
+
+const MANY = organizationsSchema.parse([
+  ...ORGANIZATIONS,
+  {
+    id: "0190c0de-0000-7000-8000-000000000203",
+    name: "Turistický oddíl mládeže Jizerka při Základní škole Liberec, Husova 142, z. s.",
+  },
+  { id: "0190c0de-0000-7000-8000-000000000204", name: "Spolek Lípa" },
+  { id: "0190c0de-0000-7000-8000-000000000205", name: "Junák – český skaut, středisko Vlčata" },
+])
+
+/** Several organizations with a long name on a wide desktop: more columns, names wrap (S5-T07). */
+export const ManyOrganizationsAt1920: Story = {
+  globals: AT_1920,
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(apiUrl("/organizations"), () => HttpResponse.json(MANY)))
+  },
+  play: async (context) => {
+    await showsHeading("Vyberte organizaci")(context)
+    const cards = within(context.canvas.getByRole("list", { name: "Vaše organizace" })).getAllByRole(
+      "listitem",
+    )
+    await expect(cards).toHaveLength(MANY.length)
+    // Four in the first row.
+    const tops = cards.slice(0, 4).map((card) => card.getBoundingClientRect().top)
+    for (const top of tops) await expect(top).toBe(tops[0])
+    await fitsTheWindow()
+  },
+}
+
+/** Several organizations at 1440 px in the dark theme. */
+export const ManyOrganizationsAt1440Dark: Story = {
+  ...ManyOrganizationsAt1920,
+  globals: { ...AT_1440, theme: "dark" },
+  play: async (context) => {
+    await showsHeading("Vyberte organizaci")(context)
+    await fitsTheWindow()
   },
 }

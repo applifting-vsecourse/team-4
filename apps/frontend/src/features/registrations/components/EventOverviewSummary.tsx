@@ -66,7 +66,7 @@ export function EventOverviewSummary({
     return (
       <LoadingBlock
         label="Načítání souhrnu"
-        className="grid gap-4 md:grid-cols-2"
+        className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4"
       >
         <Skeleton className="h-72 w-full" />
         <Skeleton className="h-72 w-full" />
@@ -171,7 +171,8 @@ export function EventOverviewSummary({
         headingId="overview-charts"
         title="Grafy"
       >
-        <div className="grid gap-4 md:grid-cols-2">{charts}</div>
+        {/* Four in a row on a wide desktop; each chart keeps its own height (S5-T07). */}
+        <div className="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-4">{charts}</div>
       </CollapsibleSection>
       <div className="grid gap-4 md:grid-cols-3">{cards}</div>
     </PageSection>

@@ -1,10 +1,19 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
 import { http, HttpResponse } from "msw"
 import { expect, waitFor, within } from "storybook/test"
 
 import { env } from "@/config/env"
 import { failOn, neverAnswer } from "@/screens/msw"
-import { eventUrl, organizerBackend, screenMeta, showsHeading } from "@/screens/screenMeta"
+import {
+  AT_1024,
+  AT_1440,
+  AT_1920,
+  eventUrl,
+  fitsTheWindow,
+  organizerBackend,
+  screenMeta,
+  showsHeading,
+} from "@/screens/screenMeta"
 import { showsText } from "@/screens/steps"
 
 import { eventDetailSchema, eventTermSchema } from "@/features/events/api/eventSchemas"
@@ -439,4 +448,51 @@ export const OpenWithoutTerms: StoryObj<typeof meta> = {
 export const EventUnavailable: StoryObj<typeof meta> = {
   args: { url: `/organizations/${ORGANIZATION.id}/events/0190c0de-0000-7000-8000-000000000999` },
   play: () => showsText("Záznam není dostupný"),
+}
+
+/** The overview with tasks to do, at an organizer's desktop (S5-T07). */
+async function fitsWithToDo({ canvas }: Pick<StoryContext, "canvas">) {
+  await showsHeading("Letní tábor Modrá Hora 2027")({ canvas })
+  const summary = within(await canvas.findByRole("region", { name: "Souhrn akce" }))
+  await summary.findByRole("img", { name: /^Přihlášená místa v čase/ })
+  await expect(await canvas.findByRole("link", { name: /Žádosti o změnu/ })).toBeVisible()
+  await fitsTheWindow()
+}
+
+/** At 1024 px with tasks to do. */
+export const OverviewAt1024: StoryObj<typeof meta> = {
+  globals: AT_1024,
+  beforeEach: OverviewWithManyToDo.beforeEach,
+  play: fitsWithToDo,
+}
+
+/** At 1440 px in the dark theme with tasks to do. */
+export const OverviewAt1440Dark: StoryObj<typeof meta> = {
+  globals: { ...AT_1440, theme: "dark" },
+  beforeEach: OverviewWithManyToDo.beforeEach,
+  play: fitsWithToDo,
+}
+
+/**
+ * At 1920 px the four charts share one row, each at its own height, and the short
+ * to-do list keeps a readable width instead of stretching across the page.
+ */
+export const OverviewAt1920: StoryObj<typeof meta> = {
+  globals: AT_1920,
+  beforeEach: OverviewWithManyToDo.beforeEach,
+  play: async ({ canvas }) => {
+    await fitsWithToDo({ canvas })
+    const summary = within(canvas.getByRole("region", { name: "Souhrn akce" }))
+    const tops = [
+      "Vývoj přihlášek",
+      "Cesta přihlášky",
+      "Peníze po termínech",
+      "Zájem o termíny",
+    ].map((title) => summary.getByText(title).getBoundingClientRect().top)
+    for (const top of tops) await expect(top).toBe(tops[0])
+    const toDo = canvas
+      .getByRole("link", { name: /Žádosti o změnu/ })
+      .closest<HTMLElement>("[data-slot=card]")!
+    await expect(toDo.getBoundingClientRect().width).toBeLessThanOrEqual(768)
+  },
 }
