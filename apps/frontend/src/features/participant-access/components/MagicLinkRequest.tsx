@@ -26,12 +26,14 @@ type MagicLinkRequestProps = {
   // Why the visitor is here instead of on the list: a used or expired link,
   // an ended session. Always followed by the way to ask for a new link.
   notice?: string
+  /** The registration the visitor came for; the new link opens it after sign-in. */
+  registrationId?: string
 }
 
 // Asking for a sign-in link: the form stays and the confirmation
 // appears under it, the same whatever the e-mail is.
-export function MagicLinkRequest({ notice }: MagicLinkRequestProps) {
-  const request = useRequestMagicLink()
+export function MagicLinkRequest({ notice, registrationId }: MagicLinkRequestProps) {
+  const request = useRequestMagicLink(registrationId)
   const form = useForm<MagicLinkEmail>({
     resolver: zodResolver(magicLinkEmailSchema),
     defaultValues: { email: "" },

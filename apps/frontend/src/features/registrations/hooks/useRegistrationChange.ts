@@ -12,14 +12,25 @@ import {
   type SubmitChangeInput,
 } from "@/features/registrations/api/registrationChangeSchemas"
 
-const ownPath = (registrationId: string) => `participant/registrations/${registrationId}/changes`
+/**
+ * Whose change it is: the participant's own (F35-2a) or the organizer's for
+ * them (F10-1). The same review runs against either side's endpoints.
+ */
+export type ChangeTarget =
+  | { kind: "own"; registrationId: string }
+  | { kind: "managed"; organizationId: string; eventId: string; registrationId: string }
+
+const changesPath = (target: ChangeTarget) =>
+  target.kind === "own"
+    ? `participant/registrations/${target.registrationId}/changes`
+    : `organizations/${target.organizationId}/events/${target.eventId}/registrations/${target.registrationId}/changes`
 
 /** What the change would do; nothing is saved. */
-export function usePreviewChange(registrationId: string) {
+export function usePreviewChange(target: ChangeTarget) {
   return useMutation({
     mutationFn: async (proposal: ChangeProposal) =>
       changePreviewSchema.parse(
-        await api.post(`${ownPath(registrationId)}/preview`, { json: proposal }).json(),
+        await api.post(`${changesPath(target)}/preview`, { json: proposal }).json(),
       ),
   })
 }
@@ -27,14 +38,32 @@ export function usePreviewChange(registrationId: string) {
 /**
  * Makes the change or files the request. A refusal (stale, approval or
  * waitlist consent) is thrown for the caller to explain; nothing is cached as
- * success then.
+ * success then. The organizer's change is always made at once.
  */
-export function useSubmitChange(registrationId: string) {
+export function useSubmitChange(target: ChangeTarget) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (input: SubmitChangeInput) =>
-      submittedChangeSchema.parse(await api.post(ownPath(registrationId), { json: input }).json()),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: participantRegistrationKeys.all() }),
+    mutationFn: async (input: SubmitChangeInput) => {
+      if (target.kind === "own") {
+        return submittedChangeSchema.parse(
+          await api.post(changesPath(target), { json: input }).json(),
+        )
+      }
+      // Made at once: there is no approval to expect (F10-1).
+      const change = registrationChangeSchema.parse(
+        await api
+          .post(changesPath(target), { json: { ...input, expectsApproval: undefined } })
+          .json(),
+      )
+      return { outcome: "applied" as const, change }
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey:
+          target.kind === "own"
+            ? participantRegistrationKeys.all()
+            : eventRegistrationKeys.event(target.organizationId, target.eventId),
+      }),
   })
 }
 

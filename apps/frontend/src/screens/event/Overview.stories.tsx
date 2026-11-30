@@ -52,6 +52,7 @@ const pendingChanges = registrationChangeListSchema.parse({
       },
       isStale: false,
       participant: { firstName: "Anna", lastName: "Nováková", email: "anna@example.cz" },
+      author: { role: "participant", name: null },
     },
   ],
 })

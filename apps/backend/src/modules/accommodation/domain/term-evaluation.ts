@@ -40,7 +40,7 @@ export type TermPerson = {
   registrationId: string;
   firstName: string;
   lastName: string;
-  receivedAt: Date;
+  queuedAt: Date;
   status: ParticipationState;
   /** The answer to the hard attribute; null when not given. */
   answer: string | null;
@@ -63,7 +63,7 @@ export type OrderedPerson = {
   registrationId: string;
   firstName: string;
   lastName: string;
-  receivedAt: Date;
+  queuedAt: Date;
   status: 'pending' | 'waitlisted';
   /** 1 is the highest priority in the whole term. */
   position: number;
@@ -216,7 +216,7 @@ export function buildTermView(input: {
         registrationId: person.registrationId,
         firstName: person.firstName,
         lastName: person.lastName,
-        receivedAt: person.receivedAt,
+        queuedAt: person.queuedAt,
         status: person.status,
         position: index + 1,
         answer: person.answer,

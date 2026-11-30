@@ -21,19 +21,30 @@ import {
   type RegistrationChange,
 } from "@/features/registrations/api/registrationChangeSchemas"
 import {
+  PENDING_REQUEST,
+  PendingRequestLink,
+} from "@/features/registrations/components/PendingRequestLink"
+import {
   RegistrationChangeDialog,
   type ReleaseConsent,
 } from "@/features/registrations/components/RegistrationChangeDialog"
 import {
   usePreviewChange,
   useSubmitChange,
+  type ChangeTarget,
 } from "@/features/registrations/hooks/useRegistrationChange"
 import { describeChangeError, type ChangeError } from "@/features/registrations/lib/changeErrors"
 import { toSummaryProps, type HeldTerm } from "@/features/registrations/lib/changeSummary"
 
 type ChangeReviewDialogProps = {
-  registrationId: string
+  /** The participant's own registration or the organizer's managed one (F10-1). */
+  target: ChangeTarget
   proposal: ChangeProposal
+  /**
+   * The registration version the form was opened on: the change is confirmed
+   * against it, so anything saved meanwhile is a conflict, never overwritten.
+   */
+  openedVersion: number
   /** The terms the registration holds now; the review lists those that stay as well. */
   heldTerms?: HeldTerm[]
   /** The review is closed without sending anything. */
@@ -54,28 +65,36 @@ const QUESTIONS_CHANGED =
 // result that differs from what was confirmed is shown for a new confirmation;
 // nothing is reported as success until the server has saved it.
 export function ChangeReviewDialog({
-  registrationId,
+  target,
   proposal,
+  openedVersion,
   heldTerms,
   onClose,
   onDone,
   onReload,
 }: ChangeReviewDialogProps) {
-  const previewChange = usePreviewChange(registrationId)
-  const submitChange = useSubmitChange(registrationId)
+  const previewChange = usePreviewChange(target)
+  const submitChange = useSubmitChange(target)
   const [preview, setPreview] = useState<ChangePreview | null>(null)
   const [error, setError] = useState<ChangeError | null>(null)
   const [stale, setStale] = useState<"registration" | "questions" | null>(null)
+  const [isPending, setIsPending] = useState(false)
   const [isApprovalNewlyRequired, setIsApprovalNewlyRequired] = useState(false)
 
   const { mutate: requestPreview } = previewChange
   useEffect(() => {
-    requestPreview(proposal, { onSuccess: setPreview })
-  }, [requestPreview, proposal])
+    requestPreview(proposal, {
+      onSuccess: (next) => {
+        // Saved by someone else since the form opened: shown, never confirmed.
+        if (next.version !== openedVersion) setStale("registration")
+        setPreview(next)
+      },
+    })
+  }, [requestPreview, proposal, openedVersion])
 
+  const previewError = previewChange.isError ? describeChangeError(previewChange.error) : null
   // The questions changed since the form opened (#485): only a reload helps.
-  const isPreviewOutdated =
-    previewChange.isError && describeChangeError(previewChange.error).kind === "questions_changed"
+  const isPreviewOutdated = previewError?.kind === "questions_changed"
 
   if (!preview) {
     return (
@@ -95,7 +114,14 @@ export function ChangeReviewDialog({
               tone="error"
               title={QUESTIONS_CHANGED}
             />
-          ) : previewChange.isError ? (
+          ) : previewError?.kind === "pending" ? (
+            <Notice
+              tone="warning"
+              title={PENDING_REQUEST[target.kind]}
+            />
+          ) : previewError?.kind === "message" ? (
+            <FormError message={previewError.isRetryable ? PREVIEW_FAILED : previewError.message} />
+          ) : previewError ? (
             <FormError message={PREVIEW_FAILED} />
           ) : (
             <p
@@ -112,7 +138,9 @@ export function ChangeReviewDialog({
             </DialogClose>
             {isPreviewOutdated ? (
               <Button onClick={onReload}>Načíst přihlášku znovu</Button>
-            ) : previewChange.isError ? (
+            ) : previewError?.kind === "pending" ? (
+              <PendingRequestLink target={target} />
+            ) : previewError?.kind === "message" && previewError.isRetryable ? (
               <Button onClick={() => requestPreview(proposal, { onSuccess: setPreview })}>
                 Zkusit znovu
               </Button>
@@ -154,7 +182,7 @@ export function ChangeReviewDialog({
       {
         ...proposal,
         moves: proposal.moves.map((move) => ({ ...move, acceptRelease: isReleaseAccepted })),
-        expectedVersion: preview.version,
+        expectedVersion: openedVersion,
         expectsApproval: preview.requiresApproval,
       },
       {
@@ -165,6 +193,8 @@ export function ChangeReviewDialog({
             setStale("registration")
           } else if (described.kind === "questions_changed") {
             setStale("questions")
+          } else if (described.kind === "pending") {
+            setIsPending(true)
           } else if (described.kind === "approval_changed") {
             setIsApprovalNewlyRequired(described.preview.requiresApproval)
             setPreview(described.preview)
@@ -201,10 +231,16 @@ export function ChangeReviewDialog({
       errorMessage={error?.kind === "message" ? error.message : undefined}
       isStale={stale !== null}
       staleTitle={stale === "questions" ? QUESTIONS_CHANGED : undefined}
+      blocked={
+        isPending
+          ? { title: PENDING_REQUEST[target.kind], action: <PendingRequestLink target={target} /> }
+          : undefined
+      }
       isSubmitting={submitChange.isPending}
       onOpenChange={(isOpen) => (isOpen ? undefined : onClose())}
       onConfirm={confirm}
       onReload={onReload}
+      audience={target.kind === "own" ? "participant" : "organizer"}
     />
   )
 }

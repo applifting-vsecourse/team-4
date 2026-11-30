@@ -234,7 +234,7 @@ export class RegistrationsRepository {
             ? event.paymentReminderDays
             : null,
         },
-        select: { id: true },
+        select: { id: true, receivedAt: true },
       });
 
       const decidedAt = new Date();
@@ -246,6 +246,8 @@ export class RegistrationsRepository {
           status: 'pending' as const,
           priceMinor: term.priceMinor,
           decidedAt,
+          // The submitted terms wait from the receipt of the registration (F10-1).
+          queuedAt: registration.receivedAt,
         })),
       });
       if (answers.length > 0)

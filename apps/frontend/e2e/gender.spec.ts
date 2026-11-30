@@ -8,7 +8,7 @@ import {
   type TermSpec,
 } from "./support/api"
 import { closeDb, createMagicLink } from "./support/db"
-import { definition, sendRegistration, toRegistrationStep } from "./support/ui"
+import { definition, editAsOrganizer, sendRegistration, toRegistrationStep } from "./support/ui"
 
 // The voluntary gender answer for accommodation (F64): chosen in the public
 // form, shown to the participant and the organizer, changed by the participant
@@ -76,10 +76,11 @@ test("the answer from the form is shown to both sides, changed and corrected", a
   await expect(definition(page, ANSWER)).toHaveText("Žena")
   await expect(page.getByText("Ubytování je potřeba určit ručně")).toBeHidden()
 
-  await page.getByRole("button", { name: "Opravit" }).click()
-  await page.getByRole("radio", { name: "Jiná odpověď" }).check()
-  await page.getByRole("textbox", { name: OWN_WORDS_FIELD }).fill("nebinární")
-  await page.getByRole("button", { name: "Uložit" }).click()
+  await editAsOrganizer(page, async () => {
+    await page.getByRole("radio", { name: "Jiná odpověď" }).check()
+    await page.getByRole("textbox", { name: OWN_WORDS_FIELD }).fill("nebinární")
+  })
+  await page.getByRole("tab", { name: "Ubytování" }).click()
   await expect(definition(page, ANSWER)).toHaveText("Jiná odpověď")
   await expect(definition(page, OWN_WORDS)).toHaveText("nebinární")
   await expect(page.getByText("Ubytování je potřeba určit ručně")).toBeVisible()

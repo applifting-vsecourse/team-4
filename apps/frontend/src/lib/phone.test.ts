@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { toE164 } from "@/lib/phone"
+import { nationalPart } from "@/lib/phoneCountries"
 
 describe("toE164", () => {
   it.each([
@@ -14,5 +15,13 @@ describe("toE164", () => {
 
   it.each(["777 123 456", "00420 777 123 456", "+420 12", "+", ""])("refuses %j", (input) => {
     expect(toE164(input)).toBeNull()
+  })
+})
+
+describe("nationalPart", () => {
+  it("reads a stored number in groups under its country", () => {
+    expect(nationalPart("+420777123456", "CZ")).toBe("777 123 456")
+    expect(nationalPart("+420 601 234 567", "CZ")).toBe("601 234 567")
+    expect(nationalPart("+421905123456", "CZ")).toBe("+421905123456")
   })
 })

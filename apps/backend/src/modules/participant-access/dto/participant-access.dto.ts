@@ -1,7 +1,13 @@
 import { LINK_REQUESTED_MESSAGE } from '@/modules/participant-access/domain/participant-access';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsString, MaxLength } from 'class-validator';
+import {
+  IsEmail,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 
 const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
@@ -12,6 +18,17 @@ export class RequestMagicLinkDto {
   @IsEmail({}, { message: 'Zadejte e-mail ve správném tvaru.' })
   @MaxLength(320)
   email!: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'The registration the visitor came for, e.g. from an update e-mail; ' +
+      'the link opens it after sign-in. It reveals nothing: the detail is ' +
+      'read only within the signed-in session.',
+  })
+  @IsOptional()
+  @IsUUID('all')
+  registrationId?: string;
 }
 
 export class MagicLinkRequestedDto {

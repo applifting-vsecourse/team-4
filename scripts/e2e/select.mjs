@@ -16,6 +16,7 @@ export const SPEC_AREAS = {
   'gender.spec.ts': ['registrations', 'accommodation', 'participant'],
   'layout.spec.ts': ['landing', 'events', 'registrations'],
   'mixed-terms.spec.ts': ['registrations', 'accommodation'],
+  'organizer-edit.spec.ts': ['registrations', 'accommodation', 'participant'],
   'money-path.spec.ts': ['landing', 'events', 'registrations', 'payments'],
   'participant-access.spec.ts': ['participant', 'payments'],
   'participant-notifications.spec.ts': [

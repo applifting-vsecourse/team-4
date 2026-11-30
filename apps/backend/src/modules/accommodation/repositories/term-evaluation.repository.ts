@@ -190,12 +190,12 @@ export class TermEvaluationRepository {
           where: { status: { not: 'cancelled' } },
           select: {
             status: true,
+            queuedAt: true,
             registration: {
               select: {
                 id: true,
                 firstName: true,
                 lastName: true,
-                receivedAt: true,
                 accommodationManualValue: {
                   select: { attribute: true, value: true, basedOnAnswer: true },
                 },
@@ -237,14 +237,16 @@ export class TermEvaluationRepository {
         baseBeds: availability.baseBeds,
         extraBeds: availability.extraBeds,
       })),
-      people: term.registrationTerms.map(({ status, registration }) => ({
-        registrationId: registration.id,
-        firstName: registration.firstName,
-        lastName: registration.lastName,
-        receivedAt: registration.receivedAt,
-        status: status as TermPerson['status'],
-        manualValue: registration.accommodationManualValue,
-      })),
+      people: term.registrationTerms.map(
+        ({ status, queuedAt, registration }) => ({
+          registrationId: registration.id,
+          firstName: registration.firstName,
+          lastName: registration.lastName,
+          queuedAt,
+          status: status as TermPerson['status'],
+          manualValue: registration.accommodationManualValue,
+        }),
+      ),
       storedOrder: term.accommodationOrder?.registrationIds ?? null,
       movedIds: term.accommodationInterventions.map(
         (record) => record.registrationId,

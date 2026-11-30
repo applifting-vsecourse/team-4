@@ -13,9 +13,9 @@ describe('termOrder', () => {
     expect(
       termOrder(
         [
-          { registrationId: P1, receivedAt: at('10:00:00.000') },
-          { registrationId: P3, receivedAt: at('10:00:00.001') },
-          { registrationId: P2, receivedAt: at('10:00:00.000') },
+          { registrationId: P1, queuedAt: at('10:00:00.000') },
+          { registrationId: P3, queuedAt: at('10:00:00.001') },
+          { registrationId: P2, queuedAt: at('10:00:00.000') },
         ],
         null,
       ),
@@ -24,19 +24,19 @@ describe('termOrder', () => {
 
   it('keeps a manual move (Př. 9)', () => {
     const entries = [
-      { registrationId: 'p1', receivedAt: at('10:00:00.000') },
-      { registrationId: 'p2', receivedAt: at('10:01:00.000') },
-      { registrationId: 'p3', receivedAt: at('10:02:00.000') },
+      { registrationId: 'p1', queuedAt: at('10:00:00.000') },
+      { registrationId: 'p2', queuedAt: at('10:01:00.000') },
+      { registrationId: 'p3', queuedAt: at('10:02:00.000') },
     ];
     expect(termOrder(entries, ['p1', 'p3', 'p2'])).toEqual(['p1', 'p3', 'p2']);
   });
 
   it('puts a later registration after everyone received before it, the moved ones included', () => {
     const entries = [
-      { registrationId: 'p1', receivedAt: at('10:00:00.000') },
-      { registrationId: 'p2', receivedAt: at('10:01:00.000') },
-      { registrationId: 'p3', receivedAt: at('10:02:00.000') },
-      { registrationId: 'p4', receivedAt: at('10:03:00.000') },
+      { registrationId: 'p1', queuedAt: at('10:00:00.000') },
+      { registrationId: 'p2', queuedAt: at('10:01:00.000') },
+      { registrationId: 'p3', queuedAt: at('10:02:00.000') },
+      { registrationId: 'p4', queuedAt: at('10:03:00.000') },
     ];
     // P3 was moved to the top; P4 registered afterwards.
     expect(termOrder(entries, ['p3', 'p1', 'p2'])).toEqual([
@@ -49,9 +49,9 @@ describe('termOrder', () => {
 
   it('places someone moved into the term after the people received before them', () => {
     const entries = [
-      { registrationId: 'p1', receivedAt: at('10:00:00.000') },
-      { registrationId: 'p2', receivedAt: at('10:01:00.000') },
-      { registrationId: 'late', receivedAt: at('10:00:30.000') },
+      { registrationId: 'p1', queuedAt: at('10:00:00.000') },
+      { registrationId: 'p2', queuedAt: at('10:01:00.000') },
+      { registrationId: 'late', queuedAt: at('10:00:30.000') },
     ];
     expect(termOrder(entries, ['p2', 'p1'])).toEqual(['p2', 'p1', 'late']);
     expect(termOrder(entries, ['p1', 'p2'])).toEqual(['p1', 'late', 'p2']);
@@ -60,7 +60,7 @@ describe('termOrder', () => {
   it('leaves out stored ids that are no longer unconfirmed in the term', () => {
     expect(
       termOrder(
-        [{ registrationId: 'p2', receivedAt: at('10:00:00.000') }],
+        [{ registrationId: 'p2', queuedAt: at('10:00:00.000') }],
         ['p1', 'p2'],
       ),
     ).toEqual(['p2']);

@@ -38,9 +38,9 @@ import { RegistrationTermStates } from "@/features/registrations/components/Regi
 import { RoommateWishesCard } from "@/features/registrations/components/RoommateWishesCard"
 import { SimulatedPaymentHistory } from "@/features/registrations/components/SimulatedPaymentHistory"
 import {
-  describeHistoryEntry,
   describeKinds,
   formatChangeTime,
+  historyEntryOf,
   toSummaryProps,
 } from "@/features/registrations/lib/changeSummary"
 import { paymentLinkUrl } from "@/features/registrations/lib/paymentLink"
@@ -392,21 +392,16 @@ export function ParticipantRegistrationDetail({
                 <CardTitle>Historie změn</CardTitle>
               </CardHeader>
               <CardContent>
-                <RegistrationHistory
-                  entries={changes.map((change) => ({
-                    id: change.id,
-                    at: formatChangeTime(change.decidedAt ?? change.createdAt),
-                    text: describeHistoryEntry(change),
-                  }))}
-                />
+                <RegistrationHistory entries={changes.map(historyEntryOf)} />
               </CardContent>
             </Card>
           ) : null}
 
           {cancelProposal ? (
             <ChangeReviewDialog
-              registrationId={registrationId}
+              target={{ kind: "own", registrationId: registrationId }}
               proposal={cancelProposal}
+              openedVersion={data.version}
               onClose={() => setCancelProposal(null)}
               onDone={() => setCancelProposal(null)}
               onReload={() => {

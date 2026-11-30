@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { NO_NEEDS } from "@/features/registrations/api/registrationSchemas"
 import {
   buildProposal,
-  isCancellationOnly,
+  changesTerms,
   validateContact,
   type EditState,
 } from "@/features/registrations/lib/changeProposal"
@@ -60,7 +60,7 @@ describe("buildProposal", () => {
       buildProposal(CONTACT, state({ firstName: "  Anna ", phone: "+420 731 987 654" })),
     ).toEqual({
       firstName: "Anna",
-      phone: "+420 731 987 654",
+      phone: "+420731987654",
       moves: [],
       cancelledTermIds: [],
     })
@@ -163,7 +163,7 @@ describe("validateContact", () => {
     expect(validateContact(state({ firstName: " ", lastName: "", phone: "604123456" }))).toEqual({
       firstName: "Vyplňte jméno.",
       lastName: "Vyplňte příjmení.",
-      phone: "Zadejte telefon s mezinárodní předvolbou, např. +420 777 123 456.",
+      phone: "Zadejte platné telefonní číslo pro vybranou zemi, např. 777 123 456.",
     })
     expect(validateContact(state())).toEqual({})
   })
@@ -177,10 +177,33 @@ describe("validateContact", () => {
     })
   })
 
-  it("tells a cancellation alone from other changes (#485)", () => {
+  it("tells a change of terms, which needs the required answers, from the others (F10-1)", () => {
     const cancel = { moves: [], cancelledTermIds: [T2] }
-    expect(isCancellationOnly(cancel)).toBe(true)
-    expect(isCancellationOnly({ ...cancel, phone: "+420731987654" })).toBe(false)
-    expect(isCancellationOnly({ moves: [], cancelledTermIds: [] })).toBe(false)
+    expect(changesTerms(cancel)).toBe(false)
+    expect(changesTerms({ ...cancel, phone: "+420731987654" })).toBe(false)
+    expect(changesTerms({ ...cancel, addedTermIds: [T3] })).toBe(true)
+    expect(
+      changesTerms({
+        moves: [{ fromTermId: T1, toTermId: T3, acceptRelease: true }],
+        cancelledTermIds: [],
+      }),
+    ).toBe(true)
+  })
+
+  it("sends the phone as E.164 however it is typed (F10-1)", () => {
+    expect(buildProposal(CONTACT, state({ phone: "+420 (604) 123-456" }))).toBeNull()
+    expect(buildProposal(CONTACT, state({ phone: "+420 731 987 654" }))?.phone).toBe(
+      "+420731987654",
+    )
+  })
+
+  it("validates the contact by the registration form's rules (F10-1)", () => {
+    expect(validateContact(state({ phone: "+420 (777) 123-456" }))).toEqual({})
+    expect(validateContact(state({ phone: "+999 123 4567" })).phone).toBeDefined()
+    expect(validateContact(state({ phone: "" })).phone).toBe("Vyplňte telefon.")
+    expect(validateContact(state({ firstName: "J".repeat(100) }))).toEqual({})
+    expect(validateContact(state({ lastName: "N".repeat(101) })).lastName).toBe(
+      "Příjmení může mít nejvýše 100 znaků.",
+    )
   })
 })

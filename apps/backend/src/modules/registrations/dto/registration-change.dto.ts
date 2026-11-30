@@ -3,7 +3,11 @@ import {
   GENDER_OTHER_MAX_LENGTH,
   GENDERS,
 } from '@/modules/registrations/domain/gender';
-import { MAX_QUESTIONS } from '@/modules/registrations/domain/questions';
+import {
+  MAX_QUESTIONS,
+  missingRequired,
+  questionsVersion,
+} from '@/modules/registrations/domain/questions';
 import { ParticipationStatus } from '@/modules/registrations/domain/registration';
 import {
   CHANGEABLE_FIELDS,
@@ -16,15 +20,21 @@ import {
   PlannedMove,
   PlannedTerm,
 } from '@/modules/registrations/domain/registration-change';
+import { AvailableTermDto } from '@/modules/registrations/dto/participant-registration.dto';
 import {
   GENDER_MESSAGE,
   GenderOther,
-  PHONE_MESSAGE,
+  IsInternationalPhone,
   toE164,
   trim,
 } from '@/modules/registrations/dto/registration-input.dto';
 import { RegistrationNeedsDto } from '@/modules/registrations/dto/registration-needs.dto';
 import {
+  AnswerInputDto,
+  FormQuestionDto,
+} from '@/modules/registrations/dto/registration-questions.dto';
+import {
+  ChangeForm,
   ChangePreview,
   RegistrationChangeModel,
 } from '@/modules/registrations/repositories/registration-changes.repository';
@@ -40,7 +50,6 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  Matches,
   MaxLength,
   Min,
   ValidateIf,
@@ -128,8 +137,7 @@ export class ChangeProposalDto {
   @ApiPropertyOptional({ example: '+420 777 123 456' })
   @ValidateIf((_: object, value: unknown) => value !== undefined)
   @Transform(toE164)
-  @IsString({ message: PHONE_MESSAGE })
-  @Matches(/^\+[1-9]\d{6,14}$/, { message: PHONE_MESSAGE })
+  @IsInternationalPhone()
   phone?: string;
 
   @ApiPropertyOptional({
@@ -218,6 +226,18 @@ export class ChangeProposalDto {
   @IsString()
   @MaxLength(64)
   questionsVersion?: string;
+}
+
+/** The organizer's change (F10-1): made at once, so nothing to expect about approval. */
+export class ManagedChangeDto extends ChangeProposalDto {
+  @ApiProperty({
+    description:
+      'The registration version the change was prepared on; a newer one ' +
+      'gives 409 `registration_stale`.',
+  })
+  @IsInt()
+  @Min(0)
+  expectedVersion!: number;
 }
 
 export class SubmitChangeDto extends ChangeProposalDto {
@@ -448,6 +468,87 @@ export class ChangeParticipantDto {
   email!: string;
 }
 
+/** What the organizer's edit form offers beside the registration detail (F10-1). */
+export class ChangeFormDto {
+  @ApiProperty({
+    type: [AvailableTermDto],
+    description: 'Every term of the event, by start, with today’s price.',
+  })
+  availableTerms!: AvailableTermDto[];
+
+  @ApiProperty({
+    type: [FormQuestionDto],
+    description:
+      'The categorical questions of the event’s form, in form order (#485).',
+  })
+  questions!: FormQuestionDto[];
+
+  @ApiProperty({
+    description: 'Version of the questions as shown; a change sends it back.',
+  })
+  questionsVersion!: string;
+
+  @ApiProperty({
+    type: [AnswerInputDto],
+    description: 'The answers given; a question without one is not answered.',
+  })
+  answers!: AnswerInputDto[];
+
+  @ApiProperty({
+    type: [String],
+    format: 'uuid',
+    description:
+      'Required questions without an answer: any change but a cancellation ' +
+      'alone must answer them.',
+  })
+  missingAnswers!: string[];
+
+  @ApiProperty({
+    description:
+      'Rooms are split by gender, so a change other than a cancellation ' +
+      'alone needs an answer; "undisclosed" counts.',
+  })
+  isGenderRequired!: boolean;
+
+  static from({ subject, availableTerms }: ChangeForm): ChangeFormDto {
+    return {
+      availableTerms: availableTerms.map((term) => ({
+        termId: term.id,
+        label: term.label,
+        startDate: term.startDate,
+        endDate: term.endDate,
+        priceMinor: term.priceMinor,
+      })),
+      questions: subject.questions.map(FormQuestionDto.from),
+      questionsVersion: questionsVersion({
+        questions: subject.questions,
+        isGenderRequired: subject.isGenderRequired,
+      }),
+      answers: subject.answers.map((answer) => ({ ...answer })),
+      missingAnswers: missingRequired(subject.questions, subject.answers).map(
+        (question) => question.id,
+      ),
+      isGenderRequired: subject.isGenderRequired,
+    };
+  }
+}
+
+export class ChangeAuthorDto {
+  @ApiProperty({
+    enum: ['participant', 'organizer'],
+    description: 'Who made the change (F10-1).',
+  })
+  role!: 'participant' | 'organizer';
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'The organizer’s name, only in the organizer’s view; null otherwise.',
+  })
+  name!: string | null;
+}
+
 export class RegistrationChangeDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -489,7 +590,14 @@ export class RegistrationChangeDto {
   @ApiProperty({ type: ChangeParticipantDto })
   participant!: ChangeParticipantDto;
 
-  static from(model: RegistrationChangeModel): RegistrationChangeDto {
+  @ApiProperty({ type: ChangeAuthorDto })
+  author!: ChangeAuthorDto;
+
+  /** `forOrganizer` names the organizer who made a change; a participant sees only the role. */
+  static from(
+    model: RegistrationChangeModel,
+    forOrganizer = false,
+  ): RegistrationChangeDto {
     return {
       id: model.id,
       registrationId: model.registrationId,
@@ -500,6 +608,9 @@ export class RegistrationChangeDto {
       summary: ChangeSummaryDto.from(model.summary),
       isStale: model.isStale,
       participant: { ...model.registration },
+      author: model.author
+        ? { role: 'organizer', name: forOrganizer ? model.author.name : null }
+        : { role: 'participant', name: null },
     };
   }
 }
@@ -508,8 +619,15 @@ export class RegistrationChangeListDto {
   @ApiProperty({ type: [RegistrationChangeDto] })
   changes!: RegistrationChangeDto[];
 
-  static from(models: RegistrationChangeModel[]): RegistrationChangeListDto {
-    return { changes: models.map(RegistrationChangeDto.from) };
+  static from(
+    models: RegistrationChangeModel[],
+    forOrganizer = false,
+  ): RegistrationChangeListDto {
+    return {
+      changes: models.map((model) =>
+        RegistrationChangeDto.from(model, forOrganizer),
+      ),
+    };
   }
 }
 

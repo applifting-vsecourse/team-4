@@ -9,19 +9,16 @@ import {
   TransportChoice,
 } from '@/modules/registrations/domain/registration-needs';
 import { ApiProperty } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import {
   ArrayUnique,
   IsArray,
   IsBoolean,
   IsIn,
-  IsInt,
   IsString,
   MaxLength,
-  Min,
   Validate,
   ValidateIf,
-  ValidateNested,
   ValidationArguments,
   ValidatorConstraint,
   ValidatorConstraintInterface,
@@ -104,26 +101,4 @@ export class RegistrationNeedsDto implements RegistrationNeeds {
   static from(needs: RegistrationNeeds): RegistrationNeedsDto {
     return { ...needs, diet: [...needs.diet] };
   }
-}
-
-/** The organizer's correction (F63): the needs on the version they saw. */
-export class CorrectNeedsDto {
-  @ApiProperty({
-    description:
-      'The registration `version` the organizer saw; a newer one gives 409 ' +
-      '`registration_stale`.',
-  })
-  @IsInt()
-  @Min(0)
-  expectedVersion!: number;
-
-  @ApiProperty({
-    type: RegistrationNeedsDto,
-    description:
-      'Replaces the transport, diet and health as a whole; every field is ' +
-      'required (else 400).',
-  })
-  @ValidateNested()
-  @Type(() => RegistrationNeedsDto)
-  needs!: RegistrationNeedsDto;
 }

@@ -110,7 +110,7 @@ test("an approved change notification waits for its request before scrolling", a
     .getByRole("dialog", { name: "Kontrola změn přihlášky" })
     .getByRole("button", { name: "Odeslat žádost o schválení" })
     .click()
-  await expect(participant.getByText("Čeká na schválení")).toBeVisible()
+  await expect(participant.getByText("Čeká na schválení", { exact: true })).toBeVisible()
 
   await organizerPage.goto(
     `/organizations/${event.organizationId}/events/${event.eventId}/registrations?view=approvals`,

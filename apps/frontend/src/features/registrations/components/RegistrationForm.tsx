@@ -41,6 +41,7 @@ import { ParticipationConditionsField } from "@/features/registrations/component
 import { QuestionAnswersFields } from "@/features/registrations/components/QuestionAnswersFields"
 import { RegistrationNeedsFields } from "@/features/registrations/components/RegistrationNeedsFields"
 import { RegistrationStepRail } from "@/features/registrations/components/RegistrationStepRail"
+import { RequiredMark } from "@/features/registrations/components/RequiredMark"
 import {
   CONDITIONS_MESSAGE,
   type RegistrationSubmitError,
@@ -703,18 +704,6 @@ function StepPart({ title, children }: { title: string; children: ReactNode }) {
       <h3 className="text-h4">{title}</h3>
       {children}
     </section>
-  )
-}
-
-// Visual marker of a required field; the form explains it at the top.
-function RequiredMark() {
-  return (
-    <span
-      aria-hidden="true"
-      className="text-destructive"
-    >
-      *
-    </span>
   )
 }
 

@@ -179,12 +179,15 @@ export const createRegistration = async (
       bankAccountNumber: options.event.bankAccountNumber ?? '123457',
       bankCode: options.event.bankCode ?? '0100',
       paymentReminderDays: options.event.paymentReminderDays ?? 14,
+      // The submitted terms wait from the receipt (F10-1).
+      receivedAt: now,
       terms: {
         create: options.terms.map(({ term, status }) => ({
           termId: term.id,
           status,
           priceMinor: term.priceMinor,
           decidedAt: now,
+          queuedAt: now,
         })),
       },
     },

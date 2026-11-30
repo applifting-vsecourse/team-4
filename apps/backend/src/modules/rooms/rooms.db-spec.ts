@@ -643,6 +643,7 @@ describe('protecting confirmed capacity', () => {
             status,
             priceMinor: 0,
             decidedAt: new Date(),
+            queuedAt: new Date(),
           },
         });
       });
