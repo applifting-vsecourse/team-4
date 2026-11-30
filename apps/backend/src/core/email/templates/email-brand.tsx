@@ -16,7 +16,7 @@ export const EmailBrand = (): React.JSX.Element => (
         <Img src={`cid:${LOGO_CID}`} width={28} height={28} alt="" />
       </Column>
       <Column className="align-middle">
-        <Text className="text-lg font-bold text-gray-900 m-0">akc.io</Text>
+        <Text className="text-lg font-bold text-foreground m-0">akc.io</Text>
       </Column>
     </Row>
   </Section>

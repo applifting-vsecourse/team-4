@@ -1,18 +1,5 @@
 import * as React from 'react';
-import {
-  Body,
-  Button,
-  Container,
-  Head,
-  Heading,
-  Hr,
-  Html,
-  Img,
-  Preview,
-  Section,
-  Tailwind,
-  Text,
-} from 'react-email';
+import { Heading, Img, Section, Text } from 'react-email';
 import {
   balanceKind,
   ParticipantUpdatePayload,
@@ -21,7 +8,7 @@ import {
   UpdateTerm,
 } from '@/modules/registrations/domain/participant-update';
 import { QR_CID } from '../qr-code';
-import { EmailBrand } from './email-brand';
+import { EmailButton, EmailLayout, EmailRule } from './email-layout';
 import { paymentOverview } from '@/modules/registrations/domain/payment-overview';
 import { Row } from './email-row';
 import { PaymentOverviewRows } from './payment-overview';
@@ -106,11 +93,11 @@ const STATUS_LABELS: Record<UpdateTerm['status'], string> = {
 };
 
 const STATUS_COLORS: Record<UpdateTerm['status'], string> = {
-  confirmed: 'text-green-700',
-  waitlisted: 'text-amber-700',
-  pending: 'text-gray-700',
-  proposed: 'text-gray-700',
-  cancelled: 'text-gray-500',
+  confirmed: 'text-success',
+  waitlisted: 'text-warning',
+  pending: 'text-muted-foreground',
+  proposed: 'text-muted-foreground',
+  cancelled: 'text-muted-foreground',
 };
 
 const TermList = ({
@@ -121,22 +108,22 @@ const TermList = ({
   terms: UpdateTerm[];
 }): React.JSX.Element => (
   <>
-    <Text className="text-base font-semibold text-gray-900 mt-6 mb-1">
+    <Text className="text-base font-semibold text-foreground mt-6 mb-1">
       {title}
     </Text>
     {terms.map((term, index) => (
       <Section
         key={index}
-        className="border-solid border-0 border-t border-gray-200 py-2"
+        className="border-solid border-0 border-t border-border py-2"
       >
         <table width="100%" role="presentation" cellPadding={0} cellSpacing={0}>
           <tbody>
             <tr>
               <td className="align-top">
-                <Text className="m-0 text-sm font-semibold text-gray-900">
+                <Text className="m-0 text-sm font-semibold text-foreground">
                   {term.label}
                 </Text>
-                <Text className="m-0 text-sm text-gray-500">
+                <Text className="m-0 text-sm text-muted-foreground">
                   {formatDateRange(term.startDate, term.endDate)}
                 </Text>
               </td>
@@ -152,7 +139,7 @@ const TermList = ({
         </table>
       </Section>
     ))}
-    <Hr className="border-gray-200 my-0" />
+    <EmailRule className="my-0" />
   </>
 );
 
@@ -171,26 +158,26 @@ const Changes = ({
   changes: UpdateChange[];
 }): React.JSX.Element => (
   <>
-    <Text className="text-base font-semibold text-gray-900 mt-6 mb-1">
+    <Text className="text-base font-semibold text-foreground mt-6 mb-1">
       {title}
     </Text>
     {changes.map((change, index) => (
       <Section
         key={index}
-        className="border-solid border-0 border-t border-gray-200 py-2"
+        className="border-solid border-0 border-t border-border py-2"
       >
-        <Text className="m-0 text-sm font-semibold text-gray-900">
+        <Text className="m-0 text-sm font-semibold text-foreground">
           {change.label}
         </Text>
-        <Text className="m-0 text-sm text-gray-500">
+        <Text className="m-0 text-sm text-muted-foreground">
           Dosud: {change.original}
         </Text>
-        <Text className="m-0 text-sm text-gray-900">
+        <Text className="m-0 text-sm text-foreground">
           Nově: {change.proposed}
         </Text>
       </Section>
     ))}
-    <Hr className="border-gray-200 my-0" />
+    <EmailRule className="my-0" />
   </>
 );
 
@@ -221,13 +208,13 @@ const Payments = ({
   }
   return (
     <>
-      <Text className="text-base font-semibold text-gray-900 mt-6 mb-1">
+      <Text className="text-base font-semibold text-foreground mt-6 mb-1">
         Platby
       </Text>
       <PaymentOverviewRows overview={overview} />
       {kind === 'debt' && bank ? (
-        <Section className="bg-gray-100 rounded-md p-4 mt-4">
-          <Text className="text-base font-semibold text-gray-900 m-0 mb-2">
+        <Section className="bg-secondary rounded-card p-4 mt-4">
+          <Text className="text-base font-semibold text-foreground m-0 mb-2">
             Platební údaje
           </Text>
           <Row
@@ -252,7 +239,7 @@ const Payments = ({
               height={160}
               alt="QR kód pro platbu"
             />
-            <Text className="text-xs text-gray-600 leading-5 mt-2 mb-0">
+            <Text className="text-xs text-muted-foreground leading-5 mt-2 mb-0">
               Kód vede na stránku platby. Funguje-li váš e-mail bez obrázků,
               použijte odkaz: {payUrl}
             </Text>
@@ -272,76 +259,50 @@ export const ParticipantUpdate = ({
   const proposed = update.proposedTerms;
   const { organizer } = update;
   return (
-    <Html lang="cs">
-      <Head />
-      <Preview>
-        {copy.heading}: {update.eventName}
-      </Preview>
-      <Tailwind>
-        <Body className="bg-gray-50 font-sans py-6">
-          <Container className="bg-white rounded-lg mx-auto p-6 max-w-xl">
-            <EmailBrand />
-            <Heading className="text-2xl font-bold text-gray-900 mt-6 mb-0">
-              {copy.heading}
-            </Heading>
-            <Text className="text-base text-gray-900 mt-1">
-              {update.eventName}
-            </Text>
-            <Text className="text-gray-700 text-base leading-6">
-              {copy.sentence}
-            </Text>
+    <EmailLayout preview={`${copy.heading}: ${update.eventName}`}>
+      <Heading className="text-2xl font-bold text-foreground mt-6 mb-0">
+        {copy.heading}
+      </Heading>
+      <Text className="text-base text-foreground mt-1">{update.eventName}</Text>
+      <Text className="text-foreground text-base leading-6">
+        {copy.sentence}
+      </Text>
 
-            {update.changes.length > 0 ? (
-              <Changes
-                title={CHANGE_TITLES[update.reason] ?? 'Změny údajů'}
-                changes={update.changes}
-              />
-            ) : null}
-            <TermList
-              title={proposed ? 'Stále platí' : 'Vaše termíny'}
-              terms={update.terms}
-            />
-            {proposed ? (
-              <TermList title="Navrhovaná změna" terms={proposed} />
-            ) : null}
-            {update.reason === 'requestReceived' ? null : (
-              <Payments update={update} payUrl={payUrl} />
-            )}
+      {update.changes.length > 0 ? (
+        <Changes
+          title={CHANGE_TITLES[update.reason] ?? 'Změny údajů'}
+          changes={update.changes}
+        />
+      ) : null}
+      <TermList
+        title={proposed ? 'Stále platí' : 'Vaše termíny'}
+        terms={update.terms}
+      />
+      {proposed ? <TermList title="Navrhovaná změna" terms={proposed} /> : null}
+      {update.reason === 'requestReceived' ? null : (
+        <Payments update={update} payUrl={payUrl} />
+      )}
 
-            <Text className="text-base font-semibold text-gray-900 mt-6 mb-1">
-              Kontakt na organizátora
-            </Text>
-            <Text className="m-0 text-sm text-gray-900">{organizer.name}</Text>
-            {organizer.email ? (
-              <Text className="m-0 text-sm text-gray-900">
-                {organizer.email}
-              </Text>
-            ) : null}
-            {organizer.phone ? (
-              <Text className="m-0 text-sm text-gray-900">
-                {organizer.phone}
-              </Text>
-            ) : null}
+      <Text className="text-base font-semibold text-foreground mt-6 mb-1">
+        Kontakt na organizátora
+      </Text>
+      <Text className="m-0 text-sm text-foreground">{organizer.name}</Text>
+      {organizer.email ? (
+        <Text className="m-0 text-sm text-foreground">{organizer.email}</Text>
+      ) : null}
+      {organizer.phone ? (
+        <Text className="m-0 text-sm text-foreground">{organizer.phone}</Text>
+      ) : null}
 
-            <Section className="my-6">
-              <Button
-                href={url}
-                className="bg-gray-900 text-white font-semibold rounded-md px-6 py-3 box-border block w-full text-center"
-              >
-                Zobrazit přihlášku
-              </Button>
-              <Text className="text-gray-600 text-xs leading-5 mt-2 mb-0">
-                {update.hasMagicLink
-                  ? 'Přihlašovací odkaz platí 15 minut a jde použít jen jednou. Až vyprší, na stránce si můžete vyžádat nový.'
-                  : 'Přihlaste se e-mailem, který jste použili při registraci. Tento e-mail neobsahuje přihlašovací odkaz.'}
-              </Text>
-            </Section>
-            <Hr className="border-gray-200 my-4" />
-            <Text className="text-gray-400 text-xs m-0">© akc.io</Text>
-          </Container>
-        </Body>
-      </Tailwind>
-    </Html>
+      <Section className="my-6">
+        <EmailButton href={url}>Zobrazit přihlášku</EmailButton>
+        <Text className="text-muted-foreground text-xs leading-5 mt-2 mb-0">
+          {update.hasMagicLink
+            ? 'Přihlašovací odkaz platí 15 minut a jde použít jen jednou. Až vyprší, na stránce si můžete vyžádat nový.'
+            : 'Přihlaste se e-mailem, který jste použili při registraci. Tento e-mail neobsahuje přihlašovací odkaz.'}
+        </Text>
+      </Section>
+    </EmailLayout>
   );
 };
 
