@@ -112,9 +112,9 @@ export const ManyOrganizationsAt1920: Story = {
   },
   play: async (context) => {
     await showsHeading("Vyberte organizaci")(context)
-    const cards = within(context.canvas.getByRole("list", { name: "Vaše organizace" })).getAllByRole(
-      "listitem",
-    )
+    const cards = within(
+      context.canvas.getByRole("list", { name: "Vaše organizace" }),
+    ).getAllByRole("listitem")
     await expect(cards).toHaveLength(MANY.length)
     // Four in the first row.
     const tops = cards.slice(0, 4).map((card) => card.getBoundingClientRect().top)
