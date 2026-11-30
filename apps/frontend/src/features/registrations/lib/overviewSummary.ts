@@ -1,10 +1,18 @@
 import { type RegistrationSummary } from "@/features/registrations/api/eventRegistrationSchemas"
 
-export type OverviewTerm = { id: string; label: string; capacity: number }
+export type OverviewTerm = {
+  id: string
+  label: string
+  startDate: string
+  endDate: string
+  capacity: number
+}
 
 export type TermOccupancy = {
   term: OverviewTerm
   confirmed: number
+  /** Waiting for the organizer's evaluation. */
+  pending: number
   waitlisted: number
 }
 
@@ -16,6 +24,8 @@ export type OverviewSummary = {
   waitlistedTotal: number
   amountDueMinor: number
   paidMinor: number
+  /** What participants still owe; overpayments do not reduce it. */
+  debtMinor: number
   paidCount: number
   partialCount: number
   unpaidCount: number
@@ -38,6 +48,7 @@ export function summarizeEvent(
     return {
       term,
       confirmed: states.filter((status) => status === "confirmed").length,
+      pending: states.filter((status) => status === "pending").length,
       waitlisted: states.filter((status) => status === "waitlisted").length,
     }
   })
@@ -55,8 +66,21 @@ export function summarizeEvent(
       0,
     ),
     paidMinor: registrations.reduce((sum, registration) => sum + registration.paidMinor, 0),
+    debtMinor: registrations.reduce(
+      (sum, registration) => sum + Math.max(0, registration.balanceMinor),
+      0,
+    ),
     paidCount: countState("paid") + countState("overpaid"),
     partialCount: countState("partial"),
     unpaidCount: countState("unpaid"),
   }
+}
+
+/**
+ * Terms that need the organizer first: those with people waiting for a
+ * decision, then those with a waitlist; the rest keep their order.
+ */
+export function byUrgency(entries: TermOccupancy[]): TermOccupancy[] {
+  const rank = (entry: TermOccupancy) => (entry.pending > 0 ? 0 : entry.waitlisted > 0 ? 1 : 2)
+  return entries.toSorted((a, b) => rank(a) - rank(b))
 }

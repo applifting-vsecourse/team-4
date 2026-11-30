@@ -14,9 +14,19 @@ const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({ api: { get } }))
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a href="#x">{children}</a>,
+  useNavigate: () => vi.fn(),
+  useRouter: () => undefined,
 }))
 
-const TERMS = [{ id: TERM_JULY.termId, label: "Turnus 1", capacity: 10 }]
+const TERMS = [
+  {
+    id: TERM_JULY.termId,
+    label: "Turnus 1",
+    startDate: TERM_JULY.startDate,
+    endDate: TERM_JULY.endDate,
+    capacity: 10,
+  },
+]
 
 function renderSummary() {
   render(
@@ -27,6 +37,11 @@ function renderSummary() {
         organizationId="org"
         eventId="event"
         terms={TERMS}
+        placed={{ placed: 0, isLoading: false, hasFailed: false }}
+        accommodationCard={null}
+        programmeCard={null}
+        mealsCard={null}
+        settingsCard={null}
       />
     </QueryClientProvider>,
   )
@@ -55,14 +70,15 @@ describe("EventOverviewSummary", () => {
       json: () =>
         Promise.resolve(
           makeRegistrationList([
-            makeRegistrationSummary({ paidMinor: 450_000, paymentState: "paid" }),
+            makeRegistrationSummary({ paidMinor: 450_000, balanceMinor: 0, paymentState: "paid" }),
             makeRegistrationSummary({ id: "0190c0de-0000-7000-8000-000000000002" }),
           ]),
         ),
     })
     renderSummary()
-    expect(await screen.findByText("2 / 10")).toBeInTheDocument()
-    expect(screen.getByText("Přijato z 9 000 Kč k úhradě.")).toBeInTheDocument()
-    expect(screen.getByText("2 z 10 lůžek")).toBeInTheDocument()
+    expect(
+      await screen.findByText("Přijato 4 500 Kč z 9 000 Kč k úhradě.", { exact: false }),
+    ).toBeInTheDocument()
+    expect(screen.getByText("4 500 Kč")).toBeInTheDocument()
   })
 })

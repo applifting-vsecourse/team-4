@@ -1,35 +1,53 @@
+import { type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
+import { OverviewCard } from "@/components/OverviewCard"
 import { PageSection } from "@/components/PageSection"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
+import { CollapsibleSection } from "@/components/ui/collapsible-section"
 import { Skeleton } from "@/components/ui/skeleton"
-import { formatBeds } from "@/lib/beds"
 import { formatCzk } from "@/lib/money"
 
 import { eventRegistrationsQueryOptions } from "@/features/registrations/api/eventRegistrationQueryOptions"
+import { CapacityTrendChart } from "@/features/registrations/components/CapacityTrendChart"
+import { MoneyByTermChart } from "@/features/registrations/components/MoneyByTermChart"
+import { RegistrationFunnelCard } from "@/features/registrations/components/RegistrationFunnelCard"
+import { TermInterestCard } from "@/features/registrations/components/TermInterestCard"
+import {
+  cumulativePlaces,
+  funnelStages,
+  moneyByTerm,
+} from "@/features/registrations/lib/overviewCharts"
 import { summarizeEvent, type OverviewTerm } from "@/features/registrations/lib/overviewSummary"
 
 type EventOverviewSummaryProps = {
   organizationId: string
   eventId: string
   terms: OverviewTerm[]
+  /** Registrations with a room, from the placements of the terms. */
+  placed: { placed?: number; isLoading: boolean; hasFailed: boolean }
+  /** The cards of the sections of other features, shown after the cards of Přihlášky and Platby. */
+  accommodationCard: ReactNode
+  programmeCard: ReactNode
+  mealsCard: ReactNode
+  settingsCard: ReactNode
 }
 
-const percent = (part: number, whole: number) =>
-  whole === 0 ? 0 : Math.min(100, Math.round((part / whole) * 100))
-
-// Registrations, occupancy and payments of one event. While loading or after a
+// Charts and one card per section of the event (S5-06). While loading or after a
 // failure it never shows the missing values as zeros.
 export function EventOverviewSummary({
   organizationId,
   eventId,
   terms,
+  placed,
+  accommodationCard,
+  programmeCard,
+  mealsCard,
+  settingsCard,
 }: EventOverviewSummaryProps) {
   const query = useQuery(eventRegistrationsQueryOptions(organizationId, eventId, {}))
 
@@ -48,9 +66,10 @@ export function EventOverviewSummary({
     return (
       <LoadingBlock
         label="Načítání souhrnu"
-        className="grid gap-4 md:grid-cols-3"
+        className="grid gap-4 md:grid-cols-2"
       >
-        <Skeleton className="h-44 w-full" />
+        <Skeleton className="h-72 w-full" />
+        <Skeleton className="h-72 w-full" />
         <Skeleton className="h-44 w-full" />
         <Skeleton className="h-44 w-full" />
       </LoadingBlock>
@@ -59,128 +78,102 @@ export function EventOverviewSummary({
 
   const summary = summarizeEvent(query.data.registrations, terms)
   const params = { organizationId, eventId }
+  const link = (label: string, to: string, search?: { payment: "unpaid" }) => (
+    <Button
+      asChild
+      variant="secondary"
+      size="sm"
+    >
+      <Link
+        to={to}
+        params={params}
+        search={search}
+      >
+        {label}
+      </Link>
+    </Button>
+  )
+
+  const charts = (
+    <>
+      <CapacityTrendChart
+        organizationId={organizationId}
+        eventId={eventId}
+        series={cumulativePlaces(query.data.registrations)}
+        capacity={summary.capacityTotal}
+      />
+      <RegistrationFunnelCard
+        organizationId={organizationId}
+        eventId={eventId}
+        stages={funnelStages(query.data.registrations, placed.placed)}
+        isPlacedLoading={placed.isLoading}
+        hasPlacedFailed={placed.hasFailed}
+      />
+      <MoneyByTermChart
+        organizationId={organizationId}
+        eventId={eventId}
+        terms={moneyByTerm(query.data.registrations, terms)}
+      />
+      <TermInterestCard
+        organizationId={organizationId}
+        eventId={eventId}
+        terms={summary.terms}
+      />
+    </>
+  )
+  const cards = (
+    <>
+      <OverviewCard
+        title="Přihlášky"
+        headline={summary.registrationCount}
+        action={link("Zobrazit přihlášky", ROUTES.eventRegistrations)}
+      >
+        <p className="text-muted-foreground">
+          Počet přihlášených osob. Náhradníků na termínech: {summary.waitlistedTotal}.
+        </p>
+      </OverviewCard>
+
+      <OverviewCard
+        title="Platby"
+        headline={formatCzk(summary.debtMinor)}
+        action={link("Zobrazit nezaplacené", ROUTES.eventRegistrations, { payment: "unpaid" })}
+      >
+        <p className="text-muted-foreground">
+          Zbývá doplatit. Přijato {formatCzk(summary.paidMinor)} z{" "}
+          {formatCzk(summary.amountDueMinor)} k úhradě.
+        </p>
+        <dl className="space-y-1">
+          <div className="flex justify-between gap-2">
+            <dt>Zaplaceno</dt>
+            <dd>{summary.paidCount}</dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt>Částečně zaplaceno</dt>
+            <dd>{summary.partialCount}</dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt>Nezaplaceno</dt>
+            <dd>{summary.unpaidCount}</dd>
+          </div>
+        </dl>
+      </OverviewCard>
+
+      {accommodationCard}
+      {mealsCard}
+      {programmeCard}
+      {settingsCard}
+    </>
+  )
 
   return (
     <PageSection title="Souhrn akce">
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle>Přihlášky</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3 text-sm">
-              <p className="text-h2">{summary.registrationCount}</p>
-              <p className="text-muted-foreground">
-                Počet přihlášených osob. Náhradníků na termínech: {summary.waitlistedTotal}.
-              </p>
-            </div>
-          </CardContent>
-          <CardFooter className="mt-auto">
-            <Button
-              asChild
-              variant="secondary"
-              size="sm"
-            >
-              <Link
-                to={ROUTES.eventRegistrations}
-                params={params}
-              >
-                Zobrazit přihlášky
-              </Link>
-            </Button>
-          </CardFooter>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Obsazenost</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3 text-sm">
-              <p className="text-h2">
-                {summary.confirmedTotal} / {summary.capacityTotal}
-              </p>
-              <p className="text-muted-foreground">Potvrzená místa z celkové kapacity termínů.</p>
-              <ul className="space-y-2">
-                {summary.terms.map(({ term, confirmed }) => (
-                  <li
-                    key={term.id}
-                    className="space-y-1"
-                  >
-                    <div className="flex justify-between gap-2">
-                      <span className="min-w-0 truncate">{term.label}</span>
-                      <span className="shrink-0 text-muted-foreground">
-                        {confirmed} z {formatBeds(term.capacity)}
-                      </span>
-                    </div>
-                    <Progress
-                      value={percent(confirmed, term.capacity)}
-                      aria-label={`Obsazenost termínu ${term.label}`}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </CardContent>
-          <CardFooter className="mt-auto">
-            <Button
-              asChild
-              variant="secondary"
-              size="sm"
-            >
-              <Link
-                to={ROUTES.eventRooms}
-                params={params}
-              >
-                Zobrazit ubytování
-              </Link>
-            </Button>
-          </CardFooter>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Platby</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3 text-sm">
-              <p className="text-h2">{formatCzk(summary.paidMinor)}</p>
-              <p className="text-muted-foreground">
-                Přijato z {formatCzk(summary.amountDueMinor)} k úhradě.
-              </p>
-              <dl className="space-y-1">
-                <div className="flex justify-between gap-2">
-                  <dt>Zaplaceno</dt>
-                  <dd>{summary.paidCount}</dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt>Částečně zaplaceno</dt>
-                  <dd>{summary.partialCount}</dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt>Nezaplaceno</dt>
-                  <dd>{summary.unpaidCount}</dd>
-                </div>
-              </dl>
-            </div>
-          </CardContent>
-          <CardFooter className="mt-auto">
-            <Button
-              asChild
-              variant="secondary"
-              size="sm"
-            >
-              <Link
-                to={ROUTES.eventRegistrations}
-                params={params}
-                search={{ payment: "unpaid" }}
-              >
-                Zobrazit nezaplacené
-              </Link>
-            </Button>
-          </CardFooter>
-        </Card>
-      </div>
+      <CollapsibleSection
+        headingId="overview-charts"
+        title="Grafy"
+      >
+        <div className="grid gap-4 md:grid-cols-2">{charts}</div>
+      </CollapsibleSection>
+      <div className="grid gap-4 md:grid-cols-3">{cards}</div>
     </PageSection>
   )
 }
