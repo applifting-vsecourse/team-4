@@ -18,6 +18,7 @@ import {
 } from '@/modules/accommodation/services/hard-attribute-answers';
 import { TermEvaluationService } from '@/modules/accommodation/services/term-evaluation.service';
 import { submissionHash } from '@/modules/registrations/domain/registration';
+import { SHARED_TRANSPORT } from '@/modules/registrations/domain/registration-needs';
 import { RegistrationsRepository } from '@/modules/registrations/repositories/registrations.repository';
 import {
   CreatedEvent,
@@ -277,6 +278,7 @@ describe('term input versions (spec v4 §5)', () => {
       email: `jana-${randomUUID().slice(0, 8)}@example.test`,
       phone: '+420777123456',
       termIds: [f.terms[1].id],
+      needs: SHARED_TRANSPORT,
     };
     await app
       .get(RegistrationsRepository)

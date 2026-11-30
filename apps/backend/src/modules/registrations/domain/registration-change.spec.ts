@@ -194,7 +194,7 @@ describe('planChange', () => {
   it('judges a change of the needs by every active term', () => {
     const needs: RegistrationNeeds = {
       ...NO_NEEDS,
-      transport: 'shared',
+      transportThere: 'shared',
       diet: ['vegan', 'vegetarian'],
       health: '  Astma  ',
     };

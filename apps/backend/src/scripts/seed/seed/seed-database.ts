@@ -1,7 +1,18 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { ParticipationStatus } from '@/generated/prisma/client';
 import { submissionHash } from '@/modules/registrations/domain/registration';
+import {
+  RegistrationNeeds,
+  SHARED_TRANSPORT,
+} from '@/modules/registrations/domain/registration-needs';
 import { BetterAuth } from '@/shared/auth/providers/better-auth.provider';
+
+/** A mix of transport each way, so the Doprava lists have both (S5-03). */
+const needsOf = (firstName: string): RegistrationNeeds => ({
+  ...SHARED_TRANSPORT,
+  ...(firstName.length % 3 === 0 ? { transportBack: 'own' as const } : {}),
+  ...(firstName.length % 4 === 0 ? { transportThere: 'own' as const } : {}),
+});
 
 // Demo data for local development and staging (data-model.md §9). Fictional
 // people and accounts only. Idempotent: organizers are matched by e-mail,
@@ -199,11 +210,13 @@ const ensureRegistration = async (
           email: registration.email,
           phone: registration.phone,
           termIds: registration.terms.map(({ termId }) => termId),
+          needs: needsOf(registration.firstName),
         }),
         firstName: registration.firstName,
         lastName: registration.lastName,
         email: registration.email,
         phone: registration.phone,
+        ...needsOf(registration.firstName),
         receivedAt,
         paymentReminderAt,
         ...BANK,

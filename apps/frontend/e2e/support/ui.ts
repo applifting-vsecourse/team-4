@@ -48,3 +48,21 @@ export async function editAsOrganizer(page: Page, edit: () => Promise<void>) {
   await review.getByRole("button", { name: /Potvrdit/ }).click()
   await expect(page.getByRole("link", { name: "Upravit přihlášku" })).toBeVisible()
 }
+
+/**
+ * Přihláška na akci (S5-03): the transport each way, required on the form.
+ * Shared both ways unless told.
+ */
+export async function chooseTransport(
+  scope: Page | Locator,
+  { there = "Společná doprava", back = "Společná doprava" }: { there?: string; back?: string } = {},
+) {
+  await scope
+    .getByRole("radiogroup", { name: "Doprava tam" })
+    .getByRole("radio", { name: there })
+    .check()
+  await scope
+    .getByRole("radiogroup", { name: "Doprava zpět" })
+    .getByRole("radio", { name: back })
+    .check()
+}

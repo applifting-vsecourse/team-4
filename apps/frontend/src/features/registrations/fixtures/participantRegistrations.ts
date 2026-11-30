@@ -61,8 +61,10 @@ export const OWN_REGISTRATION: ParticipantRegistration = participantRegistration
   },
   version: 0,
   needs: {
-    transport: "shared",
-    transportNote: "Nastupujeme v Pardubicích u hlavního nádraží.",
+    transportThere: "shared",
+    transportThereNote: "Nastupujeme v Pardubicích u hlavního nádraží.",
+    transportBack: "own",
+    transportBackNote: "",
     hasNoDietRestriction: false,
     diet: ["vegetarian", "lactose_free"],
     dietNote: "Bez ořechů.",

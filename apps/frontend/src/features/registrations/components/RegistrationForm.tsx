@@ -44,7 +44,7 @@ import {
   CONDITIONS_MESSAGE,
   type RegistrationSubmitError,
 } from "@/features/registrations/lib/registrationErrors"
-import { registrationNeedsFormSchema } from "@/features/registrations/lib/registrationNeeds"
+import { newRegistrationNeedsSchema } from "@/features/registrations/lib/registrationNeeds"
 
 const baseSchema = z.object({
   firstName: z
@@ -73,7 +73,7 @@ const baseSchema = z.object({
   gender: genderSchema.nullable(),
   /** Own words for "Jiná odpověď"; sent only beside it. */
   genderOther: genderOtherSchema,
-  needs: registrationNeedsFormSchema,
+  needs: newRegistrationNeedsSchema,
   /** The chosen option by question of the organizer (#485); null is no answer. */
   answers: z.record(z.string(), z.string().nullable()),
   /** Read-confirmation of the participation terms (F07); never persisted. */
@@ -498,7 +498,6 @@ export function RegistrationForm({
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-h4">Doprava, strava a zdraví</h2>
-            <Badge variant="secondary">Nepovinné</Badge>
           </div>
           <FieldSet>
             <FieldLegend className="sr-only">Doprava, strava a zdraví</FieldLegend>
@@ -510,7 +509,10 @@ export function RegistrationForm({
                   defaultValue={field.value}
                   onChange={field.onChange}
                   errors={{
-                    transportNote: needsErrors?.transportNote?.message,
+                    transportThere: needsErrors?.transportThere?.message,
+                    transportThereNote: needsErrors?.transportThereNote?.message,
+                    transportBack: needsErrors?.transportBack?.message,
+                    transportBackNote: needsErrors?.transportBackNote?.message,
                     diet: needsErrors?.diet?.message,
                     dietNote: needsErrors?.dietNote?.message,
                     health: needsErrors?.health?.message,

@@ -6,11 +6,16 @@ import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 
-import { type RegistrationNeeds } from "@/features/registrations/api/registrationSchemas"
+import {
+  transportDirectionSchema,
+  type RegistrationNeeds,
+} from "@/features/registrations/api/registrationSchemas"
 import {
   DIET_LABELS,
+  DIRECTION_LABELS,
   NO_DIET_RESTRICTION,
   NOT_PROVIDED,
+  TRANSPORT_FIELDS,
   TRANSPORT_LABELS,
 } from "@/features/registrations/lib/registrationNeeds"
 
@@ -35,18 +40,26 @@ export function RegistrationNeedsSummary({ values, action }: RegistrationNeedsSu
       </CardHeader>
       <CardContent>
         <DefinitionList layout="stacked">
-          <DefinitionRow label="Doprava">
-            {values.transport || values.transportNote ? (
-              <div className="space-y-1">
-                {values.transport ? <p>{TRANSPORT_LABELS[values.transport]}</p> : null}
-                {values.transportNote ? (
-                  <p className="wrap-break-word">{values.transportNote}</p>
-                ) : null}
-              </div>
-            ) : (
-              NOT_PROVIDED
-            )}
-          </DefinitionRow>
+          {transportDirectionSchema.options.map((direction) => {
+            const fields = TRANSPORT_FIELDS[direction]
+            const choice = values[fields.choice]
+            const note = values[fields.note]
+            return (
+              <DefinitionRow
+                key={direction}
+                label={`Doprava ${DIRECTION_LABELS[direction].toLowerCase()}`}
+              >
+                {choice || note ? (
+                  <div className="space-y-1">
+                    {choice ? <p>{TRANSPORT_LABELS[choice]}</p> : null}
+                    {note ? <p className="wrap-break-word">{note}</p> : null}
+                  </div>
+                ) : (
+                  NOT_PROVIDED
+                )}
+              </DefinitionRow>
+            )
+          })}
           <DefinitionRow
             label="Strava"
             id={SECTIONS.registrationDiet}

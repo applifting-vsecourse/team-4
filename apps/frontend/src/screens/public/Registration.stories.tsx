@@ -52,6 +52,14 @@ async function register({ canvas }: Pick<StoryContext, "canvas">, isConfirming =
   await userEvent.type(canvas.getByLabelText(/^Příjmení/), "Nováková")
   await userEvent.type(canvas.getByLabelText(/^E-mail/), "tereza.novakova@example.cz")
   await userEvent.type(canvas.getByLabelText(/^Telefon/), "+420 777 123 456")
+  // Required each way (S5-03).
+  for (const direction of ["Doprava tam", "Doprava zpět"]) {
+    await userEvent.click(
+      within(canvas.getByRole("radiogroup", { name: direction })).getByRole("radio", {
+        name: "Společná doprava",
+      }),
+    )
+  }
   if (isConfirming) await userEvent.click(canvas.getByRole("checkbox", CONFIRMATION))
   await userEvent.click(canvas.getByRole("button", { name: "Odeslat přihlášku" }))
 }
@@ -215,6 +223,7 @@ export const ValidationErrors: Story = {
       await canvas.findByRole("button", { name: "Odeslat přihlášku" }, { timeout: 5000 }),
     )
     await showsText("Vyberte alespoň jeden termín.")
+    await showsText("Vyberte vlastní, nebo společnou dopravu tam.")
     await showsText("Vyplňte jméno.")
     await showsText("Vyplňte telefon.")
   },

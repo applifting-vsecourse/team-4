@@ -13,6 +13,7 @@ import {
   RegistrationTermResult,
 } from '@/modules/registrations/domain/registration';
 import {
+  clearsTransport,
   normalizeNeeds,
   RegistrationNeeds,
   sameNeeds,
@@ -160,7 +161,8 @@ export type ChangeErrorCode =
   | 'gender_other_mismatch'
   | 'questions_changed'
   | 'answer_required'
-  | 'gender_required';
+  | 'gender_required'
+  | 'transport_required';
 
 const MESSAGES: Record<ChangeErrorCode, string> = {
   no_change: 'Nic se nezměnilo.',
@@ -173,6 +175,7 @@ const MESSAGES: Record<ChangeErrorCode, string> = {
   answer_required:
     'Odpovězte na povinné otázky přihlášky. Bez odpovědi nelze přidat ani nahradit termín.',
   gender_required: ANSWER_MESSAGES.gender_required,
+  transport_required: 'Dopravu tam i zpět lze změnit, ale ne zrušit.',
 };
 
 export class InvalidChangeError extends Error {
@@ -389,6 +392,8 @@ export const planChange = (
     proposal.needs !== undefined && !sameNeeds(subject.needs, proposal.needs)
       ? { original: subject.needs, proposed: normalizeNeeds(proposal.needs) }
       : null;
+  if (needs && clearsTransport(needs.original, needs.proposed))
+    throw new InvalidChangeError('transport_required');
   // Names, phone, gender, answers and needs belong to the whole registration.
   const changesData =
     values.length > 0 || needs !== null || answerChanges.length > 0;

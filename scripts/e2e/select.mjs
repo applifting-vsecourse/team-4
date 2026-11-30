@@ -17,6 +17,7 @@ export const SPEC_AREAS = {
   'layout.spec.ts': ['landing', 'events', 'registrations'],
   'mixed-terms.spec.ts': ['registrations', 'accommodation'],
   'organizer-edit.spec.ts': ['registrations', 'accommodation', 'participant'],
+  'transport.spec.ts': ['registrations', 'participant'],
   'money-path.spec.ts': ['landing', 'events', 'registrations', 'payments'],
   'participant-access.spec.ts': ['participant', 'payments'],
   'participant-notifications.spec.ts': [
@@ -133,6 +134,8 @@ const FOLDER_AREAS = {
   events: 'events',
   'public-events': 'events',
   registrations: 'registrations',
+  // Správa akce → Doprava reads the registrations (S5-03).
+  transport: 'registrations',
   payments: 'payments',
   programme: 'programme',
   'participant-access': 'participant',
@@ -145,7 +148,7 @@ const FOLDER_AREAS = {
 /** Routes of the frontend by the area they show. */
 const ROUTE_AREAS = [
   [new RegExp(`^${EVENT_ROUTES}(rooms|accommodation)`), 'accommodation'],
-  [new RegExp(`^${EVENT_ROUTES}registrations`), 'registrations'],
+  [new RegExp(`^${EVENT_ROUTES}(registrations|transport)`), 'registrations'],
   [new RegExp(`^${EVENT_ROUTES}(payments|platby)`), 'payments'],
   [new RegExp(`^${EVENT_ROUTES}programme`), 'programme'],
   [new RegExp(`^${EVENT_ROUTES}`), 'events'],

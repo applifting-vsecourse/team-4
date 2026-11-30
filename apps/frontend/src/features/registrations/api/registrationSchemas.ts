@@ -56,13 +56,21 @@ export const dietChoiceSchema = z.enum(["vegetarian", "vegan", "gluten_free", "l
 export type TransportChoice = z.infer<typeof transportChoiceSchema>
 export type DietChoice = z.infer<typeof dietChoiceSchema>
 
+/** The two journeys of a stay (S5-03). */
+export const transportDirectionSchema = z.enum(["there", "back"])
+export type TransportDirection = z.infer<typeof transportDirectionSchema>
+
 /**
- * Transport, diet and health (F63), once for the whole registration. Empty
- * text and no choice mean "not provided", never an explicit "Bez omezení".
+ * Transport each way (S5-03), diet and health (F63), once for the whole
+ * registration. Transport is required on a new registration; null only on one
+ * received before it was asked. Empty text and no choice mean "not provided",
+ * never an explicit "Bez omezení".
  */
 export const registrationNeedsSchema = z.object({
-  transport: transportChoiceSchema.nullable(),
-  transportNote: z.string(),
+  transportThere: transportChoiceSchema.nullable(),
+  transportThereNote: z.string(),
+  transportBack: transportChoiceSchema.nullable(),
+  transportBackNote: z.string(),
   /** Explicit "Bez omezení"; never together with a diet choice. */
   hasNoDietRestriction: z.boolean(),
   diet: z.array(dietChoiceSchema),
@@ -73,8 +81,10 @@ export const registrationNeedsSchema = z.object({
 export type RegistrationNeeds = z.infer<typeof registrationNeedsSchema>
 
 export const NO_NEEDS: RegistrationNeeds = {
-  transport: null,
-  transportNote: "",
+  transportThere: null,
+  transportThereNote: "",
+  transportBack: null,
+  transportBackNote: "",
   hasNoDietRestriction: false,
   diet: [],
   dietNote: "",

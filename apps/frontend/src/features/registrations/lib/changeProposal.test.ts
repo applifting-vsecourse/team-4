@@ -85,7 +85,7 @@ describe("buildProposal", () => {
   })
 
   it("sends cleared needs to remove what was stored", () => {
-    const stored = { ...CONTACT, needs: { ...NO_NEEDS, transport: "own" as const } }
+    const stored = { ...CONTACT, needs: { ...NO_NEEDS, health: "Astma" } }
     expect(buildProposal(stored, state())).toEqual({
       needs: NO_NEEDS,
       moves: [],

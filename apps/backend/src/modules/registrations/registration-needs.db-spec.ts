@@ -7,8 +7,8 @@ import { ParticipantRegistrationsController } from '@/modules/registrations/cont
 import { PublicRegistrationsController } from '@/modules/registrations/controllers/public-registrations.controller';
 import { RegistrationChangesController } from '@/modules/registrations/controllers/registration-changes.controller';
 import {
-  NO_NEEDS,
   RegistrationNeeds,
+  SHARED_TRANSPORT,
 } from '@/modules/registrations/domain/registration-needs';
 import { EventRegistrationsRepository } from '@/modules/registrations/repositories/event-registrations.repository';
 import { ParticipantRegistrationsRepository } from '@/modules/registrations/repositories/participant-registrations.repository';
@@ -196,9 +196,14 @@ const setup = async (approvalDays: number | null = null): Promise<Fixture> => {
   };
 };
 
+/** Transport chosen each way, nothing else: what a registration starts with. */
+const BASE = SHARED_TRANSPORT;
+
 const FILLED: RegistrationNeeds = {
-  transport: 'shared',
-  transportNote: 'Nastupujeme v Pardubicích.',
+  transportThere: 'shared',
+  transportThereNote: 'Nastupujeme v Pardubicích.',
+  transportBack: 'own',
+  transportBackNote: '',
   hasNoDietRestriction: false,
   diet: ['vegetarian', 'lactose_free'],
   dietNote: 'Bez ořechů.',
@@ -310,20 +315,39 @@ describe('a new registration', () => {
     expect(organizer.body.needs).toEqual(FILLED);
   });
 
-  it('saves a registration without needs as not provided, never as "Bez omezení"', async () => {
+  it('saves the optional needs left out as not provided, never as "Bez omezení"', async () => {
     const fixture = await setup();
 
-    const result = await publicSubmit(fixture, form(fixture));
+    const result = await publicSubmit(fixture, form(fixture, BASE));
 
     expect(result.status).toBe(201);
     const organizer = await organizerDetail(fixture, result.body.id);
-    expect(organizer.body.needs).toEqual(NO_NEEDS);
+    expect(organizer.body.needs).toEqual(BASE);
   });
+
+  it.each([
+    ['without needs', undefined],
+    ['without transport back', { ...BASE, transportBack: null }],
+  ])(
+    'needs the transport each way (S5-03): refuses one %s',
+    async (_, needs) => {
+      const fixture = await setup();
+
+      const result = await publicSubmit(fixture, form(fixture, needs));
+
+      expect(result.status).toBe(400);
+      expect(
+        await prisma.registration.count({
+          where: { eventId: fixture.event.id },
+        }),
+      ).toBe(0);
+    },
+  );
 
   it.each([
     ['"Bez omezení" with a diet', { hasNoDietRestriction: true }],
     ['an unknown diet', { diet: ['paleo'] }],
-    ['an unknown transport', { transport: 'bus' }],
+    ['an unknown transport', { transportThere: 'bus' }],
     ['a health text over 2000 characters', { health: 'x'.repeat(2001) }],
   ])('refuses %s and saves nothing', async (_, override) => {
     const fixture = await setup();
@@ -363,7 +387,7 @@ describe('the participant changes the needs (F35-2a)', () => {
 
     expect(result.body.outcome).toBe('applied');
     expect(result.body.change.summary.needs).toEqual({
-      original: NO_NEEDS,
+      original: BASE,
       proposed: FILLED,
     });
     const organizer = await organizerDetail(fixture, registration.id);
@@ -382,7 +406,7 @@ describe('the participant changes the needs (F35-2a)', () => {
       registration,
       registration.participantAccountId,
     );
-    expect(own.body.needs).toEqual(NO_NEEDS);
+    expect(own.body.needs).toEqual(BASE);
 
     const approved = await call(
       'POST',
@@ -397,16 +421,44 @@ describe('the participant changes the needs (F35-2a)', () => {
     expect(after.body.needs).toEqual(FILLED);
   });
 
-  it('clears the needs again', async () => {
+  it('clears the optional needs again', async () => {
     const fixture = await setup(null);
     const registration = await register(fixture);
     await change(registration, FILLED);
 
-    const result = await change(registration, NO_NEEDS);
+    const result = await change(registration, BASE);
 
     expect(result.body.outcome).toBe('applied');
     const row = await stored(registration.id);
-    expect(row).toMatchObject({ ...NO_NEEDS, version: 2 });
+    expect(row).toMatchObject({ ...BASE, version: 2 });
+  });
+
+  it('changes the transport of a way, but never clears it (S5-03)', async () => {
+    const fixture = await setup(null);
+    const registration = await register(fixture);
+
+    const cleared = await call(
+      'POST',
+      `participant/registrations/${registration.id}/changes/preview`,
+      { account: registration.participantAccountId },
+      {
+        needs: { ...BASE, transportBack: null },
+        moves: [],
+        cancelledTermIds: [],
+      },
+    );
+    expect(cleared.status).toBe(400);
+    expect(cleared.body.code).toBe('transport_required');
+
+    const result = await change(registration, {
+      ...BASE,
+      transportBack: 'own',
+    });
+    expect(result.body.outcome).toBe('applied');
+    expect(await stored(registration.id)).toMatchObject({
+      transportThere: 'shared',
+      transportBack: 'own',
+    });
   });
 
   it('refuses "Bez omezení" with a diet and changes nothing', async () => {
@@ -479,11 +531,11 @@ describe('the organizer changes the needs (F10-1)', () => {
       fixture,
       registration.id,
       fixture.ownerId,
-      { expectedVersion: 1, needs: NO_NEEDS },
+      { expectedVersion: 1, needs: BASE },
     );
 
     expect(result.status).toBe(200);
-    expect(await stored(registration.id)).toMatchObject(NO_NEEDS);
+    expect(await stored(registration.id)).toMatchObject(BASE);
   });
 
   it('refuses a change made on an older version and keeps the newer data', async () => {
@@ -495,7 +547,7 @@ describe('the organizer changes the needs (F10-1)', () => {
       fixture,
       registration.id,
       fixture.ownerId,
-      { expectedVersion: 0, needs: NO_NEEDS },
+      { expectedVersion: 0, needs: BASE },
     );
 
     expect(result.status).toBe(409);
@@ -513,13 +565,13 @@ describe('the organizer changes the needs (F10-1)', () => {
       fixture,
       registration.id,
       fixture.ownerId,
-      { expectedVersion: 0, needs: { ...NO_NEEDS, health: 'Astma' } },
+      { expectedVersion: 0, needs: { ...BASE, health: 'Astma' } },
     );
 
     expect(result.status).toBe(409);
     expect(result.body.code).toBe('change_pending');
     expect(await stored(registration.id)).toMatchObject({
-      ...NO_NEEDS,
+      ...BASE,
       version: 0,
     });
   });
@@ -563,7 +615,7 @@ describe('the organizer changes the needs (F10-1)', () => {
     expect([asStranger.status, otherEvent.status, read.status]).toEqual([
       404, 404, 404,
     ]);
-    expect(await stored(registration.id)).toMatchObject(NO_NEEDS);
+    expect(await stored(registration.id)).toMatchObject(BASE);
   });
 });
 

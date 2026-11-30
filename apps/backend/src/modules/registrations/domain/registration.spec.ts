@@ -6,6 +6,7 @@ import {
   RegistrationResultModel,
   submissionHash,
 } from '@/modules/registrations/domain/registration';
+import { SHARED_TRANSPORT } from '@/modules/registrations/domain/registration-needs';
 
 const input: RegistrationInput = {
   submissionKey: '0b8f3b36-6a2e-4c55-9d43-0d1d0e0e0e01',
@@ -14,6 +15,7 @@ const input: RegistrationInput = {
   email: 'Jana@Example.com',
   phone: '+420777123456',
   termIds: ['b', 'a'],
+  needs: SHARED_TRANSPORT,
 };
 
 describe('normalizeEmail', () => {
