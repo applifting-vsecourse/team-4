@@ -156,7 +156,7 @@ export const OverviewWithToDo: StoryObj<typeof meta> = {
   },
   play: async ({ canvas, userEvent }) => {
     await showsHeading("Letní tábor Modrá Hora 2027")({ canvas })
-    const region = canvas.getByRole("region", { name: "K vyřízení" })
+    const region = canvas.getByRole("region", { name: /^K vyřízení/ })
     const toDo = within(region)
     await expect(await toDo.findByRole("link", { name: /Žádosti o změnu/ })).toHaveAttribute(
       "href",
@@ -179,6 +179,50 @@ export const OverviewWithToDo: StoryObj<typeof meta> = {
       await userEvent.hover(link)
       await expectRoundedToDoCorners(region)
     }
+  },
+}
+
+/** More than three lines fold the section; its badge counts all of them. */
+export const OverviewWithManyToDo: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...registrationHandlers.eventToDo(
+        makeEventToDo({
+          pendingRequestCount: 2,
+          terms: [
+            {
+              termId: "0190c0de-0000-7000-8000-000000000101",
+              label: "Turnus 1",
+              pending: 1,
+              unplaced: 2,
+            },
+            {
+              termId: "0190c0de-0000-7000-8000-000000000102",
+              label: "Turnus 2",
+              pending: 3,
+              unplaced: 1,
+            },
+          ],
+        }),
+      ),
+    )
+  },
+  play: async ({ canvas, userEvent }) => {
+    await showsHeading("Letní tábor Modrá Hora 2027")({ canvas })
+    // The region is read again after the data arrive: loading renders another element.
+    await expect(await canvas.findByText("Počet úkolů:")).toBeInTheDocument()
+    const region = within(canvas.getByRole("region", { name: /^K vyřízení/ }))
+    // Žádosti, pending ×2 and unplaced ×2: five lines.
+    await expect(region.getByText("5")).toBeVisible()
+    await expect(region.getByRole("link", { name: /Žádosti o změnu/ })).toBeVisible()
+    const toggle = region.getByRole("button", { name: /K vyřízení/ })
+    await expect(toggle).toHaveAttribute("aria-expanded", "true")
+    await userEvent.click(toggle)
+    await expect(toggle).toHaveAttribute("aria-expanded", "false")
+    // The badge stays in view while the list is folded.
+    await expect(region.getByText("5")).toBeVisible()
+    // Leave the stored state as found, so other stories show the section open.
+    await userEvent.click(toggle)
   },
 }
 
