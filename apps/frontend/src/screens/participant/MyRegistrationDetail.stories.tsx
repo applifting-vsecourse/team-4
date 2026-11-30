@@ -260,8 +260,11 @@ export const AwaitingConfirmation: Story = {
     )
   },
   play: async ({ canvas }) => {
-    await showsText("Předběžná cena vybraných termínů 9 000 Kč")
-    await showsText(/Zatím nic neplaťte/)
+    // The Platba card carries the preliminary price; the top card is only for a debt or an overpayment.
+    const price = await canvas.findByText("Předběžná cena vybraných termínů", { selector: "dt" })
+    await expect(price.nextElementSibling).toHaveTextContent("9 000 Kč")
+    await showsText("Zatím nic neplaťte. Platit budete až za termíny, které organizátor potvrdí.")
+    await expect(canvas.queryByRole("region", { name: "Stav platby" })).not.toBeInTheDocument()
     await expect(canvas.queryByText("Zbývá zaplatit")).not.toBeInTheDocument()
     await expect(canvas.queryByRole("link", { name: "Platební údaje" })).not.toBeInTheDocument()
   },
@@ -281,6 +284,7 @@ export const WaitlistedOnly: Story = {
   },
   play: async ({ canvas }) => {
     await showsText(/Zatím nic neplaťte/)
+    await expect(canvas.queryByRole("region", { name: "Stav platby" })).not.toBeInTheDocument()
     await expect(canvas.queryByText("Zbývá zaplatit")).not.toBeInTheDocument()
   },
 }
@@ -289,6 +293,14 @@ export const WaitlistedOnly: Story = {
 export const MixedPartlyPaid: Story = {
   play: async ({ canvas, canvasElement }) => {
     const status = await canvas.findByRole("region", { name: "Stav platby" })
+    // Payments and changes sit in the aside; the terms stay in the main column.
+    const aside = canvas.getByRole("complementary", { name: "Platby a změny" })
+    await expect(
+      within(aside).getByText("Platba", { selector: "[data-slot=card-title]" }),
+    ).toBeVisible()
+    await expect(
+      within(aside).queryByText("Termíny", { selector: "[data-slot=card-title]" }),
+    ).not.toBeInTheDocument()
     await expect(within(status).getByText("Zbývá zaplatit")).toBeVisible()
     await expect(within(status).getByText("2 500 Kč")).toBeVisible()
     await expect(canvas.queryByText("Cena celkem")).not.toBeInTheDocument()
@@ -299,6 +311,27 @@ export const MixedPartlyPaid: Story = {
     )
     await expect(canvasElement.querySelector("#platba")).not.toBeNull()
   },
+}
+
+/** The debt on a phone: the balance card comes first, the title actions wrap, nothing scrolls sideways. */
+export const MixedPartlyPaidMobile: Story = {
+  globals: { ...MOBILE, theme: "light" },
+  play: async (context) => {
+    await MixedPartlyPaid.play?.(context)
+    const status = context.canvas.getByRole("region", { name: "Stav platby" })
+    const terms = context.canvas.getByText("Termíny", { selector: "[data-slot=card-title]" })
+    await expect(
+      status.compareDocumentPosition(terms) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    const root = context.canvasElement.ownerDocument.documentElement
+    await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth)
+  },
+}
+
+/** The red amount on the dark card (axe checks its contrast). */
+export const MixedPartlyPaidDark: Story = {
+  globals: { theme: "dark" },
+  play: (context) => MixedPartlyPaid.play?.(context),
 }
 
 /** Confirmed and fully paid: "Zaplaceno", no further payment offered. */
@@ -324,6 +357,7 @@ export const MixedPaidInFull: Story = {
   },
   play: async ({ canvas }) => {
     await showsText("Zaplaceno")
+    await expect(canvas.queryByRole("region", { name: "Stav platby" })).not.toBeInTheDocument()
     await expect(canvas.queryByRole("link", { name: "Platební údaje" })).not.toBeInTheDocument()
     await expect(
       canvas.queryByRole("img", { name: "QR kód s odkazem na platbu" }),
@@ -354,7 +388,9 @@ export const Overpaid: Story = {
   },
   play: async ({ canvas }) => {
     await showsText(/O naložení s přeplatkem se domluvte s organizátorem/)
-    await expect(canvas.getByText("500 Kč", { selector: "strong" })).toBeVisible()
+    const status = canvas.getByRole("region", { name: "Stav platby" })
+    await expect(within(status).getByText("Přeplatek")).toBeVisible()
+    await expect(within(status).getByText("500 Kč")).toBeVisible()
     await expect(canvas.queryByText("Zbývá zaplatit")).not.toBeInTheDocument()
   },
 }
@@ -374,6 +410,7 @@ export const FreeConfirmed: Story = {
   },
   play: async ({ canvas }) => {
     await showsText("Potvrzená účast je zdarma, nic neplatíte.")
+    await expect(canvas.queryByRole("region", { name: "Stav platby" })).not.toBeInTheDocument()
     await expect(canvas.queryByText(/Předběžná cena/)).not.toBeInTheDocument()
   },
 }
@@ -400,7 +437,10 @@ export const RegistrationCancelled: Story = {
     await showsText("Odhlášená přihláška")
     await showsText("Účast zrušena")
     await showsText(/O naložení s přeplatkem se domluvte s organizátorem/)
-    await expect(context.canvas.getByText("2 000 Kč", { selector: "strong" })).toBeVisible()
+    // What was paid stays as an overpayment, so the red card shows even here.
+    const status = context.canvas.getByRole("region", { name: "Stav platby" })
+    await expect(within(status).getByText("Přeplatek")).toBeVisible()
+    await expect(within(status).getByText("2 000 Kč")).toBeVisible()
     await expect(context.canvas.queryByText(/Předběžná cena/)).not.toBeInTheDocument()
     await expect(
       context.canvas.queryByRole("button", { name: "Zrušit účast" }),
