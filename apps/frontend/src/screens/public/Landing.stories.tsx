@@ -21,7 +21,8 @@ const catalogSection = (canvasElement: HTMLElement) =>
 // Every way in stays available, whatever the catalog holds (F58).
 const keepsWaysIn = async ({ canvasElement }: Pick<StoryContext, "canvasElement">) => {
   const entries = within(canvasElement).getByRole("navigation", { name: "Vstup do aplikace" })
-  await expect(within(entries).getByRole("link", { name: "Katalog akcí" })).toHaveAttribute(
+  const primary = within(canvasElement).getByRole("navigation", { name: "Hlavní navigace" })
+  await expect(within(primary).getByRole("link", { name: "Katalog akcí" })).toHaveAttribute(
     "href",
     "/events",
   )
@@ -29,15 +30,15 @@ const keepsWaysIn = async ({ canvasElement }: Pick<StoryContext, "canvasElement"
     "href",
     "/my-registrations",
   )
-  await expect(within(entries).getByRole("link", { name: "Organizátor" })).toHaveAttribute(
+  await expect(within(entries).getByRole("link", { name: "Správa akcí" })).toHaveAttribute(
     "href",
-    "/login",
+    "/organizations",
   )
   await expect(
     catalogSection(canvasElement).getByRole("link", { name: "Celý katalog" }),
   ).toHaveAttribute("href", "/events")
   const audience = within(
-    within(canvasElement).getByRole("navigation", { name: "Informace o akc.io" }),
+    within(canvasElement).getByRole("navigation", { name: "Hlavní navigace" }),
   )
   await expect(audience.getByRole("link", { name: "Pro účastníky" })).toHaveAttribute(
     "href",
@@ -72,6 +73,10 @@ export const Landing: Story = {
   },
   play: async (context) => {
     await showsCards(3)(context)
+    const header = within(context.canvas.getByRole("banner"))
+    for (const nav of header.getAllByRole("navigation")) {
+      await expect(within(nav).queryByRole("link", { current: "page" })).not.toBeInTheDocument()
+    }
     const link = catalogSection(context.canvasElement).getByRole("link", {
       name: "Letní tábor Modrá Hora 2027",
     })

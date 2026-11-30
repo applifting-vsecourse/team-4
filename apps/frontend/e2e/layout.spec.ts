@@ -200,10 +200,12 @@ test("public pages share their header and the organizer keeps the workspace navi
   await page.goto("/")
   const landing = await headerEntries(page)
   expect(landing.map((entry) => entry.name)).toEqual(
-    expect.arrayContaining(["Katalog akcí", "Moje přihlášky", "Organizátor"]),
+    expect.arrayContaining(["Katalog akcí", "Moje přihlášky", "Správa akcí"]),
   )
 
   const visitorPages = [
+    "/for-participants",
+    "/for-organizers",
     "/events",
     `/e/${event.publicId}`,
     `/e/${event.publicId}/registration`,
@@ -215,24 +217,7 @@ test("public pages share their header and the organizer keeps the workspace navi
     await page.goto(path)
     await expect(page.getByRole("heading").first()).toBeVisible()
     const entries = await headerEntries(page)
-    if (path === "/my-registrations") {
-      expect
-        .soft(
-          entries.map((entry) => entry.name),
-          path,
-        )
-        .toEqual(
-          expect.arrayContaining(["akc.io", "Katalog akcí", "Moje přihlášky", "Toggle theme"]),
-        )
-      expect
-        .soft(
-          entries.map((entry) => entry.name),
-          path,
-        )
-        .not.toContain("Organizátor")
-    } else {
-      expect.soft(entries, path).toEqual(expect.arrayContaining(landing))
-    }
+    expect.soft(entries, path).toEqual(landing)
   }
 
   // A signed-in organizer's own menu closes the row after the same entries.

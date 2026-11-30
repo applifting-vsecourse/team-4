@@ -28,12 +28,14 @@ test("the participant saves a profile that prefills the next registration", asyn
   await page.goto(`/my-registrations/verify?token=${await createMagicLink(jana.email)}`)
   await expect(page.getByRole("heading", { name: "Moje přihlášky", level: 1 })).toBeVisible()
 
-  // The participant's own navigation, no organizer entry, no e-mail in the header.
+  // Public navigation stays available; the email stays inside the account menu.
   const header = page.getByRole("banner")
-  const portal = header.getByRole("navigation", { name: "Účastnický portál" })
+  const portal = header.getByRole("navigation", { name: "Vstup do aplikace" })
   await expect(portal.getByRole("link", { name: "Moje přihlášky" })).toBeVisible()
-  await expect(portal.getByRole("link", { name: "Katalog akcí" })).toBeVisible()
-  await expect(header.getByRole("link", { name: "Organizátor" })).toHaveCount(0)
+  await expect(header.getByRole("link", { name: "Katalog akcí" })).toBeVisible()
+  await expect(portal.getByRole("link", { name: "Správa akcí" })).toBeVisible()
+  await expect(header.getByRole("link", { name: "Pro účastníky" })).toBeVisible()
+  await expect(header.getByRole("link", { name: "Pro organizátory" })).toBeVisible()
   await expect(header.getByText(jana.email)).toHaveCount(0)
 
   await header.getByRole("button", { name: "Účet" }).click()

@@ -52,7 +52,7 @@ function PublicRegistrationPage() {
   const queryClient = useQueryClient()
 
   return (
-    <PublicShell header={<ParticipantAwareHeader />}>
+    <PublicShell header={<ParticipantAwareHeader isCatalogActive={event?.isPublished} />}>
       <Seo title={event?.name ?? "Akce není dostupná"} />
       {event ? (
         <PublicEventView

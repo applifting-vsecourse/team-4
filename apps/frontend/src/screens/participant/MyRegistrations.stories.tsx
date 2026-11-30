@@ -29,9 +29,13 @@ type Story = StoryObj<typeof meta>
 export const MyRegistrations: Story = {
   play: async (context) => {
     await showsHeading("Jarní výlet na Sněžku")(context)
-    // The way back to the catalogue sits above the title.
+    const header = within(context.canvasElement.querySelector("header")!)
+    await expect(
+      header.getByRole("link", { name: "Moje přihlášky", current: "page" }),
+    ).toHaveAttribute("data-variant", "secondary")
     const page = within(context.canvasElement.querySelector("main")!)
-    await expect(page.getByRole("link", { name: "Katalog akcí" })).toHaveAttribute(
+    await expect(page.queryByRole("link", { name: "Katalog akcí" })).not.toBeInTheDocument()
+    await expect(header.getByRole("link", { name: "Katalog akcí" })).toHaveAttribute(
       "href",
       "/events",
     )
@@ -51,7 +55,15 @@ export const Empty: Story = {
   beforeEach: ({ msw }) => {
     msw.use(http.get(apiUrl(LIST), () => HttpResponse.json({ registrations: [] })))
   },
-  play: () => showsText("Zatím nemáte žádné přihlášky"),
+  play: async (context) => {
+    await showsText("Zatím nemáte žádné přihlášky")
+    const page = within(context.canvasElement.querySelector("main")!)
+    await expect(page.getByRole("link", { name: "Prohlédnout katalog akcí" })).toHaveAttribute(
+      "href",
+      "/events",
+    )
+    await expect(page.queryByRole("link", { name: "Katalog akcí" })).not.toBeInTheDocument()
+  },
 }
 
 /** The first load failed: an error, never an empty list. */

@@ -47,7 +47,7 @@ function CatalogEventPage() {
   const { data: event } = useSuspenseQuery(catalogEventQueryOptions(publicId))
 
   return (
-    <PublicShell header={<ParticipantAwareHeader />}>
+    <PublicShell header={<ParticipantAwareHeader isCatalogActive />}>
       <Seo title={event?.name ?? "Akce není dostupná"} />
       <BackToCatalog />
       {event ? (
@@ -70,7 +70,7 @@ function CatalogEventErrorPage() {
   const { reset } = useQueryErrorResetBoundary()
 
   return (
-    <PublicShell header={<ParticipantAwareHeader />}>
+    <PublicShell header={<ParticipantAwareHeader isCatalogActive />}>
       <Seo title="Detail akce se nepodařilo načíst" />
       <BackToCatalog />
       <LoadError

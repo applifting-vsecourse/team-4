@@ -1,7 +1,8 @@
 import { IconLogout } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { ActionTooltip } from "@/components/ActionTooltip"
+import { AccountAvatarButton } from "@/components/ui/account-avatar-button"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -40,16 +41,12 @@ export function HeaderMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Uživatelské menu"
-          className="rounded-full"
-        >
-          <Avatar className="size-8">
-            <AvatarFallback className="text-foreground">{initials}</AvatarFallback>
-          </Avatar>
-        </Button>
+        <ActionTooltip label="Účet organizátora">
+          <AccountAvatarButton
+            initials={initials}
+            aria-label="Uživatelské menu"
+          />
+        </ActionTooltip>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"

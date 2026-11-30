@@ -4,9 +4,7 @@ import { cn } from "@/lib/utils"
 
 import { ParticipantAwareHeader } from "@/features/participant-access/components/ParticipantAwareHeader"
 
-// Frame of the participant pages. Signed in, the header is the participant's
-// portal with the account menu (S4-08); a participant link never opens
-// organizer access.
+// Participant pages keep the public navigation and the shared participant account.
 export function ParticipantLayout({
   children,
   isWide = false,
@@ -17,7 +15,7 @@ export function ParticipantLayout({
 }) {
   return (
     <>
-      <ParticipantAwareHeader variant="participant" />
+      <ParticipantAwareHeader />
       <main className="min-h-svh min-w-0">
         <div
           className={cn(

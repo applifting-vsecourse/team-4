@@ -29,6 +29,13 @@ export const Catalog: Story = {
   play: async (context) => {
     await showsHeading("Katalog akcí")(context)
     const canvas = within(context.canvasElement)
+    const header = within(context.canvasElement.querySelector("header")!)
+    await expect(
+      header.getByRole("link", { name: "Katalog akcí", current: "page" }),
+    ).toHaveAttribute("data-variant", "secondary")
+    await expect(header.getByRole("link", { name: "Pro účastníky" })).not.toHaveAttribute(
+      "aria-current",
+    )
     const filters = canvas.getByRole("button", { name: "Filtry (0)" })
     await expect(filters).toHaveAttribute("aria-expanded", "false")
     await expect(canvas.queryByLabelText("Místo")).not.toBeInTheDocument()
@@ -193,6 +200,9 @@ export const MobileSignedOutNavigation: Story = {
     await userEvent.click(header.getByRole("button", { name: "Otevřít menu" }))
     const dialog = await within(document.body).findByRole("dialog", { name: "Menu" })
     await expect(within(dialog).getByRole("link", { name: "Moje přihlášky" })).toBeVisible()
+    await expect(
+      within(dialog).getByRole("link", { name: "Katalog akcí", current: "page" }),
+    ).toHaveAttribute("data-variant", "secondary")
   },
 }
 
@@ -206,7 +216,7 @@ export const DarkDesktopAccount: Story = {
     await showsHeading("Katalog akcí")({ canvas })
     const header = within(canvasElement.querySelector("header")!)
     await expect(await header.findByRole("button", { name: "Účet" })).toBeVisible()
-    await expect(header.getByRole("link", { name: "Organizátor" })).toBeVisible()
+    await expect(header.getByRole("link", { name: "Správa akcí" })).toBeVisible()
     await expect(header.getByRole("button", { name: "Toggle theme" })).toBeVisible()
   },
 }

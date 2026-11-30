@@ -24,28 +24,25 @@ vi.mock("@/lib/api-client", () => ({
   HTTPError: FakeHTTPError,
 }))
 
-// The detail link needs a router; the list only needs it to render the href.
+// These tests only need the catalog and registration links to render their hrefs.
 vi.mock("@tanstack/react-router", () => ({
   Link: ({
     children,
     params,
+    to,
     ...rest
   }: {
     children: React.ReactNode
-    params: { registrationId: string }
+    params?: { registrationId: string }
+    to: string
   }) => (
     <a
-      href={`/my-registrations/${params.registrationId}`}
+      href={params ? to.replace("$registrationId", params.registrationId) : to}
       {...rest}
     >
       {children}
     </a>
   ),
-  createLink:
-    (Anchor: React.ComponentType<React.AnchorHTMLAttributes<HTMLAnchorElement>>) =>
-    ({ children, to }: { children: React.ReactNode; to: string }) => (
-      <Anchor href={to}>{children}</Anchor>
-    ),
 }))
 
 const T1 = "0190c0de-0000-7000-8000-000000000001"

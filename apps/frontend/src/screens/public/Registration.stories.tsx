@@ -95,6 +95,10 @@ async function register(context: Pick<StoryContext, "canvas">, isConfirming = tr
 export const Form: Story = {
   play: async (context) => {
     await showsHeading(PUBLIC_EVENT.name)(context)
+    const header = within(context.canvasElement.querySelector("header")!)
+    await expect(
+      header.getByRole("link", { name: "Katalog akcí", current: "page" }),
+    ).toHaveAttribute("data-variant", "secondary")
     const { canvas } = context
     const back = within(context.canvasElement).getByRole("link", { name: "Zpět na detail akce" })
     await expect(back).toHaveAttribute("href", `/e/${PUBLIC_ID}`)
@@ -103,6 +107,23 @@ export const Form: Story = {
     await expect(steps.getAllByRole("listitem")).toHaveLength(4)
     await expect(canvas.getByRole("checkbox", { name: /Turnus 1/ })).toBeVisible()
     await expect(canvas.queryByRole("radio", { name: "Žena" })).not.toBeInTheDocument()
+  },
+}
+
+/** A direct invitation to an unpublished event does not select the public catalog. */
+export const UnpublishedEventNavigation: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...publicEventHandlers.detail({ ...PUBLIC_EVENT, isPublished: false }))
+  },
+  play: async (context) => {
+    await showsHeading(PUBLIC_EVENT.name)(context)
+    const header = within(context.canvasElement.querySelector("header")!)
+    await expect(header.getByRole("link", { name: "Katalog akcí" })).not.toHaveAttribute(
+      "aria-current",
+    )
+    await expect(
+      context.canvas.queryByRole("link", { name: "Zpět na detail akce" }),
+    ).not.toBeInTheDocument()
   },
 }
 

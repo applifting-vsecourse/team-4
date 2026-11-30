@@ -1,6 +1,5 @@
 import type { ReactNode } from "react"
 
-import { Header } from "@/components/Header/Header"
 import { Card, CardContent } from "@/components/ui/card"
 
 type AuthLayoutProps = {
@@ -8,17 +7,18 @@ type AuthLayoutProps = {
   description: string
   children: ReactNode
   footer: ReactNode
+  header: ReactNode
 }
 
 /**
  * Sign-in / sign-up pages keep the app chrome and use the same card surface as
- * the participant's magic-link sign-in. The header has no account action here:
- * nobody is signed in yet.
+ * the participant's magic-link sign-in. A participant can already be signed in
+ * while opening organizer access, so the page supplies the shared account header.
  */
-export function AuthLayout({ title, description, children, footer }: AuthLayoutProps) {
+export function AuthLayout({ title, description, children, footer, header }: AuthLayoutProps) {
   return (
     <>
-      <Header />
+      {header}
       <main className="min-h-svh">
         <section className="mx-auto w-full max-w-md px-4 py-12 md:py-16">
           <Card>

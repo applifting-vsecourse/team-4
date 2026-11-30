@@ -11,7 +11,7 @@ test("the landing page leads organizers and participants to different sign-ins",
   const entries = page.getByRole("navigation", { name: "Vstup do aplikace" })
 
   await page.goto("/")
-  await entries.getByRole("link", { name: "Organizátor", exact: true }).click()
+  await entries.getByRole("link", { name: "Správa akcí", exact: true }).click()
   await expect(page.getByLabel("Heslo")).toBeVisible()
   await expect(page.getByRole("link", { name: "Registrovat organizátora" })).toBeVisible()
 
@@ -31,7 +31,7 @@ test("the landing page leads a visitor to the public catalog without signing in"
 
   await page.goto("/")
   await page
-    .getByRole("navigation", { name: "Vstup do aplikace" })
+    .getByRole("navigation", { name: "Hlavní navigace" })
     .getByRole("link", { name: "Katalog akcí" })
     .click()
   await expect(page).toHaveURL(/\/events$/)
@@ -41,7 +41,7 @@ test("the landing page leads to the organizer and participant pages, which survi
   page,
 }) => {
   await page.goto("/")
-  const audience = page.getByRole("navigation", { name: "Informace o akc.io" })
+  const audience = page.getByRole("navigation", { name: "Hlavní navigace" })
   await audience.getByRole("link", { name: "Pro organizátory" }).click()
   await expect(page).toHaveURL(/\/for-organizers$/)
   await page.reload()
