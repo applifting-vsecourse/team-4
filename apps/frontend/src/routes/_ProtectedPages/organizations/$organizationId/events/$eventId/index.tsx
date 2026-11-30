@@ -17,7 +17,7 @@ import { OpeningReadiness } from "@/features/events/components/OpeningReadiness"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
 import { EventOverviewSummary } from "@/features/registrations/components/EventOverviewSummary"
-import { PendingApprovalsSummary } from "@/features/registrations/components/PendingApprovalsSummary"
+import { EventToDo } from "@/features/registrations/components/EventToDo"
 
 // Management of one event: its details, terms (S2-04), rooms (S2-05) and payments (S2-09).
 export const Route = createFileRoute(
@@ -68,7 +68,7 @@ function EventPage() {
           />
         ) : null}
         {event.status !== "draft" ? (
-          <PendingApprovalsSummary
+          <EventToDo
             organizationId={organizationId}
             eventId={eventId}
           />

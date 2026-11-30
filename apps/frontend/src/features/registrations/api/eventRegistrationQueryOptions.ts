@@ -5,6 +5,7 @@ import { api } from "@/lib/api-client"
 import {
   changeFormSchema,
   eventPaymentsSchema,
+  eventToDoSchema,
   registrationDetailSchema,
   registrationListSchema,
   type RegistrationFilter,
@@ -22,6 +23,8 @@ export const eventRegistrationKeys = {
     [...eventRegistrationKeys.event(organizationId, eventId), "detail", registrationId] as const,
   payments: (organizationId: string, eventId: string) =>
     [...eventRegistrationKeys.event(organizationId, eventId), "payments"] as const,
+  toDo: (organizationId: string, eventId: string) =>
+    [...eventRegistrationKeys.event(organizationId, eventId), "to-do"] as const,
 }
 
 const registrationsPath = (organizationId: string, eventId: string) =>
@@ -127,5 +130,18 @@ export const eventPaymentsQueryOptions = (organizationId: string, eventId: strin
     queryFn: async () =>
       eventPaymentsSchema.parse(
         await api.get(`organizations/${organizationId}/events/${eventId}/payments`).json(),
+      ),
+  })
+
+/**
+ * Správa akce → Přehled → K vyřízení (F36). Under the event's key, so a
+ * decision or a change of a registration refreshes it.
+ */
+export const eventToDoQueryOptions = (organizationId: string, eventId: string) =>
+  queryOptions({
+    queryKey: eventRegistrationKeys.toDo(organizationId, eventId),
+    queryFn: async () =>
+      eventToDoSchema.parse(
+        await api.get(`organizations/${organizationId}/events/${eventId}/to-do`).json(),
       ),
   })

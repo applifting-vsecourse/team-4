@@ -1,11 +1,13 @@
 import {
   changeFormSchema,
   eventPaymentsSchema,
+  eventToDoSchema,
   registrationDetailSchema,
   registrationListSchema,
   registrationSummarySchema,
   type ChangeForm,
   type EventPayments,
+  type EventToDo,
   type RegistrationDetail,
   type RegistrationList,
   type RegistrationSummary,
@@ -229,4 +231,19 @@ export function makeEventWithoutPayments(): EventPayments {
         },
   )
   return eventPaymentsSchema.parse({ payments: [], balances: balancesOf(unpaid) })
+}
+
+/**
+ * K vyřízení of the summer camp (F36): Turnus 1 has someone waiting for the
+ * evaluation and a confirmed person without a room; Turnus 2 is settled.
+ */
+export function makeEventToDo(overrides: Partial<EventToDo> = {}): EventToDo {
+  return eventToDoSchema.parse({
+    pendingRequestCount: 0,
+    terms: [
+      { termId: uuid(101), label: "Turnus 1", pending: 1, unplaced: 1 },
+      { termId: uuid(102), label: "Turnus 2", pending: 0, unplaced: 0 },
+    ],
+    ...overrides,
+  })
 }
