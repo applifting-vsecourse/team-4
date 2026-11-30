@@ -5,6 +5,7 @@ import { Module } from '@nestjs/common';
 import { EventPaymentsController } from './controllers/event-payments.controller';
 import { EventRegistrationsController } from './controllers/event-registrations.controller';
 import { EventRoommateWishesController } from './controllers/event-roommate-wishes.controller';
+import { EventToDoController } from './controllers/event-to-do.controller';
 import { ParticipantRegistrationsController } from './controllers/participant-registrations.controller';
 import { ParticipantRoommateWishesController } from './controllers/participant-roommate-wishes.controller';
 import { PaymentsController } from './controllers/payments.controller';
@@ -14,6 +15,7 @@ import { RegistrationChangesController } from './controllers/registration-change
 import { RegistrationQuestionsController } from './controllers/registration-questions.controller';
 import { TransportController } from './controllers/transport.controller';
 import { EventRegistrationsRepository } from './repositories/event-registrations.repository';
+import { EventToDoRepository } from './repositories/event-to-do.repository';
 import { ParticipantRegistrationsRepository } from './repositories/participant-registrations.repository';
 import { ParticipantUpdatesRepository } from './repositories/participant-updates.repository';
 import { PaymentsRepository } from './repositories/payments.repository';
@@ -25,6 +27,7 @@ import { RoommateWishesRepository } from './repositories/roommate-wishes.reposit
 import { TransportRepository } from './repositories/transport.repository';
 import { EventPaymentsService } from './services/event-payments.service';
 import { EventRegistrationsService } from './services/event-registrations.service';
+import { EventToDoService } from './services/event-to-do.service';
 import { ParticipantRegistrationsService } from './services/participant-registrations.service';
 import { ParticipantResultMailService } from './services/participant-result-mail.service';
 import { ParticipantUpdateService } from './services/participant-update.service';
@@ -43,6 +46,7 @@ import { TransportService } from './services/transport.service';
     PublicRegistrationsController,
     EventRegistrationsController,
     EventPaymentsController,
+    EventToDoController,
     PaymentsController,
     ParticipantRegistrationsController,
     RegistrationChangesController,
@@ -55,6 +59,8 @@ import { TransportService } from './services/transport.service';
   providers: [
     TransportService,
     TransportRepository,
+    EventToDoService,
+    EventToDoRepository,
     RegistrationsService,
     RegistrationConfirmationService,
     ParticipantUpdateService,

@@ -127,6 +127,25 @@ export type EventPayment = z.infer<typeof eventPaymentSchema>
 export type RegistrationBalance = z.infer<typeof registrationBalanceSchema>
 export type EventPayments = z.infer<typeof eventPaymentsSchema>
 
+/** One term in K vyřízení (F36): what waits in it. */
+export const termToDoSchema = z.object({
+  termId: z.string().uuid(),
+  label: z.string(),
+  /** Participations waiting for the evaluation. */
+  pending: z.number().int().nonnegative(),
+  /** Confirmed participations without a saved room. */
+  unplaced: z.number().int().nonnegative(),
+})
+
+/** Správa akce → Přehled → K vyřízení (F36). */
+export const eventToDoSchema = z.object({
+  pendingRequestCount: z.number().int().nonnegative(),
+  terms: z.array(termToDoSchema),
+})
+
+export type TermToDo = z.infer<typeof termToDoSchema>
+export type EventToDo = z.infer<typeof eventToDoSchema>
+
 /** The list filters; they live in the URL, so a refresh keeps them. */
 export const registrationFilterSchema = z.object({
   termId: z.string().uuid().optional().catch(undefined),
