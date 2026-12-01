@@ -1,7 +1,8 @@
 import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
+import { delay, http, HttpResponse } from "msw"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
-import { failOn, failsOnRefresh, neverAnswer } from "@/screens/msw"
+import { apiUrl, failOn, failsOnRefresh, neverAnswer } from "@/screens/msw"
 import {
   AT_1440,
   AT_1920,
@@ -15,6 +16,7 @@ import { refresh, showsText } from "@/screens/steps"
 import { mealHandlers } from "@/features/meals/fixtures/handlers"
 import {
   MEAL_OVERVIEW,
+  MEAL_OVERVIEW_EMPTY,
   MEAL_OVERVIEW_LONG,
   MEAL_OVERVIEW_MANY_NOTES,
   MEAL_OVERVIEW_NO_NOTES,
@@ -211,6 +213,33 @@ export const OtherTerm: Story = {
     await userEvent.click(canvas.getByRole("tab", { name: "Turnus 2" }))
     await showsText("V termínu zatím nejsou potvrzení účastníci")
     await expect(canvas.getByRole("link", { name: "Přejít na přihlášky" })).toBeVisible()
+  },
+}
+
+/** An empty term stays inert while another term loads, so its message is not taken for the new term's. */
+export const EmptyTermWhileSwitching: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(apiUrl(MEALS), async ({ params }) => {
+        if (params.termId === MEAL_OVERVIEW.termId) {
+          return HttpResponse.json({ ...MEAL_OVERVIEW_EMPTY, termId: MEAL_OVERVIEW.termId })
+        }
+        await delay("infinite")
+        return HttpResponse.json({})
+      }),
+    )
+  },
+  play: async ({ canvas }) => {
+    const empty = await canvas.findByText(
+      "V termínu zatím nejsou potvrzení účastníci",
+      {},
+      { timeout: 5000 },
+    )
+    await userEvent.click(canvas.getByRole("tab", { name: "Turnus 2" }))
+    await waitFor(() => expect(empty.closest("[inert]")).not.toBeNull())
+    await expect(
+      canvas.getByRole("link", { name: "Přejít na přihlášky", hidden: true }),
+    ).toBeInTheDocument()
   },
 }
 

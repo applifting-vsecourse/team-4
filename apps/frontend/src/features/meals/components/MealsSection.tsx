@@ -11,7 +11,6 @@ import { RefreshButton } from "@/components/RefreshButton"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { formatCalendarRange } from "@/lib/date"
 
 import { mealOverviewQueryOptions } from "@/features/meals/api/mealQueryOptions"
 import { MealCountsTable } from "@/features/meals/components/MealCountsTable"
@@ -67,24 +66,26 @@ export function MealsSection({ organizationId, eventId, termId }: MealsSectionPr
 
           {data ? (
             data.participants === 0 ? (
-              <EmptyState
-                icon={IconToolsKitchen2}
-                title="V termínu zatím nejsou potvrzení účastníci"
-                description="Počty se objeví po potvrzení první přihlášky."
-                action={
-                  <Button
-                    asChild
-                    variant="outline"
-                  >
-                    <Link
-                      to={ROUTES.eventRegistrations}
-                      params={{ organizationId, eventId }}
+              <div inert={isStale}>
+                <EmptyState
+                  icon={IconToolsKitchen2}
+                  title="V termínu zatím nejsou potvrzení účastníci"
+                  description="Počty se objeví po potvrzení první přihlášky."
+                  action={
+                    <Button
+                      asChild
+                      variant="outline"
                     >
-                      Přejít na přihlášky
-                    </Link>
-                  </Button>
-                }
-              />
+                      <Link
+                        to={ROUTES.eventRegistrations}
+                        params={{ organizationId, eventId }}
+                      >
+                        Přejít na přihlášky
+                      </Link>
+                    </Button>
+                  }
+                />
+              </div>
             ) : (
               <div
                 inert={isStale}
@@ -102,10 +103,6 @@ export function MealsSection({ organizationId, eventId, termId }: MealsSectionPr
                   </Card>
                   <MealLegend overview={data} />
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  {data.termLabel} · {formatCalendarRange(data.startDate, data.endDate)}
-                  {isStale ? " – načítá se vybraný termín" : ""}
-                </p>
               </div>
             )
           ) : query.isPending ? (
