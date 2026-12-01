@@ -41,22 +41,26 @@ export function EventToDo(params: EventParams) {
 
   if (items.length > MAX_UNFOLDED_ITEMS) {
     return (
-      <CollapsibleSection
-        headingId="event-todo"
-        title="K vyřízení"
-        badge={
-          <Badge variant="warning">
-            <span className="sr-only">Počet úkolů: </span>
-            {items.length}
-          </Badge>
-        }
-      >
-        {loadError}
-        <ToDoList
-          params={params}
-          items={items}
-        />
-      </CollapsibleSection>
+      <div className={TODO_WIDTH}>
+        <CollapsibleSection
+          headingId="event-todo"
+          title="K vyřízení"
+          badge={
+            <Badge variant="warning">
+              <span className="sr-only">Počet úkolů: </span>
+              {items.length}
+            </Badge>
+          }
+        >
+          <div className="space-y-4">
+            {loadError}
+            <ToDoList
+              params={params}
+              items={items}
+            />
+          </div>
+        </CollapsibleSection>
+      </div>
     )
   }
 
@@ -64,6 +68,7 @@ export function EventToDo(params: EventParams) {
     <PageSection
       title="K vyřízení"
       isBusy={query.isFetching}
+      className={TODO_WIDTH}
     >
       {loadError}
       {query.data ? (
@@ -79,6 +84,11 @@ export function EventToDo(params: EventParams) {
     </PageSection>
   )
 }
+
+// The whole section, its heading and toggle included, at a readable width in every state
+// (loading, error, loaded), so its counts stay next to their labels and the section does
+// not change width (S5-T07).
+const TODO_WIDTH = "max-w-3xl"
 
 const itemsOf = (pendingRequestCount: number, terms: TermToDo[]): ToDoItem[] => [
   ...(pendingRequestCount > 0 ? [{ kind: "requests" as const, count: pendingRequestCount }] : []),

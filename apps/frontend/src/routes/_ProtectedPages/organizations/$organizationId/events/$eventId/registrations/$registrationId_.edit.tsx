@@ -41,7 +41,7 @@ function EditRegistrationPage() {
   const detail = { organizationId, eventId, registrationId }
 
   return (
-    <WorkspacePage>
+    <WorkspacePage width="form">
       <Seo title={`Upravit přihlášku – ${name}`} />
       <PageHeader
         breadcrumb={

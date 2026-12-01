@@ -86,13 +86,16 @@ export function RegistrationsSection({
         />
       }
     >
-      <div className="grid items-start gap-6 lg:grid-cols-4">
-        <RegistrationFilters
-          terms={terms}
-          filter={filter}
-          onChange={onFilterChange}
-        />
-        <div className="min-w-0 space-y-4 lg:col-span-3">
+      {/* A narrow filter panel of a fixed width, so the added width goes to the table (S5-T07). */}
+      <div className="flex flex-col items-start gap-6 lg:flex-row">
+        <div className="w-full lg:w-60 lg:shrink-0">
+          <RegistrationFilters
+            terms={terms}
+            filter={filter}
+            onChange={onFilterChange}
+          />
+        </div>
+        <div className="w-full min-w-0 flex-1 space-y-4">
           {query.isError ? (
             <LoadError
               shownFrom={data ? query.dataUpdatedAt : undefined}
@@ -307,6 +310,7 @@ function RegistrationRow({ link, registration, status, onRecordPayment }: Regist
         link={link}
         firstName={registration.firstName}
         lastName={registration.lastName}
+        canWrap
       >
         <p className="text-xs text-muted-foreground">
           přijato {formatPragueDateTime(registration.receivedAt)}

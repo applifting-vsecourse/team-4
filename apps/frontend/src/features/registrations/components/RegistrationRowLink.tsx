@@ -22,6 +22,8 @@ type RegistrationNameCellProps = {
   link: RegistrationLink
   firstName: string
   lastName: string
+  /** A long name may wrap, so a narrow table keeps its other columns in view. */
+  canWrap?: boolean
   children?: ReactNode
 }
 
@@ -32,10 +34,11 @@ export function RegistrationNameCell({
   link,
   firstName,
   lastName,
+  canWrap = false,
   children,
 }: RegistrationNameCellProps) {
   return (
-    <TableCell className="relative">
+    <TableCell className={canWrap ? "relative min-w-40 whitespace-normal" : "relative"}>
       <Link
         to={ROUTES.registration}
         {...toLink(link)}

@@ -182,21 +182,21 @@ function RegistrationPage() {
               />
             }
             wishes={
-              <>
-                <OrganizerRoommateWishes
-                  organizationId={organizationId}
-                  eventId={eventId}
-                  registrationId={registrationId}
-                />
-                <RegistrationRoomPlacements
-                  organizationId={organizationId}
-                  eventId={eventId}
-                  registrationId={registrationId}
-                  confirmedTerms={registration.data.terms.filter(
-                    (candidate) => candidate.status === "confirmed",
-                  )}
-                />
-              </>
+              <OrganizerRoommateWishes
+                organizationId={organizationId}
+                eventId={eventId}
+                registrationId={registrationId}
+              />
+            }
+            placements={
+              <RegistrationRoomPlacements
+                organizationId={organizationId}
+                eventId={eventId}
+                registrationId={registrationId}
+                confirmedTerms={registration.data.terms.filter(
+                  (candidate) => candidate.status === "confirmed",
+                )}
+              />
             }
           />
         }
@@ -226,7 +226,12 @@ function RegistrationPage() {
             />
           </>
         }
-        needs={<RegistrationNeedsSummary values={registration.data.needs} />}
+        needs={
+          <RegistrationNeedsSummary
+            values={registration.data.needs}
+            layout="grid"
+          />
+        }
       />
     </WorkspacePage>
   )

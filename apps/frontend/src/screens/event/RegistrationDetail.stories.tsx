@@ -1,16 +1,29 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
 import { http, HttpResponse } from "msw"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { apiUrl, failOn, failsOnRefresh } from "@/screens/msw"
-import { eventUrl, organizerBackend, screenMeta, showsHeading } from "@/screens/screenMeta"
+import {
+  AT_1024,
+  AT_1440,
+  AT_1920,
+  eventUrl,
+  fitsTheWindow,
+  organizerBackend,
+  screenMeta,
+  showsHeading,
+} from "@/screens/screenMeta"
 import { openDialog, refresh, showsText } from "@/screens/steps"
 
 import { organizerRoommateWishesSchema } from "@/features/registrations/api/roommateWishSchemas"
 import { registrationHandlers } from "@/features/registrations/fixtures/handlers"
 import { SCHOOL, TROOP } from "@/features/registrations/fixtures/questions"
 import { makeOwnChange } from "@/features/registrations/fixtures/registrationChanges"
-import { makeRegistrationDetail, TERM_JULY } from "@/features/registrations/fixtures/registrations"
+import {
+  makeRegistrationDetail,
+  TERM_AUGUST,
+  TERM_JULY,
+} from "@/features/registrations/fixtures/registrations"
 import { ORGANIZER_WISHES, STORED_WISHES } from "@/features/registrations/fixtures/roommateWishes"
 
 const REGISTRATION_ID = makeRegistrationDetail().id
@@ -379,4 +392,99 @@ export const OpenedAtDiet: Story = {
       { timeout: 5000 },
     )
   },
+}
+
+const LONG_NAME = "Maximilián Alexandr Procházka-Dvořáček"
+const longContent = () =>
+  http.get(apiUrl(DETAIL), () =>
+    HttpResponse.json(
+      makeRegistrationDetail({
+        firstName: "Maximilián Alexandr",
+        lastName: "Procházka-Dvořáček",
+        email: "maximilian.alexandr.prochazka-dvoracek@velmi-dlouha-domena-oddilu.example.cz",
+        terms: [TERM_JULY, TERM_AUGUST],
+        amountDueMinor: 12_450_000,
+        paidMinor: 150_000,
+        balanceMinor: 12_300_000,
+        paymentState: "partial",
+        answers: [
+          {
+            questionId: SCHOOL.id,
+            question: SCHOOL.label,
+            isRequired: true,
+            optionId: SCHOOL.options[1]!.id,
+            option: SCHOOL.options[1]!.label,
+          },
+          {
+            questionId: TROOP.id,
+            question: TROOP.label,
+            isRequired: false,
+            optionId: null,
+            option: null,
+          },
+        ],
+        needs: {
+          transportThere: "own",
+          transportThereNote: "Přiveze ho babička v sobotu dopoledne, asi kolem desáté hodiny.",
+          transportBack: "shared",
+          transportBackNote: "",
+          hasNoDietRestriction: false,
+          diet: ["vegetarian", "gluten_free"],
+          dietNote: "Nejí houby ani ořechy; při kontaktu s ořechy má silnou alergickou reakci.",
+          health:
+            "Astma – inhalátor nosí stále u sebe.\nAlergie na pyl a roztoče, užívá antihistaminika.",
+        },
+      }),
+    ),
+  )
+
+/** The short values sit side by side; the remaining amount and its action open the page (S5-T07). */
+async function groupsLongContent({ canvas }: Pick<StoryContext, "canvas">) {
+  await showsHeading(LONG_NAME)({ canvas })
+  const aside = within(canvas.getByRole("complementary", { name: "Platba a kontakt" }))
+  for (const element of [
+    aside.getByText("Zbývá zaplatit"),
+    aside.getByRole("button", { name: "Zaznamenat platbu" }),
+  ]) {
+    await expect(element.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight)
+  }
+  const answers = within(canvas.getByRole("region", { name: "Otázky pořadatele" }))
+  const [school, troop] = [answers.getByText(SCHOOL.label), answers.getByText(TROOP.label)]
+  await expect(school.getBoundingClientRect().top).toBe(troop.getBoundingClientRect().top)
+  const [there, back] = [
+    canvas.getByText("Doprava tam", { selector: "dt" }),
+    canvas.getByText("Doprava zpět", { selector: "dt" }),
+  ]
+  await expect(there.getBoundingClientRect().top).toBe(back.getBoundingClientRect().top)
+  const gender = canvas.getByText("Pohlaví pro ubytování", { selector: "dt" })
+  const wishes = await canvas.findByText("Přání na spolubydlící", { selector: "dt" })
+  await expect(gender.getBoundingClientRect().top).toBe(wishes.getBoundingClientRect().top)
+  await fitsTheWindow()
+}
+
+/** At 1024 px in the dark theme, with a long name, e-mail, amounts and answers. */
+export const LongContentAt1024Dark: Story = {
+  globals: { ...AT_1024, theme: "dark" },
+  beforeEach: ({ msw }) => {
+    msw.use(longContent())
+  },
+  play: groupsLongContent,
+}
+
+/** At 1440 px, with long content. */
+export const LongContentAt1440: Story = {
+  globals: AT_1440,
+  beforeEach: ({ msw }) => {
+    msw.use(longContent())
+  },
+  play: groupsLongContent,
+}
+
+/** At 1920 px, with long content. */
+export const LongContentAt1920: Story = {
+  globals: AT_1920,
+  beforeEach: ({ msw }) => {
+    msw.use(longContent())
+  },
+  play: groupsLongContent,
 }

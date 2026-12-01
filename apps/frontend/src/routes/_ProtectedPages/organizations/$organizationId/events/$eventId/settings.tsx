@@ -124,7 +124,7 @@ function EventPage() {
   }
 
   return (
-    <WorkspacePage>
+    <WorkspacePage width="form">
       <Seo title="Nastavení" />
       <PageHeader
         title="Nastavení"
@@ -178,13 +178,20 @@ function EventPage() {
               >
                 <Card>
                   <CardContent>
-                    <DefinitionList layout="stacked">
-                      <DefinitionRow label="Název">{event.name}</DefinitionRow>
-                      <DefinitionRow label="Místo">{event.location}</DefinitionRow>
-                      <DefinitionRow label="Popis">
-                        <span className="whitespace-pre-line">{event.description}</span>
-                      </DefinitionRow>
-                    </DefinitionList>
+                    <div className="space-y-4">
+                      <DefinitionList layout="grid">
+                        <DefinitionRow label="Název">{event.name}</DefinitionRow>
+                        <DefinitionRow label="Místo">{event.location}</DefinitionRow>
+                      </DefinitionList>
+                      <DefinitionList
+                        layout="stacked"
+                        className="max-w-prose"
+                      >
+                        <DefinitionRow label="Popis">
+                          <span className="whitespace-pre-line">{event.description}</span>
+                        </DefinitionRow>
+                      </DefinitionList>
+                    </div>
                   </CardContent>
                 </Card>
               </CollapsibleSection>
