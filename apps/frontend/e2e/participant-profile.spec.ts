@@ -96,6 +96,8 @@ test("after logging out no registration form is prefilled, not even going back",
   await toRegistrationStep(page, "Termíny", "Účastník a kontakt")
   await expect(page.getByLabel("Jméno")).toHaveValue("Olga")
   await page.getByRole("banner").getByRole("link", { name: "Moje přihlášky" }).click()
+  // The destination replaces the public header; open its menu after the route has rendered.
+  await expect(page.getByRole("heading", { name: "Moje přihlášky", level: 1 })).toBeVisible()
   await page.getByRole("button", { name: "Účet" }).click()
   await page.getByRole("menuitem", { name: "Odhlásit se" }).click()
   await expect(page.getByRole("button", { name: "Účet" })).toBeHidden()
