@@ -28,6 +28,7 @@ export function MealsSection({ organizationId, eventId, termId }: MealsSectionPr
   const { data } = query
   // While the other term loads, the previous counts stay but are not acted on.
   const isStale = Boolean(data) && data?.termId !== termId
+  const hasNotes = Boolean(data?.participants) && (data?.notes.length ?? 0) > 0
 
   return (
     <div className="@container/meals">
@@ -117,7 +118,7 @@ export function MealsSection({ organizationId, eventId, termId }: MealsSectionPr
           ) : null}
         </PageSection>
 
-        {data && data.participants > 0 && data.notes.length > 0 ? (
+        {hasNotes && data ? (
           <div
             inert={isStale}
             className="w-full @5xl/meals:w-96 @5xl/meals:shrink-0"

@@ -83,16 +83,16 @@ export const DailyCounts: Story = {
     ]) {
       await expect(legend.getByText(text, { exact: false })).toBeVisible()
     }
-    // The count columns, the persons one included, are equally wide and sit packed on
-    // the right; the day column takes the rest of the card.
+    // The day column is fixed; the count columns, the persons one included, share the
+    // rest of the card equally, so their width follows how many there are.
     const headers = within(table).getAllByRole("columnheader")
     const width = (header: HTMLElement) => Math.round(header.getBoundingClientRect().width)
     const countWidths = headers.slice(1).map(width)
-    await expect(new Set(countWidths).size).toBe(1)
+    await expect(Math.max(...countWidths) - Math.min(...countWidths)).toBeLessThanOrEqual(1)
     for (const header of headers) {
       await expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth)
     }
-    await expect(width(headers[0]!)).toBeGreaterThan(countWidths[0]!)
+    await expect(width(headers[0]!)).toBeLessThan(countWidths[0]! + 100)
     // A combination stays on one line, so the table needs no sideways scrolling.
     await expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth)
     // A category nobody belongs to is not a column, nor in the legend.
@@ -105,6 +105,37 @@ export const DailyCounts: Story = {
     const total = cells.pop()
     await expect(cells.reduce((sum, count) => sum + count, 0)).toBe(total)
     await expect(total).toBe(MEAL_OVERVIEW.participants)
+  },
+}
+
+/** With few categories the count columns are wider, so a date and its counts stay together. */
+export const FewCategories: Story = {
+  globals: AT_1440,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...mealHandlers.overview([
+        {
+          ...MEAL_OVERVIEW_NO_NOTES,
+          days: MEAL_OVERVIEW_NO_NOTES.days.map((day) => ({
+            ...day,
+            categories: day.categories.slice(0, 1),
+            total: day.categories[0]!.count,
+          })),
+        },
+      ]),
+    )
+  },
+  play: async ({ canvas }) => {
+    const table = await canvas.findByRole(
+      "region",
+      { name: "Tabulka stravování po dnech" },
+      { timeout: 5000 },
+    )
+    const headers = within(table).getAllByRole("columnheader")
+    await expect(headers).toHaveLength(3)
+    await expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth)
+    const day = headers[0]!.getBoundingClientRect().width
+    await expect(headers[1]!.getBoundingClientRect().width).toBeGreaterThan(day * 2)
   },
 }
 
@@ -146,6 +177,15 @@ export const Notes: Story = {
   },
 }
 
+// Aktualizovat and Vytisknout end where the table's card ends.
+const expectActionsAtTableEdge = async (canvas: StoryContext["canvas"], table: HTMLElement) => {
+  const card = table.closest("[data-slot=card]")!
+  const print = canvas.getByRole("button", { name: "Vytisknout" })
+  await expect(
+    Math.abs(print.getBoundingClientRect().right - card.getBoundingClientRect().right),
+  ).toBeLessThan(2)
+}
+
 const sideBySide = async (canvas: StoryContext["canvas"]) => {
   const table = await canvas.findByRole(
     "region",
@@ -177,6 +217,7 @@ export const WidestDesktop: Story = {
     const { table, notes } = await sideBySide(canvas)
     await expect(table.clientWidth).toBeGreaterThan(1000)
     await expect(notes.clientWidth).toBeLessThan(450)
+    await expectActionsAtTableEdge(canvas, table)
   },
 }
 
@@ -193,7 +234,11 @@ export const NoNotes: Story = {
       { timeout: 5000 },
     )
     await expect(canvas.queryByRole("region", { name: "Poznámky ke stravě" })).toBeNull()
-    await expect(table.clientWidth).toBeGreaterThan(1200)
+    // The panel is only as wide as the table needs, and the actions end at the table's edge.
+    const panel = table.closest("[role=tabpanel]")!
+    await expect(panel.getBoundingClientRect().width).toBeLessThanOrEqual(1024)
+    await expect(table.clientWidth).toBeGreaterThan(800)
+    await expectActionsAtTableEdge(canvas, table)
   },
 }
 

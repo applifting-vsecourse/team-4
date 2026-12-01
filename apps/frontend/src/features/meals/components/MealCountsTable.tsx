@@ -34,11 +34,11 @@ export function MealCountsTable({ overview, containerLabel }: MealCountsTablePro
     >
       <TableHeader>
         <TableRow>
-          <TableHead>Den</TableHead>
+          <TableHead className="w-40">Den</TableHead>
           {columns.map((column) => (
             <TableHead
               key={categoryKey(column)}
-              className="w-28 text-right whitespace-normal"
+              className="text-right whitespace-normal"
             >
               <abbr
                 title={categoryLabel(column)}
@@ -48,7 +48,7 @@ export function MealCountsTable({ overview, containerLabel }: MealCountsTablePro
               </abbr>
             </TableHead>
           ))}
-          <TableHead className="w-28 text-right whitespace-nowrap">Celkem osob</TableHead>
+          <TableHead className="text-right whitespace-nowrap">Celkem osob</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
