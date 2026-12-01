@@ -143,7 +143,10 @@ Compose `TabsList`, `TabsTrigger` and `TabsContent` from `@/components/ui/tabs`:
 The attached `TabsList` owns horizontal scrolling and its overflow cue; do not wrap it in
 `HorizontalOverflowViewport`. The panel owns its padding, quiet surface and border; cards
 inside keep their brighter surface. Pages arrange content inside it without recreating the
-panel's spacing, fill, border or trigger styles. Nested line tabs keep their existing
+panel's spacing, fill, border or trigger styles. Base inner layout breakpoints on the panel's
+available container width: the viewport width also includes the page and panel padding.
+Registration filters reflow above the table when the panel cannot fit a sidebar and all columns.
+Nested line tabs keep their existing
 `HorizontalOverflowViewport`. Each group owns its variant independently.
 
 Hover is green with a flat bottom and leaves the panel border visible. The selected tab
