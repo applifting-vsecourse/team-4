@@ -42,10 +42,7 @@ export function MealsPrintSummary({
       </header>
       <h2 className="text-h4">Denní počty strávníků</h2>
       <MealLegend overview={data} />
-      <MealCountsTable
-        overview={data}
-        isPrint
-      />
+      <MealCountsTable overview={data} />
     </article>
   )
 }

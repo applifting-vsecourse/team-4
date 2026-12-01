@@ -83,6 +83,16 @@ export const DailyCounts: Story = {
     ]) {
       await expect(legend.getByText(text, { exact: false })).toBeVisible()
     }
+    // The count columns, the persons one included, are equally wide and sit packed on
+    // the right; the day column takes the rest of the card.
+    const headers = within(table).getAllByRole("columnheader")
+    const width = (header: HTMLElement) => Math.round(header.getBoundingClientRect().width)
+    const countWidths = headers.slice(1).map(width)
+    await expect(new Set(countWidths).size).toBe(1)
+    for (const header of headers) {
+      await expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth)
+    }
+    await expect(width(headers[0]!)).toBeGreaterThan(countWidths[0]!)
     // A combination stays on one line, so the table needs no sideways scrolling.
     await expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth)
     // A category nobody belongs to is not a column, nor in the legend.

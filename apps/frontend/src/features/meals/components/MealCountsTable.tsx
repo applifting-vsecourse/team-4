@@ -20,23 +20,17 @@ type MealCountsTableProps = {
   overview: MealOverview
   /** Names the scrollable region on screen; the printout has no scroll. */
   containerLabel?: string
-  /** The printout: equal columns that always fit the page width. */
-  isPrint?: boolean
 }
 
 // Den × stravovací kategorie: the confirmed participants eating each category
 // that day, and the day's total. Only categories somebody belongs to are columns.
-export function MealCountsTable({
-  overview,
-  containerLabel,
-  isPrint = false,
-}: MealCountsTableProps) {
+export function MealCountsTable({ overview, containerLabel }: MealCountsTableProps) {
   const columns = mealColumns(overview)
 
   return (
     <Table
       containerLabel={containerLabel}
-      className={isPrint ? "table-fixed" : undefined}
+      className="table-fixed"
     >
       <TableHeader>
         <TableRow>
@@ -44,7 +38,7 @@ export function MealCountsTable({
           {columns.map((column) => (
             <TableHead
               key={categoryKey(column)}
-              className="text-right"
+              className="w-28 text-right whitespace-normal"
             >
               <abbr
                 title={categoryLabel(column)}
@@ -54,7 +48,7 @@ export function MealCountsTable({
               </abbr>
             </TableHead>
           ))}
-          <TableHead className="text-right">Celkem osob</TableHead>
+          <TableHead className="w-28 text-right whitespace-nowrap">Celkem osob</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
