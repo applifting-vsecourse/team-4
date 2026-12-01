@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 
 import { failOn, neverAnswer } from "@/screens/msw"
-import { eventUrl, organizerBackend, screenMeta } from "@/screens/screenMeta"
+import { AT_1440, AT_1920, eventUrl, organizerBackend, screenMeta } from "@/screens/screenMeta"
 import { showsText } from "@/screens/steps"
 
 import { programmeHandlers } from "@/features/programme/fixtures/handlers"
@@ -66,6 +66,17 @@ export const Programme1024Dark: Story = {
     viewport: { value: "organizer1024", isRotated: false },
     theme: "dark",
   },
+  play: checkCalendarBehavior,
+}
+
+/** Wider desktops fit more days side by side; the item still shows time, place and title. */
+export const Programme1440: Story = {
+  globals: AT_1440,
+  play: checkCalendarBehavior,
+}
+
+export const Programme1920: Story = {
+  globals: AT_1920,
   play: checkCalendarBehavior,
 }
 
