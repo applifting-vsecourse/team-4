@@ -71,3 +71,23 @@ export const MEAL_OVERVIEW_LONG: MealOverview = mealOverviewSchema.parse({
   endDate: "2027-09-14",
   days: daysBetween("2027-08-01", "2027-09-14").map((date) => ({ date, total: 24, categories })),
 })
+
+/** A term whose participants have no diet notes: the counts take the whole width. */
+export const MEAL_OVERVIEW_NO_NOTES: MealOverview = mealOverviewSchema.parse({
+  ...MEAL_OVERVIEW,
+  notes: [],
+})
+
+/** Many notes, one of them long, to check the notes column. */
+export const MEAL_OVERVIEW_MANY_NOTES: MealOverview = mealOverviewSchema.parse({
+  ...MEAL_OVERVIEW,
+  notes: Array.from({ length: 8 }, (_, i) => ({
+    registrationId: uuid(610 + i),
+    firstName: i === 0 ? "Bohumila-Alexandra" : "Jakub",
+    lastName: i === 0 ? "Novotná-Svobodová z Hradce Králové" : `Dvořák ${i}`,
+    note:
+      i === 0
+        ? "Alergie na ořechy, sezam a korýše; stopy nevadí, ale prosíme o oddělené nádobí a samostatně připravované jídlo bez křížové kontaminace."
+        : "Bez ryb.",
+  })),
+})

@@ -1,12 +1,24 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { failOn, failsOnRefresh, neverAnswer } from "@/screens/msw"
-import { eventUrl, organizerBackend, screenMeta, showsHeading } from "@/screens/screenMeta"
+import {
+  AT_1440,
+  AT_1920,
+  eventUrl,
+  organizerBackend,
+  screenMeta,
+  showsHeading,
+} from "@/screens/screenMeta"
 import { refresh, showsText } from "@/screens/steps"
 
 import { mealHandlers } from "@/features/meals/fixtures/handlers"
-import { MEAL_OVERVIEW, MEAL_OVERVIEW_LONG } from "@/features/meals/fixtures/meals"
+import {
+  MEAL_OVERVIEW,
+  MEAL_OVERVIEW_LONG,
+  MEAL_OVERVIEW_MANY_NOTES,
+  MEAL_OVERVIEW_NO_NOTES,
+} from "@/features/meals/fixtures/meals"
 
 const MEALS = "/organizations/:organizationId/events/:eventId/meals/:termId"
 
@@ -86,32 +98,109 @@ export const DailyCounts: Story = {
 
 /** The notes with the participant stay in the app; they are not read as diets. */
 export const Notes: Story = {
+  globals: AT_1440,
   play: async ({ canvas }) => {
     const notes = await canvas.findByRole(
       "region",
       { name: "Poznámky ke stravě" },
       { timeout: 5000 },
     )
-    // The button opens the registration on Potřeby, at the diet.
-    const open = within(notes).getByRole("link", {
-      name: "Zobrazit přihlášku: Eliška Svobodová",
-    })
+    // The whole line opens the registration on Potřeby, at the diet.
+    const open = within(notes).getByRole("link", { name: /Eliška Svobodová/ })
     await expect(open).toHaveAttribute(
       "href",
       expect.stringMatching(/\/registrations\/[^?#]+#strava$/),
     )
-    const table = within(within(notes).getByRole("region", { name: "Tabulka poznámek ke stravě" }))
-    await expect(table.getByText("Alergie na ořechy, stopy nevadí.")).toBeVisible()
-    // Name, note and button share one vertical centre in each row.
-    const row = table.getByRole("row", { name: /Eliška Svobodová/ })
-    const centres = ["Eliška Svobodová", "Alergie na ořechy, stopy nevadí."].map((text) => {
-      const rect = within(row).getByText(text).getBoundingClientRect()
-      return rect.top + rect.height / 2
-    })
-    const button = within(row).getByRole("link").getBoundingClientRect()
-    for (const centre of centres) {
-      await expect(Math.abs(centre - (button.top + button.height / 2))).toBeLessThan(2)
-    }
+    await expect(within(open).getByText("Alergie na ořechy, stopy nevadí.")).toBeVisible()
+    // The note title is level with the counts' title.
+    const counts = canvas.getByRole("heading", { name: "Denní počty strávníků" })
+    const title = within(notes).getByRole("heading", { name: "Poznámky ke stravě" })
+    await expect(
+      Math.abs(title.getBoundingClientRect().top - counts.getBoundingClientRect().top),
+    ).toBeLessThan(2)
+    // The cards start at the same height, and the actions end where the table ends.
+    const table = canvas.getByRole("region", { name: "Tabulka stravování po dnech" })
+    const card = table.closest("[data-slot=card]")!
+    const notesCard = notes.querySelector("[data-slot=card]")!
+    await expect(
+      Math.abs(card.getBoundingClientRect().top - notesCard.getBoundingClientRect().top),
+    ).toBeLessThan(2)
+    await expect(
+      Math.abs(
+        canvas.getByRole("button", { name: "Vytisknout" }).getBoundingClientRect().right -
+          card.getBoundingClientRect().right,
+      ),
+    ).toBeLessThan(2)
+  },
+}
+
+const sideBySide = async (canvas: StoryContext["canvas"]) => {
+  const table = await canvas.findByRole(
+    "region",
+    { name: "Tabulka stravování po dnech" },
+    { timeout: 5000 },
+  )
+  const notes = canvas.getByRole("region", { name: "Poznámky ke stravě" })
+  // The notes sit beside the counts and start at their top.
+  await expect(notes.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+    table.getBoundingClientRect().right,
+  )
+  await expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth)
+  await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+  return { table, notes }
+}
+
+/** At 1440 px the notes are a column beside the daily counts. */
+export const WideDesktop: Story = {
+  globals: { viewport: { value: "organizer1440", isRotated: false } },
+  play: async ({ canvas }) => {
+    await sideBySide(canvas)
+  },
+}
+
+/** At 1920 px the extra width goes to the counts; the notes keep their column. */
+export const WidestDesktop: Story = {
+  globals: { viewport: { value: "organizer1920", isRotated: false } },
+  play: async ({ canvas }) => {
+    const { table, notes } = await sideBySide(canvas)
+    await expect(table.clientWidth).toBeGreaterThan(1000)
+    await expect(notes.clientWidth).toBeLessThan(450)
+  },
+}
+
+/** Without notes the counts take the whole width and nothing is reserved for them. */
+export const NoNotes: Story = {
+  globals: AT_1440,
+  beforeEach: ({ msw }) => {
+    msw.use(...mealHandlers.overview([MEAL_OVERVIEW_NO_NOTES]))
+  },
+  play: async ({ canvas }) => {
+    const table = await canvas.findByRole(
+      "region",
+      { name: "Tabulka stravování po dnech" },
+      { timeout: 5000 },
+    )
+    await expect(canvas.queryByRole("region", { name: "Poznámky ke stravě" })).toBeNull()
+    await expect(table.clientWidth).toBeGreaterThan(1200)
+  },
+}
+
+/** Many and long notes stay with their person and their link, and scroll with the page. */
+export const ManyNotes: Story = {
+  globals: AT_1920,
+  beforeEach: ({ msw }) => {
+    msw.use(...mealHandlers.overview([MEAL_OVERVIEW_MANY_NOTES]))
+  },
+  play: async ({ canvas }) => {
+    const { notes } = await sideBySide(canvas)
+    const item = within(
+      within(notes)
+        .getByText(/Bohumila-Alexandra/)
+        .closest("li")!,
+    )
+    await expect(item.getByText(/křížové kontaminace/)).toBeVisible()
+    await expect(item.getByRole("link")).toHaveAttribute("href", expect.stringContaining("#strava"))
+    await expect(within(notes).getAllByRole("listitem")).toHaveLength(8)
   },
 }
 
@@ -224,8 +313,8 @@ export const MobileDays: Story = {
     // The wide table is only for larger screens.
     await expect(section.queryByRole("region", { name: "Tabulka stravování po dnech" })).toBeNull()
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
-    // The notes stack too, so the button to the registration is in reach.
-    const open = canvas.getByRole("link", { name: "Zobrazit přihlášku: Eliška Svobodová" })
+    // The notes stack too, so the line that opens the registration is in reach.
+    const open = canvas.getByRole("link", { name: /Eliška Svobodová/ })
     await expect(open).toBeVisible()
     await expect(open.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth)
   },
