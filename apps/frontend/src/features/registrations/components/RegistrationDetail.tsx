@@ -93,7 +93,10 @@ export function RegistrationDetail({
               </CardHeader>
               <CardContent>
                 <section aria-label="Otázky pořadatele">
-                  <QuestionAnswersList answers={registration.answers} />
+                  <QuestionAnswersList
+                    answers={registration.answers}
+                    layout="grid"
+                  />
                 </section>
               </CardContent>
             </Card>

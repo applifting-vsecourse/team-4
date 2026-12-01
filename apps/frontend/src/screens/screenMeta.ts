@@ -52,6 +52,18 @@ export const organizerBackend = () => [
 export const eventUrl = (page = "") =>
   `/organizations/${ORGANIZATION.id}/events/${OPEN_EVENT.id}${page}`
 
+/** The organizer's desktop widths of S5-T07, as story `globals`. */
+export const AT_1024 = { viewport: { value: "organizer1024", isRotated: false } }
+export const AT_1440 = { viewport: { value: "organizer1440", isRotated: false } }
+export const AT_1920 = { viewport: { value: "organizer1920", isRotated: false } }
+
+/** Play check: the page does not scroll sideways; a dense table may scroll in its own box. */
+export async function fitsTheWindow() {
+  await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+    document.documentElement.clientWidth,
+  )
+}
+
 /** Play check: the screen loaded with its fixture data, not a spinner or an error. */
 export const showsHeading =
   (name: string) =>

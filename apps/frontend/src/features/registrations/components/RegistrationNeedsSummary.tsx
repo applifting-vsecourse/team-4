@@ -23,12 +23,23 @@ export type RegistrationNeedsSummaryProps = {
   values: RegistrationNeeds
   /** E.g. the organizer's "Upravit". */
   action?: ReactNode
+  /** `grid` puts the values side by side on a wide page, e.g. the organizer's detail. */
+  layout?: "stacked" | "grid"
 }
 
 // Detail přihlášky, participant and organizer (F63): the stored transport,
 // diet and health data. Empty values read "Neuvedeno", never "Bez omezení".
-export function RegistrationNeedsSummary({ values, action }: RegistrationNeedsSummaryProps) {
+export function RegistrationNeedsSummary({
+  values,
+  action,
+  layout = "stacked",
+}: RegistrationNeedsSummaryProps) {
   const hasDiet = values.hasNoDietRestriction || values.diet.length > 0 || values.dietNote !== ""
+  const health = (
+    <DefinitionRow label="Zdravotní omezení">
+      <span className="whitespace-pre-line">{values.health || NOT_PROVIDED}</span>
+    </DefinitionRow>
+  )
 
   return (
     <Card>
@@ -39,7 +50,7 @@ export function RegistrationNeedsSummary({ values, action }: RegistrationNeedsSu
         />
       </CardHeader>
       <CardContent>
-        <DefinitionList layout="stacked">
+        <DefinitionList layout={layout}>
           {transportDirectionSchema.options.map((direction) => {
             const fields = TRANSPORT_FIELDS[direction]
             const choice = values[fields.choice]
@@ -86,10 +97,17 @@ export function RegistrationNeedsSummary({ values, action }: RegistrationNeedsSu
               NOT_PROVIDED
             )}
           </DefinitionRow>
-          <DefinitionRow label="Zdravotní omezení">
-            <span className="whitespace-pre-line">{values.health || NOT_PROVIDED}</span>
-          </DefinitionRow>
+          {layout === "stacked" ? health : null}
         </DefinitionList>
+        {/* Health is free text: below the short values, at a readable width. */}
+        {layout === "grid" ? (
+          <DefinitionList
+            layout="stacked"
+            className="mt-4 max-w-prose"
+          >
+            {health}
+          </DefinitionList>
+        ) : null}
       </CardContent>
     </Card>
   )

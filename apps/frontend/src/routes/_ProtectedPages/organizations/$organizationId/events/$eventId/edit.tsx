@@ -65,7 +65,7 @@ function EditEventPage() {
   }
 
   return (
-    <WorkspacePage>
+    <WorkspacePage width="form">
       <Seo title={`Upravit akci ${event.name}`} />
       <PageHeader
         breadcrumb={

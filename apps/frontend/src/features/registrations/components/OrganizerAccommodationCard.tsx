@@ -9,8 +9,10 @@ type OrganizerAccommodationCardProps = {
   isSection?: boolean
   /** Below the answer: the determination (S3-01), from another feature. */
   determination?: ReactNode
-  /** Below everything: the roommate wishes (S4-05). */
+  /** Beside the answer on a wide card: the roommate wishes (S4-05). */
   wishes?: ReactNode
+  /** Below everything: the rooms of the registration's terms. */
+  placements?: ReactNode
 }
 
 // Správa akce → Přihlášky → Detail přihlášky (F64): the participant's gender
@@ -21,17 +23,19 @@ export function OrganizerAccommodationCard({
   isSection = false,
   determination,
   wishes,
+  placements,
 }: OrganizerAccommodationCardProps) {
   return (
     <AccommodationCard
       answer={{ gender: registration.gender, genderOther: registration.genderOther }}
       isManualAccommodation={registration.requiresManualAccommodation}
       isSection={isSection}
+      beside={wishes}
       extra={
-        determination || wishes ? (
+        determination || placements ? (
           <div className="space-y-4">
             {determination}
-            {wishes}
+            {placements}
           </div>
         ) : undefined
       }

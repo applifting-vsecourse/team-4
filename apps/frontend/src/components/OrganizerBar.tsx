@@ -26,7 +26,7 @@ export function OrganizerBar({ switchers, actions, navigation }: OrganizerBarPro
       data-slot="organizer-bar"
       className="sticky top-0 z-40 bg-sidebar text-sidebar-foreground print:hidden"
     >
-      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-6 pt-3 pb-2">
+      <div className="mx-auto flex w-full max-w-440 flex-wrap items-center gap-x-6 gap-y-2 px-6 pt-3 pb-2">
         <Link
           to={ROUTES.home}
           className="flex shrink-0 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring"
@@ -36,7 +36,7 @@ export function OrganizerBar({ switchers, actions, navigation }: OrganizerBarPro
         <div className="flex min-w-0 flex-1 items-center gap-1">{switchers}</div>
         <div className="flex shrink-0 items-center gap-1">{actions}</div>
       </div>
-      <div className="mx-auto w-full max-w-7xl px-6 pb-3">{navigation}</div>
+      <div className="mx-auto w-full max-w-440 px-6 pb-3">{navigation}</div>
     </header>
   )
 }

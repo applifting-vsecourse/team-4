@@ -3,7 +3,15 @@ import { http, HttpResponse } from "msw"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { apiUrl, failOn, neverAnswer } from "@/screens/msw"
-import { eventUrl, organizerBackend, screenMeta, showsHeading } from "@/screens/screenMeta"
+import {
+  AT_1440,
+  AT_1920,
+  eventUrl,
+  fitsTheWindow,
+  organizerBackend,
+  screenMeta,
+  showsHeading,
+} from "@/screens/screenMeta"
 import { openDialog, showsText } from "@/screens/steps"
 
 import { GENDER_ATTRIBUTE, SCHOOL_ATTRIBUTE } from "@/features/accommodation/fixtures/evaluation"
@@ -932,4 +940,29 @@ export const AutomationLoadFailed: Story = {
     msw.use(...failOn("get", `${EVENT}/accommodation/room-proposal-mode`))
   },
   play: () => showsText("Automatizaci se nepodařilo načíst"),
+}
+
+/** Name and place side by side; the description and the forms keep a readable width (S5-T07). */
+async function groupsBasicDetails({ canvas }: Pick<StoryContext, "canvas">) {
+  await showsHeading("Termíny a ceny")({ canvas })
+  const [name] = canvas.getAllByText("Název", { selector: "dt" })
+  const [place] = canvas.getAllByText("Místo", { selector: "dt" })
+  await expect(name!.getBoundingClientRect().top).toBe(place!.getBoundingClientRect().top)
+  const description = canvas.getByText("Popis", { selector: "dt" }).closest("dl")!
+  await expect(description.getBoundingClientRect().width).toBeLessThanOrEqual(720)
+  const tabs = canvas.getByRole("tablist", { name: "Kategorie nastavení" })
+  await expect(tabs.getBoundingClientRect().width).toBeLessThanOrEqual(1152)
+  await fitsTheWindow()
+}
+
+/** At 1440 px in the dark theme. */
+export const SettingsAt1440Dark: Story = {
+  globals: { ...AT_1440, theme: "dark" },
+  play: groupsBasicDetails,
+}
+
+/** At 1920 px. */
+export const SettingsAt1920: Story = {
+  globals: AT_1920,
+  play: groupsBasicDetails,
 }

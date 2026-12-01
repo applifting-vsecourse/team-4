@@ -46,7 +46,7 @@ function NewEventPage() {
   }
 
   return (
-    <WorkspacePage>
+    <WorkspacePage width="form">
       <Seo title="Nová akce" />
       <PageHeader
         breadcrumb={

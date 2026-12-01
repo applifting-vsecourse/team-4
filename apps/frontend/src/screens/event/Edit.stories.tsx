@@ -1,8 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { userEvent } from "storybook/test"
+import { expect, userEvent } from "storybook/test"
 
 import { failOn } from "@/screens/msw"
-import { eventUrl, organizerBackend, screenMeta, showsHeading } from "@/screens/screenMeta"
+import {
+  AT_1920,
+  eventUrl,
+  fitsTheWindow,
+  organizerBackend,
+  screenMeta,
+  showsHeading,
+} from "@/screens/screenMeta"
 import { showsText } from "@/screens/steps"
 
 import { DRAFT_EVENT } from "@/features/events/fixtures/events"
@@ -66,5 +73,18 @@ export const LockedMeanwhile: Story = {
     await userEvent.type(await canvas.findByLabelText("Název akce"), " upraveno")
     await userEvent.click(await canvas.findByRole("button", { name: "Uložit změny" }))
     await showsText("Akce je od otevření přihlašování zamčená.")
+  },
+}
+
+/** At 1920 px the form keeps a readable width at the frame's left edge (S5-T07). */
+export const EditAt1920: Story = {
+  globals: AT_1920,
+  play: async ({ canvas }) => {
+    await showsHeading("Upravit akci")({ canvas })
+    const name = await canvas.findByLabelText("Název akce")
+    await expect(
+      name.closest('[data-slot="card"]')!.getBoundingClientRect().width,
+    ).toBeLessThanOrEqual(1152)
+    await fitsTheWindow()
   },
 }
