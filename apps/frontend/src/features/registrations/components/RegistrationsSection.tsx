@@ -78,6 +78,7 @@ export function RegistrationsSection({
   return (
     <PageSection
       title="Seznam přihlášek"
+      className="@container/registrations"
       isBusy={query.isFetching}
       actions={
         <RefreshButton
@@ -86,9 +87,9 @@ export function RegistrationsSection({
         />
       }
     >
-      {/* A narrow filter panel of a fixed width, so the added width goes to the table (S5-T07). */}
-      <div className="flex flex-col items-start gap-6 lg:flex-row">
-        <div className="w-full lg:w-60 lg:shrink-0">
+      {/* The panel, rather than the viewport, must have room for both filters and the table. */}
+      <div className="flex flex-col items-start gap-6 @5xl/registrations:flex-row">
+        <div className="w-full @5xl/registrations:w-60 @5xl/registrations:shrink-0">
           <RegistrationFilters
             terms={terms}
             filter={filter}

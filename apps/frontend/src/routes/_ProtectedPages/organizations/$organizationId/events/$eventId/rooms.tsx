@@ -4,7 +4,6 @@ import { createFileRoute } from "@tanstack/react-router"
 import { toast } from "sonner"
 import { z } from "zod"
 
-import { HorizontalOverflowViewport } from "@/components/HorizontalOverflowViewport"
 import { PageHeader } from "@/components/PageHeader"
 import { RecordUnavailable } from "@/components/RecordUnavailable"
 import { Seo } from "@/components/Seo"
@@ -106,23 +105,16 @@ function RoomsPage() {
       <Seo title={`Ubytování – ${event.name}`} />
       <PageHeader title="Ubytování" />
       <Tabs
+        variant="attached"
         value={selectedTab}
         onValueChange={selectTab}
       >
-        <HorizontalOverflowViewport>
-          <TabsList
-            aria-label="Ubytování"
-            className="w-max min-w-full"
-          >
-            <TabsTrigger value="occupancy">Obsazenost</TabsTrigger>
-            <TabsTrigger value="split">Rozdělení</TabsTrigger>
-            <TabsTrigger value="rooms">Pokoje a kapacity</TabsTrigger>
-          </TabsList>
-        </HorizontalOverflowViewport>
-        <TabsContent
-          value="occupancy"
-          className="mt-6"
-        >
+        <TabsList aria-label="Ubytování">
+          <TabsTrigger value="occupancy">Obsazenost</TabsTrigger>
+          <TabsTrigger value="split">Rozdělení</TabsTrigger>
+          <TabsTrigger value="rooms">Pokoje a kapacity</TabsTrigger>
+        </TabsList>
+        <TabsContent value="occupancy">
           <OccupancySection
             organizationId={organizationId}
             eventId={eventId}
@@ -133,10 +125,7 @@ function RoomsPage() {
             onRefresh={rooms.refetch}
           />
         </TabsContent>
-        <TabsContent
-          value="split"
-          className="mt-6"
-        >
+        <TabsContent value="split">
           {termId ? (
             <AccommodationTermTabs
               terms={event.terms}
@@ -207,10 +196,7 @@ function RoomsPage() {
             />
           )}
         </TabsContent>
-        <TabsContent
-          value="rooms"
-          className="mt-6"
-        >
+        <TabsContent value="rooms">
           {termId ? (
             <AccommodationTermTabs
               terms={event.terms}

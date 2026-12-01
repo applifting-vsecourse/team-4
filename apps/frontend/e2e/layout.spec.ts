@@ -181,6 +181,9 @@ type Entry = { name: string; x: number }
 async function headerEntries(page: Page): Promise<Entry[]> {
   const banner = page.getByRole("banner")
   await expect(banner).toBeVisible()
+  // Cold CI browsers may paint the fallback font first. Compare the final font metrics
+  // on every page, including the landing baseline, without weakening the alignment check.
+  await page.evaluate(() => document.fonts.ready)
   return banner.locator("a:visible, button:visible").evaluateAll((elements) =>
     elements.map((element) => ({
       name: (element.getAttribute("aria-label") ?? element.textContent ?? "").trim(),

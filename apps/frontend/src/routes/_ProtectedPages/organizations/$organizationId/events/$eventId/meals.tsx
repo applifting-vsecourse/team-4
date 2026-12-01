@@ -50,17 +50,16 @@ function MealsPage() {
         <PageHeader title="Stravování" />
         {termId ? (
           <AccommodationTermTabs
+            variant="attached"
             terms={event.terms}
             selectedTermId={termId}
             onSelectTerm={(next) => void navigate({ search: { term: next }, resetScroll: false })}
           >
-            <div className="mt-6">
-              <MealsSection
-                organizationId={organizationId}
-                eventId={eventId}
-                termId={termId}
-              />
-            </div>
+            <MealsSection
+              organizationId={organizationId}
+              eventId={eventId}
+              termId={termId}
+            />
           </AccommodationTermTabs>
         ) : (
           <EmptyState

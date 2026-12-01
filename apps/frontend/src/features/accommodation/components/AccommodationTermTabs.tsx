@@ -1,9 +1,10 @@
-import type { ReactNode } from "react"
+import type { ComponentProps, ReactNode } from "react"
 
 import { HorizontalOverflowViewport } from "@/components/HorizontalOverflowViewport"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 export type AccommodationTermTabsProps = {
+  variant?: ComponentProps<typeof Tabs>["variant"]
   terms: { id: string; label: string }[]
   selectedTermId: string
   onSelectTerm?: (termId: string) => void
@@ -18,27 +19,34 @@ export function AccommodationTermTabs({
   selectedTermId,
   onSelectTerm,
   children,
+  variant = "line",
 }: AccommodationTermTabsProps) {
+  const list = (
+    <TabsList
+      aria-label="Termín"
+      className="w-max min-w-full"
+    >
+      {terms.map((term) => (
+        <TabsTrigger
+          key={term.id}
+          value={term.id}
+        >
+          {term.label}
+        </TabsTrigger>
+      ))}
+    </TabsList>
+  )
   return (
     <Tabs
+      variant={variant}
       value={selectedTermId}
       onValueChange={onSelectTerm}
     >
-      <HorizontalOverflowViewport>
-        <TabsList
-          aria-label="Termín"
-          className="w-max min-w-full"
-        >
-          {terms.map((term) => (
-            <TabsTrigger
-              key={term.id}
-              value={term.id}
-            >
-              {term.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </HorizontalOverflowViewport>
+      {variant === "attached" ? (
+        list
+      ) : (
+        <HorizontalOverflowViewport>{list}</HorizontalOverflowViewport>
+      )}
       <TabsContent value={selectedTermId}>{children}</TabsContent>
     </Tabs>
   )

@@ -160,9 +160,8 @@
   --shadow-2xl: var(--shadow-lg);
 }
 
-/* A plain neutral black, not a dark green: green stays for the action, the selection and the
-   focus ring. Elevation by lighter surfaces: sidebar < background < card < popover. Text is an
-   off-white to avoid halation. */
+/* Neutral black content surfaces with a branded green organizer bar. Text stays off-white
+   to avoid halation; cards and floating layers use lighter neutral surfaces for elevation. */
 .dark {
   --background: oklch(0.16 0 0);
   --foreground: oklch(0.96 0.005 85);
@@ -196,14 +195,14 @@
   --chart-3: oklch(0.72 0.09 75);
   --chart-4: oklch(0.82 0.14 72);
   --chart-5: oklch(0.6 0 0);
-  /* The bar recedes below the page. */
-  --sidebar: oklch(0.12 0 0);
+  /* Quiet green charcoal lets the workspace content lead in dark mode. */
+  --sidebar: oklch(0.205 0.012 155);
   --sidebar-foreground: var(--foreground);
-  --sidebar-primary: oklch(0.27 0 0);
+  --sidebar-primary: oklch(0.29 0.025 155);
   --sidebar-primary-foreground: var(--foreground);
-  --sidebar-accent: oklch(0.22 0 0);
+  --sidebar-accent: oklch(0.25 0.018 155);
   --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: oklch(0.22 0 0);
+  --sidebar-border: oklch(0.29 0.012 155);
   --sidebar-ring: var(--ring);
   --overlay: rgb(0 0 0 / 0.65);
   /* Illustrations are dimmed, so no light area glows on the black. */

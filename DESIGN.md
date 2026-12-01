@@ -110,6 +110,49 @@ Patterns built from them:
 - **Confirmation of destructive actions:** `ConfirmDeleteDialog` (below).
 - **Feedback after an action:** `toast` from `sonner` (the `Toaster` is mounted in `__root.tsx`). Each tone uses the status pair of its badge: success `success` on `success-subtle`, warning `warning` on `warning-subtle`, error `destructive-subtle-foreground` on `destructive-subtle`; info and plain toasts use the `popover` surface. These colours are set once in `components/ui/sonner.tsx` and pass WCAG AA in both themes; do not turn them off with `richColors: false`. The `Toasts` stories of the design-system screen check their contrast.
 
+The organizer header uses forest green in light mode and a quiet green charcoal in dark mode. Use the `sidebar*` tokens for its
+surface, text, selected navigation, hover and focus; dark mode content surfaces remain neutral.
+
+### Tabs
+
+Use `Tabs variant="attached"` when peer sections switch the main content of the same workspace:
+Ubytování (Obsazenost / Rozdělení / Pokoje a kapacity), Přihlášky, Nastavení, Program, Stravování, and Doprava.
+The trigger row and its content form one panel. Keep one attached group per workspace view.
+A term selector can be attached when it is the page's main selector, as in Program, Stravování and Doprava. Pass `variant="attached"` to
+`AccommodationTermTabs` when it is the page's main selector; its default stays `line` for nested use.
+
+Use the default `Tabs` (`variant="line"`) for nested selectors, such as terms inside
+Ubytování or queues inside a term, and for compact views inside an existing card or panel.
+Do not nest attached panels or add them to a dialog, sidebar, or vertical tab group.
+Do not use tabs for links to different pages (use navigation links), filters that combine
+(use filter controls), or sequential form steps (use the form's step pattern).
+
+Compose `TabsList`, `TabsTrigger` and `TabsContent` from `@/components/ui/tabs`:
+
+```tsx
+<Tabs variant="attached" value={section} onValueChange={selectSection}>
+  <TabsList aria-label="Sekce">
+    <TabsTrigger value="overview">Přehled</TabsTrigger>
+    <TabsTrigger value="settings">Nastavení</TabsTrigger>
+  </TabsList>
+  <TabsContent value="overview">...</TabsContent>
+  <TabsContent value="settings">...</TabsContent>
+</Tabs>
+```
+
+The attached `TabsList` owns horizontal scrolling and its overflow cue; do not wrap it in
+`HorizontalOverflowViewport`. The panel owns its padding, quiet surface and border; cards
+inside keep their brighter surface. Pages arrange content inside it without recreating the
+panel's spacing, fill, border or trigger styles. Base inner layout breakpoints on the panel's
+available container width: the viewport width also includes the page and panel padding.
+Registration filters reflow above the table when the panel cannot fit a sidebar and all columns.
+Nested line tabs keep their existing
+`HorizontalOverflowViewport`. Each group owns its variant independently.
+
+Hover is green with a flat bottom and leaves the panel border visible. The selected tab
+joins the panel. Keyboard focus stays visible on both. Retain the existing URL tab state,
+Back/Forward behavior and scroll position when adopting the variant.
+
 ### Shared app components
 
 Recurring states and page actions have one component each in `src/components/`. Use them instead of composing `Alert`, `Empty` or `Skeleton` in a feature; `Alert` is imported only by `Notice` and `FormError`.
@@ -153,7 +196,7 @@ Hooks used by shadcn components live in `src/hooks/` with the repo's naming (`us
 
 Light and dark values are defined in `global.css`. Utility class = `bg-`/`text-`/`border-` + token name.
 
-The visual direction is **G „Tábor v krocích“** (S5-T03): warm sand surfaces, forest green for the action, the selection and the focus, light sage for panels that belong to the event, soft warm shadows, generous rounding and pills. akc.io serves every kind of event, so nothing in the look is camp-specific. Dark mode is a **plain neutral black**, not a dark green: green stays for the action, the selection and the focus ring; elevation by lighter surfaces (sidebar < background < card < popover); off-white text instead of pure white. In dark mode cards are outlined in `border` and there are no shadows except under floating layers. No large light areas in dark mode: illustrations are dimmed and inverted panels become dark cards (see Shape).
+The visual direction is **G „Tábor v krocích“** (S5-T03): warm sand surfaces, forest green for the action, the selection and the focus, light sage for panels that belong to the event, soft warm shadows, generous rounding and pills. akc.io serves every kind of event, so nothing in the look is camp-specific. Dark mode uses **neutral black content surfaces** with a subtly green charcoal organizer header. Cards and popovers use lighter neutral surfaces for elevation, with off-white text instead of pure white. In dark mode cards are outlined in `border` and there are no shadows except under floating layers. No large light areas in dark mode: illustrations are dimmed and inverted panels become dark cards (see Shape).
 
 | Token                                       | Light                                                    | Dark                                               | Use for                                                    |
 | ------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------- |
@@ -172,7 +215,7 @@ The visual direction is **G „Tábor v krocích“** (S5-T03): warm sand surfac
 | `destructive-subtle` / `-subtle-foreground` | `#fef2f2` / `#b91c1c`                                    | `oklch(0.285 0.07 23)` / `oklch(0.81 0.11 23)`     | Failed, error status                                       |
 | `success` / `success-subtle`                | `#166534` / `#f0fdf4`                                    | `oklch(0.8 0.15 152)` / `oklch(0.28 0.055 155)`    | Confirmed, paid                                            |
 | `warning` / `warning-subtle`                | `#c2410c` / `#fff7ed`                                    | `oklch(0.82 0.14 72)` amber / `oklch(0.3 0.06 65)` | Waitlisted (náhradník), partially paid                     |
-| `sidebar*`                                  | `oklch(0.3 0.05 155)` dark green, cream text             | `oklch(0.12 0 0)`, below the page                  | Organizer navigation bar                                   |
+| `sidebar*`                                  | `oklch(0.3 0.05 155)` dark green, cream text             | green charcoal `oklch(0.205 0.012 155)`            | Organizer navigation bar                                   |
 | `chart-1` … `chart-5`                       | green, sage, ochre, orange, warm gray                    | the same hues, lighter                             | Charts only                                                |
 | `illustration-*`                            | ochre, three skin tones, hair (see Illustrations)        | dimmed                                             | Illustrations only, never UI                               |
 | `overlay`                                   | black at 50 % opacity                                    | black at 65 % opacity                              | Scrim behind dialogs and sheets                            |
@@ -210,7 +253,7 @@ Light / dark ratios, measured from the tokens:
 - `secondary-foreground` on `secondary` (sage panels) 8.9 / 10.6.
 - Non-text: `input` boundaries are at least 3.3:1 on `background`, `card` and `input-editable-surface` in both themes; `ring` is 3.7 / 9.5 on `background`.
 - Status pairs on their `*-subtle`: success 6.8 / 8.1, warning 4.9 / 7.8, destructive 5.9 / 7.8. `destructive` text on `card` 6.4 / 5.9; white on `destructive` 6.5. In dark mode the kit fills destructive buttons at 60 %, where their text is 6.0:1; never put `destructive-foreground` on a full `destructive` fill in dark mode (2.9:1).
-- The organizer bar: `sidebar-foreground` on `sidebar` 11.6 / 18.1.
+- The organizer bar: `sidebar-foreground` on `sidebar` 11.6 / 15.9.
 
 ### Typography
 

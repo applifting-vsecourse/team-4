@@ -43,7 +43,7 @@ export function RegistrationFilters({ terms, filter, onChange }: RegistrationFil
       <CardContent>
         <search
           aria-label="Filtry přihlášek"
-          className="space-y-6"
+          className="grid gap-6 @2xl/registrations:grid-cols-2 @4xl/registrations:grid-cols-4 @5xl/registrations:grid-cols-1"
         >
           <Field>
             <FieldLabel htmlFor="filter-search">Hledat účastníka</FieldLabel>
