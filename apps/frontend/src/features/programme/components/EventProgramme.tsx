@@ -1,7 +1,6 @@
 import { IconCalendar } from "@tabler/icons-react"
 
 import { EmptyState } from "@/components/EmptyState"
-import { HorizontalOverflowViewport } from "@/components/HorizontalOverflowViewport"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatCalendarRange } from "@/lib/date"
@@ -39,25 +38,20 @@ export function EventProgramme({
   }
   return (
     <Tabs
+      variant="attached"
       value={selected.id}
       onValueChange={onSelectTerm}
     >
-      {/* Many terms scroll inside their row, never the page. */}
-      <HorizontalOverflowViewport>
-        <TabsList
-          aria-label="Termín"
-          className="w-max min-w-full"
-        >
-          {terms.map((term) => (
-            <TabsTrigger
-              key={term.id}
-              value={term.id}
-            >
-              {term.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </HorizontalOverflowViewport>
+      <TabsList aria-label="Termín">
+        {terms.map((term) => (
+          <TabsTrigger
+            key={term.id}
+            value={term.id}
+          >
+            {term.label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
       <TabsContent value={selected.id}>
         <div className="space-y-4">
           <Badge variant="secondary">

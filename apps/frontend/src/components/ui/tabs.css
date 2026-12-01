@@ -1,0 +1,112 @@
+/* Explicit variants keep nested tab groups independent of their parent's appearance. */
+[data-slot="tabs"][data-variant="attached"] {
+  --tabs-panel-surface: color-mix(in oklab, var(--background) 70%, var(--card));
+  --tabs-join-radius: var(--radius-md);
+  gap: 0;
+  min-inline-size: 0;
+  isolation: isolate;
+
+  & > [data-slot="tabs-navigation"] {
+    position: relative;
+    min-inline-size: 0;
+    margin-block-end: -1px;
+    padding-inline: 1.25rem;
+  }
+}
+
+[data-slot="tabs-list"][data-variant="attached"] {
+  inline-size: max-content;
+  min-inline-size: 100%;
+  column-gap: var(--tabs-join-radius);
+  overflow: visible;
+  border-block-end: 0;
+  padding-inline: var(--tabs-join-radius);
+}
+
+[data-slot="tabs-trigger"] {
+  outline: 2px solid transparent;
+  outline-offset: -3px;
+  transition:
+    background-color 150ms,
+    color 150ms,
+    outline-color 150ms;
+
+  &:focus-visible {
+    outline-color: var(--ring);
+  }
+
+  @media (forced-colors: active) {
+    &:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
+
+[data-slot="tabs-trigger"][data-variant="attached"] {
+  align-self: stretch;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  padding-inline: 1rem;
+  font-weight: 600;
+
+  &::after {
+    content: none;
+  }
+
+  &:not([data-state="active"]):not(:disabled):hover {
+    background-color: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+
+  &[data-state="active"] {
+    z-index: 1;
+    border-color: var(--border);
+    border-block-end-color: var(--tabs-panel-surface);
+    background: var(--tabs-panel-surface);
+    color: var(--primary);
+  }
+
+  &[data-state="active"]::before,
+  &[data-state="active"]::after {
+    position: absolute;
+    inset: auto;
+    bottom: -1px;
+    inline-size: var(--tabs-join-radius);
+    block-size: var(--tabs-join-radius);
+    opacity: 1;
+    pointer-events: none;
+    content: "";
+    background: radial-gradient(
+      circle var(--tabs-join-radius) at var(--tabs-join-origin) top,
+      transparent calc(var(--tabs-join-radius) - 1px),
+      var(--border) calc(var(--tabs-join-radius) - 0.5px),
+      var(--border) var(--tabs-join-radius),
+      var(--tabs-panel-surface) calc(var(--tabs-join-radius) + 0.5px)
+    );
+  }
+
+  &[data-state="active"]::before {
+    --tabs-join-origin: left;
+    right: 100%;
+  }
+
+  &[data-state="active"]::after {
+    --tabs-join-origin: right;
+    left: 100%;
+  }
+}
+
+[data-slot="tabs-content"][data-variant="attached"] {
+  position: relative;
+  z-index: 0;
+  margin-block-start: 0;
+  min-inline-size: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--tabs-panel-surface);
+  padding: 1.5rem;
+
+  & [data-slot="tabs-trigger"][data-variant="line"][data-state="active"] {
+    background-color: transparent;
+  }
+}

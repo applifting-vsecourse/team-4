@@ -183,8 +183,11 @@ export function OverlaysNavigationSection() {
             </BreadcrumbList>
           </Breadcrumb>
         </ShowcaseItem>
-        <ShowcaseItem label="Tabs">
-          <Tabs defaultValue="all">
+        <ShowcaseItem label="Tabs — attached panel (variant=attached)">
+          <Tabs
+            defaultValue="all"
+            variant="attached"
+          >
             <TabsList>
               <TabsTrigger value="all">Vše</TabsTrigger>
               <TabsTrigger value="confirmed">Potvrzené</TabsTrigger>

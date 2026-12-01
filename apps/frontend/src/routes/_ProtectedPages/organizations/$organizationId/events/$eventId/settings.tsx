@@ -6,7 +6,6 @@ import { z } from "zod"
 
 import { ROUTES, SECTIONS } from "@/app/routes"
 import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
-import { HorizontalOverflowViewport } from "@/components/HorizontalOverflowViewport"
 import { PageHeader } from "@/components/PageHeader"
 import { RecordUnavailable } from "@/components/RecordUnavailable"
 import { Seo } from "@/components/Seo"
@@ -133,22 +132,18 @@ function EventPage() {
       <div className="space-y-6">
         {event.isLocked ? <EventLockedAlert status={event.status} /> : null}
         <Tabs
+          variant="attached"
           value={activeTab}
           onValueChange={selectTab}
           className="min-w-0"
         >
-          <HorizontalOverflowViewport>
-            <TabsList
-              aria-label="Kategorie nastavení"
-              className="w-max min-w-full"
-            >
-              <TabsTrigger value="event">Akce</TabsTrigger>
-              <TabsTrigger value="registration">Přihláška</TabsTrigger>
-              <TabsTrigger value="payments">Platby</TabsTrigger>
-              <TabsTrigger value="accommodation">Ubytování</TabsTrigger>
-              <TabsTrigger value="automation">Automatizace</TabsTrigger>
-            </TabsList>
-          </HorizontalOverflowViewport>
+          <TabsList aria-label="Kategorie nastavení">
+            <TabsTrigger value="event">Akce</TabsTrigger>
+            <TabsTrigger value="registration">Přihláška</TabsTrigger>
+            <TabsTrigger value="payments">Platby</TabsTrigger>
+            <TabsTrigger value="accommodation">Ubytování</TabsTrigger>
+            <TabsTrigger value="automation">Automatizace</TabsTrigger>
+          </TabsList>
           <TabsContent
             value="event"
             forceMount

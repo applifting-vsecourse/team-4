@@ -8,26 +8,16 @@ import { programmeHandlers } from "@/features/programme/fixtures/handlers"
 import { registrationHandlers } from "@/features/registrations/fixtures/handlers"
 import { makeOwnChange } from "@/features/registrations/fixtures/registrationChanges"
 
-import "./attached-tabs-preview.css"
-
-function AttachedTabsPreview({ url }: { url: string }) {
-  return (
-    <div data-attached-tabs-preview="">
-      <ScreenPreview url={url} />
-    </div>
-  )
-}
-
 const meta = {
   ...screenMeta,
-  title: "Not implemented/Attached tabs across screens",
-  component: AttachedTabsPreview,
+  title: "Screens/Event/Attached tabs across screens",
+  component: ScreenPreview,
   args: { url: eventUrl("/rooms?tab=rooms") },
   argTypes: { url: { control: false } },
   beforeEach: ({ msw }) => {
     msw.use(...organizerBackend())
   },
-} satisfies Meta<typeof AttachedTabsPreview>
+} satisfies Meta<typeof ScreenPreview>
 
 export default meta
 type Story = StoryObj<typeof meta>
@@ -40,7 +30,27 @@ export const Accommodation: Story = {
     await expect(
       Math.abs(roomsTab.getBoundingClientRect().bottom - panel.getBoundingClientRect().top),
     ).toBeLessThanOrEqual(1)
+    const occupancy = canvas.getByRole("tab", { name: "Obsazenost" })
+    await document.fonts.ready
+    const beforeHover = occupancy.getBoundingClientRect()
+    await userEvent.hover(occupancy)
+    const hovered = getComputedStyle(occupancy)
+    await expect(hovered.borderBottomLeftRadius).toBe("0px")
+    await expect(hovered.borderBottomRightRadius).toBe("0px")
+    await expect(getComputedStyle(occupancy, "::before").content).toBe("none")
+    await expect(occupancy.getBoundingClientRect().width).toBe(beforeHover.width)
+    await expect(occupancy.getBoundingClientRect().height).toBe(beforeHover.height)
+    // The panel paints over the hover's bottom edge; only selection rises above it.
+    await expect(Number(getComputedStyle(panel).zIndex)).toBeGreaterThanOrEqual(0)
+    await expect(getComputedStyle(occupancy).zIndex).toBe("auto")
+    await userEvent.unhover(occupancy)
+    await userEvent.click(occupancy)
+    await expect(occupancy).toHaveAttribute("aria-selected", "true")
+    await userEvent.keyboard("{ArrowRight}")
+    await expect(canvas.getByRole("tab", { name: "Rozdělení" })).toHaveFocus()
+    await userEvent.click(roomsTab)
     const termList = within(panel).getByRole("tablist", { name: "Termín" })
+    await expect(termList).toHaveAttribute("data-variant", "line")
     const terms = within(termList)
     await userEvent.click(terms.getByRole("tab", { name: "Turnus 2" }))
     await expect(terms.getByRole("tab", { name: "Turnus 2" })).toHaveAttribute(
@@ -50,6 +60,12 @@ export const Accommodation: Story = {
     await expect(roomsTab).toHaveAttribute("aria-selected", "true")
     await userEvent.click(terms.getByRole("tab", { name: "Turnus 1" }))
   },
+}
+
+/** The attached panel and nested selectors at the organizer's minimum width. */
+export const AccommodationDark: Story = {
+  ...Accommodation,
+  globals: { theme: "dark", viewport: { value: "organizer1024", isRotated: false } },
 }
 
 /** A dense table and an approval count use the same tab treatment. */

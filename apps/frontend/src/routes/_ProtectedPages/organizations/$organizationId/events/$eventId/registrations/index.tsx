@@ -3,7 +3,6 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
-import { HorizontalOverflowViewport } from "@/components/HorizontalOverflowViewport"
 import { PageHeader } from "@/components/PageHeader"
 import { RecordUnavailable } from "@/components/RecordUnavailable"
 import { Seo } from "@/components/Seo"
@@ -98,24 +97,20 @@ function RegistrationsPage() {
         }
       />
       <Tabs
+        variant="attached"
         value={view}
         onValueChange={setView}
       >
-        <HorizontalOverflowViewport>
-          <TabsList
-            aria-label="Sekce přihlášek"
-            className="w-max min-w-full"
-          >
-            <TabsTrigger value="list">Seznam přihlášek</TabsTrigger>
-            <TabsTrigger value="approvals">
-              Ke schválení
-              {pending.data && pending.data.length > 0 ? (
-                <Badge variant="secondary">{pending.data.length}</Badge>
-              ) : null}
-            </TabsTrigger>
-            <TabsTrigger value="evaluation">Vyhodnocení</TabsTrigger>
-          </TabsList>
-        </HorizontalOverflowViewport>
+        <TabsList aria-label="Sekce přihlášek">
+          <TabsTrigger value="list">Seznam přihlášek</TabsTrigger>
+          <TabsTrigger value="approvals">
+            Ke schválení
+            {pending.data && pending.data.length > 0 ? (
+              <Badge variant="secondary">{pending.data.length}</Badge>
+            ) : null}
+          </TabsTrigger>
+          <TabsTrigger value="evaluation">Vyhodnocení</TabsTrigger>
+        </TabsList>
         <TabsContent value="list">
           <RegistrationsSection
             organizationId={organizationId}

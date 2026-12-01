@@ -52,6 +52,7 @@ function TransportPage() {
         <PageHeader title="Doprava" />
         {termId ? (
           <AccommodationTermTabs
+            variant="attached"
             terms={event.terms}
             selectedTermId={termId}
             onSelectTerm={(next) =>
@@ -61,20 +62,18 @@ function TransportPage() {
               })
             }
           >
-            <div className="mt-6">
-              <TransportSection
-                organizationId={organizationId}
-                eventId={eventId}
-                termId={termId}
-                direction={direction}
-                onSelectDirection={(next) =>
-                  void navigate({
-                    search: (previous) => ({ ...previous, direction: next }),
-                    resetScroll: false,
-                  })
-                }
-              />
-            </div>
+            <TransportSection
+              organizationId={organizationId}
+              eventId={eventId}
+              termId={termId}
+              direction={direction}
+              onSelectDirection={(next) =>
+                void navigate({
+                  search: (previous) => ({ ...previous, direction: next }),
+                  resetScroll: false,
+                })
+              }
+            />
           </AccommodationTermTabs>
         ) : (
           <EmptyState
