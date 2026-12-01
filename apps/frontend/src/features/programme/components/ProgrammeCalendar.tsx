@@ -50,46 +50,51 @@ export function ProgrammeCalendar({
   }
   if (isLoading) {
     return (
-      <LoadingBlock
-        label="Načítání programu"
-        className="space-y-2"
-      >
-        {days.map((day) => (
-          <Skeleton
-            key={day.id}
-            className="h-14 w-full"
-          />
-        ))}
-      </LoadingBlock>
+      <div className="@container">
+        <LoadingBlock
+          label="Načítání programu"
+          className="grid gap-3 @3xl:grid-cols-2 @6xl:grid-cols-3"
+        >
+          {days.map((day) => (
+            <Skeleton
+              key={day.id}
+              className="h-14 w-full"
+            />
+          ))}
+        </LoadingBlock>
+      </div>
     )
   }
   return (
-    <ul className="space-y-2">
-      {days.map((day) => {
-        const isOpen = openOverrides[day.id] ?? day.items.length > 0
-        return (
-          <ProgrammeDaySection
-            key={day.id}
-            day={day}
-            isOpen={isOpen}
-            onOpenChange={(willOpen) => onToggleDay?.(day.id, willOpen)}
-            emptyMessage="Bez položek"
-            addAction={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onAdd?.(day.id)}
-                className="shrink-0"
-              >
-                <IconPlus aria-hidden />
-                Přidat položku
-              </Button>
-            }
-            onEdit={onEdit}
-          />
-        )
-      })}
-    </ul>
+    <div className="@container">
+      <ul className="grid items-start gap-3 @3xl:grid-cols-2 @6xl:grid-cols-3">
+        {days.map((day) => {
+          const isOpen = openOverrides[day.id] ?? day.items.length > 0
+          return (
+            <ProgrammeDaySection
+              key={day.id}
+              day={day}
+              isOpen={isOpen}
+              onOpenChange={(willOpen) => onToggleDay?.(day.id, willOpen)}
+              emptyMessage="Bez položek"
+              isStacked
+              addAction={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onAdd?.(day.id)}
+                  className="shrink-0"
+                >
+                  <IconPlus aria-hidden />
+                  Přidat položku
+                </Button>
+              }
+              onEdit={onEdit}
+            />
+          )
+        })}
+      </ul>
+    </div>
   )
 }

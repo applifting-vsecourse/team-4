@@ -9,6 +9,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { cn } from "@/lib/utils"
 
 export type ProgrammeItem = {
   id: string
@@ -37,37 +38,59 @@ function formatItemCount(count: number) {
 export function ProgrammeItemContent({
   item,
   action,
+  isStacked = false,
 }: {
   item: ProgrammeItem
   action?: ReactNode
+  /** Time and place above the title, for a narrow day card; the default puts them beside it. */
+  isStacked?: boolean
 }) {
+  const when = (
+    <div className={cn("block min-w-0 space-y-1", !isStacked && "sm:w-44 sm:shrink-0")}>
+      <p className="flex items-center gap-1.5 font-mono text-sm font-semibold tabular-nums">
+        <IconClock
+          aria-hidden
+          className="size-4 shrink-0 text-muted-foreground"
+        />
+        <time>{item.time}</time>
+      </p>
+      {item.place ? (
+        <p className="flex min-w-0 items-start gap-1.5 text-sm text-muted-foreground">
+          <IconMapPin
+            aria-hidden
+            className="mt-0.5 size-4 shrink-0"
+          />
+          <span className="min-w-0 wrap-break-word">{item.place}</span>
+        </p>
+      ) : null}
+    </div>
+  )
+  const what = (
+    <div className="min-w-0 flex-1 space-y-1">
+      <p className="font-medium wrap-break-word">{item.title}</p>
+      {item.description ? <p className="text-sm wrap-break-word">{item.description}</p> : null}
+    </div>
+  )
+  const trailing = action ? (
+    <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">{action}</div>
+  ) : null
+
+  if (isStacked) {
+    return (
+      <div className="flex min-w-0 flex-1 flex-col items-stretch gap-2 font-normal">
+        <div className="flex min-w-0 items-start justify-between gap-3">
+          {when}
+          {trailing}
+        </div>
+        {what}
+      </div>
+    )
+  }
   return (
     <div className="flex min-w-0 flex-1 flex-col items-start gap-2 font-normal sm:flex-row sm:gap-4">
-      <div className="block min-w-0 space-y-1 sm:w-44 sm:shrink-0">
-        <p className="flex items-center gap-1.5 font-mono text-sm font-semibold tabular-nums">
-          <IconClock
-            aria-hidden
-            className="size-4 shrink-0 text-muted-foreground"
-          />
-          <time>{item.time}</time>
-        </p>
-        {item.place ? (
-          <p className="flex min-w-0 items-start gap-1.5 text-sm text-muted-foreground">
-            <IconMapPin
-              aria-hidden
-              className="mt-0.5 size-4 shrink-0"
-            />
-            <span className="min-w-0 wrap-break-word">{item.place}</span>
-          </p>
-        ) : null}
-      </div>
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="font-medium wrap-break-word">{item.title}</p>
-        {item.description ? <p className="text-sm wrap-break-word">{item.description}</p> : null}
-      </div>
-      {action ? (
-        <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">{action}</div>
-      ) : null}
+      {when}
+      {what}
+      {trailing}
     </div>
   )
 }
@@ -80,6 +103,7 @@ export function ProgrammeDaySection({
   addAction,
   onEdit,
   emptyMessage,
+  isStacked = false,
 }: {
   day: ProgrammeDay
   isOpen: boolean
@@ -87,9 +111,11 @@ export function ProgrammeDaySection({
   addAction?: ReactNode
   onEdit?: (itemId: string) => void
   emptyMessage?: string
+  /** Items are laid out for a narrow day card (organizer calendar on several columns). */
+  isStacked?: boolean
 }) {
   return (
-    <li className="overflow-hidden rounded-lg border border-border bg-card">
+    <li className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
       <Collapsible
         open={isOpen}
         onOpenChange={onOpenChange}
@@ -132,6 +158,7 @@ export function ProgrammeDaySection({
                     >
                       <ProgrammeItemContent
                         item={item}
+                        isStacked={isStacked}
                         action={
                           <>
                             <IconPencil aria-hidden />
@@ -141,7 +168,10 @@ export function ProgrammeDaySection({
                       />
                     </Button>
                   ) : (
-                    <ProgrammeItemContent item={item} />
+                    <ProgrammeItemContent
+                      item={item}
+                      isStacked={isStacked}
+                    />
                   )}
                 </li>
               ))}
