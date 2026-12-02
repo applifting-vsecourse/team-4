@@ -48,7 +48,13 @@ export function MagicLinkRequest({ notice, registrationId }: MagicLinkRequestPro
             onSubmit={form.handleSubmit((values) => request.mutate(values.email))}
             className="space-y-6"
           >
-            <h1 className="text-h2">Moje přihlášky</h1>
+            <div className="space-y-2">
+              <h1 className="text-h2">Moje přihlášky</h1>
+              {/* A participant has no password: the way in is the address of the registration (S5-T08). */}
+              <p className="text-muted-foreground">
+                Zadejte e-mail z přihlášky a pošleme vám na něj odkaz pro přihlášení.
+              </p>
+            </div>
             {notice ? (
               <Notice
                 tone="info"

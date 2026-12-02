@@ -42,7 +42,10 @@ export const Catalog: Story = {
     const link = await canvas.findByRole("link", { name: "Letní tábor Modrá Hora 2027" })
     await expect(link).toHaveAttribute("href", "/e/letni-tabor-2027")
     await expect(canvas.getAllByText("Spolek Modrá Hora")).toHaveLength(2)
-    await expect(canvas.getByText(/Turnus 1: 4\. 7\. – 17\. 7\. 2027/)).toBeInTheDocument()
+    // A term's dates keep together on one line, apart from the status badge (S5-T08).
+    const dates = canvas.getByText("4. 7. – 17. 7. 2027")
+    await expect(dates.closest("li")).toHaveTextContent("Turnus 1: 4. 7. – 17. 7. 2027")
+    await expect(dates).toHaveClass("whitespace-nowrap")
     for (const label of ["Otevřeno", "Uzavřeno", "Připravujeme"]) {
       await expect(
         canvas.getAllByText(label, { selector: '[data-slot="badge"]' }),

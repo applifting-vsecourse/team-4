@@ -60,7 +60,9 @@ export const ForParticipants: Story = {
   play: async (context) => {
     await showsHeading("Pro účastníky")(context)
     await showsActiveAudience(context.canvasElement, "Pro účastníky")
-    await expect(context.canvas.getByText("Simulovaná platba")).toBeVisible()
+    // A sample marked as such, without technical wording (S5-T08).
+    await expect(context.canvas.getByText("Smyšlená data")).toBeVisible()
+    await expect(context.canvas.queryByText(/Simulovan|Europe\/Prague/)).not.toBeInTheDocument()
     await linksTo({
       "Hledat v katalogu": "/events",
       "Moje přihlášky": "/my-registrations",

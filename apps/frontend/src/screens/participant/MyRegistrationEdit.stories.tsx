@@ -85,8 +85,21 @@ const review = async (name: string | RegExp = REVIEW) => {
 export const EditForm: Story = {
   play: async (context) => {
     await showsHeading("Správa přihlášky")(context)
-    await expect(context.canvas.getByText("Ubytování", { exact: true })).toBeVisible()
+    // Each part is one link away (S5-T08).
+    const parts = within(context.canvas.getByRole("navigation", { name: "Části přihlášky" }))
+    for (const [label, hash] of [
+      ["Osobní údaje", "osobni-udaje"],
+      ["Termíny", "zmena-terminu"],
+      ["Ubytování", "ubytovani"],
+      ["Doprava, strava a zdraví", "doprava-strava-zdravi"],
+    ]) {
+      await expect(parts.getByRole("link", { name: label })).toHaveAttribute("href", `#${hash}`)
+      await expect(context.canvasElement.querySelector(`#${hash}`)).not.toBeNull()
+    }
     await expect(context.canvas.getByText("Pohlaví pro ubytování")).toBeVisible()
+    await expect(
+      context.canvas.getByText("Ukládá se samostatně, ne přes Zkontrolovat změny."),
+    ).toBeVisible()
     await expect(
       await context.canvas.findByRole("button", { name: /Upravit výběr|Vybrat spolubydlící/ }),
     ).toBeVisible()

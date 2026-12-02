@@ -19,10 +19,11 @@ export function toCatalogEventItem(item: CatalogItem): CatalogEventItem {
       item.registrationStatus,
       item.terms.length > 0,
     ),
-    terms: item.terms.map((term) => {
-      const dates = formatCalendarRange(term.startDate, term.endDate)
-      return item.terms.length > 1 ? `${term.label}: ${dates}` : dates
-    }),
+    terms: item.terms.map((term) => ({
+      id: term.id,
+      label: item.terms.length > 1 ? term.label : null,
+      dates: formatCalendarRange(term.startDate, term.endDate),
+    })),
     imageUrl: item.coverPhotoId ? catalogPhotoUrl(item.publicId, item.coverPhotoId) : null,
   }
 }

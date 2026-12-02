@@ -168,6 +168,42 @@ export const Mobile: Story = {
   },
 }
 
+/** The last step recaps every value, each part with „Změnit“; health stays folded (S5-T08). */
+export const Summary: Story = {
+  play: async ({ canvas }) => {
+    await toContact(canvas)
+    await fillContact(canvas)
+    await next(canvas)
+    await stepOpens(canvas, STEP.extras)
+    await chooseTransport(canvas)
+    await userEvent.type(canvas.getByLabelText("Zdravotní omezení"), "Alergie na pyl")
+    await next(canvas)
+    await stepOpens(canvas, STEP.summary)
+    for (const part of [STEP.terms, STEP.contact, STEP.extras]) {
+      await expect(
+        canvas.getByRole("button", { name: `Změnit ${part.toLowerCase()}` }),
+      ).toBeVisible()
+    }
+    await showsText("tereza.novakova@example.cz")
+    await showsText("+420 777 123 456")
+    await expect(canvas.queryByText("Alergie na pyl")).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole("button", { name: "Zobrazit zdravotní omezení" }))
+    await showsText("Alergie na pyl")
+    await expect(canvas.getByRole("checkbox", CONFIRMATION)).toBeVisible()
+  },
+}
+
+/** The summary at 360 px: long values wrap inside the page. */
+export const SummaryMobile: Story = {
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  play: async (context) => {
+    await toSummary(context)
+    await showsText("tereza.novakova@example.cz")
+    const page = context.canvasElement.ownerDocument.documentElement
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
+  },
+}
+
 /** A signed-in participant's profile prefills the contact details, which stay editable (S4-08). */
 export const PrefilledFromProfile: Story = {
   beforeEach: ({ msw }) => {

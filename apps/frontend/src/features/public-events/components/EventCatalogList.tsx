@@ -14,8 +14,8 @@ export type CatalogEventItem = {
   organizationName: string
   location: string
   registrationStatus: PublicEventRegistrationStatus
-  /** Already formatted, one entry per term. */
-  terms: string[]
+  /** Already formatted, one entry per term; the label only when there are several. */
+  terms: { id: string; label: string | null; dates: string }[]
   /** Image uploaded by the organizer; `null` shows the default image. */
   imageUrl: string | null
 }
@@ -70,16 +70,27 @@ export function EventCatalogCard({
       <EventImage imageUrl={event.imageUrl} />
       <div className="flex flex-1 flex-col gap-3 px-6 pb-6">
         <div className="flex flex-col gap-1">
-          <Heading className="text-h4 break-words">
-            {/* The link covers the whole card, so the image is clickable too. */}
-            <Link
-              to={ROUTES.publicEvent}
-              params={{ publicId: event.publicId }}
-              className="underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:underline"
-            >
-              {event.name}
-            </Link>
-          </Heading>
+          {/* The status sits on the title's line and wraps below a long name, leaving the dates their width (S5-T08). */}
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+            <Heading className="min-w-0 text-h4 break-words">
+              {/* The link covers the whole card, so the image is clickable too. */}
+              <Link
+                to={ROUTES.publicEvent}
+                params={{ publicId: event.publicId }}
+                className="underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:underline"
+              >
+                {event.name}
+              </Link>
+            </Heading>
+            {isRegistrationStatusVisible ? (
+              <Badge
+                variant={event.registrationStatus === "open" ? "success" : "secondary"}
+                className="mt-1"
+              >
+                {REGISTRATION_STATUS_LABEL[event.registrationStatus]}
+              </Badge>
+            ) : null}
+          </div>
           <p className="text-sm text-muted-foreground">{event.organizationName}</p>
         </div>
         <p className="flex items-center gap-1.5 text-sm">
@@ -89,31 +100,24 @@ export function EventCatalogCard({
           />
           <span className="min-w-0 break-words">{event.location}</span>
         </p>
-        {event.terms.length > 0 || isRegistrationStatusVisible ? (
+        {event.terms.length > 0 ? (
           <div className="flex items-start gap-1.5 text-sm">
             <IconCalendar
               aria-hidden
               className="mt-0.5 size-4 shrink-0 text-muted-foreground"
             />
-            {/* One term per line, so several terms stay easy to tell apart. */}
+            {/* One term per line, so several terms stay easy to tell apart; a date range never breaks. */}
             <ul className="min-w-0 flex-1">
               {event.terms.map((term) => (
                 <li
-                  key={term}
+                  key={term.id}
                   className="break-words"
                 >
-                  {term}
+                  {term.label ? `${term.label}: ` : null}
+                  <span className="whitespace-nowrap">{term.dates}</span>
                 </li>
               ))}
             </ul>
-            {isRegistrationStatusVisible ? (
-              <Badge
-                variant={event.registrationStatus === "open" ? "success" : "secondary"}
-                className="mt-0.5"
-              >
-                {REGISTRATION_STATUS_LABEL[event.registrationStatus]}
-              </Badge>
-            ) : null}
           </div>
         ) : null}
       </div>

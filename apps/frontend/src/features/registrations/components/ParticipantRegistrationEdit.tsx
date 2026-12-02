@@ -94,7 +94,10 @@ export function ParticipantRegistrationEdit({
               registration={data}
               accommodationContent={
                 data.terms.some((term) => term.status === "confirmed") ? (
-                  <RoommateWishesSection registrationId={registrationId} />
+                  <RoommateWishesSection
+                    registrationId={registrationId}
+                    isInsideChange
+                  />
                 ) : (
                   <p className="text-sm text-muted-foreground">
                     Spolubydlící si můžete vybrat po potvrzení účasti.
@@ -158,13 +161,22 @@ export function ParticipantRegistrationEdit({
   )
 }
 
-function RoommateWishesSection({ registrationId }: { registrationId: string }) {
+function RoommateWishesSection({
+  registrationId,
+  isInsideChange = false,
+}: {
+  registrationId: string
+  isInsideChange?: boolean
+}) {
   return (
     <section
       aria-label="Přání na spolubydlící"
       className="space-y-3 border-t border-border pt-4"
     >
-      <RoommateWishesCard registrationId={registrationId} />
+      <RoommateWishesCard
+        registrationId={registrationId}
+        isInsideChange={isInsideChange}
+      />
     </section>
   )
 }

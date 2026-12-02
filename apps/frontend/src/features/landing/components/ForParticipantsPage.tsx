@@ -68,12 +68,13 @@ function ParticipantDemo() {
           </div>
           <Separator />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span>Uhrazeno 4 500 Kč z 4 500 Kč</span>
-            <Badge variant="secondary">Simulovaná platba</Badge>
+            <span>Zaplaceno 4 500 Kč z 4 500 Kč</span>
+            {/* The label and variant of a paid registration in the app. */}
+            <Badge variant="success">Zaplaceno</Badge>
           </div>
           <Separator />
           <div className="flex flex-col gap-2">
-            <h3 className="font-semibold">Program (časy Europe/Prague)</h3>
+            <h3 className="font-semibold">Program</h3>
             <ul className="flex flex-col gap-1">
               {SAMPLE_PROGRAMME.map(({ time, title }) => (
                 <li

@@ -86,6 +86,12 @@ const valueOf = (label: string) =>
     .getByText(label, { selector: "dt" })
     .nextElementSibling?.textContent?.replace(/\u00a0/g, " ")
 
+/** The summary still shows the typed contact (S5-T08 recaps each value on its own row). */
+const expectContactKept = () => {
+  expect(screen.getByText("Jana Nováková")).toBeInTheDocument()
+  expect(screen.getByText("jana@example.com")).toBeInTheDocument()
+}
+
 const respondWith = (body: unknown) => ({ json: () => Promise.resolve(body) })
 const failWith = (status: number, body: unknown) => ({
   json: () => Promise.reject(new FakeHTTPError({ status }, body)),
@@ -377,6 +383,33 @@ describe("usability (S4-C03)", () => {
     await user.click(screen.getByRole("button", { name: "Zpět" }))
     expect(currentStep()).toBe("Termíny")
   })
+
+  it("recaps every value before sending and changes one part without losing the rest (S5-T08)", async () => {
+    renderForm()
+    await user.click(screen.getByLabelText(/1\. turnus/))
+    await fillContact()
+    await chooseTransport("Doprava zpět", "Vlastní doprava")
+    await user.click(screen.getByRole("checkbox", { name: "Vegetariánská" }))
+    await user.type(screen.getByLabelText("Zdravotní omezení"), "Astma")
+    expect(await goToStep("Souhrn a odeslání")).toBe(true)
+
+    expectContactKept()
+    expect(valueOf("Telefon")).toBe("+420 777 123 456")
+    expect(valueOf("Doprava tam")).toBe("Společná doprava")
+    expect(valueOf("Doprava zpět")).toBe("Vlastní doprava")
+    expect(screen.getByText("Vegetariánská")).toBeInTheDocument()
+    expect(screen.queryByText("Doplněno")).not.toBeInTheDocument()
+    // Health stays folded until asked for.
+    expect(screen.queryByText("Astma")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Zobrazit zdravotní omezení" }))
+    expect(screen.getByText("Astma")).toBeVisible()
+
+    await user.click(screen.getByRole("button", { name: "Změnit účastník a kontakt" }))
+    expect(currentStep()).toBe("Účastník a kontakt")
+    expect(screen.getByLabelText(/^Jméno/)).toHaveValue("Jana")
+    expect(await goToStep("Souhrn a odeslání")).toBe(true)
+    expect(valueOf("Doprava zpět")).toBe("Vlastní doprava")
+  })
 })
 
 describe("the organizer's questions (#485)", () => {
@@ -628,7 +661,7 @@ describe("submitting", () => {
     await send()
     expect(await screen.findByText(/Přihlášku se nepodařilo odeslat/)).toBeInTheDocument()
     expect(screen.queryByText("Přihláška je uložená")).not.toBeInTheDocument()
-    expect(screen.getByText("Jana Nováková, jana@example.com")).toBeInTheDocument()
+    expectContactKept()
     expect(screen.getAllByText("1. turnus").length).toBeGreaterThan(0)
 
     await send()
@@ -658,7 +691,7 @@ describe("submitting", () => {
       "href",
       "/my-registrations",
     )
-    expect(screen.getByText("Jana Nováková, jana@example.com")).toBeInTheDocument()
+    expectContactKept()
   })
 
   it("explains a refused submit to an event that is not open", async () => {
@@ -754,7 +787,7 @@ describe("participation terms (F07)", () => {
 
     await user.click(screen.getByRole("button", { name: "Skrýt podmínky" }))
     expect(screen.queryByText(/Záloha je splatná/)).not.toBeInTheDocument()
-    expect(screen.getByText("Jana Nováková, jana@example.com")).toBeInTheDocument()
+    expectContactKept()
   })
 
   it("does not send without the confirmation and explains what to do", async () => {
@@ -765,7 +798,7 @@ describe("participation terms (F07)", () => {
 
     expect(await screen.findByText("Potvrďte, že jste si přečetli podmínky účasti.")).toBeVisible()
     expect(post).not.toHaveBeenCalled()
-    expect(screen.getByText("Jana Nováková, jana@example.com")).toBeInTheDocument()
+    expectContactKept()
   })
 
   it("sends the confirmation once ticked, without opening the text", async () => {
@@ -810,7 +843,7 @@ describe("participation terms (F07)", () => {
     await send()
 
     expect(await screen.findByText(/Akce má nově podmínky účasti/)).toBeVisible()
-    expect(screen.getByText("Jana Nováková, jana@example.com")).toBeInTheDocument()
+    expectContactKept()
   })
 
   it("never brings the confirmation back from the draft", async () => {

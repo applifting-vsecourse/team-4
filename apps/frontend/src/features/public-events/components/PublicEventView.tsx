@@ -3,20 +3,9 @@ import { IconCalendar, IconMapPin } from "@tabler/icons-react"
 
 import { ROUTES } from "@/app/routes"
 import { BackLink } from "@/components/BackLink"
-import { formatCalendarRange } from "@/lib/date"
 
 import { type PublicEvent } from "@/features/public-events/api/publicEventSchemas"
-
-// From the earliest start to the latest end of the terms; none without terms.
-function datesOf(terms: PublicEvent["terms"]) {
-  if (terms.length === 0) return null
-  const start = terms.map((term) => term.startDate).sort()[0]!
-  const end = terms
-    .map((term) => term.endDate)
-    .sort()
-    .at(-1)!
-  return formatCalendarRange(start, end)
-}
+import { eventDates } from "@/features/public-events/lib/publicEventDetail"
 
 // Content of an open event: a sage panel with the name, dates, place and description, then the
 // registration form (S2-07) the route puts in. Availability is deliberately not shown: the server
@@ -31,7 +20,7 @@ export function PublicEventView({
   event: PublicEvent
   registration: ReactNode
 }) {
-  const dates = datesOf(event.terms)
+  const dates = eventDates(event.terms)
   const facts = [
     ...(dates ? [{ icon: IconCalendar, text: dates }] : []),
     { icon: IconMapPin, text: event.location },
