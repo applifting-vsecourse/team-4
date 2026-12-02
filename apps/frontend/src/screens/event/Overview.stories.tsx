@@ -459,6 +459,39 @@ async function fitsWithToDo({ canvas }: Pick<StoryContext, "canvas">) {
   await fitsTheWindow()
 }
 
+const SECTION_CARDS = [
+  "Přihlášky",
+  "Platby",
+  "Ubytování",
+  "Stravování",
+  "Program",
+  "Nastavení",
+] as const
+const CHARTS = [
+  "Vývoj přihlášek",
+  "Cesta přihlášky",
+  "Peníze po termínech",
+  "Zájem o termíny",
+] as const
+
+/** The titles of the section cards in Souhrn akce, in the order of `SECTION_CARDS`. */
+function sectionCardTitles(summary: HTMLElement): HTMLElement[] {
+  return SECTION_CARDS.map((title) =>
+    within(summary).getByText(title, { selector: '[data-slot="card-title"]' }),
+  )
+}
+
+/** The section cards, the next step from each part of the event, come before the charts (S5-T07-6). */
+async function cardsBeforeCharts(summary: HTMLElement) {
+  const cardsBottom = Math.max(
+    ...sectionCardTitles(summary).map(
+      (title) => title.closest<HTMLElement>("[data-slot=card]")!.getBoundingClientRect().bottom,
+    ),
+  )
+  const charts = within(summary).getByRole("button", { name: /Grafy/ })
+  await expect(cardsBottom).toBeLessThan(charts.getBoundingClientRect().top)
+}
+
 /** At 1024 px with tasks to do. */
 export const OverviewAt1024: StoryObj<typeof meta> = {
   globals: AT_1024,
@@ -466,29 +499,41 @@ export const OverviewAt1024: StoryObj<typeof meta> = {
   play: fitsWithToDo,
 }
 
-/** At 1440 px in the dark theme with tasks to do. */
+/**
+ * At 1440 px in the dark theme with tasks to do: the section cards three in a row above
+ * the charts, which sit in two columns.
+ */
 export const OverviewAt1440Dark: StoryObj<typeof meta> = {
   globals: { ...AT_1440, theme: "dark" },
   beforeEach: OverviewWithManyToDo.beforeEach,
-  play: fitsWithToDo,
+  play: async ({ canvas }) => {
+    await fitsWithToDo({ canvas })
+    const summary = canvas.getByRole("region", { name: "Souhrn akce" })
+    const tops = sectionCardTitles(summary).map((title) => title.getBoundingClientRect().top)
+    // Přihlášky, Platby and Ubytování in the first row; the other three in the second.
+    const [firstRow, secondRow] = [tops.slice(0, 3), tops.slice(3)]
+    await expect(new Set(firstRow).size).toBe(1)
+    await expect(new Set(secondRow).size).toBe(1)
+    await expect(Math.min(...secondRow)).toBeGreaterThan(Math.max(...firstRow))
+    await cardsBeforeCharts(summary)
+  },
 }
 
 /**
- * At 1920 px the four charts share one row, each at its own height, and the short
- * to-do list keeps a readable width instead of stretching across the page.
+ * At 1920 px the six section cards share one row above the charts, the four charts share
+ * the next, each at its own height, and the short to-do list keeps a readable width
+ * instead of stretching across the page.
  */
 export const OverviewAt1920: StoryObj<typeof meta> = {
   globals: AT_1920,
   beforeEach: OverviewWithManyToDo.beforeEach,
   play: async ({ canvas }) => {
     await fitsWithToDo({ canvas })
-    const summary = within(canvas.getByRole("region", { name: "Souhrn akce" }))
-    const tops = [
-      "Vývoj přihlášek",
-      "Cesta přihlášky",
-      "Peníze po termínech",
-      "Zájem o termíny",
-    ].map((title) => summary.getByText(title).getBoundingClientRect().top)
+    const summary = canvas.getByRole("region", { name: "Souhrn akce" })
+    const cardTops = sectionCardTitles(summary).map((title) => title.getBoundingClientRect().top)
+    await expect(new Set(cardTops).size).toBe(1)
+    await cardsBeforeCharts(summary)
+    const tops = CHARTS.map((title) => within(summary).getByText(title).getBoundingClientRect().top)
     for (const top of tops) await expect(top).toBe(tops[0])
     const toDo = canvas
       .getByRole("link", { name: /Žádosti o změnu/ })
@@ -499,5 +544,35 @@ export const OverviewAt1920: StoryObj<typeof meta> = {
     await expect(count.getBoundingClientRect().right).toBeLessThanOrEqual(
       toDo.getBoundingClientRect().right,
     )
+  },
+}
+
+/** Seven-figure amounts stay inside the Platby card while six cards share a row. */
+export const OverviewWithLargeAmounts: StoryObj<typeof meta> = {
+  globals: AT_1920,
+  beforeEach: ({ msw }) => {
+    const registrations = Array.from({ length: 3 }, (_, index) =>
+      makeRegistrationSummary({
+        id: `0190c0de-0000-7000-8000-${String(950 + index).padStart(12, "0")}`,
+        amountDueMinor: 50_000_000,
+        balanceMinor: 50_000_000,
+      }),
+    )
+    msw.use(
+      http.get(`${env.VITE_API_URL}${eventUrl()}/registrations`, () =>
+        HttpResponse.json(makeRegistrationList(registrations)),
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    const summary = within(await canvas.findByRole("region", { name: "Souhrn akce" }))
+    const headline = await summary.findByText("1 500 000 Kč", {
+      normalizer: (text) => text.replace(/\s/g, " "),
+    })
+    const card = headline.closest<HTMLElement>("[data-slot=card]")!
+    await expect(headline.getBoundingClientRect().right).toBeLessThanOrEqual(
+      card.getBoundingClientRect().right,
+    )
+    await fitsTheWindow()
   },
 }

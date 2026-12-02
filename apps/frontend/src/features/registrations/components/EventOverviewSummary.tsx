@@ -64,21 +64,24 @@ export function EventOverviewSummary({
 
   if (!query.data) {
     return (
-      // The rows of the loaded summary: the charts, then the section cards.
+      // The rows of the loaded summary: the section cards, then the charts.
       <LoadingBlock
         label="Načítání souhrnu"
         className="space-y-4"
       >
+        <div className={CARDS_GRID}>
+          {SECTION_CARD_SLOTS.map((slot) => (
+            <Skeleton
+              key={slot}
+              className="h-44 w-full"
+            />
+          ))}
+        </div>
         <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
           <Skeleton className="h-72 w-full" />
           <Skeleton className="h-72 w-full" />
           <Skeleton className="h-72 w-full" />
           <Skeleton className="h-72 w-full" />
-        </div>
-        <div className="grid gap-4 md:grid-cols-3">
-          <Skeleton className="h-44 w-full" />
-          <Skeleton className="h-44 w-full" />
-          <Skeleton className="h-44 w-full" />
         </div>
       </LoadingBlock>
     )
@@ -102,33 +105,35 @@ export function EventOverviewSummary({
     </Button>
   )
 
-  const charts = (
-    <>
-      <CapacityTrendChart
-        organizationId={organizationId}
-        eventId={eventId}
-        series={cumulativePlaces(query.data.registrations)}
-        capacity={summary.capacityTotal}
-      />
-      <RegistrationFunnelCard
-        organizationId={organizationId}
-        eventId={eventId}
-        stages={funnelStages(query.data.registrations, placed.placed)}
-        isPlacedLoading={placed.isLoading}
-        hasPlacedFailed={placed.hasFailed}
-      />
-      <MoneyByTermChart
-        organizationId={organizationId}
-        eventId={eventId}
-        terms={moneyByTerm(query.data.registrations, terms)}
-      />
-      <TermInterestCard
-        organizationId={organizationId}
-        eventId={eventId}
-        terms={summary.terms}
-      />
-    </>
-  )
+  const charts = [
+    <CapacityTrendChart
+      key="capacity"
+      organizationId={organizationId}
+      eventId={eventId}
+      series={cumulativePlaces(query.data.registrations)}
+      capacity={summary.capacityTotal}
+    />,
+    <RegistrationFunnelCard
+      key="funnel"
+      organizationId={organizationId}
+      eventId={eventId}
+      stages={funnelStages(query.data.registrations, placed.placed)}
+      isPlacedLoading={placed.isLoading}
+      hasPlacedFailed={placed.hasFailed}
+    />,
+    <MoneyByTermChart
+      key="money"
+      organizationId={organizationId}
+      eventId={eventId}
+      terms={moneyByTerm(query.data.registrations, terms)}
+    />,
+    <TermInterestCard
+      key="interest"
+      organizationId={organizationId}
+      eventId={eventId}
+      terms={summary.terms}
+    />,
+  ]
   const cards = (
     <>
       <OverviewCard
@@ -173,16 +178,41 @@ export function EventOverviewSummary({
     </>
   )
 
+  // The section cards first: each is the state of one part of the event and the way into
+  // it, right after K vyřízení. The charts compare below them (S5-T07-6).
   return (
     <PageSection title="Souhrn akce">
+      <div className={CARDS_GRID}>{cards}</div>
       <CollapsibleSection
         headingId="overview-charts"
         title="Grafy"
       >
-        {/* Four in a row on a wide desktop; each chart keeps its own height (S5-T07). */}
-        <div className="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-4">{charts}</div>
+        {/*
+         * Four in a row on a wide desktop. Narrower, two balanced columns, so a short chart
+         * leaves no hole beside a tall one. Each chart keeps its own height (S5-T07).
+         */}
+        <div className="gap-4 md:columns-2 2xl:grid 2xl:grid-cols-4 2xl:items-start">
+          {charts.map((chart) => (
+            <div
+              key={chart.key}
+              className="mb-4 break-inside-avoid 2xl:mb-0"
+            >
+              {chart}
+            </div>
+          ))}
+        </div>
       </CollapsibleSection>
-      <div className="grid gap-4 md:grid-cols-3">{cards}</div>
     </PageSection>
   )
 }
+
+// Three in a row on a desktop, all six in one row on a wide one.
+const CARDS_GRID = "grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6"
+const SECTION_CARD_SLOTS = [
+  "registrations",
+  "payments",
+  "accommodation",
+  "meals",
+  "programme",
+  "settings",
+]
