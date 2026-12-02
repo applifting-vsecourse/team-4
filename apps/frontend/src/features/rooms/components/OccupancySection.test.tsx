@@ -64,10 +64,10 @@ describe("OccupancySection", () => {
 
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
       "Termín",
-      "Kapacita",
-      "Potvrzení",
+      "Kapacita (lůžka)",
+      "Potvrzení (osoby)",
       "Volná lůžka",
-      "Náhradníci",
+      "Náhradníci (osoby)",
     ])
     expect(countsOf("T1")).toEqual(["2", "2", "0", "1"])
     expect(countsOf("T2")).toEqual(["5", "0", "5", "0"])

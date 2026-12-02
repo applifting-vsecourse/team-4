@@ -82,10 +82,10 @@ export function RoomAssignment({
       ) : !board ? (
         <LoadingBlock
           label="Načítání rozdělení do pokojů"
-          className="grid gap-4 lg:grid-cols-3"
+          className="flex flex-col gap-4 lg:flex-row"
         >
-          <Skeleton className="h-64" />
-          <Skeleton className="h-64 lg:col-span-2" />
+          <Skeleton className="h-64 lg:w-72 lg:shrink-0" />
+          <Skeleton className="h-64 lg:flex-1" />
         </LoadingBlock>
       ) : board.people.length === 0 ? (
         <>
@@ -167,48 +167,57 @@ function Board({ board, isInert, isSaving, onMove, onLock }: BoardProps) {
     />
   )
 
+  // From a medium panel width the unplaced participants stay beside the rooms
+  // (and in view while the rooms scroll), so a drag needs no scrolling.
   return (
     <div
       inert={isInert}
-      className="space-y-4"
+      className="@container"
     >
-      <DropZone
-        title="Bez pokoje"
-        count={board.unplaced.length}
-        description={
-          board.unplaced.length === 0
-            ? "Přetáhněte sem účastníka pro odebrání z pokoje."
-            : undefined
-        }
-        onDrop={drop(null)}
-      >
-        {board.unplaced.length > 0 ? (
-          <ul className="space-y-1">{board.unplaced.map(person)}</ul>
-        ) : null}
-      </DropZone>
+      <div className="flex flex-col gap-4 @3xl:flex-row @3xl:items-start">
+        <div className="@3xl:sticky @3xl:top-4 @3xl:max-h-screen @3xl:w-72 @3xl:shrink-0 @3xl:overflow-y-auto">
+          <DropZone
+            title="Bez pokoje"
+            count={board.unplaced.length}
+            description={
+              board.unplaced.length === 0
+                ? "Přetáhněte sem účastníka pro odebrání z pokoje."
+                : undefined
+            }
+            onDrop={drop(null)}
+          >
+            {board.unplaced.length > 0 ? (
+              <ul className="space-y-1">{board.unplaced.map(person)}</ul>
+            ) : null}
+          </DropZone>
+        </div>
 
-      {board.rooms.length === 0 ? (
-        <EmptyState
-          icon={IconBed}
-          title="V termínu nejsou dostupné pokoje"
-        />
-      ) : (
-        <ul className="space-y-2">
-          {board.rooms.map((room) => (
-            <RoomRow
-              key={room.id}
-              room={room}
-              onDrop={room.isAvailable ? drop(room.id) : undefined}
-            >
-              {room.people.length > 0 ? (
-                <ul className="space-y-1">{room.people.map(person)}</ul>
-              ) : (
-                <p className="text-sm text-muted-foreground">Volný</p>
-              )}
-            </RoomRow>
-          ))}
-        </ul>
-      )}
+        <div className="@container min-w-0 flex-1">
+          {board.rooms.length === 0 ? (
+            <EmptyState
+              icon={IconBed}
+              title="V termínu nejsou dostupné pokoje"
+            />
+          ) : (
+            // Rooms keep their own height; a wider space shows more of them side by side.
+            <ul className="grid items-start gap-2 @3xl:grid-cols-2 @6xl:grid-cols-3">
+              {board.rooms.map((room) => (
+                <RoomRow
+                  key={room.id}
+                  room={room}
+                  onDrop={room.isAvailable ? drop(room.id) : undefined}
+                >
+                  {room.people.length > 0 ? (
+                    <ul className="space-y-1">{room.people.map(person)}</ul>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">Volný</p>
+                  )}
+                </RoomRow>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

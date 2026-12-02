@@ -4,7 +4,7 @@ import { toast } from "sonner"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { apiUrl, failOn, failsOnRefresh, neverAnswer } from "@/screens/msw"
-import { eventUrl, organizerBackend, screenMeta } from "@/screens/screenMeta"
+import { AT_1440, AT_1920, eventUrl, organizerBackend, screenMeta } from "@/screens/screenMeta"
 import { openDialog, refresh, showsText } from "@/screens/steps"
 
 import type { TermRoomProposalData } from "@/features/accommodation/api/roomProposalSchemas"
@@ -84,6 +84,48 @@ export const Rooms: Story = {
     await expect(navGeometry()).toEqual(before)
     await user.click(roomsLink)
     await expect(await canvas.findByRole("tab", { name: "Obsazenost" })).toBeVisible()
+  },
+}
+
+/** 1920 px: the few counts per term stay near the term's name, with their units. */
+export const OccupancyAt1920: Story = {
+  globals: AT_1920,
+  play: async ({ canvas }) => {
+    await expect(window.innerWidth).toBe(1920)
+    const occupancy = await canvas.findByRole("region", { name: "Obsazenost po termínech" })
+    const headers = within(occupancy)
+      .getAllByRole("columnheader")
+      .map((header) => header.textContent)
+    await expect(headers).toEqual([
+      "Termín",
+      "Kapacita (lůžka)",
+      "Potvrzení (osoby)",
+      "Volná lůžka",
+      "Náhradníci (osoby)",
+    ])
+    const table = occupancy.querySelector('[data-slot="table"]')!.getBoundingClientRect()
+    await expect(table.width).toBeLessThanOrEqual(1024)
+    // Aktualizovat ends where the table ends.
+    const refresh = within(occupancy).getByRole("button", { name: "Aktualizovat" })
+    await expect(Math.abs(refresh.getBoundingClientRect().right - table.right)).toBeLessThan(2)
+  },
+}
+
+/** 1440 px: the term's totals beside its rooms; the dark theme. */
+export const RoomsAt1440Dark: Story = {
+  globals: { ...AT_1440, theme: "dark" },
+  args: { url: roomsUrl },
+  play: async ({ canvas }) => {
+    await expect(window.innerWidth).toBe(1440)
+    const rooms = await canvas.findByRole("region", { name: "Pokoje" })
+    const totals = within(rooms).getByText("Kapacita termínu").closest('[data-slot="card"]')!
+    const table = rooms.querySelector('[data-slot="table"]')!
+    await expect(totals.getBoundingClientRect().right).toBeLessThanOrEqual(
+      table.getBoundingClientRect().left,
+    )
+    await expect(within(rooms).getByText(`${JULY!.label}, `, { exact: false })).toBeVisible()
+    await expect(document.documentElement.classList.contains("dark")).toBe(true)
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
   },
 }
 

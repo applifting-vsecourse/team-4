@@ -103,107 +103,114 @@ export function TermCapacityOverview({
         </Button>
       }
     >
-      <div className="space-y-4">
-        <Card>
-          <CardContent>
-            <p className="mb-4 text-sm text-muted-foreground">
-              {term.label}, {term.dates}
-            </p>
-            <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <Stat
-                label="Základní lůžka"
-                value={term.beds}
-              />
-              <Stat
-                label="Přistýlky"
-                value={term.extraBeds}
-              />
-              <Stat
-                label="Kapacita termínu"
-                value={term.capacity}
-              />
-              <Stat
-                label="Potvrzení účastníci"
-                value={term.confirmed}
-              />
-            </dl>
-          </CardContent>
-        </Card>
+      {/* On a wide panel the term's totals sit beside its rooms, not above them. */}
+      <div className="@container">
+        <div className="flex flex-col gap-4 @5xl:flex-row @5xl:items-start">
+          <Card className="@5xl:w-64 @5xl:shrink-0">
+            <CardContent>
+              <p className="mb-4 text-sm text-muted-foreground">
+                {term.label}, {term.dates}
+              </p>
+              <dl className="grid grid-cols-2 gap-4 @3xl:grid-cols-4 @5xl:grid-cols-2">
+                <Stat
+                  label="Základní lůžka"
+                  value={term.beds}
+                />
+                <Stat
+                  label="Přistýlky"
+                  value={term.extraBeds}
+                />
+                <Stat
+                  label="Kapacita termínu"
+                  value={term.capacity}
+                />
+                <Stat
+                  label="Potvrzení účastníci"
+                  value={term.confirmed}
+                />
+              </dl>
+            </CardContent>
+          </Card>
 
-        {term.rooms.length === 0 ? (
-          <EmptyState
-            icon={IconBed}
-            title="Zatím žádné pokoje"
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Pokoj</TableHead>
-                <TableHead>Dostupnost</TableHead>
-                <TableHead className="text-right">Základní lůžka</TableHead>
-                <TableHead className="text-right">Přistýlky</TableHead>
-                <TableHead className="text-right">Celkem</TableHead>
-                <TableHead>
-                  <span className="sr-only">Akce</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {term.rooms.map((room) => (
-                <TableRow key={room.id}>
-                  <TableCell>
-                    <span className="font-medium">{room.label}</span>
-                  </TableCell>
-                  <TableCell>
-                    {room.isAvailable ? (
-                      <Badge variant="success">Dostupný</Badge>
-                    ) : (
-                      <Badge variant="outline">Nedostupný</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">{room.isAvailable ? room.beds : "–"}</TableCell>
-                  <TableCell className="text-right">
-                    {room.isAvailable ? room.extraBeds : "–"}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <span className="font-medium">{room.isAvailable ? room.total : "–"}</span>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={`Upravit pokoj ${room.label}`}
-                        onClick={() => onEditRoom?.(room.id)}
-                      >
-                        <IconPencil />
-                        Upravit
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Odstranit pokoj ${room.label}`}
-                        onClick={() => onDeleteRoom?.(room.id)}
-                      >
-                        <IconTrash />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-            <TableFooter>
-              <TableRow>
-                <TableCell colSpan={2}>Dostupná místa v termínu</TableCell>
-                <TableCell className="text-right">{term.beds}</TableCell>
-                <TableCell className="text-right">{term.extraBeds}</TableCell>
-                <TableCell className="text-right">{term.capacity}</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableFooter>
-          </Table>
-        )}
+          <div className="min-w-0 flex-1">
+            {term.rooms.length === 0 ? (
+              <EmptyState
+                icon={IconBed}
+                title="Zatím žádné pokoje"
+              />
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Pokoj</TableHead>
+                    <TableHead>Dostupnost</TableHead>
+                    <TableHead className="text-right">Základní lůžka</TableHead>
+                    <TableHead className="text-right">Přistýlky</TableHead>
+                    <TableHead className="text-right">Celkem</TableHead>
+                    <TableHead>
+                      <span className="sr-only">Akce</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {term.rooms.map((room) => (
+                    <TableRow key={room.id}>
+                      <TableCell>
+                        <span className="font-medium">{room.label}</span>
+                      </TableCell>
+                      <TableCell>
+                        {room.isAvailable ? (
+                          <Badge variant="success">Dostupný</Badge>
+                        ) : (
+                          <Badge variant="outline">Nedostupný</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {room.isAvailable ? room.beds : "–"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {room.isAvailable ? room.extraBeds : "–"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <span className="font-medium">{room.isAvailable ? room.total : "–"}</span>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Upravit pokoj ${room.label}`}
+                            onClick={() => onEditRoom?.(room.id)}
+                          >
+                            <IconPencil />
+                            Upravit
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Odstranit pokoj ${room.label}`}
+                            onClick={() => onDeleteRoom?.(room.id)}
+                          >
+                            <IconTrash />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+                <TableFooter>
+                  <TableRow>
+                    <TableCell colSpan={2}>Dostupná místa v termínu</TableCell>
+                    <TableCell className="text-right">{term.beds}</TableCell>
+                    <TableCell className="text-right">{term.extraBeds}</TableCell>
+                    <TableCell className="text-right">{term.capacity}</TableCell>
+                    <TableCell />
+                  </TableRow>
+                </TableFooter>
+              </Table>
+            )}
+          </div>
+        </div>
       </div>
     </PageSection>
   )

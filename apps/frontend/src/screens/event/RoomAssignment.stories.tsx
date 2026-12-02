@@ -3,11 +3,12 @@ import { http, HttpResponse } from "msw"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { apiUrl, failOn, neverAnswer } from "@/screens/msw"
-import { eventUrl, organizerBackend, screenMeta } from "@/screens/screenMeta"
+import { AT_1440, AT_1920, eventUrl, organizerBackend, screenMeta } from "@/screens/screenMeta"
 import { openRowMenu, showsText } from "@/screens/steps"
 
 import { placementHandlers, PLACEMENTS } from "@/features/accommodation/fixtures/placementHandlers"
 import {
+  LONG_CONTENT_STORE,
   NOT_SPLIT_STORE,
   TURNED_MIXED_STORE,
   UNAVAILABLE_ROOM_STORE,
@@ -147,6 +148,53 @@ export const Placements: Story = {
     await expect(
       (await zoneOf(canvas, "Bez pokoje (2)")).getByText("Matěj Procházka"),
     ).toBeVisible()
+  },
+}
+
+/** Beside each other on a wide desktop: the unplaced participants and the rooms. */
+const besideTheRooms = async (canvas: Canvas) => {
+  const unplaced = await zone(canvas, /^Bez pokoje/)
+  const rooms = [
+    await zone(canvas, "Chatka 1"),
+    await zone(canvas, "Chatka 2"),
+    await zone(canvas, "Chatka 3"),
+  ].map((room) => room.getBoundingClientRect())
+  const left = unplaced.getBoundingClientRect()
+  await expect(left.right).toBeLessThanOrEqual(rooms[0]!.left)
+  await expect(rooms[0]!.top).toBeLessThan(left.bottom)
+  return rooms
+}
+
+/** 1440 px: the unplaced participants beside two columns of rooms; long names wrap. */
+export const PlacementsAt1440: Story = {
+  globals: AT_1440,
+  parameters: { placements: LONG_CONTENT_STORE },
+  play: async ({ canvas }) => {
+    await expect(window.innerWidth).toBe(1440)
+    const [first, second, third] = await besideTheRooms(canvas)
+    await expect(second!.top).toBe(first!.top)
+    await expect(third!.top).toBeGreaterThan(first!.top)
+    const unplaced = within(await zone(canvas, /^Bez pokoje/))
+    await expect(unplaced.getByText("Maximilián Kristián Procházka-Dvořáček")).toBeVisible()
+    await expect(
+      unplaced.getByRole("button", { name: "Akce: Maximilián Kristián Procházka-Dvořáček" }),
+    ).toBeVisible()
+    const srub = await zone(canvas, /Srub u lesa – horní patro/)
+    await expect(srub.scrollWidth).toBeLessThanOrEqual(srub.clientWidth)
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+  },
+}
+
+/** 1920 px: three columns of rooms, the dark theme. */
+export const PlacementsAt1920Dark: Story = {
+  globals: { ...AT_1920, theme: "dark" },
+  parameters: { placements: LONG_CONTENT_STORE },
+  play: async ({ canvas }) => {
+    await expect(window.innerWidth).toBe(1920)
+    const [first, second, third] = await besideTheRooms(canvas)
+    await expect(second!.top).toBe(first!.top)
+    await expect(third!.top).toBe(first!.top)
+    await expect(document.documentElement).toHaveClass("dark")
   },
 }
 

@@ -189,6 +189,21 @@ export const TURNED_MIXED_STORE: PlacementStore = {
   ),
 }
 
+/** A long room label and long names, for the layout of a wide desktop. */
+export const LONG_CONTENT_STORE: PlacementStore = {
+  ...PLACEMENTS_STORE,
+  rooms: ROOMS.map((entry) =>
+    entry.roomId === SRUB
+      ? { ...entry, label: "Srub u lesa – horní patro, pokoj vedoucích a zdravotníka" }
+      : entry,
+  ),
+  people: PEOPLE.map((entry) =>
+    entry.name === "Matěj Procházka"
+      ? { ...entry, name: "Maximilián Kristián Procházka-Dvořáček" }
+      : entry,
+  ),
+}
+
 export const TERM_PLACEMENTS = placementResponse(PLACEMENTS_STORE)
 export const TERM_WITHOUT_PLACEMENTS = placementResponse(WITHOUT_PLACEMENTS_STORE)
 export const TERM_NOT_SPLIT = placementResponse(NOT_SPLIT_STORE)
