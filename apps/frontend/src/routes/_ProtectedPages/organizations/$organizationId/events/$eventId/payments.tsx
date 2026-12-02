@@ -3,9 +3,12 @@ import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-quer
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod"
 
+import { FormError } from "@/components/FormError"
 import { PageHeader } from "@/components/PageHeader"
 import { RecordUnavailable } from "@/components/RecordUnavailable"
+import { RefreshButton } from "@/components/RefreshButton"
 import { Seo } from "@/components/Seo"
+import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { WorkspacePage } from "@/components/WorkspacePage"
 
@@ -13,7 +16,10 @@ import { useSession } from "@/features/auth/hooks/useSession"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
-import { bankTransactionsQueryOptions } from "@/features/payments/api/paymentQueryOptions"
+import {
+  bankTransactionsQueryOptions,
+  paymentKeys,
+} from "@/features/payments/api/paymentQueryOptions"
 import {
   BankTransactionsSection,
   importErrorMessage,
@@ -21,19 +27,32 @@ import {
   TOO_LARGE,
 } from "@/features/payments/components/BankTransactionsSection"
 import { StatementImportButton } from "@/features/payments/components/StatementImportButton"
+import { StatementImportResult } from "@/features/payments/components/StatementImportResult"
 import { useStatementImport } from "@/features/payments/hooks/useStatementImport"
-import { eventRegistrationKeys } from "@/features/registrations/api/eventRegistrationQueryOptions"
-import { PaymentsOverviewSection } from "@/features/registrations/components/PaymentsOverviewSection"
+import {
+  eventPaymentsQueryOptions,
+  eventRegistrationKeys,
+  eventRegistrationsQueryOptions,
+} from "@/features/registrations/api/eventRegistrationQueryOptions"
+import { EventPaymentsTable } from "@/features/registrations/components/EventPaymentsTable"
+import { PaymentsSummary } from "@/features/registrations/components/PaymentsSummary"
+import { RegistrationBalancesTable } from "@/features/registrations/components/RegistrationBalancesTable"
 
-const paymentTabs = ["overview", "unmatched"] as const
-type PaymentTab = (typeof paymentTabs)[number]
+const tabs = ["registrations", "payments", "unmatched"] as const
+const sortKeys = ["participant", "balance", "date", "amount", "variableSymbol"] as const
+const paymentFilter = z.enum(["all", "owing", "none", "unpaid", "partial", "paid", "overpaid"])
+const searchSchema = z.object({
+  tab: z.enum(tabs).optional().catch(undefined),
+  q: z.string().max(120).optional().catch(undefined),
+  status: paymentFilter.optional().catch(undefined),
+  sort: z.enum(sortKeys).optional().catch(undefined),
+  direction: z.enum(["asc", "desc"]).optional().catch(undefined),
+})
 
-// Správa akce → Platby: received payments and balances (S4-09), the import of
-// bank statements (F23) and the queue of unpaired transactions (F24).
 export const Route = createFileRoute(
   "/_ProtectedPages/organizations/$organizationId/events/$eventId/payments",
 )({
-  validateSearch: z.object({ tab: z.enum(paymentTabs).optional().catch(undefined) }),
+  validateSearch: searchSchema,
   loader: ({ context, params }) =>
     Promise.all([
       context.queryClient.ensureQueryData(organizationQueryOptions(params.organizationId)),
@@ -45,34 +64,77 @@ export const Route = createFileRoute(
 
 function PaymentsPage() {
   const { organizationId, eventId } = Route.useParams()
-  const { tab } = Route.useSearch()
+  const search = Route.useSearch()
   const navigate = Route.useNavigate()
   const { data: event } = useSuspenseQuery(eventQueryOptions(organizationId, eventId))
   const queryClient = useQueryClient()
-  const unmatchedQuery = useQuery(bankTransactionsQueryOptions(organizationId, eventId))
+  const overview = useQuery(eventPaymentsQueryOptions(organizationId, eventId))
+  const registrations = useQuery(eventRegistrationsQueryOptions(organizationId, eventId, {}))
+  const unmatched = useQuery(bankTransactionsQueryOptions(organizationId, eventId))
   const [fileError, setFileError] = useState<string | null>(null)
-  const selectedTab = tab ?? "overview"
-  const onPaymentsChanged = () =>
-    void queryClient.invalidateQueries({
-      queryKey: eventRegistrationKeys.event(organizationId, eventId),
+  const selectedTab = search.tab ?? "registrations"
+  const eventBalances = (() => {
+    const balances = overview.data?.balances ?? []
+    const listed = registrations.data?.registrations ?? []
+    if (listed.length === 0) return balances
+    return listed.map((registration) => {
+      const current = balances.find((balance) => balance.registration.id === registration.id)
+      return (
+        current ?? {
+          registration: {
+            id: registration.id,
+            firstName: registration.firstName,
+            lastName: registration.lastName,
+            variableSymbol: null,
+          },
+          amountDueMinor: registration.amountDueMinor,
+          paidMinor: registration.paidMinor,
+          balanceMinor: registration.balanceMinor,
+          paymentState: registration.paymentState,
+        }
+      )
     })
+  })()
+  const refresh = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: eventRegistrationKeys.event(organizationId, eventId),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: paymentKeys.transactions(organizationId, eventId),
+      }),
+    ])
+  }
+  const onPaymentsChanged = () => {
+    void Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: eventRegistrationKeys.event(organizationId, eventId),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: paymentKeys.transactions(organizationId, eventId),
+      }),
+    ])
+  }
   const statementImport = useStatementImport(organizationId, eventId, onPaymentsChanged)
-
-  const selectTab = (value: string) => {
-    if (!paymentTabs.includes(value as PaymentTab)) return
+  const updateSearch = (updates: Partial<typeof search>, isReplace = false) =>
     void navigate({
-      search: (previous) => ({ ...previous, tab: value as PaymentTab }),
+      search: (previous) => ({ ...previous, ...updates }),
       resetScroll: false,
+      replace: isReplace,
     })
+  const selectTab = (value: string) => {
+    if (tabs.includes(value as (typeof tabs)[number])) {
+      updateSearch({ tab: value as (typeof tabs)[number] })
+    }
   }
   const importFile = (file: File) => {
-    void navigate({
-      search: (previous) => ({ ...previous, tab: "unmatched" as const }),
-      resetScroll: false,
-    })
     statementImport.reset()
     if (file.size > MAX_STATEMENT_BYTES) {
       setFileError(TOO_LARGE)
+      return
+    }
+    if (!file.name.toLowerCase().endsWith(".csv") && file.type !== "text/csv") {
+      setFileError("Vyberte soubor ve formátu CSV.")
       return
     }
     setFileError(null)
@@ -85,43 +147,135 @@ function PaymentsPage() {
       <PageHeader
         title="Platby"
         actions={
-          <StatementImportButton
-            isPending={statementImport.isPending}
-            onSelect={importFile}
-          />
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <RefreshButton
+              isRefreshing={overview.isFetching || unmatched.isFetching}
+              onRefresh={refresh}
+            />
+            <StatementImportButton
+              isPending={statementImport.isPending}
+              onSelect={importFile}
+            />
+          </div>
         }
       />
+
+      <PaymentsSummary
+        overview={overview.data}
+        unmatched={unmatched.data}
+        isOverviewPending={overview.isPending}
+        isUnmatchedPending={unmatched.isPending}
+        isOverviewError={overview.isError && !overview.data}
+        isUnmatchedError={unmatched.isError && !unmatched.data}
+        onShowDebtors={() => updateSearch({ tab: "registrations", status: "owing", q: undefined })}
+        onShowOverpayments={() =>
+          updateSearch({ tab: "registrations", status: "overpaid", q: undefined })
+        }
+        onShowUnmatched={() => updateSearch({ tab: "unmatched" })}
+      />
+      {overview.isRefetchError || unmatched.isRefetchError || registrations.isError ? (
+        <p
+          role="alert"
+          className="mt-3 text-sm text-destructive"
+        >
+          {overview.isRefetchError || unmatched.isRefetchError
+            ? "Aktualizace se nezdařila. Zobrazená data zůstávají z posledního úspěšného načtení."
+            : "Přihlášky se nepodařilo načíst. Některé finanční pozice mohou chybět."}
+        </p>
+      ) : null}
+
+      {statementImport.data ? (
+        <div className="mt-4 space-y-3">
+          <StatementImportResult result={statementImport.data} />
+          {!unmatched.isPending && !unmatched.isError && unmatched.data.length > 0 ? (
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              onClick={() => updateSearch({ tab: "unmatched" })}
+            >
+              Zobrazit {unmatched.data.length} nespárovaných transakcí
+            </Button>
+          ) : !unmatched.isPending && !unmatched.isError ? (
+            <p
+              role="status"
+              className="text-sm text-muted-foreground"
+            >
+              Import byl dokončen. Nečekají žádné nespárované transakce.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      {fileError || statementImport.isError ? (
+        <div className="mt-3">
+          <FormError
+            title="Výpis nebyl naimportován"
+            message={fileError ?? importErrorMessage(statementImport.error)}
+          />
+        </div>
+      ) : null}
+
       <Tabs
-        variant="attached"
         value={selectedTab}
         onValueChange={selectTab}
-        className="min-w-0"
+        variant="attached"
+        className="mt-6 min-w-0"
       >
         <TabsList aria-label="Platby">
-          <TabsTrigger value="overview">Přehled</TabsTrigger>
-          <TabsTrigger value="unmatched">Nespárované transakce</TabsTrigger>
+          <TabsTrigger value="registrations">Přihlášky</TabsTrigger>
+          <TabsTrigger value="payments">Přijaté platby</TabsTrigger>
+          <TabsTrigger value="unmatched">
+            Nespárované transakce{unmatched.data ? unmatched.data.length > 0 && ` (${unmatched.data.length})` : ""}
+          </TabsTrigger>
         </TabsList>
         <TabsContent
-          value="overview"
+          value="registrations"
           forceMount
           className="min-w-0 data-[state=inactive]:hidden"
         >
-          <PaymentsOverviewSection
+          <RegistrationBalancesTable
             organizationId={organizationId}
             eventId={eventId}
-            unmatchedSummary={
-              unmatchedQuery.data
-                ? {
-                    amountMinor: unmatchedQuery.data.reduce(
-                      (sum, transaction) => sum + transaction.amountMinor,
-                      0,
-                    ),
-                    count: unmatchedQuery.data.length,
-                  }
-                : null
+            balances={eventBalances}
+            isLoading={overview.isPending || registrations.isPending}
+            isError={
+              registrations.isError && !registrations.data && overview.isError && !overview.data
             }
-            isUnmatchedLoading={unmatchedQuery.isPending}
-            hasUnmatchedError={unmatchedQuery.isError && !unmatchedQuery.data}
+            query={search.q ?? ""}
+            status={search.status ?? "all"}
+            sort={search.sort === "balance" ? "balance" : "participant"}
+            direction={search.direction ?? "asc"}
+            onQueryChange={(q) => updateSearch({ q: q || undefined }, true)}
+            onStatusChange={(status) =>
+              updateSearch({ status: status === "all" ? undefined : status })
+            }
+            onSort={(sort, direction) => updateSearch({ sort, direction })}
+            onClear={() => updateSearch({ q: undefined, status: undefined })}
+          />
+        </TabsContent>
+        <TabsContent
+          value="payments"
+          forceMount
+          className="min-w-0 data-[state=inactive]:hidden"
+        >
+          <EventPaymentsTable
+            organizationId={organizationId}
+            eventId={eventId}
+            payments={overview.data?.payments ?? []}
+            isLoading={overview.isPending}
+            isError={overview.isError && !overview.data}
+            query={search.q ?? ""}
+            sort={
+              search.sort === "amount"
+                ? "amount"
+                : search.sort === "participant"
+                  ? "participant"
+                  : "date"
+            }
+            direction={search.direction ?? "desc"}
+            onQueryChange={(q) => updateSearch({ q: q || undefined }, true)}
+            onSortChange={(sort, direction) => updateSearch({ sort, direction })}
+            onClear={() => updateSearch({ q: undefined })}
           />
         </TabsContent>
         <TabsContent
@@ -132,12 +286,9 @@ function PaymentsPage() {
           <BankTransactionsSection
             organizationId={organizationId}
             eventId={eventId}
-            importResult={statementImport.data}
+            importResult={undefined}
             onPaymentsChanged={onPaymentsChanged}
-            importError={
-              fileError ??
-              (statementImport.isError ? importErrorMessage(statementImport.error) : null)
-            }
+            importError={null}
           />
         </TabsContent>
       </Tabs>
@@ -145,7 +296,6 @@ function PaymentsPage() {
   )
 }
 
-// A foreign and a missing event look the same (S2-03).
 function Unavailable() {
   const { user } = useSession()
   const { organizationId } = Route.useParams()

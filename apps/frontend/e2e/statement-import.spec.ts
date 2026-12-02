@@ -54,7 +54,8 @@ test("the organizer imports a statement once; it pairs by VS, the rest is paired
     .getByRole("navigation", { name: "Navigace organizace a akce" })
     .getByRole("link", { name: "Platby" })
     .click()
-  await expect(page.getByText("Žádné nespárované transakce")).toBeVisible()
+  await page.getByRole("tab", { name: "Nespárované transakce" }).click()
+  await expect(page.getByRole("heading", { name: "Žádné nespárované transakce" })).toBeVisible()
 
   const id = String(Date.now())
   const file = statement(
@@ -69,11 +70,13 @@ test("the organizer imports a statement once; it pairs by VS, the rest is paired
   await expect(result).toContainText("Přeskočené odchozí platby1")
 
   // Paired by its symbol (F24): a payment of Anna's registration, not in the queue.
+  await page.getByRole("tab", { name: "Přihlášky" }).click()
   const balance = page
     .getByRole("region", { name: "Tabulka sald přihlášek" })
     .getByRole("row", { name: new RegExp(anna.firstName) })
   await expect(balance).toContainText("Částečně zaplaceno")
   await expect(balance).toContainText("600 Kč")
+  await page.getByRole("tab", { name: "Nespárované transakce" }).click()
   const queue = page.getByRole("region", { name: "Tabulka nespárovaných transakcí" })
   await expect(queue.getByRole("row")).toHaveCount(2)
   const jan = queue.getByRole("row", { name: /Jan Novák/ })
@@ -98,8 +101,10 @@ test("the organizer imports a statement once; it pairs by VS, the rest is paired
   await dialog.getByLabel("Důvod přiřazení").fill("Platil soused za Annu")
   await dialog.getByRole("button", { name: "Přiřadit" }).click()
   await expect(dialog).toBeHidden()
-  await expect(page.getByText("Žádné nespárované transakce")).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Žádné nespárované transakce" })).toBeVisible()
+  await page.getByRole("tab", { name: "Přihlášky" }).click()
   await expect(balance).toHaveText(/[-−]\s*900\s*Kč$/)
+  await page.getByRole("tab", { name: "Přijaté platby" }).click()
   const payments = page.getByRole("region", { name: "Tabulka přijatých plateb" })
   await expect(payments.getByRole("row")).toHaveCount(3)
 
@@ -119,9 +124,30 @@ test("an empty statement imports zero transactions; a foreign file is refused", 
 
   await importStatement(page, statement())
   await expect(page.getByText("Výpis neobsahuje žádné přijaté platby")).toBeVisible()
+  await expect(page.getByRole("tab", { name: "Přihlášky" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  )
+  await page.getByRole("tab", { name: "Nespárované transakce" }).click()
+  await expect(page.getByRole("heading", { name: "Žádné nespárované transakce" })).toBeVisible()
 
   await importStatement(page, Buffer.from("jméno,příjmení\nJan,Novák"))
   await expect(page.getByText("Výpis nebyl naimportován")).toBeVisible()
   await expect(page.getByText(/Soubor není podporovaný výpis/)).toBeVisible()
   await expect(page.getByText("Žádné nespárované transakce")).toBeVisible()
+})
+
+test("an invalid local file keeps the current payments tab", async ({ page }) => {
+  const event = await setUpEvent(page.request, { terms, rooms })
+  await page.goto(`/organizations/${event.organizationId}/events/${event.eventId}/payments`)
+  await page.getByLabel("Soubor s výpisem").setInputFiles({
+    name: "poznamky.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("neplatný soubor"),
+  })
+  await expect(page.getByRole("tab", { name: "Přihlášky" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  )
+  await expect(page.getByRole("alert")).toContainText("Vyberte soubor ve formátu CSV")
 })
