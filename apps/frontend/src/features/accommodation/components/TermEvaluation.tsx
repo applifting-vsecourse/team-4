@@ -211,78 +211,76 @@ function OrderTable({ people, attribute, decisions, renderName }: OrderTableProp
   const hasActions = hasDecisions(decisions)
   return (
     <div className="@container">
-      <Card padding="none">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-0 text-right">Pořadí</TableHead>
-              <TableHead>Účastník</TableHead>
-              {attribute ? <TableHead>{attribute}</TableHead> : null}
-              <TableHead className="hidden @2xl:table-cell">Stav</TableHead>
-              <TableHead>Návrh</TableHead>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-0 text-right">Pořadí</TableHead>
+            <TableHead>Účastník</TableHead>
+            {attribute ? <TableHead>{attribute}</TableHead> : null}
+            <TableHead className="hidden @2xl:table-cell">Stav</TableHead>
+            <TableHead>Návrh</TableHead>
+            {hasActions ? (
+              <TableHead>
+                <span className="sr-only">Akce</span>
+              </TableHead>
+            ) : null}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {people.map((person) => (
+            <TableRow key={person.id}>
+              <TableCell className="text-right">{person.position}.</TableCell>
+              <TableCell className="whitespace-normal">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span>{renderName ? renderName(person) : person.name}</span>
+                  {person.isMovedByHand ? <Badge variant="outline">Přesunuto ručně</Badge> : null}
+                </div>
+                <p className="text-muted-foreground">
+                  Zařazeno <span className="whitespace-nowrap">{person.queuedAt}</span>
+                </p>
+                <div className="mt-1 @2xl:hidden">
+                  <ParticipationBadge status={person.state} />
+                </div>
+              </TableCell>
+              {attribute ? (
+                <TableCell className="whitespace-normal">
+                  <p>{person.answer}</p>
+                  {person.determinedAs ? (
+                    <p className="text-muted-foreground">Určeno: {person.determinedAs}</p>
+                  ) : null}
+                </TableCell>
+              ) : null}
+              <TableCell className="hidden @2xl:table-cell">
+                <ParticipationBadge status={person.state} />
+              </TableCell>
+              <TableCell className="whitespace-normal">
+                {person.result ? (
+                  <>
+                    <Badge variant={RESULT_BADGE[person.result].variant}>
+                      {RESULT_BADGE[person.result].label}
+                    </Badge>
+                    {person.reason ? (
+                      <p className="mt-1 text-muted-foreground">
+                        {reasonText(person.reason, attribute ?? "")}
+                      </p>
+                    ) : null}
+                  </>
+                ) : (
+                  "—"
+                )}
+              </TableCell>
               {hasActions ? (
-                <TableHead>
-                  <span className="sr-only">Akce</span>
-                </TableHead>
+                <TableCell className="text-right">
+                  <DecisionMenu
+                    person={person}
+                    decisions={decisions}
+                  />
+                </TableCell>
               ) : null}
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {people.map((person) => (
-              <TableRow key={person.id}>
-                <TableCell className="text-right">{person.position}.</TableCell>
-                <TableCell className="whitespace-normal">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span>{renderName ? renderName(person) : person.name}</span>
-                    {person.isMovedByHand ? <Badge variant="outline">Přesunuto ručně</Badge> : null}
-                  </div>
-                  <p className="text-muted-foreground">
-                    Zařazeno <span className="whitespace-nowrap">{person.queuedAt}</span>
-                  </p>
-                  <div className="mt-1 @2xl:hidden">
-                    <ParticipationBadge status={person.state} />
-                  </div>
-                </TableCell>
-                {attribute ? (
-                  <TableCell className="whitespace-normal">
-                    <p>{person.answer}</p>
-                    {person.determinedAs ? (
-                      <p className="text-muted-foreground">Určeno: {person.determinedAs}</p>
-                    ) : null}
-                  </TableCell>
-                ) : null}
-                <TableCell className="hidden @2xl:table-cell">
-                  <ParticipationBadge status={person.state} />
-                </TableCell>
-                <TableCell className="whitespace-normal">
-                  {person.result ? (
-                    <>
-                      <Badge variant={RESULT_BADGE[person.result].variant}>
-                        {RESULT_BADGE[person.result].label}
-                      </Badge>
-                      {person.reason ? (
-                        <p className="mt-1 text-muted-foreground">
-                          {reasonText(person.reason, attribute ?? "")}
-                        </p>
-                      ) : null}
-                    </>
-                  ) : (
-                    "—"
-                  )}
-                </TableCell>
-                {hasActions ? (
-                  <TableCell className="text-right">
-                    <DecisionMenu
-                      person={person}
-                      decisions={decisions}
-                    />
-                  </TableCell>
-                ) : null}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   )
 }

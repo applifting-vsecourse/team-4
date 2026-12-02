@@ -70,6 +70,9 @@ export const PaymentsAndBalances: Story = {
       { name: "Tabulka sald přihlášek" },
       { timeout: 5000 },
     )
+    await expect(balances).toHaveAttribute("data-slot", "table-container")
+    await expect(balances).toHaveClass("rounded-md", "border", "border-border", "bg-card")
+    await expect(balances.querySelector("thead")).toHaveAttribute("data-variant", "muted")
     const jakub = within(balances).getByRole("row", { name: /Jakub Dvořák/ })
     await expect(within(jakub).getByText("Částečně zaplaceno")).toBeVisible()
     // Celkem, Zaplaceno and Zbývá zaplatit, as the registration list counts them.
@@ -83,6 +86,9 @@ export const PaymentsAndBalances: Story = {
     await expect(within(balances).queryByText(/Klára Procházková/)).not.toBeInTheDocument()
 
     const payments = canvas.getByRole("region", { name: "Tabulka přijatých plateb" })
+    await expect(payments).toHaveAttribute("data-slot", "table-container")
+    await expect(payments).toHaveClass("rounded-md", "border", "border-border", "bg-card")
+    await expect(payments.querySelector("thead")).toHaveAttribute("data-variant", "muted")
     await expect(within(payments).getAllByRole("row")).toHaveLength(5)
     await expect(within(payments).getByRole("row", { name: /QR platba/ }).textContent).toContain(
       "Tomáš Černý",

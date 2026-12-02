@@ -5,7 +5,6 @@ import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { PageSection } from "@/components/PageSection"
 import { Badge } from "@/components/ui/badge"
-import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -90,44 +89,42 @@ export function RoommateWishStates({
               onRetry={onRetryLoad}
             />
           ) : null}
-          <Card>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Účastník</TableHead>
-                  <TableHead>Chce bydlet s</TableHead>
-                  <TableHead>Uložené rozdělení</TableHead>
-                  <TableHead>Podle návrhu</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell className="whitespace-normal">{row.from}</TableCell>
-                    <TableCell className="whitespace-normal">{row.to}</TableCell>
-                    <TableCell>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Účastník</TableHead>
+                <TableHead>Chce bydlet s</TableHead>
+                <TableHead>Uložené rozdělení</TableHead>
+                <TableHead>Podle návrhu</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <TableRow key={row.id}>
+                  <TableCell className="whitespace-normal">{row.from}</TableCell>
+                  <TableCell className="whitespace-normal">{row.to}</TableCell>
+                  <TableCell>
+                    <State
+                      state={row.saved}
+                      attribute={attribute}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    {row.proposed ? (
                       <State
-                        state={row.saved}
+                        state={row.proposed}
                         attribute={attribute}
                       />
-                    </TableCell>
-                    <TableCell>
-                      {row.proposed ? (
-                        <State
-                          state={row.proposed}
-                          attribute={attribute}
-                        />
-                      ) : (
-                        <span className="text-muted-foreground">
-                          {proposal === "failed" ? "Nenačteno" : "Bez návrhu"}
-                        </span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
+                    ) : (
+                      <span className="text-muted-foreground">
+                        {proposal === "failed" ? "Nenačteno" : "Bez návrhu"}
+                      </span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </div>
       )}
     </PageSection>

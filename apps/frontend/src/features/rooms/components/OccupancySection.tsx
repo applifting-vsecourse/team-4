@@ -5,7 +5,6 @@ import { LoadError } from "@/components/LoadError"
 import { Notice } from "@/components/Notice"
 import { PageSection } from "@/components/PageSection"
 import { RefreshButton } from "@/components/RefreshButton"
-import { Card } from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -83,37 +82,33 @@ export function OccupancySection({
             />
           ) : null}
 
-          <Card>
-            <div className="-my-6">
-              <Table containerLabel="Tabulka obsazenosti po termínech">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Termín</TableHead>
-                    <TableHead className="text-right">Kapacita</TableHead>
-                    <TableHead className="text-right">Potvrzení</TableHead>
-                    <TableHead className="text-right">Volná lůžka</TableHead>
-                    <TableHead className="text-right">Náhradníci</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {terms.map((term) => (
-                    <TableRow key={term.id}>
-                      <TableCell>
-                        <p className="font-medium">{term.label}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatCalendarRange(term.startDate, term.endDate)}
-                        </p>
-                      </TableCell>
-                      <TableCell className="text-right">{term.capacity}</TableCell>
-                      <TableCell className="text-right">{term.confirmed}</TableCell>
-                      <TableCell className="text-right">{term.free}</TableCell>
-                      <TableCell className="text-right">{term.waitlisted}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </Card>
+          <Table containerLabel="Tabulka obsazenosti po termínech">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Termín</TableHead>
+                <TableHead className="text-right">Kapacita</TableHead>
+                <TableHead className="text-right">Potvrzení</TableHead>
+                <TableHead className="text-right">Volná lůžka</TableHead>
+                <TableHead className="text-right">Náhradníci</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {terms.map((term) => (
+                <TableRow key={term.id}>
+                  <TableCell>
+                    <p className="font-medium">{term.label}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatCalendarRange(term.startDate, term.endDate)}
+                    </p>
+                  </TableCell>
+                  <TableCell className="text-right">{term.capacity}</TableCell>
+                  <TableCell className="text-right">{term.confirmed}</TableCell>
+                  <TableCell className="text-right">{term.free}</TableCell>
+                  <TableCell className="text-right">{term.waitlisted}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
 
           <div className="space-y-1 text-sm text-muted-foreground">
             {withoutBeds.length > 0 ? (

@@ -7,23 +7,26 @@ import { cn } from "@/lib/utils"
 type TableProps = React.ComponentProps<"table"> & {
   /** Names the scrollable table region for keyboard and screen-reader users. */
   containerLabel?: string
+  /** Optional keyboard behavior for the focusable horizontal scroll region. */
+  containerOnKeyDown?: React.KeyboardEventHandler<HTMLDivElement>
 }
 
-function Table({ className, containerLabel, ...props }: TableProps) {
+function Table({ className, containerLabel, containerOnKeyDown, ...props }: TableProps) {
   return (
     <div
       data-slot="table-container"
       role={containerLabel ? "region" : undefined}
       aria-label={containerLabel}
       tabIndex={containerLabel ? 0 : undefined}
+      onKeyDown={containerOnKeyDown}
       className={cn(
-        "relative w-full overflow-x-auto",
-        containerLabel && "rounded-sm focus-visible:outline-2 focus-visible:outline-ring",
+        "relative w-full overflow-x-auto rounded-md border border-border bg-card",
+        containerLabel && "focus-visible:outline-2 focus-visible:outline-ring",
       )}
     >
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
+        className={cn("w-full caption-bottom bg-card text-sm", className)}
         {...props}
       />
     </div>
@@ -34,7 +37,8 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("[&_tr]:border-b", className)}
+      data-variant="muted"
+      className={cn("[&_th]:bg-muted [&_tr]:border-b", className)}
       {...props}
     />
   )

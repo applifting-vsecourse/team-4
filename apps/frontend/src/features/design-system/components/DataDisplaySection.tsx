@@ -203,37 +203,33 @@ export function DataDisplaySection() {
       <ShowcaseSection
         id="table"
         title="Tabulka"
-        description="Na úzké obrazovce se tabulka posouvá uvnitř svého kontejneru, ne celá stránka."
+        description="Záhlaví tabulky je zvýrazněné; na úzké obrazovce se tabulka posouvá uvnitř svého kontejneru, ne celá stránka."
       >
-        <Card padding="none">
-          <Table>
-            <TableCaption className="sr-only">Přihlášky na Letní tábor 2027</TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead>VS</TableHead>
-                <TableHead>Účastník</TableHead>
-                <TableHead>Turnus</TableHead>
-                <TableHead>Stav</TableHead>
-                <TableHead>Platba</TableHead>
-                <TableHead className="text-right">Zaplaceno</TableHead>
+        <Table>
+          <TableCaption className="sr-only">Přihlášky na Letní tábor 2027</TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead>VS</TableHead>
+              <TableHead>Účastník</TableHead>
+              <TableHead>Turnus</TableHead>
+              <TableHead>Stav</TableHead>
+              <TableHead>Platba</TableHead>
+              <TableHead className="text-right">Zaplaceno</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {APPLICATIONS.map((application) => (
+              <TableRow key={application.id}>
+                <TableCell className="font-mono">{application.id}</TableCell>
+                <TableCell className="max-w-56 truncate font-medium">{application.name}</TableCell>
+                <TableCell>{application.term}</TableCell>
+                <TableCell>{application.status}</TableCell>
+                <TableCell>{application.payment}</TableCell>
+                <TableCell className="text-right font-mono">{application.amount}</TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {APPLICATIONS.map((application) => (
-                <TableRow key={application.id}>
-                  <TableCell className="font-mono">{application.id}</TableCell>
-                  <TableCell className="max-w-56 truncate font-medium">
-                    {application.name}
-                  </TableCell>
-                  <TableCell>{application.term}</TableCell>
-                  <TableCell>{application.status}</TableCell>
-                  <TableCell>{application.payment}</TableCell>
-                  <TableCell className="text-right font-mono">{application.amount}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+            ))}
+          </TableBody>
+        </Table>
       </ShowcaseSection>
 
       <ShowcaseSection

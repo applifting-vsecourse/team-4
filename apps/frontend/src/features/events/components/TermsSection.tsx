@@ -11,7 +11,6 @@ import { ROUTES } from "@/app/routes"
 import { ActionTooltip } from "@/components/ActionTooltip"
 import { EmptyState } from "@/components/EmptyState"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { CollapsibleSection } from "@/components/ui/collapsible-section"
 import {
   Table,
@@ -72,89 +71,87 @@ export function TermsSection({ organizationId, event }: TermsSectionProps) {
           title="Zatím žádné termíny"
         />
       ) : (
-        <Card className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Označení</TableHead>
-                <TableHead>Termín</TableHead>
-                <TableHead>Cena</TableHead>
-                <TableHead>Kapacita</TableHead>
-                <TableHead>Program</TableHead>
-                <TableHead>
-                  <span className="sr-only">Akce</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {event.terms.map((term) => (
-                <TableRow key={term.id}>
-                  <TableCell className="font-medium">{term.label}</TableCell>
-                  <TableCell>{formatCalendarRange(term.startDate, term.endDate)}</TableCell>
-                  <TableCell>{formatCzk(term.priceMinor)}</TableCell>
-                  <TableCell>{formatBeds(term.capacity)}</TableCell>
-                  <TableCell>{formatProgrammeItems(term.programmeItemCount)}</TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        aria-label={`Program termínu ${term.label}`}
-                        asChild
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Označení</TableHead>
+              <TableHead>Termín</TableHead>
+              <TableHead>Cena</TableHead>
+              <TableHead>Kapacita</TableHead>
+              <TableHead>Program</TableHead>
+              <TableHead>
+                <span className="sr-only">Akce</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {event.terms.map((term) => (
+              <TableRow key={term.id}>
+                <TableCell className="font-medium">{term.label}</TableCell>
+                <TableCell>{formatCalendarRange(term.startDate, term.endDate)}</TableCell>
+                <TableCell>{formatCzk(term.priceMinor)}</TableCell>
+                <TableCell>{formatBeds(term.capacity)}</TableCell>
+                <TableCell>{formatProgrammeItems(term.programmeItemCount)}</TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-1">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      aria-label={`Program termínu ${term.label}`}
+                      asChild
+                    >
+                      <Link
+                        to={ROUTES.eventProgramme}
+                        params={{ organizationId, eventId: event.id }}
+                        search={{ term: term.id }}
                       >
-                        <Link
-                          to={ROUTES.eventProgramme}
-                          params={{ organizationId, eventId: event.id }}
-                          search={{ term: term.id }}
-                        >
-                          <IconListCheck />
-                          Program
-                        </Link>
-                      </Button>
-                      {canEdit ? (
-                        <>
-                          <TermDialog
-                            organizationId={organizationId}
-                            eventId={event.id}
-                            term={term}
-                            allTerms={event.terms}
-                            trigger={
-                              <ActionTooltip label="Upravit termín">
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  aria-label={`Upravit termín ${term.label}`}
-                                >
-                                  <IconPencil />
-                                </Button>
-                              </ActionTooltip>
-                            }
-                          />
-                          <DeleteTermDialog
-                            organizationId={organizationId}
-                            eventId={event.id}
-                            term={term}
-                            trigger={
-                              <ActionTooltip label="Odstranit termín">
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  aria-label={`Odstranit termín ${term.label}`}
-                                >
-                                  <IconTrash />
-                                </Button>
-                              </ActionTooltip>
-                            }
-                          />
-                        </>
-                      ) : null}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+                        <IconListCheck />
+                        Program
+                      </Link>
+                    </Button>
+                    {canEdit ? (
+                      <>
+                        <TermDialog
+                          organizationId={organizationId}
+                          eventId={event.id}
+                          term={term}
+                          allTerms={event.terms}
+                          trigger={
+                            <ActionTooltip label="Upravit termín">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Upravit termín ${term.label}`}
+                              >
+                                <IconPencil />
+                              </Button>
+                            </ActionTooltip>
+                          }
+                        />
+                        <DeleteTermDialog
+                          organizationId={organizationId}
+                          eventId={event.id}
+                          term={term}
+                          trigger={
+                            <ActionTooltip label="Odstranit termín">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Odstranit termín ${term.label}`}
+                              >
+                                <IconTrash />
+                              </Button>
+                            </ActionTooltip>
+                          }
+                        />
+                      </>
+                    ) : null}
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
     </CollapsibleSection>
   )

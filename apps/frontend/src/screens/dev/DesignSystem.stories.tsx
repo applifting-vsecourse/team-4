@@ -21,7 +21,20 @@ type Story = StoryObj<typeof meta>
 
 /** The kit, the shared components and tokens in one page; development builds only (#79). */
 export const DesignSystem: Story = {
-  play: showsHeading("akc.io design system"),
+  play: async (context) => {
+    await showsHeading("akc.io design system")(context)
+    const table = await context.canvas.findByRole("table", {
+      name: "Přihlášky na Letní tábor 2027",
+    })
+    await expect(table.parentElement).toHaveAttribute("data-slot", "table-container")
+    await expect(table.parentElement).toHaveClass(
+      "rounded-md",
+      "border",
+      "border-border",
+      "bg-card",
+    )
+    await expect(table.querySelector("thead")).toHaveAttribute("data-variant", "muted")
+  },
 }
 
 /** The colour a computed shadow or border gets from `var(--ring)` on this page. */

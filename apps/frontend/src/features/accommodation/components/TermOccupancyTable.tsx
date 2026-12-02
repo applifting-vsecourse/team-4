@@ -4,7 +4,6 @@ import { LoadError } from "@/components/LoadError"
 import { PageSection } from "@/components/PageSection"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -57,57 +56,55 @@ export function TermOccupancyTable({
         <LoadError title="Obsazenost se nepodařilo načíst" />
       ) : (
         <>
-          <Card padding="none">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Termín</TableHead>
-                  <TableHead className="text-right">Kapacita</TableHead>
-                  <TableHead className="text-right">Potvrzení</TableHead>
-                  <TableHead className="text-right">Čekají</TableHead>
-                  <TableHead className="text-right">Náhradníci</TableHead>
-                  <TableHead className="text-right">Vhodní</TableHead>
-                  <TableHead>Návrh</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {terms.map((term) => {
-                  const { capacity } = term
-                  return (
-                    <TableRow key={term.id}>
-                      <TableCell>
-                        <p>{term.label}</p>
-                        <p className="text-muted-foreground">{term.dates}</p>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {capacity.hasRooms ? (
-                          <>
-                            <p>{capacity.baseBeds + capacity.extraBeds}</p>
-                            <p className="text-muted-foreground">
-                              {capacity.baseBeds} + {capacity.extraBeds} přistýlky
-                            </p>
-                          </>
-                        ) : (
-                          "Neevidována"
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">{capacity.confirmed}</TableCell>
-                      <TableCell className="text-right">{capacity.pending}</TableCell>
-                      <TableCell className="text-right">{capacity.waitlisted}</TableCell>
-                      <TableCell className="text-right">
-                        {capacity.proposal?.suitable ?? "—"}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={STATUS_BADGE[term.status].variant}>
-                          {STATUS_BADGE[term.status].label}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </Card>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Termín</TableHead>
+                <TableHead className="text-right">Kapacita</TableHead>
+                <TableHead className="text-right">Potvrzení</TableHead>
+                <TableHead className="text-right">Čekají</TableHead>
+                <TableHead className="text-right">Náhradníci</TableHead>
+                <TableHead className="text-right">Vhodní</TableHead>
+                <TableHead>Návrh</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {terms.map((term) => {
+                const { capacity } = term
+                return (
+                  <TableRow key={term.id}>
+                    <TableCell>
+                      <p>{term.label}</p>
+                      <p className="text-muted-foreground">{term.dates}</p>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {capacity.hasRooms ? (
+                        <>
+                          <p>{capacity.baseBeds + capacity.extraBeds}</p>
+                          <p className="text-muted-foreground">
+                            {capacity.baseBeds} + {capacity.extraBeds} přistýlky
+                          </p>
+                        </>
+                      ) : (
+                        "Neevidována"
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">{capacity.confirmed}</TableCell>
+                    <TableCell className="text-right">{capacity.pending}</TableCell>
+                    <TableCell className="text-right">{capacity.waitlisted}</TableCell>
+                    <TableCell className="text-right">
+                      {capacity.proposal?.suitable ?? "—"}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={STATUS_BADGE[term.status].variant}>
+                        {STATUS_BADGE[term.status].label}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
           <p className="text-sm text-muted-foreground">Aktualizováno {updatedAt}</p>
         </>
       )}

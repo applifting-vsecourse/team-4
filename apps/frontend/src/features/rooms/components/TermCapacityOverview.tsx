@@ -136,77 +136,73 @@ export function TermCapacityOverview({
             title="Zatím žádné pokoje"
           />
         ) : (
-          <Card padding="none">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Pokoj</TableHead>
-                  <TableHead>Dostupnost</TableHead>
-                  <TableHead className="text-right">Základní lůžka</TableHead>
-                  <TableHead className="text-right">Přistýlky</TableHead>
-                  <TableHead className="text-right">Celkem</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Akce</span>
-                  </TableHead>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Pokoj</TableHead>
+                <TableHead>Dostupnost</TableHead>
+                <TableHead className="text-right">Základní lůžka</TableHead>
+                <TableHead className="text-right">Přistýlky</TableHead>
+                <TableHead className="text-right">Celkem</TableHead>
+                <TableHead>
+                  <span className="sr-only">Akce</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {term.rooms.map((room) => (
+                <TableRow key={room.id}>
+                  <TableCell>
+                    <span className="font-medium">{room.label}</span>
+                  </TableCell>
+                  <TableCell>
+                    {room.isAvailable ? (
+                      <Badge variant="success">Dostupný</Badge>
+                    ) : (
+                      <Badge variant="outline">Nedostupný</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">{room.isAvailable ? room.beds : "–"}</TableCell>
+                  <TableCell className="text-right">
+                    {room.isAvailable ? room.extraBeds : "–"}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <span className="font-medium">{room.isAvailable ? room.total : "–"}</span>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Upravit pokoj ${room.label}`}
+                        onClick={() => onEditRoom?.(room.id)}
+                      >
+                        <IconPencil />
+                        Upravit
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Odstranit pokoj ${room.label}`}
+                        onClick={() => onDeleteRoom?.(room.id)}
+                      >
+                        <IconTrash />
+                      </Button>
+                    </div>
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {term.rooms.map((room) => (
-                  <TableRow key={room.id}>
-                    <TableCell>
-                      <span className="font-medium">{room.label}</span>
-                    </TableCell>
-                    <TableCell>
-                      {room.isAvailable ? (
-                        <Badge variant="success">Dostupný</Badge>
-                      ) : (
-                        <Badge variant="outline">Nedostupný</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {room.isAvailable ? room.beds : "–"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {room.isAvailable ? room.extraBeds : "–"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <span className="font-medium">{room.isAvailable ? room.total : "–"}</span>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`Upravit pokoj ${room.label}`}
-                          onClick={() => onEditRoom?.(room.id)}
-                        >
-                          <IconPencil />
-                          Upravit
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`Odstranit pokoj ${room.label}`}
-                          onClick={() => onDeleteRoom?.(room.id)}
-                        >
-                          <IconTrash />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-              <TableFooter>
-                <TableRow>
-                  <TableCell colSpan={2}>Dostupná místa v termínu</TableCell>
-                  <TableCell className="text-right">{term.beds}</TableCell>
-                  <TableCell className="text-right">{term.extraBeds}</TableCell>
-                  <TableCell className="text-right">{term.capacity}</TableCell>
-                  <TableCell />
-                </TableRow>
-              </TableFooter>
-            </Table>
-          </Card>
+              ))}
+            </TableBody>
+            <TableFooter>
+              <TableRow>
+                <TableCell colSpan={2}>Dostupná místa v termínu</TableCell>
+                <TableCell className="text-right">{term.beds}</TableCell>
+                <TableCell className="text-right">{term.extraBeds}</TableCell>
+                <TableCell className="text-right">{term.capacity}</TableCell>
+                <TableCell />
+              </TableRow>
+            </TableFooter>
+          </Table>
         )}
       </div>
     </PageSection>

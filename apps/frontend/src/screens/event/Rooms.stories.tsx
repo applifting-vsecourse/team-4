@@ -53,9 +53,11 @@ export const Rooms: Story = {
     await expect(getComputedStyle(selectedTab).backgroundColor).not.toBe(
       getComputedStyle(roomsTab).backgroundColor,
     )
-    await expect(
-      await canvas.findByRole("region", { name: "Obsazenost po termínech" }),
-    ).toBeVisible()
+    const occupancy = await canvas.findByRole("region", { name: "Obsazenost po termínech" })
+    await expect(occupancy).toBeVisible()
+    const table = occupancy.querySelector('[data-slot="table"]')
+    await expect(table).not.toBeNull()
+    await expect(table?.closest('[data-slot="card"]')).toBeNull()
 
     const navigation = canvas.getByRole("navigation", { name: "Navigace organizace a akce" })
     const header = navigation.closest("header")!
