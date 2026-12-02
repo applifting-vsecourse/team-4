@@ -578,6 +578,8 @@ export const OverviewLoading: Story = {
     await expect(
       await canvas.findByRole("status", { name: "Načítání přihlášek" }, { timeout: 5000 }),
     ).toBeVisible()
+    await expect(canvas.getByRole("searchbox", { name: "Hledat účastníka" })).toBeVisible()
+    await expect(canvas.getByRole("combobox", { name: "Stav platby" })).toBeVisible()
     const summary = canvas.getByRole("region", { name: "Souhrn plateb celé akce" })
     await expect(within(summary).getAllByText("Načítání…").length).toBeGreaterThanOrEqual(3)
     await expect(
@@ -860,21 +862,16 @@ export const ImportFromOverview: Story = {
     await canvas.findByRole("button", { name: "Import výpisu" }, { timeout: 5000 })
     await userEvent.upload(canvas.getByLabelText("Soubor s výpisem"), statement)
     await showsText("Výpis byl naimportován")
-    await expect(canvas.getByRole("tab", { name: "Přihlášky" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    )
-    await userEvent.click(
-      canvas.getByRole("button", { name: /Zobrazit 3 nespárovaných transakcí/ }),
-    )
     await expect(canvas.getByRole("tab", { name: /Nespárované transakce/ })).toHaveAttribute(
       "aria-selected",
       "true",
     )
+    const unmatched = within(canvas.getByRole("region", { name: "Tabulka nespárovaných transakcí" }))
+    await expect(unmatched.getAllByRole("row").length).toBe(4)
   },
 }
 
-/** A complete pairing confirms the import without switching to an empty queue. */
+/** A complete pairing still opens the empty unmatched-transactions queue. */
 export const ImportedAllPaired: Story = {
   beforeEach: ({ msw }) => {
     msw.use(...paymentHandlers.transactions([]))
@@ -896,7 +893,7 @@ export const ImportedAllPaired: Story = {
     await userEvent.upload(canvas.getByLabelText("Soubor s výpisem"), statement)
     await showsText("Výpis byl naimportován")
     await showsText("Import byl dokončen. Nečekají žádné nespárované transakce.")
-    await expect(canvas.getByRole("tab", { name: "Přihlášky" })).toHaveAttribute(
+    await expect(canvas.getByRole("tab", { name: "Nespárované transakce" })).toHaveAttribute(
       "aria-selected",
       "true",
     )

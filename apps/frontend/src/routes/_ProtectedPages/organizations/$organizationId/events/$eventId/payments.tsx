@@ -139,6 +139,7 @@ function PaymentsPage() {
       return
     }
     setFileError(null)
+    updateSearch({ tab: "unmatched" })
     statementImport.mutate(file)
   }
 

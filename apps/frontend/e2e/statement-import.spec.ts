@@ -54,9 +54,6 @@ test("the organizer imports a statement once; it pairs by VS, the rest is paired
     .getByRole("navigation", { name: "Navigace organizace a akce" })
     .getByRole("link", { name: "Platby" })
     .click()
-  await page.getByRole("tab", { name: "Nespárované transakce" }).click()
-  await expect(page.getByRole("heading", { name: "Žádné nespárované transakce" })).toBeVisible()
-
   const id = String(Date.now())
   const file = statement(
     movement(`${id}1`, "02.08.2027", "1 500,00", "1001", "Jan Novák"),
@@ -64,6 +61,7 @@ test("the organizer imports a statement once; it pairs by VS, the rest is paired
     movement(`${id}3`, "04.08.2027", "400,00", `00${symbol}`, "Petra Nováková"),
   )
   await importStatement(page, file)
+  await expect(page).toHaveURL(/tab=unmatched/)
   const result = page.getByRole("status").filter({ hasText: "Výpis byl naimportován" })
   await expect(result).toContainText("Nové transakce2")
   await expect(result).toContainText("Spárováno podle variabilního symbolu1")
@@ -124,11 +122,10 @@ test("an empty statement imports zero transactions; a foreign file is refused", 
 
   await importStatement(page, statement())
   await expect(page.getByText("Výpis neobsahuje žádné přijaté platby")).toBeVisible()
-  await expect(page.getByRole("tab", { name: "Přihlášky" })).toHaveAttribute(
+  await expect(page.getByRole("tab", { name: "Nespárované transakce" })).toHaveAttribute(
     "aria-selected",
     "true",
   )
-  await page.getByRole("tab", { name: "Nespárované transakce" }).click()
   await expect(page.getByRole("heading", { name: "Žádné nespárované transakce" })).toBeVisible()
 
   await importStatement(page, Buffer.from("jméno,příjmení\nJan,Novák"))

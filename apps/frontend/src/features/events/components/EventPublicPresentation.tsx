@@ -241,8 +241,8 @@ export function EventPublicPresentation({
                 onSubmit={form.handleSubmit(submit)}
                 className="space-y-6"
               >
-                <div className="grid items-start gap-8 lg:grid-cols-5">
-                  <div className="min-w-0 space-y-8 lg:col-span-3">
+                <div className="grid gap-8 lg:grid-cols-2">
+                  <div className="space-y-8">
                     <FieldSet>
                       <FieldLegend>O akci</FieldLegend>
                       <FormField
@@ -269,22 +269,20 @@ export function EventPublicPresentation({
                       />
                     </FieldSet>
 
-                    <section className="space-y-3">
+                    <FieldSet>
+                      <FieldLegend>
+                        Podmínky účasti <FieldRequirement required={false} />
+                      </FieldLegend>
                       <FormField
                         control={form.control}
                         name="conditions"
                         render={({ field }) => (
                           <FormItem>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <FormLabel>Podmínky účasti</FormLabel>
-                              <FieldRequirement required={false} />
-                            </div>
+                            <FormLabel className="sr-only">Podmínky účasti</FormLabel>
                             <FormControl>
                               <Textarea
                                 rows={3}
-                                placeholder={
-                                  "Např. Věk 11 až 15 let.\nZdravotní způsobilost potvrzená rodičem."
-                                }
+                                placeholder="Každou podmínku napište na samostatný řádek."
                                 maxLength={2000}
                                 aria-required="false"
                                 {...field}
@@ -297,77 +295,88 @@ export function EventPublicPresentation({
                           </FormItem>
                         )}
                       />
-                    </section>
+                    </FieldSet>
                   </div>
 
-                  <FieldSet
-                    aria-describedby="public-contact-description"
-                    className="min-w-0 lg:col-span-2"
-                    spacing="compact"
-                  >
-                    <FieldLegend>Veřejný kontakt (nepovinný)</FieldLegend>
+                  <FieldSet aria-describedby="public-contact-description">
+                    <FieldLegend>
+                      Veřejný kontakt{" "}
+                      <Badge
+                        aria-hidden="true"
+                        variant="secondary"
+                      >
+                        Nepovinný
+                      </Badge>
+                    </FieldLegend>
                     <FieldDescription id="public-contact-description">
-                      Vyplněné údaje se zobrazí na veřejné stránce akce.
+                      Každé pole je nepovinné. Vyplňte jen údaje, které chcete zveřejnit.
                     </FieldDescription>
-                    <div className="space-y-4">
-                      <FormField
-                        control={form.control}
-                        name="contactName"
-                        render={({ field }) => (
-                          <FormItem>
+                    <FormField
+                      control={form.control}
+                      name="contactName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
                             <FormLabel>Jméno nebo název</FormLabel>
-                            <FormControl>
-                              <Input
-                                placeholder="Jan Novák"
-                                autoComplete="off"
-                                aria-required="false"
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="contactEmail"
-                        render={({ field }) => (
-                          <FormItem>
+                            <FieldRequirement required={false} />
+                          </div>
+                          <FormControl>
+                            <Input
+                              placeholder="Jan Novák"
+                              autoComplete="off"
+                              aria-required="false"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="contactEmail"
+                      render={({ field }) => (
+                        <FormItem>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
                             <FormLabel>E-mail</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="email"
-                                autoComplete="off"
-                                placeholder="jan.novak@example.cz"
-                                aria-required="false"
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="contactPhone"
-                        render={({ field }) => (
-                          <FormItem>
+                            <FieldRequirement required={false} />
+                          </div>
+                          <FormControl>
+                            <Input
+                              type="email"
+                              autoComplete="off"
+                              placeholder="jan.novak@example.cz"
+                              aria-required="false"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="contactPhone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
                             <FormLabel>Telefon</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="tel"
-                                inputMode="tel"
-                                autoComplete="off"
-                                placeholder="+420 777 123 456"
-                                aria-required="false"
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
+                            <FieldRequirement required={false} />
+                          </div>
+                          <FormControl>
+                            <Input
+                              type="tel"
+                              inputMode="tel"
+                              autoComplete="off"
+                              placeholder="+420 777 123 456"
+                              aria-required="false"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   </FieldSet>
                 </div>
 

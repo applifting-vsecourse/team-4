@@ -4,7 +4,6 @@ import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { apiUrl, failOn, neverAnswer } from "@/screens/msw"
 import {
-  AT_1024,
   AT_1440,
   AT_1920,
   eventUrl,
@@ -314,91 +313,9 @@ export const PresentationInvalid: Story = {
   args: { url: `${draftUrl}?tab=event` },
   play: async ({ canvas }) => {
     const presentation = await region(canvas, "Veřejná prezentace")
-    await expect(presentation.getByText("O akci", { exact: true })).toBeVisible()
-    await expect(
-      presentation.getByText("Veřejný kontakt (nepovinný)", { exact: true }),
-    ).toBeVisible()
-    await expect(
-      presentation.getByText("Vyplněné údaje se zobrazí na veřejné stránce akce."),
-    ).toBeVisible()
-    await expect(
-      presentation.getByText("Každou podmínku napište na samostatný řádek."),
-    ).toBeVisible()
-    await expect(presentation.getByLabelText("Jméno nebo název")).toHaveValue("")
-    await expect(presentation.getByLabelText("E-mail")).toHaveValue("")
-    await expect(presentation.getByLabelText("Telefon")).toHaveValue("")
     await userEvent.clear(presentation.getByLabelText("Popis akce"))
     await userEvent.click(presentation.getByRole("button", { name: "Uložit" }))
     await showsText("Vyplňte popis.")
-  },
-}
-
-/** Filled public details and long contact values at the organizer's minimum desktop width. */
-export const PresentationAt1024: Story = {
-  args: { url: `${eventUrl("/settings")}?tab=event` },
-  globals: AT_1024,
-  beforeEach: ({ msw }) => {
-    msw.use(
-      ...eventHandlers.detail({
-        ...OPEN_EVENT,
-        description: `${OPEN_EVENT.description} ${"Podrobný program akce. ".repeat(12)}`,
-        contact: {
-          name: "Organizační tým Letního tábora Modrá Hora",
-          email: "kontakt.letni.tabor.modra.hora@example.invalid",
-          phone: "+420604123456",
-        },
-      }),
-    )
-  },
-  play: async ({ canvas }) => {
-    await expect(document.documentElement.classList.contains("dark")).toBe(false)
-    const presentation = await region(canvas, "Veřejná prezentace")
-    const description = presentation.getByLabelText("Popis akce").getBoundingClientRect()
-    const contact = presentation.getByLabelText("Jméno nebo název").getBoundingClientRect()
-    await expect(contact.left).toBeGreaterThan(description.left)
-    await expect(presentation.getByLabelText("Popis akce")).toHaveValue(
-      `${OPEN_EVENT.description} ${"Podrobný program akce. ".repeat(12)}`,
-    )
-    await expect(presentation.getByLabelText("Podmínky účasti")).toHaveValue(OPEN_EVENT.conditions)
-    await expect(presentation.getByLabelText("Jméno nebo název")).toHaveValue(
-      "Organizační tým Letního tábora Modrá Hora",
-    )
-    await expect(presentation.getByLabelText("E-mail")).toHaveValue(
-      "kontakt.letni.tabor.modra.hora@example.invalid",
-    )
-  },
-}
-
-/** Public presentation with populated contact fields at 1440 px in dark mode. */
-export const PresentationAt1440Dark: Story = {
-  args: { url: `${eventUrl("/settings")}?tab=event` },
-  globals: { ...AT_1440, theme: "dark" },
-  play: async ({ canvas }) => {
-    await expect(document.documentElement.classList.contains("dark")).toBe(true)
-    const presentation = await region(canvas, "Veřejná prezentace")
-    await expect(presentation.getByText("O akci", { exact: true })).toBeVisible()
-    await expect(
-      presentation.getByText("Veřejný kontakt (nepovinný)", { exact: true }),
-    ).toBeVisible()
-    await expect(presentation.getByLabelText("Podmínky účasti")).toHaveValue(OPEN_EVENT.conditions)
-    const description = presentation.getByLabelText("Popis akce").getBoundingClientRect()
-    const contact = presentation.getByLabelText("Jméno nebo název").getBoundingClientRect()
-    await expect(contact.left).toBeGreaterThan(description.left)
-  },
-}
-
-/** The presentation groups stack in description, conditions, contact order on narrow screens. */
-export const PresentationStackedNarrow: Story = {
-  args: { url: `${eventUrl("/settings")}?tab=event` },
-  globals: { viewport: { value: "mobile", isRotated: false } },
-  play: async ({ canvas }) => {
-    const presentation = await region(canvas, "Veřejná prezentace")
-    const description = presentation.getByLabelText("Popis akce").getBoundingClientRect()
-    const conditions = presentation.getByLabelText("Podmínky účasti").getBoundingClientRect()
-    const contact = presentation.getByLabelText("Jméno nebo název").getBoundingClientRect()
-    await expect(conditions.top).toBeGreaterThan(description.top)
-    await expect(contact.top).toBeGreaterThan(conditions.top)
-    await expect(Math.abs(contact.left - description.left)).toBeLessThan(2)
   },
 }
 

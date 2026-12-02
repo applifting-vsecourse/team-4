@@ -98,28 +98,6 @@ export function RegistrationBalancesTable({
     })
   const isFiltered = Boolean(normalizedQuery || status !== "all")
 
-  if (isLoading) {
-    return (
-      <LoadingBlock
-        label="Načítání přihlášek"
-        className="space-y-2"
-      >
-        <Skeleton className="h-12 w-full" />
-        <Skeleton className="h-12 w-full" />
-        <Skeleton className="h-12 w-full" />
-      </LoadingBlock>
-    )
-  }
-  if (isError) return <LoadError title="Platební přehled se nepodařilo načíst" />
-  if (balances.length === 0 && !isFiltered) {
-    return (
-      <EmptyState
-        icon={IconSearch}
-        title="Zatím nejsou evidované žádné platební povinnosti"
-      />
-    )
-  }
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
@@ -169,7 +147,23 @@ export function RegistrationBalancesTable({
           </Button>
         ) : null}
       </div>
-      {rows.length === 0 ? (
+      {isError ? (
+        <LoadError title="Platební přehled se nepodařilo načíst" />
+      ) : isLoading ? (
+        <LoadingBlock
+          label="Načítání přihlášek"
+          className="space-y-2"
+        >
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </LoadingBlock>
+      ) : balances.length === 0 && !isFiltered ? (
+        <EmptyState
+          icon={IconSearch}
+          title="Zatím nejsou evidované žádné platební povinnosti"
+        />
+      ) : rows.length === 0 ? (
         <EmptyState
           icon={IconSearch}
           title="Žádné přihlášky neodpovídají výběru"
