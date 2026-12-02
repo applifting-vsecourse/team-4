@@ -1,4 +1,3 @@
-import { useState } from "react"
 import { IconBuildingBank } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 
@@ -11,14 +10,13 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { readApiError } from "@/lib/apiError"
 
 import { bankTransactionsQueryOptions } from "@/features/payments/api/paymentQueryOptions"
+import type { StatementImport } from "@/features/payments/api/paymentSchemas"
 import { BankTransactionsTable } from "@/features/payments/components/BankTransactionsTable"
-import { StatementImportButton } from "@/features/payments/components/StatementImportButton"
 import { StatementImportResult } from "@/features/payments/components/StatementImportResult"
-import { useStatementImport } from "@/features/payments/hooks/useStatementImport"
 
-const MAX_STATEMENT_BYTES = 2 * 1024 * 1024
-const TOO_LARGE = "Výpis může mít nejvýše 2 MB."
 const FAILED = "Výpis se nepodařilo naimportovat. Zkuste to prosím znovu."
+export const MAX_STATEMENT_BYTES = 2 * 1024 * 1024
+export const TOO_LARGE = "Výpis může mít nejvýše 2 MB."
 const FILE_ERRORS = new Set(["statement_format", "statement_invalid", "statement_too_large"])
 
 /** The server's message for a refused file; a generic one for a lost request. */
@@ -31,7 +29,9 @@ export const importErrorMessage = (error: unknown): string => {
 type BankTransactionsSectionProps = {
   organizationId: string
   eventId: string
-  /** An import or a pairing may have added payments to registrations. */
+  importResult?: StatementImport
+  importError?: string | null
+  /** Pairing a transaction records a received payment of the event. */
   onPaymentsChanged?: () => void
 }
 
@@ -41,44 +41,25 @@ type BankTransactionsSectionProps = {
 export function BankTransactionsSection({
   organizationId,
   eventId,
+  importResult,
+  importError,
   onPaymentsChanged,
 }: BankTransactionsSectionProps) {
   const transactions = useQuery(bankTransactionsQueryOptions(organizationId, eventId))
-  const statementImport = useStatementImport(organizationId, eventId, onPaymentsChanged)
-  const [fileError, setFileError] = useState<string | null>(null)
-
-  const importFile = (file: File) => {
-    statementImport.reset()
-    if (file.size > MAX_STATEMENT_BYTES) {
-      setFileError(TOO_LARGE)
-      return
-    }
-    setFileError(null)
-    statementImport.mutate(file)
-  }
-
-  const error =
-    fileError ?? (statementImport.isError ? importErrorMessage(statementImport.error) : null)
 
   return (
     <PageSection
       title="Nespárované transakce"
       isBusy={transactions.isFetching && !transactions.isPending}
-      actions={
-        <StatementImportButton
-          isPending={statementImport.isPending}
-          onSelect={importFile}
-        />
-      }
     >
       <div className="space-y-4">
-        {error ? (
+        {importError ? (
           <FormError
             title="Výpis nebyl naimportován"
-            message={error}
+            message={importError}
           />
         ) : null}
-        {statementImport.data ? <StatementImportResult result={statementImport.data} /> : null}
+        {importResult ? <StatementImportResult result={importResult} /> : null}
 
         {transactions.isPending ? (
           <LoadingBlock
@@ -99,6 +80,7 @@ export function BankTransactionsSection({
           <EmptyState
             icon={IconBuildingBank}
             title="Žádné nespárované transakce"
+            description="Transakce, které se po importu nepodaří přiřadit automaticky, najdete zde. Import spustíte tlačítkem v záhlaví stránky."
           />
         ) : (
           <>

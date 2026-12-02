@@ -109,7 +109,7 @@ export const OpenFromEvent: Story = {
     )
     await userEvent.click(within(navigation).getByRole("link", { name: "Platby" }))
     await showsHeading("Přijaté platby a salda")({ canvas })
-    await expect(canvas.getByRole("tab", { name: "Salda a platby" })).toHaveAttribute(
+    await expect(canvas.getByRole("tab", { name: "Přehled" })).toHaveAttribute(
       "aria-selected",
       "true",
     )
@@ -165,6 +165,16 @@ export const PaymentsAndBalances: Story = {
     await expect(payments).toHaveClass("rounded-md", "border", "border-border", "bg-card")
     await expect(payments.querySelector("thead")).toHaveAttribute("data-variant", "muted")
     await expect(within(payments).getAllByRole("row")).toHaveLength(5)
+    const summary = canvas.getByRole("region", { name: "Souhrn plateb" })
+    await expect(within(summary).getByText("Předpis celkem")).toBeVisible()
+    await expect(within(summary).getByText("18 000 Kč")).toBeVisible()
+    await expect(within(summary).getByText("Přiřazeno k přihláškám")).toBeVisible()
+    await expect(within(summary).getByText("11 500 Kč")).toBeVisible()
+    await expect(within(summary).getByText("Zbývá doplatit")).toBeVisible()
+    await expect(within(summary).getByText("7 000 Kč")).toBeVisible()
+    await expect(within(summary).getByText(/Přeplatky nezapočítané do dluhu: 500 Kč/)).toBeVisible()
+    await expect(within(summary).getByText("Nespárováno")).toBeVisible()
+    await expect(within(summary).getByText("8 000,50 Kč")).toBeVisible()
     await expect(within(payments).getByRole("row", { name: /QR platba/ }).textContent).toContain(
       "Tomáš Černý",
     )
@@ -258,7 +268,7 @@ export const PaymentsAt1440Dark: Story = {
   play: async ({ canvas }) => {
     await checkPaymentsLayout(1440)({ canvas })
     await expect(document.documentElement.classList.contains("dark")).toBe(true)
-    const overviewTab = canvas.getByRole("tab", { name: "Salda a platby" })
+    const overviewTab = canvas.getByRole("tab", { name: "Přehled" })
     overviewTab.focus()
     await userEvent.keyboard("{ArrowRight}")
     await expect(canvas.getByRole("tab", { name: "Nespárované transakce" })).toHaveAttribute(
@@ -502,7 +512,7 @@ export const Paired: Story = {
     const table = canvas.getByRole("region", { name: "Tabulka nespárovaných transakcí" })
     await waitFor(() => expect(within(table).queryByText("Petra Svobodová")).toBeNull())
     // The resulting balance: the whole price is paid.
-    await userEvent.click(canvas.getByRole("tab", { name: "Salda a platby" }))
+    await userEvent.click(canvas.getByRole("tab", { name: "Přehled" }))
     await waitFor(() =>
       expect(within(balances).getByRole("row", { name: /Anna Nováková/ })).toHaveTextContent(
         /Zaplaceno.*0\sKč$/,
@@ -559,7 +569,9 @@ export const LoadFailed: Story = {
   play: async ({ canvas }) => {
     await selectUnmatchedTab(canvas)
     await showsText("Transakce se nepodařilo načíst")
-    await expect(canvas.getByRole("button", { name: "Zkusit znovu" })).toBeVisible()
+    await expect(
+      await canvas.findByRole("button", { name: "Zkusit znovu" }, { timeout: 5000 }),
+    ).toBeVisible()
   },
 }
 
@@ -581,13 +593,26 @@ export const Imported: Story = {
     await expect(canvas.getByText("Spárováno podle variabilního symbolu")).toBeVisible()
     await expect(canvas.getByText("Již dříve naimportované")).toBeVisible()
     await expect(canvas.getByText("Přeskočené odchozí platby")).toBeVisible()
-    await userEvent.click(canvas.getByRole("tab", { name: "Salda a platby" }))
-    await expect(canvas.getByRole("tab", { name: "Salda a platby" })).toHaveAttribute(
+    await userEvent.click(canvas.getByRole("tab", { name: "Přehled" }))
+    await expect(canvas.getByRole("tab", { name: "Přehled" })).toHaveAttribute(
       "aria-selected",
       "true",
     )
     await selectUnmatchedTab(canvas)
     await expect(canvas.getByText("Výpis byl naimportován")).toBeVisible()
+  },
+}
+
+/** The page-level import action works from the overview and reveals its result. */
+export const ImportFromOverview: Story = {
+  play: async ({ canvas }) => {
+    await canvas.findByRole("button", { name: "Import výpisu" }, { timeout: 5000 })
+    await userEvent.upload(canvas.getByLabelText("Soubor s výpisem"), statement)
+    await showsText("Výpis byl naimportován")
+    await expect(canvas.getByRole("tab", { name: "Nespárované transakce" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
   },
 }
 
