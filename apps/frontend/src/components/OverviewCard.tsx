@@ -21,8 +21,7 @@ export function OverviewCard({ title, headline, children, action }: OverviewCard
       </CardHeader>
       <CardContent>
         <div className="space-y-3 text-sm">
-          {/* A seven-figure amount wraps instead of leaving a narrow card (S5-T07-6). */}
-          <div className="text-h2 wrap-anywhere">{headline}</div>
+          <div className="text-h2">{headline}</div>
           {children}
         </div>
       </CardContent>

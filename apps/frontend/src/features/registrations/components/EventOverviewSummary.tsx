@@ -188,18 +188,13 @@ export function EventOverviewSummary({
         title="Grafy"
       >
         {/*
-         * Four in a row on a wide desktop. Narrower, two balanced columns, so a short chart
-         * leaves no hole beside a tall one. Each chart keeps its own height (S5-T07).
+         * Four in a row on a wide desktop. Narrower, two fixed columns (registrations, then
+         * money and terms), so a short chart leaves no hole beside a tall one and no chart
+         * moves when another changes height. Each chart keeps its own height (S5-T07).
          */}
-        <div className="gap-4 md:columns-2 2xl:grid 2xl:grid-cols-4 2xl:items-start">
-          {charts.map((chart) => (
-            <div
-              key={chart.key}
-              className="mb-4 break-inside-avoid 2xl:mb-0"
-            >
-              {chart}
-            </div>
-          ))}
+        <div className="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-4">
+          <div className={CHART_COLUMN}>{charts.slice(0, 2)}</div>
+          <div className={CHART_COLUMN}>{charts.slice(2)}</div>
         </div>
       </CollapsibleSection>
     </PageSection>
@@ -208,6 +203,8 @@ export function EventOverviewSummary({
 
 // Three in a row on a desktop, all six in one row on a wide one.
 const CARDS_GRID = "grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6"
+// One column of charts; on a wide desktop its charts join the row of four.
+const CHART_COLUMN = "grid items-start gap-4 2xl:contents"
 const SECTION_CARD_SLOTS = [
   "registrations",
   "payments",

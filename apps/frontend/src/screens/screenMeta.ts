@@ -55,6 +55,7 @@ export const eventUrl = (page = "") =>
 /** The organizer's desktop widths of S5-T07, as story `globals`. */
 export const AT_1024 = { viewport: { value: "organizer1024", isRotated: false } }
 export const AT_1440 = { viewport: { value: "organizer1440", isRotated: false } }
+export const AT_1536 = { viewport: { value: "organizer1536", isRotated: false } }
 export const AT_1920 = { viewport: { value: "organizer1920", isRotated: false } }
 
 /** Play check: the page does not scroll sideways; a dense table may scroll in its own box. */

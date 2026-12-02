@@ -7,6 +7,7 @@ import { failOn, neverAnswer } from "@/screens/msw"
 import {
   AT_1024,
   AT_1440,
+  AT_1536,
   AT_1920,
   eventUrl,
   fitsTheWindow,
@@ -547,9 +548,23 @@ export const OverviewAt1920: StoryObj<typeof meta> = {
   },
 }
 
-/** Seven-figure amounts stay inside the Platby card while six cards share a row. */
+/** Whether everything drawn in a card's content and footer, text included, stays inside its padding. */
+async function cardContentFits(card: HTMLElement) {
+  for (const slot of ["card-content", "card-footer"]) {
+    const box = card.querySelector<HTMLElement>(`[data-slot="${slot}"]`)!
+    const right = box.getBoundingClientRect().right - parseFloat(getComputedStyle(box).paddingRight)
+    const drawn = document.createRange()
+    drawn.selectNodeContents(box)
+    await expect(drawn.getBoundingClientRect().right).toBeLessThanOrEqual(right + 0.5)
+  }
+}
+
+/**
+ * At the narrowest width with six cards in a row, a seven-figure debt and the longest
+ * action ("Zobrazit nezaplacené") stay inside their cards.
+ */
 export const OverviewWithLargeAmounts: StoryObj<typeof meta> = {
-  globals: AT_1920,
+  globals: AT_1536,
   beforeEach: ({ msw }) => {
     const registrations = Array.from({ length: 3 }, (_, index) =>
       makeRegistrationSummary({
@@ -565,14 +580,15 @@ export const OverviewWithLargeAmounts: StoryObj<typeof meta> = {
     )
   },
   play: async ({ canvas }) => {
-    const summary = within(await canvas.findByRole("region", { name: "Souhrn akce" }))
-    const headline = await summary.findByText("1 500 000 Kč", {
+    const summary = await canvas.findByRole("region", { name: "Souhrn akce" })
+    await within(summary).findByText("1 500 000 Kč", {
       normalizer: (text) => text.replace(/\s/g, " "),
     })
-    const card = headline.closest<HTMLElement>("[data-slot=card]")!
-    await expect(headline.getBoundingClientRect().right).toBeLessThanOrEqual(
-      card.getBoundingClientRect().right,
-    )
+    const titles = sectionCardTitles(summary)
+    await expect(new Set(titles.map((title) => title.getBoundingClientRect().top)).size).toBe(1)
+    for (const title of titles) {
+      await cardContentFits(title.closest<HTMLElement>("[data-slot=card]")!)
+    }
     await fitsTheWindow()
   },
 }
