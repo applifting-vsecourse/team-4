@@ -148,6 +148,18 @@ describe("PresentationSection", () => {
     expect(await screen.findByLabelText("Telefon")).toHaveValue("+420604123456")
   })
 
+  it("keeps contact fields optional while showing their validation errors", async () => {
+    renderPage(EVENT)
+
+    await user.type(screen.getByLabelText("E-mail"), "not-an-email")
+    await user.click(save())
+
+    expect(await screen.findByText("Zadejte platný e-mail.")).toBeVisible()
+    expect(put).not.toHaveBeenCalled()
+    expect(screen.getByLabelText("Jméno nebo název")).toHaveAttribute("aria-required", "false")
+    expect(screen.getByLabelText("Telefon")).toHaveAttribute("aria-required", "false")
+  })
+
   it("saves a changed description after registration has opened", async () => {
     put.mockReturnValue({
       json: () => Promise.resolve({ ...EVENT, description: "Nový popis", isLocked: true }),
