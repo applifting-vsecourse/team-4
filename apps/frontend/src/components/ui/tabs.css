@@ -28,6 +28,7 @@
   outline-offset: -3px;
   transition:
     background-color 150ms,
+    border-color 150ms,
     color 150ms,
     outline-color 150ms;
 
@@ -43,6 +44,8 @@
 }
 
 [data-slot="tabs-trigger"][data-variant="attached"] {
+  --tabs-active-border: var(--border);
+  --tabs-join-fill: var(--tabs-panel-surface);
   align-self: stretch;
   border: 1px solid transparent;
   border-radius: var(--radius-md) var(--radius-md) 0 0;
@@ -53,21 +56,18 @@
     content: none;
   }
 
-  &:not([data-state="active"]):not(:disabled):hover {
-    background-color: var(--secondary);
-    color: var(--secondary-foreground);
-  }
-
   &[data-state="active"] {
     z-index: 1;
-    border-color: var(--border);
+    border-color: var(--tabs-active-border);
     border-block-end-color: var(--tabs-panel-surface);
     background: var(--tabs-panel-surface);
     color: var(--primary);
   }
 
   &[data-state="active"]::before,
-  &[data-state="active"]::after {
+  &[data-state="active"]::after,
+  &:not([data-state="active"]):not(:disabled):is(:hover, :focus-visible)::before,
+  &:not([data-state="active"]):not(:disabled):is(:hover, :focus-visible)::after {
     position: absolute;
     inset: auto;
     bottom: -1px;
@@ -79,20 +79,49 @@
     background: radial-gradient(
       circle var(--tabs-join-radius) at var(--tabs-join-origin) top,
       transparent calc(var(--tabs-join-radius) - 1px),
-      var(--border) calc(var(--tabs-join-radius) - 0.5px),
-      var(--border) var(--tabs-join-radius),
-      var(--tabs-panel-surface) calc(var(--tabs-join-radius) + 0.5px)
+      var(--tabs-active-border) calc(var(--tabs-join-radius) - 0.5px),
+      var(--tabs-active-border) var(--tabs-join-radius),
+      var(--tabs-join-fill) calc(var(--tabs-join-radius) + 0.5px)
     );
   }
 
-  &[data-state="active"]::before {
+  &[data-state="active"]::before,
+  &[data-state="inactive"]:hover::before,
+  &[data-state="inactive"]:focus-visible::before {
     --tabs-join-origin: left;
     right: 100%;
   }
 
-  &[data-state="active"]::after {
+  &[data-state="active"]::after,
+  &[data-state="inactive"]:hover::after,
+  &[data-state="inactive"]:focus-visible::after {
     --tabs-join-origin: right;
     left: 100%;
+  }
+}
+
+[data-slot="tabs-trigger"][data-variant="attached"][data-state="inactive"]:hover,
+[data-slot="tabs-trigger"][data-variant="attached"][data-state="inactive"]:focus-visible {
+  --tabs-active-border: transparent;
+  --tabs-join-fill: var(--secondary);
+  background-color: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+[data-slot="tabs-trigger"][data-variant="attached"]:focus-visible {
+  outline: none;
+}
+
+[data-slot="tabs-trigger"][data-variant="attached"][data-state="active"]:focus-visible {
+  --tabs-active-border: var(--primary);
+  border-color: var(--primary);
+  border-block-end-color: var(--tabs-panel-surface);
+}
+
+@media (forced-colors: active) {
+  [data-slot="tabs-trigger"][data-variant="attached"]:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }
 
