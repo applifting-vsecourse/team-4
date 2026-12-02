@@ -96,11 +96,11 @@ export function PaymentsSummary({
                   : isUnmatchedPending
                     ? undefined
                     : formatCzk(
-                      unmatched?.reduce(
-                        (total, transaction) => total + transaction.amountMinor,
-                        0,
-                      ) ?? 0,
-                    )
+                        unmatched?.reduce(
+                          (total, transaction) => total + transaction.amountMinor,
+                          0,
+                        ) ?? 0,
+                      )
               }
               detail={
                 isUnmatchedPending
@@ -115,13 +115,13 @@ export function PaymentsSummary({
           </div>
           <div className="flex flex-wrap gap-x-6 gap-y-1 pt-1 text-sm text-muted-foreground">
             <span>
-              Předpis celkem:{" "}
+              Celkem k úhradě:{" "}
               <strong className="font-mono font-medium text-foreground tabular-nums">
                 {isOverviewError ? "—" : isOverviewPending ? "Načítání…" : formatCzk(totalDue)}
               </strong>
             </span>
             <span>
-              Evidované platby:{" "}
+              Zaplaceno:{" "}
               <strong className="font-mono font-medium text-foreground tabular-nums">
                 {isOverviewError ? "—" : isOverviewPending ? "Načítání…" : formatCzk(recorded)}
               </strong>

@@ -1,5 +1,6 @@
 import { IconQrcode } from "@tabler/icons-react"
 
+import { PAYMENT_STATE_LABELS } from "@/components/PaymentStateBadge"
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 
@@ -20,25 +21,25 @@ export type EmailPaymentSummaryProps = {
 const BALANCE_LABELS = {
   debt: "Zbývá uhradit",
   settled: "Zbývá uhradit",
-  overpaid: "Přeplatek",
+  overpaid: PAYMENT_STATE_LABELS.overpaid,
 } as const
 
 function Row({
   label,
   value,
   isStrong = false,
-  isDestructive = false,
+  tone,
 }: {
   label: string
   value: string
   isStrong?: boolean
-  isDestructive?: boolean
+  tone?: "warning"
 }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-1">
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd
-        className={cn("text-sm", isStrong && "font-semibold", isDestructive && "text-destructive")}
+        className={cn("text-sm", isStrong && "font-semibold", tone === "warning" && "text-warning")}
       >
         {value}
       </dd>
@@ -77,7 +78,7 @@ export function EmailPaymentSummary({
           label={BALANCE_LABELS[balance.kind]}
           value={balance.amount}
           isStrong
-          isDestructive={balance.kind === "overpaid"}
+          tone={balance.kind === "overpaid" ? "warning" : undefined}
         />
       </dl>
       {balance.kind === "settled" ? <p className="text-sm">Vše je uhrazeno.</p> : null}
@@ -111,9 +112,7 @@ export function EmailPaymentSummary({
         </>
       ) : null}
       {balance.kind === "overpaid" ? (
-        <p className="text-sm text-destructive">
-          O naložení s přeplatkem se domluvte s organizátorem.
-        </p>
+        <p className="text-sm text-warning">O naložení s přeplatkem se domluvte s organizátorem.</p>
       ) : null}
     </section>
   )

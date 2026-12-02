@@ -46,14 +46,14 @@ test("an overpayment shows as Přeplatek in the detail and, without a reload, in
   const balance = page
     .getByRole("region", { name: "Tabulka sald přihlášek" })
     .getByRole("row", { name: new RegExp(anna.firstName) })
-  await expect(balance).toContainText("Nezaplaceno")
+  await expect(balance).toContainText("K doplacení")
   await page.getByRole("tab", { name: "Přijaté platby" }).click()
   await expect(page.getByText("Zatím žádné přijaté platby")).toBeVisible()
 
   // The list and the overview are loaded before the payment, so they have to catch up afterwards.
   await page.goto(registrationsUrl(event))
   const row = page.getByRole("row", { name: new RegExp(anna.firstName) })
-  await expect(row).toContainText("Nezaplaceno")
+  await expect(row).toContainText("K doplacení")
   await page.getByRole("link", { name: annaLink }).click()
 
   await recordPayment(page, "1200")

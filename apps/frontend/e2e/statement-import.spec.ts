@@ -74,7 +74,7 @@ test("the organizer imports a statement once; it pairs by VS, the rest is paired
   const balance = page
     .getByRole("region", { name: "Tabulka sald přihlášek" })
     .getByRole("row", { name: new RegExp(anna.firstName) })
-  await expect(balance).toContainText("Částečně zaplaceno")
+  await expect(balance).toContainText("K doplacení")
   await expect(balance).toContainText("600 Kč")
   await page.getByRole("tab", { name: "Nespárované transakce" }).click()
   const queue = page.getByRole("region", { name: "Tabulka nespárovaných transakcí" })

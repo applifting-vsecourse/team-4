@@ -34,13 +34,14 @@ import {
   eventRegistrationKeys,
   eventRegistrationsQueryOptions,
 } from "@/features/registrations/api/eventRegistrationQueryOptions"
+import { paymentFilterSchema } from "@/features/registrations/api/eventRegistrationSchemas"
 import { EventPaymentsTable } from "@/features/registrations/components/EventPaymentsTable"
 import { PaymentsSummary } from "@/features/registrations/components/PaymentsSummary"
 import { RegistrationBalancesTable } from "@/features/registrations/components/RegistrationBalancesTable"
 
 const tabs = ["registrations", "payments", "unmatched"] as const
 const sortKeys = ["participant", "balance", "date", "amount", "variableSymbol"] as const
-const paymentFilter = z.enum(["all", "owing", "none", "unpaid", "partial", "paid", "overpaid"])
+const paymentFilter = z.union([z.literal("all"), paymentFilterSchema])
 const searchSchema = z.object({
   tab: z.enum(tabs).optional().catch(undefined),
   q: z.string().max(120).optional().catch(undefined),
@@ -225,7 +226,8 @@ function PaymentsPage() {
           <TabsTrigger value="registrations">Přihlášky</TabsTrigger>
           <TabsTrigger value="payments">Přijaté platby</TabsTrigger>
           <TabsTrigger value="unmatched">
-            Nespárované transakce{unmatched.data ? unmatched.data.length > 0 && ` (${unmatched.data.length})` : ""}
+            Nespárované transakce
+            {unmatched.data ? unmatched.data.length > 0 && ` (${unmatched.data.length})` : ""}
           </TabsTrigger>
         </TabsList>
         <TabsContent

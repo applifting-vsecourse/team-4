@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/EmptyState"
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { Money } from "@/components/Money"
+import { PAYMENT_FILTER_OPTIONS, PaymentStateBadge } from "@/components/PaymentStateBadge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -19,10 +20,9 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
 import type {
-  PaymentState,
+  PaymentFilter,
   RegistrationBalance,
 } from "@/features/registrations/api/eventRegistrationSchemas"
-import { PaymentStateBadge } from "@/features/registrations/components/PaymentStateBadge"
 import {
   RegistrationCell,
   RegistrationNameCell,
@@ -32,7 +32,7 @@ import {
   type SortDirection,
 } from "@/features/registrations/components/SortableTableHead"
 
-type Filter = "all" | "owing" | PaymentState
+type Filter = "all" | PaymentFilter
 type Sort = "participant" | "balance"
 
 type Props = {
@@ -51,14 +51,14 @@ type Props = {
   onClear: () => void
 }
 
+const [OWING_FILTER, PAID_FILTER, OVERPAID_FILTER, NONE_FILTER] = PAYMENT_FILTER_OPTIONS
+
 const STATUS_LABELS: Record<Filter, string> = {
   all: "Všechny",
-  owing: "K doplacení",
-  none: "Bez povinnosti",
-  unpaid: "Nezaplaceno",
-  partial: "Částečně zaplaceno",
-  paid: "Zaplaceno",
-  overpaid: "Přeplatek",
+  none: NONE_FILTER.label,
+  owing: OWING_FILTER.label,
+  paid: PAID_FILTER.label,
+  overpaid: OVERPAID_FILTER.label,
 }
 
 export function RegistrationBalancesTable({
@@ -146,14 +146,16 @@ export function RegistrationBalancesTable({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {(Object.keys(STATUS_LABELS) as Filter[]).map((key) => (
-                <SelectItem
-                  key={key}
-                  value={key}
-                >
-                  {STATUS_LABELS[key]}
-                </SelectItem>
-              ))}
+              {(["all", ...PAYMENT_FILTER_OPTIONS.map(({ value }) => value)] as Filter[]).map(
+                (key) => (
+                  <SelectItem
+                    key={key}
+                    value={key}
+                  >
+                    {STATUS_LABELS[key]}
+                  </SelectItem>
+                ),
+              )}
             </SelectContent>
           </Select>
         </Field>
@@ -250,7 +252,7 @@ export function RegistrationBalancesTable({
                     link={link}
                     isNumeric
                   >
-                    <span className={balance.balanceMinor < 0 ? "text-destructive" : undefined}>
+                    <span className={balance.balanceMinor < 0 ? "text-warning" : undefined}>
                       {balance.balanceMinor < 0 ? (
                         <span className="sr-only">Přeplatek </span>
                       ) : null}

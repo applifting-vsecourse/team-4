@@ -143,11 +143,42 @@ describe("RegistrationsSection", () => {
     expect(within(second!).getByText("Náhradník")).toBeInTheDocument()
     for (const row of [first!, second!]) {
       expect(within(row).getByText("přijato 10. 10. 2026 9:31")).toBeInTheDocument()
-      expect(within(row).getByText("Částečně zaplaceno")).toBeInTheDocument()
+      expect(within(row).getByText("K doplacení")).toBeInTheDocument()
       expect(within(row).getByText("6 000 Kč")).toBeInTheDocument()
       expect(within(row).getByText("z 7 900 Kč")).toBeInTheDocument()
     }
     expect(screen.getByText("Zobrazeno 1 z 1 · od nejstarší přihlášky")).toBeInTheDocument()
+  })
+
+  it("shows both unpaid and partially paid registrations under K doplacení", async () => {
+    responses.push({
+      total: 3,
+      registrations: [
+        registration(),
+        registration({
+          id: "0190c0de-0000-7000-8000-0000000000a2",
+          firstName: "Adam",
+          lastName: "Nový",
+          paidMinor: 0,
+          balanceMinor: 790_000,
+          paymentState: "unpaid",
+        }),
+        registration({
+          id: "0190c0de-0000-7000-8000-0000000000a3",
+          firstName: "Pavla",
+          lastName: "Plně uhrazená",
+          paidMinor: 790_000,
+          balanceMinor: 0,
+          paymentState: "paid",
+        }),
+      ],
+    })
+    renderSection({ payment: "owing" })
+
+    expect(await screen.findAllByText("Eliška Svobodová")).toHaveLength(2)
+    expect(screen.getAllByText("Adam Nový")).toHaveLength(2)
+    expect(screen.queryByText("Pavla Plně uhrazená")).not.toBeInTheDocument()
+    expect(requests[0]).toEqual({})
   })
 
   it("keeps only the term rows of the chosen status and says no free places under a filter", async () => {
@@ -238,7 +269,7 @@ describe("RegistrationsSection", () => {
   })
 
   it("refreshes with the same filters and keeps the last list when that fails", async () => {
-    const filter = { termId: T2, status: "waitlisted", payment: "partial" } as const
+    const filter = { termId: T2, status: "waitlisted", payment: "owing" } as const
     responses.push({ total: 4, registrations: [registration()] })
     renderSection(filter)
     await screen.findAllByText("Eliška Svobodová")
@@ -249,7 +280,10 @@ describe("RegistrationsSection", () => {
     expect(screen.getByText(/z posledního úspěšného načtení/)).toBeInTheDocument()
     expect(screen.getByText("Eliška Svobodová")).toBeInTheDocument()
     expect(screen.queryByText(/^Aktualizováno/)).not.toBeInTheDocument()
-    expect(requests).toEqual([filter, filter])
+    expect(requests).toEqual([
+      { termId: T2, status: "waitlisted" },
+      { termId: T2, status: "waitlisted" },
+    ])
   })
 
   it("shows progress while refreshing", async () => {
@@ -264,7 +298,7 @@ describe("RegistrationsSection", () => {
 
   it("offers only the event's terms and passes a chosen filter on", async () => {
     responses.push({ total: 1, registrations: [registration()] })
-    const { onFilterChange } = renderSection({ payment: "partial" })
+    const { onFilterChange } = renderSection({ payment: "owing" })
     await screen.findAllByText("Eliška Svobodová")
 
     const term = screen.getByRole("radiogroup", { name: "Termín" })
@@ -276,7 +310,7 @@ describe("RegistrationsSection", () => {
     expect(radios[0]).toBeChecked()
     await userEvent.click(within(term).getByRole("radio", { name: "2. turnus" }))
     await waitFor(() =>
-      expect(onFilterChange).toHaveBeenCalledWith({ payment: "partial", termId: T2 }),
+      expect(onFilterChange).toHaveBeenCalledWith({ payment: "owing", termId: T2 }),
     )
   })
 })

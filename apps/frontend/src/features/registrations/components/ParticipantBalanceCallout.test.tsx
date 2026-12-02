@@ -68,7 +68,9 @@ describe("ParticipantBalanceCallout", () => {
 
     expect(status).not.toBeNull()
     const region = within(status!)
-    expect(region.getByText("Přeplatek")).toBeInTheDocument()
+    expect(
+      region.getByText("Přeplatek", { selector: 'span[data-slot="badge"]' }),
+    ).toBeInTheDocument()
     expect(region.getByText("500 Kč")).toBeInTheDocument()
     expect(region.getByRole("link", { name: "Platební údaje" })).toBeInTheDocument()
   })
@@ -82,7 +84,9 @@ describe("ParticipantBalanceCallout", () => {
 
     expect(status).not.toBeNull()
     const region = within(status!)
-    expect(region.getByText("Přeplatek")).toBeInTheDocument()
+    expect(
+      region.getByText("Přeplatek", { selector: 'span[data-slot="badge"]' }),
+    ).toBeInTheDocument()
     expect(region.getByText("2 000 Kč")).toBeInTheDocument()
   })
 

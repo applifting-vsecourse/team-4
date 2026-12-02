@@ -26,9 +26,10 @@ export type OverviewSummary = {
   paidMinor: number
   /** What participants still owe; overpayments do not reduce it. */
   debtMinor: number
+  owingCount: number
   paidCount: number
-  partialCount: number
-  unpaidCount: number
+  overpaidCount: number
+  noneCount: number
 }
 
 // Derives the event overview from the event's registrations. Amounts come
@@ -70,9 +71,10 @@ export function summarizeEvent(
       (sum, registration) => sum + Math.max(0, registration.balanceMinor),
       0,
     ),
-    paidCount: countState("paid") + countState("overpaid"),
-    partialCount: countState("partial"),
-    unpaidCount: countState("unpaid"),
+    owingCount: countState("unpaid") + countState("partial"),
+    paidCount: countState("paid"),
+    overpaidCount: countState("overpaid"),
+    noneCount: countState("none"),
   }
 }
 

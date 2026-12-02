@@ -40,7 +40,7 @@ export const eventRegistrationsQueryOptions = (
   const apiFilter = {
     termId: filter.termId,
     status: filter.status,
-    payment: filter.payment,
+    payment: filter.payment === "owing" ? undefined : filter.payment,
   }
   return queryOptions({
     queryKey: eventRegistrationKeys.list(organizationId, eventId, apiFilter),

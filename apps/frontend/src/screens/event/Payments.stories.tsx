@@ -251,13 +251,19 @@ export const PaymentsTabAndBalanceFilters: Story = {
     ).not.toBeInTheDocument()
     await userEvent.click(canvas.getByRole("button", { name: "Zrušit filtr" }))
     await userEvent.click(canvas.getByRole("combobox", { name: "Stav platby" }))
-    await userEvent.click(await screen.findByRole("option", { name: "Částečně zaplaceno" }))
+    await userEvent.click(await screen.findByRole("option", { name: "K doplacení" }))
     await expect(
       within(await canvas.findByRole("region", { name: "Tabulka sald přihlášek" })).getByRole(
         "row",
         {
           name: /Jakub Dvořák/,
         },
+      ),
+    ).toBeVisible()
+    await expect(
+      within(await canvas.findByRole("region", { name: "Tabulka sald přihlášek" })).getByRole(
+        "row",
+        { name: /Anna Nováková/ },
       ),
     ).toBeVisible()
     await userEvent.click(canvas.getByRole("combobox", { name: "Stav platby" }))
@@ -304,16 +310,22 @@ export const PaymentsAndBalances: Story = {
     await expect(balances).toHaveClass("rounded-md", "border", "border-border", "bg-card")
     await expect(balances.querySelector("thead")).toHaveAttribute("data-variant", "muted")
     const jakub = within(balances).getByRole("row", { name: /Jakub Dvořák/ })
-    await expect(within(jakub).getByText("Částečně zaplaceno")).toBeVisible()
+    const owing = within(jakub).getByText("K doplacení")
+    await expect(owing).toBeVisible()
+    await expect(owing).toHaveAttribute("data-variant", "destructive-subtle")
     // Celkem, Zaplaceno and Zbývá zaplatit, as the registration list counts them.
     for (const amount of ["4 500 Kč", "2 000 Kč", "2 500 Kč"]) {
       await expect(within(jakub).getByText(amount)).toBeVisible()
     }
     // An overpayment is left as a negative amount.
     const tomas = within(balances).getByRole("row", { name: /Tomáš Černý/ })
+    await expect(
+      within(tomas).getByText("Přeplatek", { selector: 'span[data-slot="badge"]' }),
+    ).toHaveAttribute("data-variant", "warning")
+    await expect(within(tomas).getByText(/-500/).parentElement).toHaveClass("text-warning")
     await expect(tomas).toHaveTextContent(/[-−]\s*500\s*Kč$/)
     const klara = within(balances).getByRole("row", { name: /Klára Procházková/ })
-    await expect(within(klara).getByText("Bez povinnosti")).toBeVisible()
+    await expect(within(klara).getByText("Nevyžadována")).toBeVisible()
 
     await userEvent.click(canvas.getByRole("tab", { name: "Přijaté platby" }))
     const payments = await canvas.findByRole("region", { name: "Tabulka přijatých plateb" })
@@ -326,9 +338,9 @@ export const PaymentsAndBalances: Story = {
     await expect(
       await within(summary).findByText("8 000,50 Kč", {}, { timeout: 5000 }),
     ).toBeVisible()
-    await expect(within(summary).getByText(/^Předpis celkem:/)).toBeVisible()
+    await expect(within(summary).getByText(/^Celkem k úhradě:/)).toBeVisible()
     await expect(within(summary).getByText("18 000 Kč")).toBeVisible()
-    await expect(within(summary).getByText(/^Evidované platby:/)).toBeVisible()
+    await expect(within(summary).getByText(/^Zaplaceno:/)).toBeVisible()
     await expect(within(summary).getByText("11 500 Kč")).toBeVisible()
     await expect(within(summary).getByText("Zbývá doplatit")).toBeVisible()
     await expect(within(summary).getByText("7 000 Kč")).toBeVisible()
@@ -434,6 +446,23 @@ export const PaymentsAt1920Dark: Story = {
 export const PaymentsAt1440Dark: Story = {
   globals: { ...AT_1440, theme: "dark" },
   play: async ({ canvas }) => {
+    const balances = within(await canvas.findByRole("region", { name: "Tabulka sald přihlášek" }))
+    const owingBadges = balances.getAllByText("K doplacení", {
+      selector: 'span[data-slot="badge"]',
+    })
+    await expect(owingBadges).toHaveLength(2)
+    for (const badge of owingBadges) {
+      await expect(badge).toHaveAttribute("data-variant", "destructive-subtle")
+    }
+    await expect(
+      balances.getByText("Zaplaceno", { selector: 'span[data-slot="badge"]' }),
+    ).toHaveAttribute("data-variant", "success")
+    await expect(
+      balances.getByText("Přeplatek", { selector: 'span[data-slot="badge"]' }),
+    ).toHaveAttribute("data-variant", "warning")
+    await expect(
+      balances.getByText("Nevyžadována", { selector: 'span[data-slot="badge"]' }),
+    ).toHaveAttribute("data-variant", "muted")
     await checkPaymentsLayout(1440)({ canvas })
     await expect(document.documentElement.classList.contains("dark")).toBe(true)
     const overviewTab = canvas.getByRole("tab", { name: "Přihlášky" })
@@ -720,7 +749,7 @@ export const Paired: Story = {
       { timeout: 5000 },
     )
     const anna = within(balances).getByRole("row", { name: /Anna Nováková/ })
-    await expect(within(anna).getByText("Nezaplaceno")).toBeVisible()
+    await expect(within(anna).getByText("K doplacení")).toBeVisible()
 
     const dialog = await openPairing(canvas)
     await pickRegistration(dialog, "Anna Nováková")
