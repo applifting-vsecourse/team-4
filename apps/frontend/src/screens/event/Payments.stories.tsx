@@ -3,7 +3,16 @@ import { http, HttpResponse } from "msw"
 import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 
 import { apiError, apiUrl, failOn, failsOnRefresh, neverAnswer } from "@/screens/msw"
-import { eventUrl, organizerBackend, screenMeta, showsHeading } from "@/screens/screenMeta"
+import {
+  AT_1024_900,
+  AT_1440,
+  AT_1920,
+  eventUrl,
+  fitsTheWindow,
+  organizerBackend,
+  screenMeta,
+  showsHeading,
+} from "@/screens/screenMeta"
 import { openDialog, refresh, showsText, submitDialog } from "@/screens/steps"
 
 import { paymentHandlers } from "@/features/payments/fixtures/handlers"
@@ -36,11 +45,58 @@ const statement = new File(['"ID operace";"Datum";"Objem";"Měna"'], "vypis.csv"
   type: "text/csv",
 })
 
+const makeLongEventPayments = () => {
+  const overview = makeEventPayments()
+  const firstPayment = overview.payments[0]
+  if (!firstPayment) throw new Error("The overview fixture has no payment")
+  const longRegistration = {
+    ...firstPayment.registration,
+    firstName: "Anna Marie Eliška Kristýna",
+    lastName: "Nováková-Svobodová s dlouhým příjmením",
+  }
+  const withLongName = (registration: typeof longRegistration) =>
+    registration.id === longRegistration.id ? longRegistration : registration
+  return {
+    balances: overview.balances.map((balance) => ({
+      ...balance,
+      registration: withLongName(balance.registration),
+    })),
+    payments: overview.payments.map((payment) => ({
+      ...payment,
+      registration: withLongName(payment.registration),
+    })),
+  }
+}
+
+const LONG_TRANSACTION_MESSAGE =
+  "Platba za účast na letním táboře, včetně dopravy, stravy a doplatku za prodloužený pobyt"
+
+const selectUnmatchedTab = async (canvas: Canvas) => {
+  const tab = await canvas.findByRole("tab", { name: "Nespárované transakce" }, { timeout: 5000 })
+  if (tab.getAttribute("aria-selected") !== "true") await userEvent.click(tab)
+  await expect(tab).toHaveAttribute("aria-selected", "true")
+}
+
 /** Picks a statement through „Import výpisu“. */
 const importStatement = async (canvas: Canvas) => {
+  await selectUnmatchedTab(canvas)
   await canvas.findByRole("button", { name: "Import výpisu" }, { timeout: 5000 })
   await userEvent.upload(canvas.getByLabelText("Soubor s výpisem"), statement)
 }
+
+const checkPaymentsLayout =
+  (width: number, height = 900) =>
+  async ({ canvas }: Pick<StoryContext, "canvas">) => {
+    await expect(window.innerWidth).toBe(width)
+    await expect(window.innerHeight).toBe(height)
+    const balances = await canvas.findByRole("region", { name: "Tabulka sald přihlášek" })
+    const payments = await canvas.findByRole("region", { name: "Tabulka přijatých plateb" })
+    await expect(balances).toBeVisible()
+    await expect(payments).toBeVisible()
+    await expect(balances).toHaveAttribute("data-slot", "table-container")
+    await expect(payments).toHaveAttribute("data-slot", "table-container")
+    await fitsTheWindow()
+  }
 
 /** From the selected event's management, Platby opens the import of that event. */
 export const OpenFromEvent: Story = {
@@ -52,12 +108,31 @@ export const OpenFromEvent: Story = {
       { timeout: 5000 },
     )
     await userEvent.click(within(navigation).getByRole("link", { name: "Platby" }))
+    await showsHeading("Přijaté platby a salda")({ canvas })
+    await expect(canvas.getByRole("tab", { name: "Salda a platby" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await selectUnmatchedTab(canvas)
     await showsHeading("Nespárované transakce")({ canvas })
     await expect(canvas.getByRole("button", { name: "Import výpisu" })).toBeEnabled()
     await expect(within(navigation).getByRole("link", { name: "Platby" })).toHaveAttribute(
       "aria-current",
       "page",
     )
+  },
+}
+
+/** A direct link restores the unmatched transactions workspace. */
+export const OpenUnmatchedFromUrl: Story = {
+  args: { url: eventUrl("/payments?tab=unmatched") },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("tab", { name: "Nespárované transakce" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await showsHeading("Nespárované transakce")({ canvas })
+    await expect(canvas.getByRole("button", { name: "Import výpisu" })).toBeVisible()
   },
 }
 
@@ -161,6 +236,74 @@ export const PaymentsAndBalances: Story = {
   },
 }
 
+/** The overview stays within the page frame at each required desktop width. */
+export const PaymentsAt1024: Story = {
+  globals: AT_1024_900,
+  play: checkPaymentsLayout(1024),
+}
+
+export const PaymentsAt1440: Story = {
+  globals: AT_1440,
+  play: checkPaymentsLayout(1440),
+}
+
+export const PaymentsAt1920: Story = {
+  globals: AT_1920,
+  play: checkPaymentsLayout(1920),
+}
+
+/** Attached tabs and table surfaces use the dark semantic palette. */
+export const PaymentsAt1440Dark: Story = {
+  globals: { ...AT_1440, theme: "dark" },
+  play: async ({ canvas }) => {
+    await checkPaymentsLayout(1440)({ canvas })
+    await expect(document.documentElement.classList.contains("dark")).toBe(true)
+    const overviewTab = canvas.getByRole("tab", { name: "Salda a platby" })
+    overviewTab.focus()
+    await userEvent.keyboard("{ArrowRight}")
+    await expect(canvas.getByRole("tab", { name: "Nespárované transakce" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await userEvent.keyboard("{ArrowLeft}")
+    await expect(overviewTab).toHaveAttribute("aria-selected", "true")
+  },
+}
+
+/** Long participant and transaction details remain in their full-width table containers. */
+export const LongContent: Story = {
+  globals: AT_1440,
+  beforeEach: ({ msw }) => {
+    const [first, ...rest] = BANK_TRANSACTIONS
+    if (!first) throw new Error("The transaction fixture has no first row")
+    msw.use(
+      ...registrationHandlers.eventPayments(makeLongEventPayments()),
+      ...paymentHandlers.transactions([
+        {
+          ...first,
+          counterpartyName: "Spolek pro letní vzdělávací a poznávací tábor",
+          message: LONG_TRANSACTION_MESSAGE,
+        },
+        ...rest,
+      ]),
+    )
+  },
+  play: async ({ canvas }) => {
+    const longName = "Anna Marie Eliška Kristýna Nováková-Svobodová s dlouhým příjmením"
+    const balances = await canvas.findByRole("region", { name: "Tabulka sald přihlášek" })
+    await expect(within(balances).getByText(longName)).toBeVisible()
+    const payments = canvas.getByRole("region", { name: "Tabulka přijatých plateb" })
+    await expect(within(payments).getByText(longName)).toBeVisible()
+    await selectUnmatchedTab(canvas)
+    const transactions = canvas.getByRole("region", { name: "Tabulka nespárovaných transakcí" })
+    await expect(
+      within(transactions).getByText("Spolek pro letní vzdělávací a poznávací tábor"),
+    ).toBeVisible()
+    await expect(within(transactions).getByText(LONG_TRANSACTION_MESSAGE)).toBeVisible()
+    await fitsTheWindow()
+  },
+}
+
 /** Nothing received yet: the balances are shown; the import is in the section below. */
 export const NoPayments: Story = {
   beforeEach: ({ msw }) => {
@@ -169,6 +312,22 @@ export const NoPayments: Story = {
   play: async ({ canvas }) => {
     await showsText("Zatím žádné přijaté platby")
     await expect(canvas.getByRole("region", { name: "Tabulka sald přihlášek" })).toBeVisible()
+    await selectUnmatchedTab(canvas)
+    await expect(canvas.getByRole("button", { name: "Import výpisu" })).toBeEnabled()
+  },
+}
+
+/** No obligation, received payment, or unmatched transaction: each empty area stays distinct. */
+export const NoPaymentObligation: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...registrationHandlers.eventPayments({ payments: [], balances: [] }))
+    msw.use(...paymentHandlers.transactions([]))
+  },
+  play: async ({ canvas }) => {
+    await showsText("Žádná přihláška zatím nemá platební povinnost")
+    await showsText("Zatím žádné přijaté platby")
+    await selectUnmatchedTab(canvas)
+    await showsText("Žádné nespárované transakce")
     await expect(canvas.getByRole("button", { name: "Import výpisu" })).toBeEnabled()
   },
 }
@@ -212,6 +371,7 @@ export const OverviewRefreshFailed: Story = {
 /** Transactions pairing by variable symbol left: a mistyped symbol and none (F24). */
 export const UnpairedTransactions: Story = {
   play: async ({ canvas }) => {
+    await selectUnmatchedTab(canvas)
     await showsHeading("Nespárované transakce")({ canvas })
     const table = await canvas.findByRole("region", { name: "Tabulka nespárovaných transakcí" })
     await expect(within(table).getByText("Petra Svobodová")).toBeVisible()
@@ -228,6 +388,7 @@ export const NoUnpairedTransactions: Story = {
     msw.use(...paymentHandlers.transactions([]))
   },
   play: async ({ canvas }) => {
+    await selectUnmatchedTab(canvas)
     await showsText("Žádné nespárované transakce")
     await expect(canvas.getByRole("button", { name: "Import výpisu" })).toBeEnabled()
   },
@@ -280,8 +441,10 @@ const pairingBackend = (outcome: "paired" | "alreadyPaired") => {
 }
 
 /** Opens „Přiřadit“ of the first transaction and returns the dialog. */
-const openPairing = async (canvas: Canvas) =>
-  openDialog(canvas, /^Přiřadit transakci 4\s500\sKč/, "Přiřadit transakci")
+const openPairing = async (canvas: Canvas) => {
+  await selectUnmatchedTab(canvas)
+  return openDialog(canvas, /^Přiřadit transakci 4\s500\sKč/, "Přiřadit transakci")
+}
 
 /** Picks a registration in the dialog's combobox by its participant's name. */
 const pickRegistration = async (dialog: HTMLElement, name: string) => {
@@ -339,6 +502,7 @@ export const Paired: Story = {
     const table = canvas.getByRole("region", { name: "Tabulka nespárovaných transakcí" })
     await waitFor(() => expect(within(table).queryByText("Petra Svobodová")).toBeNull())
     // The resulting balance: the whole price is paid.
+    await userEvent.click(canvas.getByRole("tab", { name: "Salda a platby" }))
     await waitFor(() =>
       expect(within(balances).getByRole("row", { name: /Anna Nováková/ })).toHaveTextContent(
         /Zaplaceno.*0\sKč$/,
@@ -381,6 +545,7 @@ export const Loading: Story = {
     msw.use(...neverAnswer("get", TRANSACTIONS))
   },
   play: async ({ canvas }) => {
+    await selectUnmatchedTab(canvas)
     await expect(
       await canvas.findByRole("status", { name: "Načítání transakcí" }, { timeout: 5000 }),
     ).toBeVisible()
@@ -392,6 +557,7 @@ export const LoadFailed: Story = {
     msw.use(...failOn("get", TRANSACTIONS))
   },
   play: async ({ canvas }) => {
+    await selectUnmatchedTab(canvas)
     await showsText("Transakce se nepodařilo načíst")
     await expect(canvas.getByRole("button", { name: "Zkusit znovu" })).toBeVisible()
   },
@@ -415,6 +581,13 @@ export const Imported: Story = {
     await expect(canvas.getByText("Spárováno podle variabilního symbolu")).toBeVisible()
     await expect(canvas.getByText("Již dříve naimportované")).toBeVisible()
     await expect(canvas.getByText("Přeskočené odchozí platby")).toBeVisible()
+    await userEvent.click(canvas.getByRole("tab", { name: "Salda a platby" }))
+    await expect(canvas.getByRole("tab", { name: "Salda a platby" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await selectUnmatchedTab(canvas)
+    await expect(canvas.getByText("Výpis byl naimportován")).toBeVisible()
   },
 }
 
