@@ -11,6 +11,7 @@ import {
   SolverResult,
   UnplacedReason,
 } from '@/modules/accommodation/solver/solver.types';
+import { bedTotals } from '@/modules/events/domain/event';
 
 // The organizer's view of one term's evaluation (S3-01, spec v4 §5–§7): the
 // order and queues as the term is now, with the result of the shown proposal
@@ -289,8 +290,8 @@ export function buildTermView(input: {
         }
       : null,
     capacity: {
-      baseBeds: input.rooms.reduce((sum, room) => sum + room.baseBeds, 0),
-      extraBeds: input.rooms.reduce((sum, room) => sum + room.extraBeds, 0),
+      // The same sum as the rooms and their checks (#560).
+      ...bedTotals(input.rooms.map((room) => ({ ...room, isAvailable: true }))),
       confirmed: countOf('confirmed'),
       pending: countOf('pending'),
       waitlisted: countOf('waitlisted'),
