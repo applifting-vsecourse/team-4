@@ -866,7 +866,9 @@ export const ImportFromOverview: Story = {
       "aria-selected",
       "true",
     )
-    const unmatched = within(canvas.getByRole("region", { name: "Tabulka nespárovaných transakcí" }))
+    const unmatched = within(
+      canvas.getByRole("region", { name: "Tabulka nespárovaných transakcí" }),
+    )
     await expect(unmatched.getAllByRole("row").length).toBe(4)
   },
 }

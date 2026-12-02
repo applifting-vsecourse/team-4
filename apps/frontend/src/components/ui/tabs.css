@@ -124,8 +124,14 @@
   color: var(--secondary-foreground);
 }
 
-[data-slot="tabs-trigger"][data-variant="attached"][data-state="inactive"]:not(:disabled):is(:hover, :focus-visible)::before,
-[data-slot="tabs-trigger"][data-variant="attached"][data-state="inactive"]:not(:disabled):is(:hover, :focus-visible)::after {
+[data-slot="tabs-trigger"][data-variant="attached"][data-state="inactive"]:not(:disabled):is(
+    :hover,
+    :focus-visible
+  )::before,
+[data-slot="tabs-trigger"][data-variant="attached"][data-state="inactive"]:not(:disabled):is(
+    :hover,
+    :focus-visible
+  )::after {
   background: radial-gradient(
     circle var(--tabs-join-radius) at var(--tabs-join-origin) top,
     transparent calc(var(--tabs-join-radius) - 0.5px),
