@@ -1,4 +1,4 @@
-import type { MealCategory, MealOverview } from "@/features/meals/api/mealSchemas"
+import type { MealCategory, MealDay, MealOverview } from "@/features/meals/api/mealSchemas"
 
 type Diet = MealCategory["diets"][number]
 
@@ -44,6 +44,10 @@ export const categoryAbbreviation = (category: Pick<MealCategory, "diets">) =>
 /** Stable identity of a category across days. */
 export const categoryKey = (category: Pick<MealCategory, "diets">) =>
   orderedDiets(category.diets).join("+")
+
+/** The day's count of one column; a category nobody has that day is 0. */
+export const categoryCount = (day: MealDay, column: Pick<MealCategory, "diets">) =>
+  day.categories.find((category) => categoryKey(category) === categoryKey(column))?.count ?? 0
 
 /** The categories somebody belongs to on any day: the columns of the table. */
 export function mealColumns(overview: MealOverview): MealCategory[] {
