@@ -22,8 +22,8 @@ export function AccountAvatarButton({
     <Button
       {...props}
       variant="ghost"
-      size="icon"
-      className={cn("relative rounded-full", className)}
+      size="icon-round"
+      className={cn("relative", className)}
     >
       <Avatar aria-hidden>
         <AvatarFallback className="text-foreground">{initials}</AvatarFallback>
