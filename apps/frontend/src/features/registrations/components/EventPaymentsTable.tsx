@@ -3,7 +3,6 @@ import { useState } from "react"
 import { SECTIONS } from "@/app/routes"
 import { Money } from "@/components/Money"
 import { Badge } from "@/components/ui/badge"
-import { Card } from "@/components/ui/card"
 import { Table, TableBody, TableHeader, TableRow } from "@/components/ui/table"
 import { formatCalendarDate } from "@/lib/date"
 
@@ -64,60 +63,56 @@ export function EventPaymentsTable({ organizationId, eventId, payments }: EventP
   const sorted = [...payments].sort((a, b) => sign * compare(a, b, sort.key))
 
   return (
-    <Card padding="none">
-      <Table containerLabel="Tabulka přijatých plateb">
-        <TableHeader>
-          <TableRow>
-            {COLUMNS.map(({ key, label, isNumeric }) => (
-              <SortableTableHead
-                key={key}
-                label={label}
-                isNumeric={isNumeric}
-                direction={sort.key === key ? sort.direction : null}
-                onSort={() => setSort(nextSort(sort, key, key === "date" ? "desc" : "asc"))}
+    <Table containerLabel="Tabulka přijatých plateb">
+      <TableHeader>
+        <TableRow>
+          {COLUMNS.map(({ key, label, isNumeric }) => (
+            <SortableTableHead
+              key={key}
+              label={label}
+              isNumeric={isNumeric}
+              direction={sort.key === key ? sort.direction : null}
+              onSort={() => setSort(nextSort(sort, key, key === "date" ? "desc" : "asc"))}
+            />
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {sorted.map(({ registration, ...payment }) => {
+          const link = {
+            organizationId,
+            eventId,
+            registrationId: registration.id,
+            section: SECTIONS.registrationPayments,
+          }
+          return (
+            <TableRow key={payment.id}>
+              <RegistrationCell link={link}>
+                <span className="flex items-center gap-2">
+                  {formatCalendarDate(payment.receivedOn)}
+                  {payment.source === "qr_link" ? (
+                    <Badge variant="secondary">QR platba</Badge>
+                  ) : null}
+                </span>
+              </RegistrationCell>
+              <RegistrationNameCell
+                link={link}
+                firstName={registration.firstName}
+                lastName={registration.lastName}
               />
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {sorted.map(({ registration, ...payment }) => {
-            const link = {
-              organizationId,
-              eventId,
-              registrationId: registration.id,
-              section: SECTIONS.registrationPayments,
-            }
-            return (
-              <TableRow key={payment.id}>
-                <RegistrationCell link={link}>
-                  <span className="flex items-center gap-2">
-                    {formatCalendarDate(payment.receivedOn)}
-                    {payment.source === "qr_link" ? (
-                      <Badge variant="secondary">QR platba</Badge>
-                    ) : null}
-                  </span>
-                </RegistrationCell>
-                <RegistrationNameCell
-                  link={link}
-                  firstName={registration.firstName}
-                  lastName={registration.lastName}
-                />
-                <RegistrationCell link={link}>
-                  <span className="font-mono tabular-nums">
-                    {registration.variableSymbol ?? "—"}
-                  </span>
-                </RegistrationCell>
-                <RegistrationCell
-                  link={link}
-                  isNumeric
-                >
-                  <Money minor={payment.amountMinor} />
-                </RegistrationCell>
-              </TableRow>
-            )
-          })}
-        </TableBody>
-      </Table>
-    </Card>
+              <RegistrationCell link={link}>
+                <span className="font-mono tabular-nums">{registration.variableSymbol ?? "—"}</span>
+              </RegistrationCell>
+              <RegistrationCell
+                link={link}
+                isNumeric
+              >
+                <Money minor={payment.amountMinor} />
+              </RegistrationCell>
+            </TableRow>
+          )
+        })}
+      </TableBody>
+    </Table>
   )
 }

@@ -2,7 +2,6 @@ import type { ReactNode } from "react"
 import { IconClipboardCheck } from "@tabler/icons-react"
 
 import { EmptyState } from "@/components/EmptyState"
-import { Card } from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -44,43 +43,41 @@ export function ChangeRequestsTable({ requests, renderRowLink }: ChangeRequestsT
   }
 
   return (
-    <Card padding="none">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Účastník</TableHead>
-            <TableHead>Změna</TableHead>
-            <TableHead>Termíny</TableHead>
-            <TableHead>Odesláno</TableHead>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Účastník</TableHead>
+          <TableHead>Změna</TableHead>
+          <TableHead>Termíny</TableHead>
+          <TableHead>Odesláno</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {requests.map((request) => (
+          <TableRow key={request.id}>
+            <TableCell className={renderRowLink ? "relative" : undefined}>
+              {renderRowLink ? (
+                renderRowLink(request, true)
+              ) : (
+                <p className="font-medium">{request.participant}</p>
+              )}
+              <p className="text-xs text-muted-foreground">{request.email}</p>
+            </TableCell>
+            <TableCell className={renderRowLink ? "relative" : undefined}>
+              {request.kind}
+              {renderRowLink?.(request, false)}
+            </TableCell>
+            <TableCell className={renderRowLink ? "relative" : undefined}>
+              {request.terms}
+              {renderRowLink?.(request, false)}
+            </TableCell>
+            <TableCell className={renderRowLink ? "relative" : undefined}>
+              {request.submittedAt}
+              {renderRowLink?.(request, false)}
+            </TableCell>
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {requests.map((request) => (
-            <TableRow key={request.id}>
-              <TableCell className={renderRowLink ? "relative" : undefined}>
-                {renderRowLink ? (
-                  renderRowLink(request, true)
-                ) : (
-                  <p className="font-medium">{request.participant}</p>
-                )}
-                <p className="text-xs text-muted-foreground">{request.email}</p>
-              </TableCell>
-              <TableCell className={renderRowLink ? "relative" : undefined}>
-                {request.kind}
-                {renderRowLink?.(request, false)}
-              </TableCell>
-              <TableCell className={renderRowLink ? "relative" : undefined}>
-                {request.terms}
-                {renderRowLink?.(request, false)}
-              </TableCell>
-              <TableCell className={renderRowLink ? "relative" : undefined}>
-                {request.submittedAt}
-                {renderRowLink?.(request, false)}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </Card>
+        ))}
+      </TableBody>
+    </Table>
   )
 }

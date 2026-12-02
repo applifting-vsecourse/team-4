@@ -49,18 +49,21 @@ function MealsPage() {
         <Seo title={`Stravování – ${event.name}`} />
         <PageHeader title="Stravování" />
         {termId ? (
-          <AccommodationTermTabs
-            variant="attached"
-            terms={event.terms}
-            selectedTermId={termId}
-            onSelectTerm={(next) => void navigate({ search: { term: next }, resetScroll: false })}
-          >
-            <MealsSection
-              organizationId={organizationId}
-              eventId={eventId}
-              termId={termId}
-            />
-          </AccommodationTermTabs>
+          <div className="min-w-0">
+            <AccommodationTermTabs
+              variant="attached"
+              terms={event.terms}
+              selectedTermId={termId}
+              contentClassName="w-full min-w-0"
+              onSelectTerm={(next) => void navigate({ search: { term: next }, resetScroll: false })}
+            >
+              <MealsSection
+                organizationId={organizationId}
+                eventId={eventId}
+                termId={termId}
+              />
+            </AccommodationTermTabs>
+          </div>
         ) : (
           <EmptyState
             icon={IconToolsKitchen2}

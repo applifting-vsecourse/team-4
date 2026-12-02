@@ -52,6 +52,7 @@ export const Registrations: StoryObj<typeof meta> = {
     await showsHeading("Seznam přihlášek")(context)
     const { canvas } = context
     const paymentHeader = await canvas.findByRole("columnheader", { name: "Stav platby" })
+    await expect(paymentHeader.closest("thead")).toHaveAttribute("data-variant", "muted")
     const paid = canvas.getByText("Zaplaceno", {
       exact: true,
       selector: 'span[data-slot="badge"]',

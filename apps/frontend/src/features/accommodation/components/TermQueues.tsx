@@ -1,4 +1,3 @@
-import { Card } from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -37,40 +36,38 @@ const count = (value: number | undefined) => value ?? "—"
 // only: every value is passed in.
 export function TermQueues({ queues, manualCount }: TermQueuesProps) {
   return (
-    <Card padding="none">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Fronta</TableHead>
-            <TableHead className="text-right whitespace-normal">Čekají na rozhodnutí</TableHead>
-            <TableHead className="text-right">Náhradníci</TableHead>
-            <TableHead className="text-right">Vhodní</TableHead>
-            <TableHead className="text-right">Neubytovatelní</TableHead>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Fronta</TableHead>
+          <TableHead className="text-right whitespace-normal">Čekají na rozhodnutí</TableHead>
+          <TableHead className="text-right">Náhradníci</TableHead>
+          <TableHead className="text-right">Vhodní</TableHead>
+          <TableHead className="text-right">Neubytovatelní</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {queues.map((queue) => (
+          <TableRow key={queue.id}>
+            <TableCell>{queue.label}</TableCell>
+            <TableCell className="text-right">{queue.pending}</TableCell>
+            <TableCell className="text-right">{queue.waitlisted}</TableCell>
+            <TableCell className="text-right">{count(queue.suitable)}</TableCell>
+            <TableCell className="text-right">{count(queue.unsuitable)}</TableCell>
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {queues.map((queue) => (
-            <TableRow key={queue.id}>
-              <TableCell>{queue.label}</TableCell>
-              <TableCell className="text-right">{queue.pending}</TableCell>
-              <TableCell className="text-right">{queue.waitlisted}</TableCell>
-              <TableCell className="text-right">{count(queue.suitable)}</TableCell>
-              <TableCell className="text-right">{count(queue.unsuitable)}</TableCell>
-            </TableRow>
-          ))}
-          {manualCount > 0 ? (
-            <TableRow>
-              <TableCell>Ruční určení</TableCell>
-              <TableCell
-                className="text-right"
-                colSpan={4}
-              >
-                {manualCount}
-              </TableCell>
-            </TableRow>
-          ) : null}
-        </TableBody>
-      </Table>
-    </Card>
+        ))}
+        {manualCount > 0 ? (
+          <TableRow>
+            <TableCell>Ruční určení</TableCell>
+            <TableCell
+              className="text-right"
+              colSpan={4}
+            >
+              {manualCount}
+            </TableCell>
+          </TableRow>
+        ) : null}
+      </TableBody>
+    </Table>
   )
 }

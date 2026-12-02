@@ -9,7 +9,6 @@ import { LoadingBlock } from "@/components/LoadingBlock"
 import { PageSection } from "@/components/PageSection"
 import { RefreshButton } from "@/components/RefreshButton"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatCalendarDate } from "@/lib/date"
@@ -167,12 +166,10 @@ function TripView({
         ) : null}
       </dl>
       {trip.shared > 0 ? (
-        <Card padding="none">
-          <TravellersTable
-            travellers={trip.travellers}
-            containerLabel="Cestující společnou dopravou"
-          />
-        </Card>
+        <TravellersTable
+          travellers={trip.travellers}
+          containerLabel="Cestující společnou dopravou"
+        />
       ) : (
         <p className="text-sm text-muted-foreground">
           Společnou dopravou tento den nikdo necestuje.

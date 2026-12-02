@@ -11,7 +11,6 @@ import { PageSection } from "@/components/PageSection"
 import { ParticipationBadge } from "@/components/ParticipationBadge"
 import { RefreshButton } from "@/components/RefreshButton"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -219,50 +218,48 @@ function RegistrationsResult({
       <p className="text-sm text-muted-foreground">
         Zobrazeno {shown.length} z {total} · od nejstarší přihlášky
       </p>
-      <Card padding="none">
-        <Table containerLabel="Tabulka přihlášek">
-          <TableHeader>
+      <Table containerLabel="Tabulka přihlášek">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Účastník</TableHead>
+            <TableHead className="whitespace-nowrap">Stav účasti</TableHead>
+            <TableHead className="whitespace-nowrap">Stav platby</TableHead>
+            <TableHead className="text-right whitespace-nowrap">Zbývá zaplatit</TableHead>
+            <TableHead>
+              <span className="sr-only">Akce</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        {groups.map(({ term, rows }) => (
+          <TableBody key={term.id}>
             <TableRow>
-              <TableHead>Účastník</TableHead>
-              <TableHead className="whitespace-nowrap">Stav účasti</TableHead>
-              <TableHead className="whitespace-nowrap">Stav platby</TableHead>
-              <TableHead className="text-right whitespace-nowrap">Zbývá zaplatit</TableHead>
-              <TableHead>
-                <span className="sr-only">Akce</span>
+              <TableHead
+                colSpan={5}
+                scope="colgroup"
+              >
+                <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <span className="text-foreground">{term.label}</span>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {groupSummary(term, rows, isFiltered)}
+                  </span>
+                </span>
               </TableHead>
             </TableRow>
-          </TableHeader>
-          {groups.map(({ term, rows }) => (
-            <TableBody key={term.id}>
-              <TableRow>
-                <TableHead
-                  colSpan={5}
-                  scope="colgroup"
-                >
-                  <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <span className="text-foreground">{term.label}</span>
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {groupSummary(term, rows, isFiltered)}
-                    </span>
-                  </span>
-                </TableHead>
-              </TableRow>
-              {rows.map(({ registration, status }) => (
-                <RegistrationRow
-                  key={`${term.id}-${registration.id}`}
-                  link={{ organizationId, eventId, registrationId: registration.id }}
-                  registration={registration}
-                  status={status}
-                  onRecordPayment={(trigger) => {
-                    setPayment({ registrationId: registration.id, trigger })
-                    setIsPaying(true)
-                  }}
-                />
-              ))}
-            </TableBody>
-          ))}
-        </Table>
-      </Card>
+            {rows.map(({ registration, status }) => (
+              <RegistrationRow
+                key={`${term.id}-${registration.id}`}
+                link={{ organizationId, eventId, registrationId: registration.id }}
+                registration={registration}
+                status={status}
+                onRecordPayment={(trigger) => {
+                  setPayment({ registrationId: registration.id, trigger })
+                  setIsPaying(true)
+                }}
+              />
+            ))}
+          </TableBody>
+        ))}
+      </Table>
       {payment ? (
         <RecordPaymentDialog
           key={payment.registrationId}

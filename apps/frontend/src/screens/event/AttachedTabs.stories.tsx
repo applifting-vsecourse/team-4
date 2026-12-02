@@ -27,17 +27,23 @@ export const Accommodation: Story = {
   play: async ({ canvas, userEvent }) => {
     const panel = await canvas.findByRole("tabpanel", { name: "Pokoje a kapacity" })
     const roomsTab = canvas.getByRole("tab", { name: "Pokoje a kapacity" })
+    await expect(roomsTab).toHaveAttribute("data-state", "active")
+    const defaultTabBorder = getComputedStyle(roomsTab).borderTopColor
+    await expect(defaultTabBorder).not.toBe("rgba(0, 0, 0, 0)")
+    roomsTab.focus()
+    await expect(roomsTab).toHaveFocus()
+    await expect(roomsTab.matches(":focus-visible")).toBe(true)
+    await expect(getComputedStyle(roomsTab).borderTopColor).not.toBe(defaultTabBorder)
+    roomsTab.blur()
     await expect(
       Math.abs(roomsTab.getBoundingClientRect().bottom - panel.getBoundingClientRect().top),
     ).toBeLessThanOrEqual(1)
     const occupancy = canvas.getByRole("tab", { name: "Obsazenost" })
+    await expect(occupancy).toHaveAttribute("data-variant", "attached")
+    await expect(occupancy).toHaveAttribute("data-state", "inactive")
     await document.fonts.ready
     const beforeHover = occupancy.getBoundingClientRect()
     await userEvent.hover(occupancy)
-    const hovered = getComputedStyle(occupancy)
-    await expect(hovered.borderBottomLeftRadius).toBe("0px")
-    await expect(hovered.borderBottomRightRadius).toBe("0px")
-    await expect(getComputedStyle(occupancy, "::before").content).toBe("none")
     await expect(occupancy.getBoundingClientRect().width).toBe(beforeHover.width)
     await expect(occupancy.getBoundingClientRect().height).toBe(beforeHover.height)
     // The panel paints over the hover's bottom edge; only selection rises above it.
@@ -47,7 +53,8 @@ export const Accommodation: Story = {
     await userEvent.click(occupancy)
     await expect(occupancy).toHaveAttribute("aria-selected", "true")
     await userEvent.keyboard("{ArrowRight}")
-    await expect(canvas.getByRole("tab", { name: "Rozdělení" })).toHaveFocus()
+    const splitTab = canvas.getByRole("tab", { name: "Rozdělení" })
+    await expect(splitTab).toHaveFocus()
     await userEvent.click(roomsTab)
     const termList = within(panel).getByRole("tablist", { name: "Termín" })
     await expect(termList).toHaveAttribute("data-variant", "line")

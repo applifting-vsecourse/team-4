@@ -8,6 +8,7 @@ export type AccommodationTermTabsProps = {
   terms: { id: string; label: string }[]
   selectedTermId: string
   onSelectTerm?: (termId: string) => void
+  contentClassName?: string
   /** The content of the selected term. */
   children: ReactNode
 }
@@ -18,6 +19,7 @@ export function AccommodationTermTabs({
   terms,
   selectedTermId,
   onSelectTerm,
+  contentClassName,
   children,
   variant = "line",
 }: AccommodationTermTabsProps) {
@@ -47,7 +49,12 @@ export function AccommodationTermTabs({
       ) : (
         <HorizontalOverflowViewport>{list}</HorizontalOverflowViewport>
       )}
-      <TabsContent value={selectedTermId}>{children}</TabsContent>
+      <TabsContent
+        value={selectedTermId}
+        className={contentClassName}
+      >
+        {children}
+      </TabsContent>
     </Tabs>
   )
 }

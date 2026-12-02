@@ -168,55 +168,53 @@ function RoomsTable({
   hardAttribute: string | null
 }) {
   return (
-    <Card padding="none">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Pokoj</TableHead>
-            <TableHead className="text-right">Obsazeno</TableHead>
-            <TableHead>Účastníci</TableHead>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Pokoj</TableHead>
+          <TableHead className="text-right">Obsazeno</TableHead>
+          <TableHead>Účastníci</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {layout.rooms.map((room) => (
+          <TableRow key={room.id}>
+            <TableCell className="align-top whitespace-normal">{room.label}</TableCell>
+            <TableCell className="text-right align-top">
+              <span className="font-mono tabular-nums">
+                {room.people.length} / {room.beds}
+                {room.extraBeds > 0 ? ` + ${room.extraBeds}` : ""}
+              </span>
+            </TableCell>
+            <TableCell className="whitespace-normal">
+              {room.people.length === 0 ? (
+                <span className="text-muted-foreground">Volný</span>
+              ) : (
+                <ul className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {room.people.map((person, index) => (
+                    <li
+                      key={person.id}
+                      className="inline-flex max-w-full items-center gap-1 whitespace-nowrap"
+                    >
+                      <PersonName person={person} />
+                      <ValueBadge
+                        attribute={hardAttribute}
+                        value={person.value}
+                      />
+                      <ChangeBadge person={person} />
+                      {index < room.people.length - 1 ? <span aria-hidden="true">,</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {room.warning ? (
+                <p className="mt-1 text-sm text-muted-foreground">{WARNING_TEXT[room.warning]}</p>
+              ) : null}
+            </TableCell>
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {layout.rooms.map((room) => (
-            <TableRow key={room.id}>
-              <TableCell className="align-top whitespace-normal">{room.label}</TableCell>
-              <TableCell className="text-right align-top">
-                <span className="font-mono tabular-nums">
-                  {room.people.length} / {room.beds}
-                  {room.extraBeds > 0 ? ` + ${room.extraBeds}` : ""}
-                </span>
-              </TableCell>
-              <TableCell className="whitespace-normal">
-                {room.people.length === 0 ? (
-                  <span className="text-muted-foreground">Volný</span>
-                ) : (
-                  <ul className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    {room.people.map((person, index) => (
-                      <li
-                        key={person.id}
-                        className="inline-flex max-w-full items-center gap-1 whitespace-nowrap"
-                      >
-                        <PersonName person={person} />
-                        <ValueBadge
-                          attribute={hardAttribute}
-                          value={person.value}
-                        />
-                        <ChangeBadge person={person} />
-                        {index < room.people.length - 1 ? <span aria-hidden="true">,</span> : null}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {room.warning ? (
-                  <p className="mt-1 text-sm text-muted-foreground">{WARNING_TEXT[room.warning]}</p>
-                ) : null}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </Card>
+        ))}
+      </TableBody>
+    </Table>
   )
 }
 
@@ -240,37 +238,35 @@ function UnplacedTable({
       >
         Bez pokoje v návrhu
       </h3>
-      <Card padding="none">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Účastník</TableHead>
-              <TableHead>Důvod</TableHead>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Účastník</TableHead>
+            <TableHead>Důvod</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {layout.unplaced.map((person) => (
+            <TableRow key={person.id}>
+              <TableCell className="whitespace-normal">
+                <div className="flex flex-wrap items-center gap-2">
+                  <PersonName person={person} />
+                  <ValueBadge
+                    attribute={hardAttribute}
+                    value={person.value}
+                  />
+                  {person.change === "removed" ? (
+                    <Badge variant="destructive-subtle">Přijde o pokoj {person.savedRoom}</Badge>
+                  ) : null}
+                </div>
+              </TableCell>
+              <TableCell className="whitespace-normal">
+                {unplacedReasonText(person.reason, attribute)}
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {layout.unplaced.map((person) => (
-              <TableRow key={person.id}>
-                <TableCell className="whitespace-normal">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <PersonName person={person} />
-                    <ValueBadge
-                      attribute={hardAttribute}
-                      value={person.value}
-                    />
-                    {person.change === "removed" ? (
-                      <Badge variant="destructive-subtle">Přijde o pokoj {person.savedRoom}</Badge>
-                    ) : null}
-                  </div>
-                </TableCell>
-                <TableCell className="whitespace-normal">
-                  {unplacedReasonText(person.reason, attribute)}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
+          ))}
+        </TableBody>
+      </Table>
     </section>
   )
 }
@@ -294,38 +290,36 @@ function LockConflicts({
       >
         Konflikty zámků
       </h3>
-      <Card padding="none">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Účastník</TableHead>
-              <TableHead>Konflikt</TableHead>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Účastník</TableHead>
+            <TableHead>Konflikt</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {layout.lockConflicts.map((conflict) => (
+            <TableRow key={conflict.id}>
+              <TableCell className="whitespace-normal">
+                <span className="inline-flex items-center gap-1">
+                  <IconLock
+                    className="size-3.5 shrink-0"
+                    aria-label="Zamčené umístění"
+                  />
+                  {conflict.name}
+                  <ValueBadge
+                    attribute={hardAttribute}
+                    value={conflict.value}
+                  />
+                </span>
+              </TableCell>
+              <TableCell className="whitespace-normal">
+                Zámek do nedostupného pokoje {conflict.room}
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {layout.lockConflicts.map((conflict) => (
-              <TableRow key={conflict.id}>
-                <TableCell className="whitespace-normal">
-                  <span className="inline-flex items-center gap-1">
-                    <IconLock
-                      className="size-3.5 shrink-0"
-                      aria-label="Zamčené umístění"
-                    />
-                    {conflict.name}
-                    <ValueBadge
-                      attribute={hardAttribute}
-                      value={conflict.value}
-                    />
-                  </span>
-                </TableCell>
-                <TableCell className="whitespace-normal">
-                  Zámek do nedostupného pokoje {conflict.room}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
+          ))}
+        </TableBody>
+      </Table>
     </section>
   )
 }
