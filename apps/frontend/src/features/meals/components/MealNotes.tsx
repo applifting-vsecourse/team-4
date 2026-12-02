@@ -13,8 +13,20 @@ type MealNotesProps = { organizationId: string; eventId: string; notes: MealNote
 // own words, so they are not counted as a diet, and they are not printed. Each
 // line opens the registration at the diet.
 export function MealNotes({ organizationId, eventId, notes }: MealNotesProps) {
+  const participantCount = new Set(notes.map((note) => note.registrationId)).size
+  const participantWord =
+    participantCount === 1 ? "účastník" : participantCount <= 4 ? "účastníci" : "účastníků"
+  const verb = participantCount >= 2 && participantCount <= 4 ? "mají" : "má"
+  const countLabel =
+    participantCount === 1
+      ? `1 ${participantWord} ${verb} dietní poznámku`
+      : `${participantCount} ${participantWord} ${verb} dietní poznámku`
+
   return (
-    <PageSection title="Poznámky ke stravě">
+    <PageSection
+      title="Poznámky ke stravě"
+      description={countLabel}
+    >
       <Card
         padding="none"
         className="overflow-hidden"

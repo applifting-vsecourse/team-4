@@ -1,6 +1,6 @@
 import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
 import { delay, http, HttpResponse } from "msw"
-import { expect, userEvent, waitFor, within } from "storybook/test"
+import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 
 import { apiUrl, failOn, failsOnRefresh, neverAnswer } from "@/screens/msw"
 import {
@@ -16,10 +16,14 @@ import { refresh, showsText } from "@/screens/steps"
 import { mealHandlers } from "@/features/meals/fixtures/handlers"
 import {
   MEAL_OVERVIEW,
+  MEAL_OVERVIEW_ALL_CATEGORIES,
+  MEAL_OVERVIEW_BASIC_ONLY,
   MEAL_OVERVIEW_EMPTY,
   MEAL_OVERVIEW_LONG,
   MEAL_OVERVIEW_MANY_NOTES,
+  MEAL_OVERVIEW_NO_BASIC,
   MEAL_OVERVIEW_NO_NOTES,
+  MEAL_OVERVIEW_ONE_DAY,
 } from "@/features/meals/fixtures/meals"
 
 const MEALS = "/organizations/:organizationId/events/:eventId/meals/:termId"
@@ -64,13 +68,15 @@ export const DailyCounts: Story = {
       { name: "Tabulka stravování po dnech" },
       { timeout: 5000 },
     )
+    const activeTermTab = canvas.getByRole("tab", { selected: true })
+    await expect(getComputedStyle(activeTermTab).borderTopColor).not.toBe("rgba(0, 0, 0, 0)")
     const rows = within(table).getAllByRole("row")
     // The header and 14 days: 4. 7. (Sunday) to 17. 7. 2027.
     await expect(rows).toHaveLength(15)
     await expect(within(rows[1]!).getByText("ne 4. 7. 2027")).toBeVisible()
     await expect(within(rows[14]!).getByText("so 17. 7. 2027")).toBeVisible()
-    // The header uses short marks, the legend above the table names the ones in use.
-    for (const name of ["ZÁK", "VEG", "VGN", "VEG + BLK", "BLP", "Celkem osob"]) {
+    // Multiple categories use short marks; the nearby legend names each one.
+    for (const name of [/^ZÁK$/, /^VEG$/, /^VGN$/, /^VEG \+ BLK$/, /^BLP$/, /^Celkem osob$/]) {
       await expect(within(table).getByRole("columnheader", { name })).toBeVisible()
     }
     const legend = within(canvas.getAllByRole("list", { name: "Legenda zkratek" })[0]!)
@@ -83,17 +89,17 @@ export const DailyCounts: Story = {
     ]) {
       await expect(legend.getByText(text, { exact: false })).toBeVisible()
     }
-    // The day column is fixed; the count columns, the persons one included, share the
-    // rest of the card equally, so their width follows how many there are.
+    const basicHeader = within(table).getByRole("columnheader", { name: /ZÁK/ })
+    await expect(basicHeader).toHaveAttribute("scope", "col")
+    const basicTooltipTrigger = within(basicHeader).getByRole("button", { name: /ZÁK/ })
+    basicTooltipTrigger.focus()
+    await expect(await screen.findByRole("tooltip")).toHaveTextContent("Základní strava")
+    await userEvent.keyboard("{Escape}")
+    await expect(screen.getByRole("tooltip")).toHaveAttribute("data-state", "closed")
     const headers = within(table).getAllByRole("columnheader")
     const width = (header: HTMLElement) => Math.round(header.getBoundingClientRect().width)
-    const countWidths = headers.slice(1).map(width)
-    await expect(Math.max(...countWidths) - Math.min(...countWidths)).toBeLessThanOrEqual(1)
-    for (const header of headers) {
-      await expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth)
-    }
-    await expect(width(headers[0]!)).toBeLessThan(countWidths[0]! + 100)
-    // A combination stays on one line, so the table needs no sideways scrolling.
+    await expect(width(headers[0]!)).toBeGreaterThanOrEqual(144)
+    await expect(width(headers.at(-1)!)).toBeGreaterThanOrEqual(128)
     await expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth)
     // A category nobody belongs to is not a column, nor in the legend.
     await expect(within(table).queryByRole("columnheader", { name: "BLK" })).not.toBeInTheDocument()
@@ -108,22 +114,11 @@ export const DailyCounts: Story = {
   },
 }
 
-/** With few categories the count columns are wider, so a date and its counts stay together. */
+/** A sparse table fills the row while keeping count columns right-aligned. */
 export const FewCategories: Story = {
   globals: AT_1440,
   beforeEach: ({ msw }) => {
-    msw.use(
-      ...mealHandlers.overview([
-        {
-          ...MEAL_OVERVIEW_NO_NOTES,
-          days: MEAL_OVERVIEW_NO_NOTES.days.map((day) => ({
-            ...day,
-            categories: day.categories.slice(0, 1),
-            total: day.categories[0]!.count,
-          })),
-        },
-      ]),
-    )
+    msw.use(...mealHandlers.overview([MEAL_OVERVIEW_BASIC_ONLY]))
   },
   play: async ({ canvas }) => {
     const table = await canvas.findByRole(
@@ -134,8 +129,132 @@ export const FewCategories: Story = {
     const headers = within(table).getAllByRole("columnheader")
     await expect(headers).toHaveLength(3)
     await expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth)
-    const day = headers[0]!.getBoundingClientRect().width
-    await expect(headers[1]!.getBoundingClientRect().width).toBeGreaterThan(day * 2)
+    await expect(within(table).getByRole("columnheader", { name: "Základní strava" })).toBeVisible()
+    await expect(canvas.queryByRole("list", { name: "Legenda zkratek" })).toBeNull()
+    const tableElement = table.querySelector<HTMLTableElement>('[data-slot="table"]')!
+    const overview = canvas.getByRole("region", { name: "Denní počty strávníků" })
+    const panel = table.closest("[role=tabpanel]")!
+    await expect(panel.clientWidth).toBeGreaterThan(1000)
+    await expect(Math.abs(panel.clientWidth - overview.clientWidth)).toBe(48)
+    await expect(Math.abs(table.clientWidth - overview.clientWidth)).toBeLessThanOrEqual(2)
+    await expect(getComputedStyle(headers[0]!).textAlign).toBe("left")
+    await expect(getComputedStyle(headers[1]!).textAlign).toBe("right")
+    const print = canvas.getByRole("button", { name: "Vytisknout" })
+    await expect(
+      Math.abs(print.getBoundingClientRect().right - overview.getBoundingClientRect().right),
+    ).toBeLessThan(2)
+    await expect(
+      Math.abs(tableElement.getBoundingClientRect().width - table.clientWidth),
+    ).toBeLessThan(2)
+    await expect(tableElement.getBoundingClientRect().left).toBeLessThanOrEqual(
+      table.getBoundingClientRect().left + 2,
+    )
+    const firstBodyRow = within(table).getAllByRole("row")[1]!
+    const stickyEdges = firstBodyRow.querySelectorAll<HTMLElement>("[data-meal-edge]")
+    await expect(window.getComputedStyle(tableElement).backgroundColor).toBe(
+      window.getComputedStyle(stickyEdges[0]!).backgroundColor,
+    )
+    await expect(window.getComputedStyle(stickyEdges[0]!).backgroundColor).toBe(
+      window.getComputedStyle(stickyEdges[1]!).backgroundColor,
+    )
+    await expect(window.getComputedStyle(table).borderRadius).not.toBe("0px")
+  },
+}
+
+/** A basic-only menu uses the full category label without a redundant legend. */
+export const BasicOnly: Story = {
+  globals: AT_1440,
+  beforeEach: ({ msw }) => {
+    msw.use(...mealHandlers.overview([MEAL_OVERVIEW_BASIC_ONLY]))
+  },
+  play: async ({ canvas }) => {
+    const table = await canvas.findByRole("region", { name: "Tabulka stravování po dnech" })
+    await expect(within(table).getAllByRole("columnheader")).toHaveLength(3)
+    await expect(within(table).getByRole("columnheader", { name: "Základní strava" })).toBeVisible()
+    await expect(canvas.queryByRole("list", { name: "Legenda zkratek" })).toBeNull()
+    await expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth)
+  },
+}
+
+/** One day and one category still fill the row, with no notes or legend. */
+export const OneDayOneCategory: Story = {
+  globals: { viewport: { value: "organizer1024", isRotated: false } },
+  beforeEach: ({ msw }) => {
+    msw.use(...mealHandlers.overview([MEAL_OVERVIEW_ONE_DAY]))
+  },
+  play: async ({ canvas }) => {
+    const table = await canvas.findByRole("region", { name: "Tabulka stravování po dnech" })
+    await expect(within(table).getAllByRole("row")).toHaveLength(2)
+    await expect(within(table).getByRole("columnheader", { name: "Základní strava" })).toBeVisible()
+    await expect(within(table).getByText("ne 4. 7. 2027")).toBeVisible()
+    await expect(within(table).getAllByText("24")).toHaveLength(2)
+    await expect(canvas.queryByRole("region", { name: "Poznámky ke stravě" })).toBeNull()
+    await expect(canvas.queryByRole("list", { name: "Legenda zkratek" })).toBeNull()
+  },
+}
+
+/** Dietary columns can exist without the basic meal category. */
+export const WithoutBasic: Story = {
+  globals: AT_1440,
+  beforeEach: ({ msw }) => {
+    msw.use(...mealHandlers.overview([MEAL_OVERVIEW_NO_BASIC]))
+  },
+  play: async ({ canvas }) => {
+    const table = await canvas.findByRole("region", { name: "Tabulka stravování po dnech" })
+    await expect(within(table).getByRole("columnheader", { name: "Veganská" })).toBeVisible()
+    await expect(within(table).queryByRole("columnheader", { name: /ZÁK/ })).toBeNull()
+    await expect(canvas.queryByRole("list", { name: "Legenda zkratek" })).toBeNull()
+  },
+}
+
+/** The full supported set scrolls inside the table region without widening the page. */
+export const ManyDietColumns: Story = {
+  globals: { viewport: { value: "organizer1024", isRotated: false } },
+  beforeEach: ({ msw }) => {
+    msw.use(...mealHandlers.overview([MEAL_OVERVIEW_ALL_CATEGORIES]))
+  },
+  play: async ({ canvas }) => {
+    const table = await canvas.findByRole("region", { name: "Tabulka stravování po dnech" })
+    await expect(within(table).getAllByRole("columnheader")).toHaveLength(18)
+    await expect(table.scrollWidth).toBeGreaterThan(table.clientWidth)
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+    const cells = within(table).getAllByRole("row")[1]!.querySelectorAll("th, td")
+    await expect(getComputedStyle(cells[0]!).position).toBe("sticky")
+    table.focus()
+    await userEvent.keyboard("{ArrowRight}")
+    await expect(table.scrollLeft).toBeGreaterThan(0)
+    // The later day supplies the remaining categories and the first day has explicit zeros.
+    await expect(within(table).getAllByRole("row")[1]!.textContent).toContain("0")
+    await expect(within(table).getAllByRole("row")[2]!.textContent).toContain("15")
+  },
+}
+
+/** At a sufficiently wide container both edge columns remain fixed while categories scroll. */
+export const WideManyDietColumns: Story = {
+  globals: AT_1920,
+  beforeEach: ({ msw }) => {
+    msw.use(...mealHandlers.overview([MEAL_OVERVIEW_ALL_CATEGORIES]))
+  },
+  play: async ({ canvas }) => {
+    const table = await canvas.findByRole("region", { name: "Tabulka stravování po dnech" })
+    await expect(table.scrollWidth).toBeGreaterThan(table.clientWidth)
+    const firstRow = within(table).getAllByRole("row")[1]!
+    const cells = firstRow.querySelectorAll("th, td")
+    await expect(getComputedStyle(cells[0]!).position).toBe("sticky")
+    await expect(getComputedStyle(cells[cells.length - 1]!).position).toBe("sticky")
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+  },
+}
+
+/** Dark surfaces keep the total column distinct and opaque. */
+export const DarkTheme: Story = {
+  globals: { ...AT_1440, theme: "dark" },
+  play: async ({ canvas }) => {
+    const table = await canvas.findByRole("region", { name: "Tabulka stravování po dnech" })
+    const total = within(table).getAllByRole("row")[1]!.lastElementChild!
+    await expect(document.documentElement.classList.contains("dark")).toBe(true)
+    await expect(getComputedStyle(total).backgroundColor).not.toBe("rgba(0, 0, 0, 0)")
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
   },
 }
 
@@ -148,6 +267,7 @@ export const Notes: Story = {
       { name: "Poznámky ke stravě" },
       { timeout: 5000 },
     )
+    await expect(within(notes).getByText("2 účastníci mají dietní poznámku")).toBeVisible()
     // The whole line opens the registration on Potřeby, at the diet.
     const open = within(notes).getByRole("link", { name: /Eliška Svobodová/ })
     await expect(open).toHaveAttribute(
@@ -155,69 +275,56 @@ export const Notes: Story = {
       expect.stringMatching(/\/registrations\/[^?#]+#strava$/),
     )
     await expect(within(open).getByText("Alergie na ořechy, stopy nevadí.")).toBeVisible()
-    // The note title is level with the counts' title.
-    const counts = canvas.getByRole("heading", { name: "Denní počty strávníků" })
-    const title = within(notes).getByRole("heading", { name: "Poznámky ke stravě" })
-    await expect(
-      Math.abs(title.getBoundingClientRect().top - counts.getBoundingClientRect().top),
-    ).toBeLessThan(2)
-    // The cards start at the same height, and the actions end where the table ends.
     const table = canvas.getByRole("region", { name: "Tabulka stravování po dnech" })
-    const card = table.closest("[data-slot=card]")!
-    const notesCard = notes.querySelector("[data-slot=card]")!
-    await expect(
-      Math.abs(card.getBoundingClientRect().top - notesCard.getBoundingClientRect().top),
-    ).toBeLessThan(2)
-    await expect(
-      Math.abs(
-        canvas.getByRole("button", { name: "Vytisknout" }).getBoundingClientRect().right -
-          card.getBoundingClientRect().right,
-      ),
-    ).toBeLessThan(2)
+    await expect(notes.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      table.getBoundingClientRect().bottom,
+    )
   },
 }
 
-// Aktualizovat and Vytisknout end where the table's card ends.
-const expectActionsAtTableEdge = async (canvas: StoryContext["canvas"], table: HTMLElement) => {
-  const card = table.closest("[data-slot=card]")!
-  const print = canvas.getByRole("button", { name: "Vytisknout" })
-  await expect(
-    Math.abs(print.getBoundingClientRect().right - card.getBoundingClientRect().right),
-  ).toBeLessThan(2)
-}
-
-const sideBySide = async (canvas: StoryContext["canvas"]) => {
+const notesBelow = async (canvas: StoryContext["canvas"]) => {
   const table = await canvas.findByRole(
     "region",
     { name: "Tabulka stravování po dnech" },
     { timeout: 5000 },
   )
   const notes = canvas.getByRole("region", { name: "Poznámky ke stravě" })
-  // The notes sit beside the counts and start at their top.
-  await expect(notes.getBoundingClientRect().left).toBeGreaterThanOrEqual(
-    table.getBoundingClientRect().right,
+  const overview = canvas.getByRole("region", { name: "Denní počty strávníků" })
+  const printButton = within(overview).getByRole("button", { name: "Vytisknout" })
+  // Notes sit below the counts and legend.
+  await expect(notes.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    table.getBoundingClientRect().bottom,
   )
+  await expect(
+    Math.abs(overview.getBoundingClientRect().right - printButton.getBoundingClientRect().right),
+  ).toBeLessThan(2)
+  await expect(table.getBoundingClientRect().width).toBeLessThanOrEqual(overview.clientWidth)
   await expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth)
   await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
-  return { table, notes }
+  return { table, notes, overview }
 }
 
-/** At 1440 px the notes are a column beside the daily counts. */
+/** At 1440 px the term panel, toolbar and notes use the workspace width. */
 export const WideDesktop: Story = {
   globals: { viewport: { value: "organizer1440", isRotated: false } },
   play: async ({ canvas }) => {
-    await sideBySide(canvas)
+    const { table, notes, overview } = await notesBelow(canvas)
+    const panel = table.closest("[role=tabpanel]")!
+    await expect(panel.clientWidth).toBeGreaterThan(1200)
+    await expect(Math.abs(panel.clientWidth - overview.clientWidth)).toBe(48)
+    await expect(notes.clientWidth).toBeGreaterThan(1000)
   },
 }
 
-/** At 1920 px the extra width goes to the counts; the notes keep their column. */
+/** At 1920 px counts and notes continue to span the organizer workspace. */
 export const WidestDesktop: Story = {
   globals: { viewport: { value: "organizer1920", isRotated: false } },
   play: async ({ canvas }) => {
-    const { table, notes } = await sideBySide(canvas)
-    await expect(table.clientWidth).toBeGreaterThan(1000)
-    await expect(notes.clientWidth).toBeLessThan(450)
-    await expectActionsAtTableEdge(canvas, table)
+    const { table, notes, overview } = await notesBelow(canvas)
+    const panel = table.closest("[role=tabpanel]")!
+    await expect(panel.clientWidth).toBeGreaterThan(1600)
+    await expect(Math.abs(panel.clientWidth - overview.clientWidth)).toBe(48)
+    await expect(notes.clientWidth).toBeGreaterThan(1500)
   },
 }
 
@@ -234,11 +341,11 @@ export const NoNotes: Story = {
       { timeout: 5000 },
     )
     await expect(canvas.queryByRole("region", { name: "Poznámky ke stravě" })).toBeNull()
-    // The panel is only as wide as the table needs, and the actions end at the table's edge.
+    // The term panel and toolbar keep the full width when notes are absent.
     const panel = table.closest("[role=tabpanel]")!
-    await expect(panel.getBoundingClientRect().width).toBeLessThanOrEqual(1024)
-    await expect(table.clientWidth).toBeGreaterThan(800)
-    await expectActionsAtTableEdge(canvas, table)
+    const overview = canvas.getByRole("region", { name: "Denní počty strávníků" })
+    await expect(panel.clientWidth).toBeGreaterThan(1200)
+    await expect(Math.abs(panel.clientWidth - overview.clientWidth)).toBe(48)
   },
 }
 
@@ -249,7 +356,7 @@ export const ManyNotes: Story = {
     msw.use(...mealHandlers.overview([MEAL_OVERVIEW_MANY_NOTES]))
   },
   play: async ({ canvas }) => {
-    const { notes } = await sideBySide(canvas)
+    const { notes } = await notesBelow(canvas)
     const item = within(
       within(notes)
         .getByText(/Bohumila-Alexandra/)
@@ -307,9 +414,7 @@ export const PrintSummary: Story = {
     await expect(
       within(summary).getByRole("heading", { name: /Letní tábor Modrá Hora 2027/, hidden: true }),
     ).toBeInTheDocument()
-    await expect(
-      within(summary).getByText(/Turnus 1 · 4\. 7\. – 17\. 7\. 2027/),
-    ).toBeInTheDocument()
+    await expect(within(summary).getAllByText(/Turnus 1 · 4\. 7\. – 17\. 7\. 2027/)).toHaveLength(2)
     await expect(within(summary).getByText(/Vytvořeno/)).toBeInTheDocument()
     await expect(
       within(summary).getByRole("list", { name: "Legenda zkratek", hidden: true }),
@@ -320,6 +425,33 @@ export const PrintSummary: Story = {
     await expect(within(summary).queryByText(/Svobodová|ořechy/)).not.toBeInTheDocument()
     // Hidden on screen; only shown by the browser when printing.
     await expect(summary).not.toBeVisible()
+  },
+}
+
+/** The widest valid category set is printed in complete groups with repeated context. */
+export const WideDietPrintGroups: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...mealHandlers.overview([MEAL_OVERVIEW_ALL_CATEGORIES]))
+  },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("region", { name: "Tabulka stravování po dnech" })
+    const summaries = canvas.getAllByLabelText("Souhrn stravování pro kuchyň", {
+      selector: "article",
+    })
+    await expect(summaries).toHaveLength(4)
+    for (const [index, summary] of summaries.entries()) {
+      const table = summary.querySelector("table")!
+      await expect(table.querySelectorAll("thead th")).toHaveLength(index === 3 ? 4 : 8)
+      await expect(
+        within(summary).getByRole("heading", { name: /Denní počty strávníků/, hidden: true }),
+      ).toHaveTextContent(`skupina ${index + 1} z 4`)
+      await expect(within(summary).getAllByText(/Turnus 1 · 4\. 7\. – 17\. 7\. 2027/)).toHaveLength(
+        2,
+      )
+      await expect(within(summary).getByText(/Vytvořeno/)).toBeInTheDocument()
+      await expect(within(summary).queryByText(/Svobodová|ořechy/)).not.toBeInTheDocument()
+      await expect(summary).not.toBeVisible()
+    }
   },
 }
 
@@ -379,23 +511,19 @@ export const LongTerm: Story = {
   },
 }
 
-/** On a phone the days are a compact list with the weekday, the total and the used categories. */
+/** On a phone the same table stays available in its own keyboard-focusable scroll region. */
 export const MobileDays: Story = {
   globals: { viewport: { value: "mobile", isRotated: false } },
   play: async ({ canvas }) => {
-    const heading = await canvas.findByRole(
-      "heading",
-      { name: "Denní počty strávníků" },
+    const table = await canvas.findByRole(
+      "region",
+      { name: "Tabulka stravování po dnech" },
       { timeout: 5000 },
     )
-    const section = within(heading.closest("section")!)
-    // One item per day of the term (the table is in the page, but hidden).
-    const days = within(await section.findAllByRole("list").then((lists) => lists[0]!))
-    await expect(days.getByText("ne 4. 7. 2027")).toBeVisible()
-    await expect(days.getAllByText(/Celkem osob/)).toHaveLength(14)
-    await expect(section.getAllByText("Vegetariánská + Bezlaktózová")[0]).toBeVisible()
-    // The wide table is only for larger screens.
-    await expect(section.queryByRole("region", { name: "Tabulka stravování po dnech" })).toBeNull()
+    await expect(within(table).getByText("ne 4. 7. 2027")).toBeVisible()
+    await expect(within(table).getAllByRole("row")).toHaveLength(15)
+    await expect(within(table).getByRole("columnheader", { name: /Celkem osob/ })).toBeVisible()
+    await expect(table.scrollWidth).toBeGreaterThan(table.clientWidth)
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
     // The notes stack too, so the line that opens the registration is in reach.
     const open = canvas.getByRole("link", { name: /Eliška Svobodová/ })

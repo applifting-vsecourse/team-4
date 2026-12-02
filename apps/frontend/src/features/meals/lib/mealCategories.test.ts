@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest"
 
+import type { MealOverview } from "@/features/meals/api/mealSchemas"
+import { MEAL_OVERVIEW_ALL_CATEGORIES } from "@/features/meals/fixtures/meals"
 import {
   categoryAbbreviation,
   categoryKey,
   categoryLabel,
+  mealColumns,
   mealLegend,
 } from "@/features/meals/lib/mealCategories"
 
@@ -43,5 +46,48 @@ describe("mealLegend", () => {
 
   it("has no basic meal entry when nobody eats it", () => {
     expect(mealLegend([{ diets: ["vegan"] }])).toEqual([{ abbreviation: "VGN", label: "Veganská" }])
+  })
+})
+
+describe("mealColumns", () => {
+  it("unions later-day categories and orders all combinations deterministically", () => {
+    const columns = mealColumns(MEAL_OVERVIEW_ALL_CATEGORIES)
+    expect(columns).toHaveLength(16)
+    expect(columns.map(categoryKey)).toEqual([
+      "",
+      "vegetarian",
+      "vegan",
+      "gluten_free",
+      "lactose_free",
+      "vegetarian+vegan",
+      "vegetarian+gluten_free",
+      "vegetarian+lactose_free",
+      "vegan+gluten_free",
+      "vegan+lactose_free",
+      "gluten_free+lactose_free",
+      "vegetarian+vegan+gluten_free",
+      "vegetarian+vegan+lactose_free",
+      "vegetarian+gluten_free+lactose_free",
+      "vegan+gluten_free+lactose_free",
+      "vegetarian+vegan+gluten_free+lactose_free",
+    ])
+  })
+
+  it("normalizes category identity without mutating API categories", () => {
+    const overview: MealOverview = {
+      ...MEAL_OVERVIEW_ALL_CATEGORIES,
+      days: [
+        {
+          ...MEAL_OVERVIEW_ALL_CATEGORIES.days[0]!,
+          categories: [
+            { diets: ["lactose_free", "vegetarian"], count: 2 },
+            { diets: ["vegetarian", "lactose_free"], count: 3 },
+          ],
+        },
+      ],
+    }
+    const original = overview.days[0]!.categories.map((category) => [...category.diets])
+    expect(mealColumns(overview)).toEqual([{ diets: ["vegetarian", "lactose_free"], count: 3 }])
+    expect(overview.days[0]!.categories.map((category) => category.diets)).toEqual(original)
   })
 })

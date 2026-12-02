@@ -417,11 +417,23 @@
   tr {
     break-inside: avoid;
   }
+  [data-print-light] {
+    max-width: none !important;
+  }
+  [data-print-light] [data-slot="table-container"] {
+    overflow: visible !important;
+  }
+  [data-print-light] [data-slot="tooltip-content"] {
+    display: none !important;
+  }
   /* Paper is white: a printout stays in the light palette (the :root values)
      even while the screen is dark. */
   .dark [data-print-light] {
     --background: oklch(0.97 0.014 80);
     --foreground: oklch(0.25 0.03 155);
+    --card: oklch(0.995 0.006 85);
+    --card-foreground: oklch(0.25 0.03 155);
+    --muted: oklch(0.945 0.02 80);
     --muted-foreground: oklch(0.42 0.03 120);
     --border: oklch(0.895 0.022 80);
   }

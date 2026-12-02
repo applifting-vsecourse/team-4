@@ -78,6 +78,104 @@ export const MEAL_OVERVIEW_NO_NOTES: MealOverview = mealOverviewSchema.parse({
   notes: [],
 })
 
+const allDietCategories = Array.from({ length: 16 }, (_, mask) => ({
+  diets: ["vegetarian", "vegan", "gluten_free", "lactose_free"].filter(
+    (_, index) => (mask & (1 << index)) !== 0,
+  ),
+  count: mask % 4,
+}))
+
+/** Adjustable Storybook data: up to one year of days and all 16 diet combinations. */
+export function makeMealOverviewMock({
+  dayCount = 90,
+  categoryCount = allDietCategories.length,
+}: { dayCount?: number; categoryCount?: number } = {}): MealOverview {
+  const daysToCreate = Math.max(1, Math.min(365, Math.floor(dayCount)))
+  const categoriesToCreate = Math.max(
+    1,
+    Math.min(allDietCategories.length, Math.floor(categoryCount)),
+  )
+  const startDate = "2027-07-04"
+  const endDate = new Date(Date.parse(`${startDate}T00:00:00Z`) + (daysToCreate - 1) * 86_400_000)
+    .toISOString()
+    .slice(0, 10)
+  const participants = 24
+  const selectedCategories = allDietCategories
+    .slice(0, categoriesToCreate)
+    .map((category, index) => ({
+      ...category,
+      count:
+        Math.floor(participants / categoriesToCreate) +
+        (index < participants % categoriesToCreate ? 1 : 0),
+    }))
+
+  return mealOverviewSchema.parse({
+    ...MEAL_OVERVIEW,
+    termLabel: "Dlouhý ukázkový termín",
+    startDate,
+    endDate,
+    participants,
+    days: daysBetween(startDate, endDate).map((date) => ({
+      date,
+      total: participants,
+      categories: selectedCategories,
+    })),
+    notes: [],
+  })
+}
+
+/** The full supported set, deliberately shuffled across days for responsive and ordering checks. */
+export const MEAL_OVERVIEW_ALL_CATEGORIES: MealOverview = mealOverviewSchema.parse({
+  ...MEAL_OVERVIEW,
+  participants: 12,
+  notes: [],
+  days: [
+    {
+      date: "2027-07-04",
+      total: 12,
+      categories: allDietCategories.slice(0, 8).reverse(),
+    },
+    {
+      date: "2027-07-05",
+      total: 15,
+      categories: allDietCategories.slice(8).reverse(),
+    },
+    {
+      date: "2027-07-06",
+      total: 9,
+      categories: allDietCategories.slice().reverse(),
+    },
+  ],
+})
+
+/** A compact, basic-only term exercises an empty diet union. */
+export const MEAL_OVERVIEW_BASIC_ONLY: MealOverview = mealOverviewSchema.parse({
+  ...MEAL_OVERVIEW,
+  notes: [],
+  days: MEAL_OVERVIEW.days.map((day) => ({
+    ...day,
+    categories: [{ diets: [], count: day.total }],
+  })),
+})
+
+/** A single day with one basic category and no participant notes. */
+export const MEAL_OVERVIEW_ONE_DAY: MealOverview = mealOverviewSchema.parse({
+  ...MEAL_OVERVIEW_BASIC_ONLY,
+  startDate: "2027-07-04",
+  endDate: "2027-07-04",
+  days: [MEAL_OVERVIEW_BASIC_ONLY.days[0]!],
+})
+
+/** A category can exist without a basic-meal column. */
+export const MEAL_OVERVIEW_NO_BASIC: MealOverview = mealOverviewSchema.parse({
+  ...MEAL_OVERVIEW,
+  notes: [],
+  days: MEAL_OVERVIEW.days.map((day) => ({
+    ...day,
+    categories: [{ diets: ["vegan"], count: day.total }],
+  })),
+})
+
 /** Many notes, one of them long, to check the notes column. */
 export const MEAL_OVERVIEW_MANY_NOTES: MealOverview = mealOverviewSchema.parse({
   ...MEAL_OVERVIEW,
