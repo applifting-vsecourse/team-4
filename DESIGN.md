@@ -149,9 +149,10 @@ Registration filters reflow above the table when the panel cannot fit a sidebar 
 Nested line tabs keep their existing
 `HorizontalOverflowViewport`. Each group owns its variant independently.
 
-Hover is green with a flat bottom and leaves the panel border visible. The selected tab
-joins the panel. Keyboard focus stays visible on both. Retain the existing URL tab state,
-Back/Forward behavior and scroll position when adopting the variant.
+Hover keeps its light-green fill through both side joins so it curves into the panel without
+an outline around the trigger. The selected tab keeps the classic bordered join. Keyboard focus
+stays visible on both. Retain the existing URL tab state, Back/Forward behavior and scroll
+position when adopting the variant.
 
 ### Shared app components
 

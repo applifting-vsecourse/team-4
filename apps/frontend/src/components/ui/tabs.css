@@ -49,8 +49,13 @@
   align-self: stretch;
   border: 1px solid transparent;
   border-radius: var(--radius-md) var(--radius-md) 0 0;
+  outline: none;
+  box-shadow: none;
   padding-inline: 1rem;
   font-weight: 600;
+  transition:
+    background-color 150ms,
+    color 150ms;
 
   &::after {
     content: none;
@@ -62,6 +67,16 @@
     border-block-end-color: var(--tabs-panel-surface);
     background: var(--tabs-panel-surface);
     color: var(--primary);
+  }
+
+  &[data-state="active"]:focus-visible {
+    --tabs-active-border: var(--border);
+    border-width: 1px;
+    border-style: solid;
+    border-color: var(--border);
+    border-block-end-color: var(--tabs-panel-surface);
+    outline: none;
+    box-shadow: none;
   }
 
   &[data-state="active"]::before,
@@ -86,15 +101,15 @@
   }
 
   &[data-state="active"]::before,
-  &[data-state="inactive"]:hover::before,
-  &[data-state="inactive"]:focus-visible::before {
+  &[data-state="inactive"]:not(:disabled):hover::before,
+  &[data-state="inactive"]:not(:disabled):focus-visible::before {
     --tabs-join-origin: left;
     right: 100%;
   }
 
   &[data-state="active"]::after,
-  &[data-state="inactive"]:hover::after,
-  &[data-state="inactive"]:focus-visible::after {
+  &[data-state="inactive"]:not(:disabled):hover::after,
+  &[data-state="inactive"]:not(:disabled):focus-visible::after {
     --tabs-join-origin: right;
     left: 100%;
   }
@@ -102,20 +117,24 @@
 
 [data-slot="tabs-trigger"][data-variant="attached"][data-state="inactive"]:hover,
 [data-slot="tabs-trigger"][data-variant="attached"][data-state="inactive"]:focus-visible {
+  z-index: 1;
   --tabs-active-border: transparent;
   --tabs-join-fill: var(--secondary);
   background-color: var(--secondary);
   color: var(--secondary-foreground);
 }
 
-[data-slot="tabs-trigger"][data-variant="attached"]:focus-visible {
-  outline: none;
+[data-slot="tabs-trigger"][data-variant="attached"][data-state="inactive"]:not(:disabled):is(:hover, :focus-visible)::before,
+[data-slot="tabs-trigger"][data-variant="attached"][data-state="inactive"]:not(:disabled):is(:hover, :focus-visible)::after {
+  background: radial-gradient(
+    circle var(--tabs-join-radius) at var(--tabs-join-origin) top,
+    transparent calc(var(--tabs-join-radius) - 0.5px),
+    var(--tabs-join-fill) calc(var(--tabs-join-radius) + 0.5px)
+  );
 }
 
-[data-slot="tabs-trigger"][data-variant="attached"][data-state="active"]:focus-visible {
-  --tabs-active-border: var(--primary);
-  border-color: var(--primary);
-  border-block-end-color: var(--tabs-panel-surface);
+[data-slot="tabs-trigger"][data-variant="attached"]:focus-visible {
+  outline: none;
 }
 
 @media (forced-colors: active) {
