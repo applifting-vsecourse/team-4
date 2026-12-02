@@ -1,3 +1,6 @@
+import { Link } from "@tanstack/react-router"
+
+import { ROUTES } from "@/app/routes"
 import {
   Table,
   TableBody,
@@ -15,6 +18,8 @@ type TravellersTableProps = {
   containerLabel?: string
   /** On paper: fixed columns, no scrolling. */
   isPrint?: boolean
+  /** On screen: each name opens the registration (S5-T07-4). */
+  registrationOf?: { organizationId: string; eventId: string }
 }
 
 // Who travels by the shared transport: name, phone and the note for this
@@ -23,6 +28,7 @@ export function TravellersTable({
   travellers,
   containerLabel,
   isPrint = false,
+  registrationOf,
 }: TravellersTableProps) {
   return (
     <Table
@@ -39,11 +45,24 @@ export function TravellersTable({
       <TableBody>
         {travellers.map((traveller) => (
           <TableRow key={traveller.registrationId}>
-            <TableCell>
-              {traveller.lastName} {traveller.firstName}
+            {/* A long name wraps instead of pushing the phone out of view. */}
+            <TableCell className="whitespace-normal">
+              {registrationOf ? (
+                <Link
+                  to={ROUTES.registration}
+                  params={{ ...registrationOf, registrationId: traveller.registrationId }}
+                  className="font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  {traveller.lastName} {traveller.firstName}
+                </Link>
+              ) : (
+                <>
+                  {traveller.lastName} {traveller.firstName}
+                </>
+              )}
             </TableCell>
             <TableCell className="whitespace-nowrap">{formatPhone(traveller.phone)}</TableCell>
-            <TableCell className="whitespace-normal">{traveller.note}</TableCell>
+            <TableCell className="wrap-break-word whitespace-normal">{traveller.note}</TableCell>
           </TableRow>
         ))}
       </TableBody>

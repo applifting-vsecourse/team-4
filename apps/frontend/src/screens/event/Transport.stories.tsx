@@ -2,8 +2,19 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, userEvent, within } from "storybook/test"
 
 import { failOn, neverAnswer } from "@/screens/msw"
-import { eventUrl, organizerBackend, screenMeta, showsHeading } from "@/screens/screenMeta"
+import {
+  AT_1024,
+  AT_1440,
+  AT_1920,
+  eventUrl,
+  organizerBackend,
+  screenMeta,
+  showsHeading,
+} from "@/screens/screenMeta"
 import { showsText } from "@/screens/steps"
+
+import { transportHandlers } from "@/features/transport/fixtures/handlers"
+import { LONG_TRANSPORT } from "@/features/transport/fixtures/transport"
 
 const TRANSPORT = "/organizations/:organizationId/events/:eventId/transport"
 
@@ -102,5 +113,78 @@ export const Mobile: Story = {
   play: async ({ canvas }) => {
     await showsHeading("Cesta tam · 4. 7. 2027")({ canvas })
     await expect(canvas.getByText("Společná doprava")).toBeVisible()
+  },
+}
+
+type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"]
+
+/** The counts beside the list, the term under the journey, names opening the registration. */
+async function countsBesideTheList(canvas: Canvas, isBeside: boolean) {
+  await showsHeading("Cesta tam · 4. 7. 2027")({ canvas })
+  const journey = within(canvas.getByRole("region", { name: "Cesta tam · 4. 7. 2027" }))
+  await expect(
+    journey.getByText("1. turnus – pokračovací s delším názvem · 4. 7. – 17. 7. 2027"),
+  ).toBeVisible()
+  const table = canvas.getByRole("region", { name: "Cestující společnou dopravou" })
+  const counts = canvas.getByText("Společná doprava").closest<HTMLElement>('[data-slot="card"]')!
+  const [list, card] = [table.getBoundingClientRect(), counts.getBoundingClientRect()]
+  await expect(isBeside ? card.right <= list.left : card.bottom <= list.top).toBe(true)
+  const name = within(table).getByRole("link", { name: "Procházková-Dvořáková Marie-Kristýna" })
+  await expect(name).toHaveAttribute("href", expect.stringContaining("/registrations/"))
+  // Every column is in view without scrolling the table.
+  await expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth)
+  await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+}
+
+/** 1024 px: the counts beside the list, long names and notes wrap (S5-T07-4). */
+export const LongContentAt1024: Story = {
+  globals: AT_1024,
+  beforeEach: ({ msw }) => {
+    msw.use(...transportHandlers.overview(LONG_TRANSPORT))
+  },
+  play: async ({ canvas }) => {
+    await expect(window.innerWidth).toBe(1024)
+    await countsBesideTheList(canvas, true)
+  },
+}
+
+/** 1440 px in the dark theme. */
+export const LongContentAt1440Dark: Story = {
+  globals: { ...AT_1440, theme: "dark" },
+  beforeEach: ({ msw }) => {
+    msw.use(...transportHandlers.overview(LONG_TRANSPORT))
+  },
+  play: async ({ canvas }) => {
+    await countsBesideTheList(canvas, true)
+    await expect(document.documentElement.classList.contains("dark")).toBe(true)
+  },
+}
+
+/** 1920 px: the list takes the added width. */
+export const LongContentAt1920: Story = {
+  globals: AT_1920,
+  beforeEach: ({ msw }) => {
+    msw.use(...transportHandlers.overview(LONG_TRANSPORT))
+  },
+  play: async ({ canvas }) => {
+    await countsBesideTheList(canvas, true)
+  },
+}
+
+/** People travel back, none by the shared transport: unlike an empty journey, the counts stay. */
+export const NobodyShared: Story = {
+  args: { url: eventUrl("/transport?direction=back") },
+  globals: AT_1440,
+  beforeEach: ({ msw }) => {
+    msw.use(...transportHandlers.overview(LONG_TRANSPORT))
+  },
+  play: async ({ canvas }) => {
+    await showsHeading("Cesta zpět · 17. 7. 2027")({ canvas })
+    await showsText("Společnou dopravou tento den nikdo necestuje.")
+    await expect(canvas.getByText("Vlastní doprava")).toBeVisible()
+    await expect(canvas.queryByText("Na konci termínu nikdo neodjíždí")).not.toBeInTheDocument()
+    await expect(
+      canvas.queryByRole("button", { name: "Vytisknout seznam" }),
+    ).not.toBeInTheDocument()
   },
 }

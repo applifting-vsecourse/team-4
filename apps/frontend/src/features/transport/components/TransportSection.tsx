@@ -3,15 +3,18 @@ import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
+import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
 import { EmptyState } from "@/components/EmptyState"
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
+import { Notice } from "@/components/Notice"
 import { PageSection } from "@/components/PageSection"
 import { RefreshButton } from "@/components/RefreshButton"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { formatCalendarDate } from "@/lib/date"
+import { formatCalendarDate, formatCalendarRange } from "@/lib/date"
 
 import { eventTransportQueryOptions } from "@/features/transport/api/transportQueryOptions"
 import {
@@ -69,6 +72,12 @@ export function TransportSection({
             trip
               ? `${DIRECTION_TITLES[direction]} · ${formatCalendarDate(trip.date)}`
               : DIRECTION_TITLES[direction]
+          }
+          // The term the counts and people belong to, under the journey (S5-T07-4).
+          description={
+            term
+              ? `${term.label} · ${formatCalendarRange(term.startDate, term.endDate)}`
+              : undefined
           }
           isBusy={query.isFetching}
           actions={
@@ -156,34 +165,48 @@ function TripView({
       />
     )
   }
+  // From a medium panel width the counts sit in a narrow column beside the
+  // list, so the people start at the top of the section (S5-T07-4).
   return (
-    <div className="space-y-6">
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        <Count label="Společná doprava">{trip.shared}</Count>
-        <Count label="Vlastní doprava">{trip.own}</Count>
-        {trip.unanswered > 0 ? (
-          <Count label="Bez volby (starší přihlášky)">{trip.unanswered}</Count>
-        ) : null}
-      </dl>
-      {trip.shared > 0 ? (
-        <TravellersTable
-          travellers={trip.travellers}
-          containerLabel="Cestující společnou dopravou"
-        />
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          Společnou dopravou tento den nikdo necestuje.
-        </p>
-      )}
-    </div>
-  )
-}
-
-function Count({ label, children }: { label: string; children: number }) {
-  return (
-    <div className="space-y-1">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="font-mono text-h3 tabular-nums">{children}</dd>
+    <div className="@container">
+      <div className="flex flex-col gap-4 @3xl:flex-row @3xl:items-start">
+        <Card className="@3xl:w-64 @3xl:shrink-0">
+          <CardContent>
+            <DefinitionList>
+              <DefinitionRow
+                label="Společná doprava"
+                isEmphasised
+              >
+                <span className="font-mono tabular-nums">{trip.shared}</span>
+              </DefinitionRow>
+              <DefinitionRow label="Vlastní doprava">
+                <span className="font-mono tabular-nums">{trip.own}</span>
+              </DefinitionRow>
+              {trip.unanswered > 0 ? (
+                <DefinitionRow label="Bez volby (starší přihlášky)">
+                  <span className="font-mono tabular-nums">{trip.unanswered}</span>
+                </DefinitionRow>
+              ) : null}
+            </DefinitionList>
+          </CardContent>
+        </Card>
+        <div className="min-w-0 flex-1">
+          {trip.shared > 0 ? (
+            <TravellersTable
+              travellers={trip.travellers}
+              containerLabel="Cestující společnou dopravou"
+              registrationOf={{ organizationId, eventId }}
+            />
+          ) : (
+            // People travel, only none by the shared transport: unlike an
+            // empty journey, the counts beside it stay.
+            <Notice
+              tone="info"
+              title="Společnou dopravou tento den nikdo necestuje."
+            />
+          )}
+        </div>
+      </div>
     </div>
   )
 }

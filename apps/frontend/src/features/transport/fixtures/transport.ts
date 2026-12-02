@@ -90,3 +90,46 @@ export const EVENT_TRANSPORT: EventTransport = eventTransportSchema.parse({
     },
   ],
 })
+
+const LONG_TRAVELLERS = [
+  [
+    "Marie-Kristýna",
+    "Procházková-Dvořáková",
+    "Nastoupí v Pardubicích na hlavním nádraží u pokladen, s ní i mladší bratr.",
+  ],
+  ["Maximilián", "Hrubý z Jelení", ""],
+  ["Tereza", "Svobodová", "Přiveze ji babička na nádraží."],
+  ["Anna", "Veselá", ""],
+  ["Petr", "Novák", "Má s sebou kolo."],
+  ["Ondřej", "Marek", ""],
+  ["Lukáš", "Pospíšil", "Nastupuje v Hradci Králové."],
+  ["Tomáš", "Král", ""],
+].map(([firstName, lastName, note], index) => ({
+  registrationId: uuid(650 + index),
+  firstName,
+  lastName,
+  phone: `+42060123456${index}`,
+  note,
+}))
+
+/**
+ * Long names and notes for the wide desktop (S5-T07-4): eight by the shared
+ * transport there; back, everybody goes by themselves.
+ */
+export const LONG_TRANSPORT: EventTransport = eventTransportSchema.parse({
+  terms: [
+    {
+      ...EVENT_TRANSPORT.terms[0],
+      label: "1. turnus – pokračovací s delším názvem",
+      there: {
+        date: "2027-07-04",
+        own: 2,
+        shared: LONG_TRAVELLERS.length,
+        unanswered: 1,
+        travellers: LONG_TRAVELLERS,
+      },
+      back: { date: "2027-07-17", own: 10, shared: 0, unanswered: 1, travellers: [] },
+    },
+    EVENT_TRANSPORT.terms[1],
+  ],
+})
