@@ -38,6 +38,7 @@ const preview = (overrides: Partial<ChangePreview> = {}): ChangePreview => ({
     values: [],
     answers: [],
     needs: null,
+    health: null,
     terms: [
       {
         termId: T2,

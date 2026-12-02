@@ -6,6 +6,7 @@ import { EventRegistrationsController } from '@/modules/registrations/controller
 import { ParticipantRegistrationsController } from '@/modules/registrations/controllers/participant-registrations.controller';
 import { PublicRegistrationsController } from '@/modules/registrations/controllers/public-registrations.controller';
 import { RegistrationChangesController } from '@/modules/registrations/controllers/registration-changes.controller';
+import { changeNeedsOf } from '@/modules/registrations/domain/registration-change';
 import {
   RegistrationNeeds,
   SHARED_TRANSPORT,
@@ -386,9 +387,10 @@ describe('the participant changes the needs (F35-2a)', () => {
     const result = await change(registration, FILLED);
 
     expect(result.body.outcome).toBe('applied');
-    expect(result.body.change.summary.needs).toEqual({
-      original: BASE,
-      proposed: FILLED,
+    // Health is recorded by its kind only (#561).
+    expect(result.body.change.summary).toMatchObject({
+      needs: { original: changeNeedsOf(BASE), proposed: changeNeedsOf(FILLED) },
+      health: 'added',
     });
     const organizer = await organizerDetail(fixture, registration.id);
     expect(organizer.body).toMatchObject({ needs: FILLED, version: 1 });
@@ -406,7 +408,8 @@ describe('the participant changes the needs (F35-2a)', () => {
       registration,
       registration.participantAccountId,
     );
-    expect(own.body.needs).toEqual(BASE);
+    // The health note never waits (#561); transport and diet do.
+    expect(own.body.needs).toEqual({ ...BASE, health: FILLED.health });
 
     const approved = await call(
       'POST',
@@ -561,18 +564,20 @@ describe('the organizer changes the needs (F10-1)', () => {
     const request = await change(registration, FILLED);
     expect(request.body.outcome).toBe('requested');
 
+    // The request's health note was saved at once (#561).
     const result = await organizerChange(
       fixture,
       registration.id,
       fixture.ownerId,
-      { expectedVersion: 0, needs: { ...BASE, health: 'Astma' } },
+      { expectedVersion: 1, needs: { ...BASE, health: 'Astma' } },
     );
 
     expect(result.status).toBe(409);
     expect(result.body.code).toBe('change_pending');
     expect(await stored(registration.id)).toMatchObject({
       ...BASE,
-      version: 0,
+      health: FILLED.health,
+      version: 1,
     });
   });
 
@@ -616,6 +621,215 @@ describe('the organizer changes the needs (F10-1)', () => {
       404, 404, 404,
     ]);
     expect(await stored(registration.id)).toMatchObject(BASE);
+  });
+});
+
+describe('the health note leaves no trace (#561)', () => {
+  const NOTE = FILLED.health;
+  const changes = (fixture: Fixture, registration: Registration) =>
+    Promise.all([
+      call<{ changes: unknown[] }>(
+        'GET',
+        `participant/registrations/${registration.id}/changes`,
+        { account: registration.participantAccountId },
+      ),
+      call<{ changes: unknown[] }>(
+        'GET',
+        `${managed(fixture, registration.id)}/changes`,
+        { user: fixture.ownerId },
+      ),
+    ]);
+
+  /** Neither API nor any stored change holds the text. */
+  const expectNoText = async (
+    fixture: Fixture,
+    registration: Registration,
+  ): Promise<void> => {
+    const [own, organizer] = await changes(fixture, registration);
+    expect(own.status).toBe(200);
+    expect(organizer.status).toBe(200);
+    for (const response of [own, organizer]) {
+      expect(response.text).not.toContain('inhalátor');
+    }
+    const rows = await prisma.registrationChange.findMany({
+      where: { registrationId: registration.id },
+    });
+    expect(JSON.stringify(rows)).not.toContain('inhalátor');
+  };
+
+  const decide = (
+    fixture: Fixture,
+    registration: Registration,
+    changeId: string,
+    decision: 'approve' | 'reject',
+  ) =>
+    call<{ status: string; code?: string }>(
+      'POST',
+      `${managed(fixture, registration.id)}/changes/${changeId}/${decision}`,
+      { user: fixture.ownerId },
+    );
+
+  it('clears the note from the registration and keeps only its kind in the history', async () => {
+    const fixture = await setup(null);
+    const registration = await register(fixture);
+    await change(registration, { ...BASE, health: NOTE });
+
+    const cleared = await change(registration, BASE);
+
+    expect(cleared.body.outcome).toBe('applied');
+    expect((await stored(registration.id)).health).toBe('');
+    const [own] = await changes(fixture, registration);
+    expect(
+      own.body.changes.map(
+        (row) => (row as { summary: { health: string } }).summary.health,
+      ),
+    ).toEqual(['cleared', 'added']);
+    await expectNoText(fixture, registration);
+  });
+
+  it('saves the note at once while a request waits, which stays approvable and never brings it back', async () => {
+    // Turnus 1 starts within the threshold, so changes wait for approval.
+    const fixture = await setup(14);
+    const registration = await register(fixture);
+    await prisma.registration.update({
+      where: { id: registration.id },
+      data: { health: NOTE },
+    });
+    const request = await change(registration, {
+      ...BASE,
+      dietNote: 'Bez lepku.',
+      health: NOTE,
+    });
+    expect(request.body.outcome).toBe('requested');
+
+    // A request blocks other changes, but not clearing the note.
+    const blocked = await call<{ code: string }>(
+      'POST',
+      `participant/registrations/${registration.id}/changes/preview`,
+      { account: registration.participantAccountId },
+      {
+        moves: [],
+        cancelledTermIds: [],
+        needs: { ...BASE, dietNote: 'Jiná poznámka.', health: NOTE },
+      },
+    );
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.code).toBe('change_pending');
+    const cleared = await change(registration, BASE);
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.outcome).toBe('applied');
+    expect((await stored(registration.id)).health).toBe('');
+
+    const approved = await decide(
+      fixture,
+      registration,
+      request.body.change.id,
+      'approve',
+    );
+    expect(approved.status).toBe(200);
+    expect(await stored(registration.id)).toMatchObject({
+      dietNote: 'Bez lepku.',
+      health: '',
+    });
+    await expectNoText(fixture, registration);
+  });
+
+  it('keeps a note saved with a rejected request, and the rejection holds no text', async () => {
+    const fixture = await setup(14);
+    const registration = await register(fixture);
+    const request = await change(registration, FILLED);
+    expect(request.body.outcome).toBe('requested');
+
+    const rejected = await decide(
+      fixture,
+      registration,
+      request.body.change.id,
+      'reject',
+    );
+
+    expect(rejected.status).toBe(200);
+    expect(await stored(registration.id)).toMatchObject({
+      ...BASE,
+      health: NOTE,
+    });
+    await change(registration, BASE);
+    await expectNoText(fixture, registration);
+  });
+
+  it('refuses a form opened before the note was cleared, and a repeated submit, so neither restores it', async () => {
+    const fixture = await setup(null);
+    const registration = await register(fixture);
+    await change(registration, { ...BASE, health: NOTE });
+    // The organizer opens the form while the note is still there…
+    const opened = await organizerDetail(fixture, registration.id);
+    // …and the participant clears it meanwhile.
+    await change(registration, BASE);
+
+    const late = await call(
+      'POST',
+      `${managed(fixture, registration.id)}/changes`,
+      { user: fixture.ownerId },
+      {
+        moves: [],
+        cancelledTermIds: [],
+        expectedVersion: opened.body.version,
+        needs: { ...opened.body.needs, dietNote: 'Bez ořechů.' },
+      },
+    );
+    const repeated = await call(
+      'POST',
+      `participant/registrations/${registration.id}/changes`,
+      { account: registration.participantAccountId },
+      {
+        moves: [],
+        cancelledTermIds: [],
+        needs: { ...BASE, health: NOTE },
+        expectedVersion: opened.body.version,
+        expectsApproval: false,
+      },
+    );
+
+    expect(late.status).toBe(409);
+    expect(repeated.status).toBe(409);
+    expect((await stored(registration.id)).health).toBe('');
+    await expectNoText(fixture, registration);
+  });
+
+  it('approves a request and clears the note at the same time without restoring it', async () => {
+    const fixture = await setup(14);
+    const registration = await register(fixture);
+    await prisma.registration.update({
+      where: { id: registration.id },
+      data: { health: NOTE },
+    });
+    const request = await change(registration, {
+      ...BASE,
+      dietNote: 'Bez lepku.',
+      health: NOTE,
+    });
+    const who = { account: registration.participantAccountId };
+    const base = `participant/registrations/${registration.id}/changes`;
+
+    const [approved, cleared] = await Promise.all([
+      decide(fixture, registration, request.body.change.id, 'approve'),
+      call('POST', base, who, {
+        moves: [],
+        cancelledTermIds: [],
+        needs: BASE,
+        expectedVersion: 0,
+        expectsApproval: false,
+      }),
+    ]);
+
+    // Whichever comes first, the request is approved and the note is never
+    // written back; a clear that came second must be made again.
+    expect(approved.status).toBe(200);
+    const row = await stored(registration.id);
+    expect(row.dietNote).toBe('Bez lepku.');
+    expect(row.health).toBe(cleared.status === 200 ? '' : NOTE);
+    if (cleared.status !== 200) await change(registration, BASE);
+    expect((await stored(registration.id)).health).toBe('');
+    await expectNoText(fixture, registration);
   });
 });
 

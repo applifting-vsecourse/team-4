@@ -219,6 +219,7 @@ export function ChangeReviewDialog({
         preview.summary.terms.some((term) => term.original !== term.proposed) &&
         preview.kinds.some((kind) => kind !== "data" && kind !== "add_terms")
       }
+      isHealthChanged={preview.summary.health !== null}
       release={release}
       added={
         added.length > 0
