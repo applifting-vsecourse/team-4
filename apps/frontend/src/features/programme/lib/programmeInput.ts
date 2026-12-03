@@ -1,3 +1,5 @@
+import { z } from "zod"
+
 import { formatCalendarRange } from "@/lib/date"
 
 import { type ProgrammeItemInput } from "@/features/programme/api/programmeSchemas"
@@ -69,3 +71,26 @@ export function readProgrammeForm(
     },
   }
 }
+
+/**
+ * The same rules for react-hook-form: the shape of the entered values, with
+ * `readProgrammeForm` reporting each wrong field. The resolver's output is the
+ * entered values; `readProgrammeForm` turns them into the API input.
+ */
+export const programmeItemSchema = (term: TermRange) =>
+  z
+    .object({
+      title: z.string(),
+      date: z.string(),
+      time: z.string(),
+      endTime: z.string(),
+      place: z.string(),
+      description: z.string(),
+    })
+    .superRefine((values, context) => {
+      const result = readProgrammeForm(values, term)
+      if (!("errors" in result)) return
+      for (const [field, message] of Object.entries(result.errors)) {
+        context.addIssue({ code: "custom", path: [field], message })
+      }
+    })

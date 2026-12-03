@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from "react"
+import { useMemo } from "react"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm, type FieldErrors } from "react-hook-form"
 
 import { DialogActions } from "@/components/DialogActions"
 import { FormError } from "@/components/FormError"
@@ -11,12 +13,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { FieldGroup } from "@/components/ui/field"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
 import { type ProgrammeItemInput } from "@/features/programme/api/programmeSchemas"
 import {
+  programmeItemSchema,
   readProgrammeForm,
   type ProgrammeItemErrors,
   type ProgrammeItemValues,
@@ -64,7 +75,7 @@ export function ProgrammeItemDialog({
       open={isOpen}
       onOpenChange={onOpenChange}
     >
-      <DialogContent>
+      <DialogContent className="max-h-11/12 overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{isEdit ? "Upravit položku programu" : "Nová položka programu"}</DialogTitle>
           <DialogDescription>{termLabel}</DialogDescription>
@@ -102,132 +113,166 @@ function ProgrammeItemForm({
   onSubmit,
   onDelete,
 }: ProgrammeItemFormProps) {
-  const [values, setValues] = useState(initialValues)
-  const [validationErrors, setValidationErrors] = useState<ProgrammeItemErrors>({})
-  // A server refusal belongs to the date it was given for.
-  const [refusedDate, setRefusedDate] = useState(initialValues.date)
-  const errors: ProgrammeItemErrors = {
-    ...(values.date === refusedDate ? serverErrors : undefined),
-    ...validationErrors,
-  }
+  const range = termRange ?? WHOLE_CALENDAR
+  const schema = useMemo(
+    () => programmeItemSchema({ startDate: range.startDate, endDate: range.endDate }),
+    [range.startDate, range.endDate],
+  )
+  // The parent keeps the refusal in state, so the object only changes with a new refusal.
+  const refused = useMemo<FieldErrors<ProgrammeItemValues> | undefined>(
+    () =>
+      serverErrors
+        ? Object.fromEntries(
+            Object.entries(serverErrors).map(([field, message]) => [
+              field,
+              { type: "server", message },
+            ]),
+          )
+        : undefined,
+    [serverErrors],
+  )
+  const form = useForm<ProgrammeItemValues>({
+    resolver: zodResolver(schema),
+    defaultValues: initialValues,
+    errors: refused,
+  })
 
-  const change = (patch: Partial<ProgrammeItemValues>) => {
-    setValues((current) => ({ ...current, ...patch }))
-    setValidationErrors((current) => {
-      const next = { ...current }
-      for (const key of Object.keys(patch)) delete next[key as keyof ProgrammeItemValues]
-      return next
-    })
-  }
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    const result = readProgrammeForm(values, termRange ?? WHOLE_CALENDAR)
-    if ("errors" in result) {
-      setValidationErrors(result.errors)
-      return
-    }
-    setValidationErrors({})
-    setRefusedDate(values.date)
-    onSubmit?.(result.input)
+  const submit = (values: ProgrammeItemValues) => {
+    const result = readProgrammeForm(values, range)
+    if ("input" in result) onSubmit?.(result.input)
   }
 
   return (
-    <form
-      noValidate
-      className="space-y-4"
-      onSubmit={submit}
-    >
-      {errorMessage ? <FormError message={errorMessage} /> : null}
-      <FieldGroup>
-        <Field data-invalid={errors.title ? true : undefined}>
-          <FieldLabel htmlFor="programme-title">Název</FieldLabel>
-          <Input
-            id="programme-title"
-            placeholder="např. Ranní nástup"
-            value={values.title}
-            aria-invalid={errors.title ? true : undefined}
-            onChange={(event) => change({ title: event.target.value })}
+    <Form {...form}>
+      <form
+        noValidate
+        className="space-y-4"
+        onSubmit={form.handleSubmit(submit)}
+      >
+        {errorMessage ? <FormError message={errorMessage} /> : null}
+        <FieldGroup>
+          <FormField
+            control={form.control}
+            name="title"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Název</FormLabel>
+                <FormControl>
+                  <Input
+                    placeholder="např. Ranní nástup"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
-          <FieldError>{errors.title}</FieldError>
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field data-invalid={errors.date ? true : undefined}>
-            <FieldLabel htmlFor="programme-date">Datum</FieldLabel>
-            <DatePicker
-              id="programme-date"
-              value={values.date}
-              onChange={(date) => change({ date })}
-              disabledBefore={termRange?.startDate}
-              disabledAfter={termRange?.endDate}
-              aria-invalid={errors.date ? true : undefined}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="date"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Datum</FormLabel>
+                  <FormControl>
+                    <DatePicker
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      ref={field.ref}
+                      disabledBefore={termRange?.startDate}
+                      disabledAfter={termRange?.endDate}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-            <FieldError>{errors.date}</FieldError>
-          </Field>
-          <div className="grid grid-cols-2 gap-4">
-            <Field data-invalid={errors.time ? true : undefined}>
-              <FieldLabel htmlFor="programme-time">Začátek</FieldLabel>
-              <Input
-                id="programme-time"
-                type="time"
-                value={values.time}
-                aria-invalid={errors.time ? true : undefined}
-                onChange={(event) => change({ time: event.target.value })}
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="time"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Začátek</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="time"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-              <FieldError>{errors.time}</FieldError>
-            </Field>
-            <Field data-invalid={errors.endTime ? true : undefined}>
-              <FieldLabel htmlFor="programme-end-time">Konec</FieldLabel>
-              <Input
-                id="programme-end-time"
-                type="time"
-                value={values.endTime}
-                aria-invalid={errors.endTime ? true : undefined}
-                onChange={(event) => change({ endTime: event.target.value })}
+              <FormField
+                control={form.control}
+                name="endTime"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Konec</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="time"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-              <FieldError>{errors.endTime}</FieldError>
-            </Field>
+            </div>
           </div>
-        </div>
-        <Field data-invalid={errors.place ? true : undefined}>
-          <FieldLabel htmlFor="programme-place">Místo (nepovinné)</FieldLabel>
-          <Input
-            id="programme-place"
-            placeholder="např. Hlavní louka"
-            value={values.place}
-            aria-invalid={errors.place ? true : undefined}
-            onChange={(event) => change({ place: event.target.value })}
+          <FormField
+            control={form.control}
+            name="place"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Místo (nepovinné)</FormLabel>
+                <FormControl>
+                  <Input
+                    placeholder="např. Hlavní louka"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
-          <FieldError>{errors.place}</FieldError>
-        </Field>
-        <Field data-invalid={errors.description ? true : undefined}>
-          <FieldLabel htmlFor="programme-description">Krátký popis (nepovinné)</FieldLabel>
-          <Textarea
-            id="programme-description"
-            placeholder="Co účastníky čeká?"
-            value={values.description}
-            aria-invalid={errors.description ? true : undefined}
-            onChange={(event) => change({ description: event.target.value })}
+          <FormField
+            control={form.control}
+            name="description"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Krátký popis (nepovinné)</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder="Co účastníky čeká?"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
-          <FieldError>{errors.description}</FieldError>
-        </Field>
-      </FieldGroup>
-      <DialogActions
-        submitLabel="Uložit položku"
-        isPending={isSubmitting}
-        leading={
-          onDelete ? (
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={onDelete}
-            >
-              Odstranit
-            </Button>
-          ) : undefined
-        }
-      />
-    </form>
+        </FieldGroup>
+        <DialogActions
+          submitLabel="Uložit položku"
+          isPending={isSubmitting}
+          leading={
+            onDelete ? (
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={onDelete}
+              >
+                Odstranit
+              </Button>
+            ) : undefined
+          }
+        />
+      </form>
+    </Form>
   )
 }
 

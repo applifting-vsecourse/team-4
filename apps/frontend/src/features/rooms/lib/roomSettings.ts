@@ -1,3 +1,5 @@
+import { z } from "zod"
+
 import { formatCalendarRange } from "@/lib/date"
 
 import { type Room, type RoomInput, type TermOccupancy } from "@/features/rooms/api/roomSchemas"
@@ -41,9 +43,9 @@ export type RoomFormResult =
     }
 
 /**
- * Validates the whole form. An available term needs both numbers; a switched-off
- * term may be blank, but a value typed there must still be valid since it is
- * saved too. Its error stays visible and is fixed by switching the term back on.
+ * Validates the whole form. An available term needs both numbers. A switched-off
+ * term is not validated: what it holds is saved when it is a valid number and
+ * as 0 otherwise.
  */
 export function readRoomForm(label: string, terms: RoomTermSetting[]): RoomFormResult {
   const trimmed = label.trim()
@@ -54,9 +56,10 @@ export function readRoomForm(label: string, terms: RoomTermSetting[]): RoomFormR
         ? `Označení může mít nejvýše ${MAX_LABEL} znaků.`
         : undefined
 
-  // A term the room is not available in may be left blank: it is saved as 0.
-  const parseField = (term: RoomTermSetting, value: string) =>
-    !term.isAvailable && value.trim() === "" ? { beds: 0 } : parseBeds(value)
+  const parseField = (term: RoomTermSetting, value: string) => {
+    const parsed = parseBeds(value)
+    return !term.isAvailable && "error" in parsed ? { beds: 0 } : parsed
+  }
 
   const parsed = terms.map((term) => ({
     term,
@@ -87,3 +90,51 @@ export function readRoomForm(label: string, terms: RoomTermSetting[]): RoomFormR
     },
   }
 }
+
+const termSettingSchema = z.object({
+  termId: z.string(),
+  termLabel: z.string(),
+  dates: z.string(),
+  isAvailable: z.boolean(),
+  beds: z.string(),
+  extraBeds: z.string(),
+  isBedsCustom: z.boolean().optional(),
+})
+
+/**
+ * The room form's values for react-hook-form, with `readRoomForm` reporting each
+ * wrong field. The resolver's output is the entered values; `readRoomForm`
+ * turns them into the API input.
+ */
+export const roomFormSchema = z
+  .object({
+    label: z.string(),
+    /** Fills the base beds of every term not typed separately; not validated itself. */
+    defaultBeds: z.string(),
+    terms: z.array(termSettingSchema),
+  })
+  .superRefine((values, context) => {
+    const result = readRoomForm(values.label, values.terms)
+    if ("input" in result) return
+    if (result.labelError) {
+      context.addIssue({ code: "custom", path: ["label"], message: result.labelError })
+    }
+    result.terms.forEach((term, index) => {
+      if (term.bedsError) {
+        context.addIssue({
+          code: "custom",
+          path: ["terms", index, "beds"],
+          message: term.bedsError,
+        })
+      }
+      if (term.extraBedsError) {
+        context.addIssue({
+          code: "custom",
+          path: ["terms", index, "extraBeds"],
+          message: term.extraBedsError,
+        })
+      }
+    })
+  })
+
+export type RoomFormValues = z.infer<typeof roomFormSchema>
