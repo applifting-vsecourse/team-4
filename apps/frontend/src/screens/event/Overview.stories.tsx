@@ -112,7 +112,7 @@ export const OverviewCharts: StoryObj<typeof meta> = {
     )
     for (const [title, link, path] of [
       ["Přihlášky", "Zobrazit přihlášky", "/registrations"],
-      ["Platby", "Zobrazit nezaplacené", "/registrations?payment=unpaid"],
+      ["Platby", "Zobrazit k doplacení", "/registrations?payment=owing"],
       ["Ubytování", "Zobrazit ubytování", "/rooms"],
       ["Stravování", "Zobrazit stravování", "/meals"],
       ["Program", "Zobrazit program", "/programme"],

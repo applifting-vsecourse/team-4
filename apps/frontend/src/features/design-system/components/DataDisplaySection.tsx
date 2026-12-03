@@ -12,6 +12,7 @@ import { LoadingBlock } from "@/components/LoadingBlock"
 import { Money } from "@/components/Money"
 import { Notice } from "@/components/Notice"
 import { PageSection } from "@/components/PageSection"
+import { PaymentStateBadge } from "@/components/PaymentStateBadge"
 import { RecordUnavailable } from "@/components/RecordUnavailable"
 import { RefreshButton } from "@/components/RefreshButton"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -46,7 +47,7 @@ const APPLICATIONS = [
     name: "Jana Nováková",
     term: "1. turnus",
     status: <Badge variant="success">Potvrzeno</Badge>,
-    payment: <Badge variant="success">Zaplaceno</Badge>,
+    payment: <PaymentStateBadge state="paid" />,
     amount: "4 500 Kč",
   },
   {
@@ -54,7 +55,7 @@ const APPLICATIONS = [
     name: "Maximilián Svatopluk Dvořáček-Hromádková",
     term: "1. a 2. turnus",
     status: <Badge variant="warning">Náhradník</Badge>,
-    payment: <Badge variant="warning">Částečně</Badge>,
+    payment: <PaymentStateBadge state="overpaid" />,
     amount: "2 000 Kč",
   },
   {
@@ -62,7 +63,7 @@ const APPLICATIONS = [
     name: "Petr Svoboda",
     term: "2. turnus",
     status: <Badge variant="success">Potvrzeno</Badge>,
-    payment: <Badge variant="destructive-subtle">Chyba</Badge>,
+    payment: <PaymentStateBadge state="unpaid" />,
     amount: "0 Kč",
   },
 ]
@@ -90,11 +91,12 @@ export function DataDisplaySection() {
       <ShowcaseSection
         id="badges"
         title="Štítky stavu"
-        description="success = potvrzeno / zaplaceno, warning = náhradník / částečně, destructive-subtle = chyba."
+        description="success = potvrzeno / zaplaceno, warning = náhradník / přeplatek, destructive-subtle = chyba."
       >
         <div className="flex flex-wrap gap-2">
           <Badge>default</Badge>
           <Badge variant="secondary">secondary</Badge>
+          <Badge variant="muted">muted</Badge>
           <Badge variant="outline">outline</Badge>
           <Badge variant="destructive">destructive</Badge>
           <Badge variant="success">Potvrzeno</Badge>

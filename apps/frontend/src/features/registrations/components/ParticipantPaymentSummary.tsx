@@ -1,5 +1,6 @@
 import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
 import { Money } from "@/components/Money"
+import { paymentDisplayState, PaymentStateBadge } from "@/components/PaymentStateBadge"
 import { formatPragueDate } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 
@@ -58,6 +59,9 @@ export function ParticipantPaymentSummary({
 
       {overview.kind === "confirmed" && (overview.dueMinor > 0 || overview.paidMinor > 0) ? (
         <DefinitionList>
+          <DefinitionRow label="Stav platby">
+            <PaymentStateBadge state={paymentDisplayState(overview.dueMinor, overview.paidMinor)} />
+          </DefinitionRow>
           <DefinitionRow label="Cena potvrzených termínů">
             <Money minor={overview.dueMinor} />
           </DefinitionRow>
@@ -83,13 +87,32 @@ export function ParticipantPaymentSummary({
         </DefinitionList>
       ) : null}
 
+      {overview.kind === "confirmed" && overview.dueMinor === 0 && overview.paidMinor === 0 ? (
+        <DefinitionList>
+          <DefinitionRow label="Stav platby">
+            <PaymentStateBadge state="none" />
+          </DefinitionRow>
+        </DefinitionList>
+      ) : null}
+
       {overview.kind === "cancelled" && overview.overpaidMinor > 0 ? (
         <DefinitionList>
+          <DefinitionRow label="Stav platby">
+            <PaymentStateBadge state="overpaid" />
+          </DefinitionRow>
           <DefinitionRow label="Přeplatek">
             <Money
               minor={overview.overpaidMinor}
               isEmphasised
             />
+          </DefinitionRow>
+        </DefinitionList>
+      ) : null}
+
+      {overview.kind === "cancelled" && overview.overpaidMinor === 0 ? (
+        <DefinitionList>
+          <DefinitionRow label="Stav platby">
+            <PaymentStateBadge state="none" />
           </DefinitionRow>
         </DefinitionList>
       ) : null}

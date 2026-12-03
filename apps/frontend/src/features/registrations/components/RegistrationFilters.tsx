@@ -1,6 +1,7 @@
 import { useId, useRef } from "react"
 import { IconSearch, IconX } from "@tabler/icons-react"
 
+import { PAYMENT_FILTER_OPTIONS } from "@/components/PaymentStateBadge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
@@ -13,12 +14,8 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { PARTICIPATION_LABELS } from "@/lib/participation"
 
-import {
-  paymentStateSchema,
-  type RegistrationFilter,
-} from "@/features/registrations/api/eventRegistrationSchemas"
+import { type RegistrationFilter } from "@/features/registrations/api/eventRegistrationSchemas"
 import { activeParticipationStatusSchema } from "@/features/registrations/api/registrationSchemas"
-import { PAYMENT_STATE_LABELS } from "@/features/registrations/components/PaymentStateBadge"
 
 // "Vše" is the first choice of every group: no filter on that dimension.
 const ALL = "all"
@@ -95,10 +92,8 @@ export function RegistrationFilters({ terms, filter, onChange }: RegistrationFil
             legend="Platba"
             value={filter.payment}
             onValueChange={(value) => set("payment", value)}
-            options={paymentStateSchema.options.map((state) => ({
-              value: state,
-              label: PAYMENT_STATE_LABELS[state],
-            }))}
+            allLabel="Všechny"
+            options={PAYMENT_FILTER_OPTIONS.map(({ value, label }) => ({ value, label }))}
           />
           <Facet
             legend="Termín"
@@ -127,9 +122,10 @@ type FacetProps = {
   value: string | undefined
   onValueChange: (value: string) => void
   options: { value: string; label: string }[]
+  allLabel?: string
 }
 
-function Facet({ legend, value, onValueChange, options }: FacetProps) {
+function Facet({ legend, value, onValueChange, options, allLabel = "Vše" }: FacetProps) {
   const id = useId()
   return (
     <FieldSet>
@@ -139,7 +135,7 @@ function Facet({ legend, value, onValueChange, options }: FacetProps) {
         value={value ?? ALL}
         onValueChange={onValueChange}
       >
-        {[{ value: ALL, label: "Vše" }, ...options].map((option) => (
+        {[{ value: ALL, label: allLabel }, ...options].map((option) => (
           <Field
             key={option.value}
             orientation="horizontal"

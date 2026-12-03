@@ -35,7 +35,7 @@ export function EventNavigation({ organizationId, eventId }: Props) {
   return (
     <nav aria-label="Navigace organizace a akce">
       <HorizontalOverflowViewport>
-        <ul className="flex gap-1">
+        <ul className="flex gap-0.5">
           {sections.map(({ label, icon: Icon, to }) => {
             // A section stays active on its sub-pages: Nastavení on editing the event,
             // Přihlášky on the detail of one registration.
