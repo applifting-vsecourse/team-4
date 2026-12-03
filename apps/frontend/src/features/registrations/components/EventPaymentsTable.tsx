@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/EmptyState"
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { Money } from "@/components/Money"
+import { nextSort, SortableTableHead, type SortDirection } from "@/components/SortableTableHead"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -18,11 +19,6 @@ import {
   RegistrationCell,
   RegistrationNameCell,
 } from "@/features/registrations/components/RegistrationRowLink"
-import {
-  nextSort,
-  SortableTableHead,
-  type SortDirection,
-} from "@/features/registrations/components/SortableTableHead"
 
 type EventPaymentsTableProps = {
   organizationId: string

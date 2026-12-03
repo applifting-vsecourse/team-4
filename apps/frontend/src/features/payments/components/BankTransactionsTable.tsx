@@ -1,4 +1,5 @@
 import { Money } from "@/components/Money"
+import { SortableTableHead, type SortDirection } from "@/components/SortableTableHead"
 import {
   Table,
   TableBody,
@@ -16,8 +17,40 @@ type BankTransactionsTableProps = {
   organizationId: string
   eventId: string
   transactions: BankTransaction[]
+  sort: BankTransactionSort
+  direction: SortDirection
+  onSortChange: (sort: BankTransactionSort, direction: SortDirection) => void
   /** After a transaction was paired by hand. */
   onPaired?: () => void
+}
+
+export type BankTransactionSort =
+  "bookedOn" | "variableSymbol" | "counterparty" | "message" | "amount"
+
+const COLUMNS: { key: BankTransactionSort; label: string; isNumeric?: boolean }[] = [
+  { key: "bookedOn", label: "Datum" },
+  { key: "variableSymbol", label: "Variabilní symbol" },
+  { key: "counterparty", label: "Odesílatel" },
+  { key: "message", label: "Zpráva" },
+  { key: "amount", label: "Částka", isNumeric: true },
+]
+
+function compare(a: BankTransaction, b: BankTransaction, sort: BankTransactionSort) {
+  switch (sort) {
+    case "bookedOn":
+      return a.bookedOn.localeCompare(b.bookedOn)
+    case "variableSymbol":
+      return (a.variableSymbol ?? "").localeCompare(b.variableSymbol ?? "", "cs")
+    case "counterparty":
+      return (a.counterpartyName ?? a.counterpartyAccount ?? "").localeCompare(
+        b.counterpartyName ?? b.counterpartyAccount ?? "",
+        "cs",
+      )
+    case "message":
+      return (a.message ?? "").localeCompare(b.message ?? "", "cs")
+    case "amount":
+      return a.amountMinor - b.amountMinor
+  }
 }
 
 // The event's unpaired transactions as the statement lists them, newest
@@ -26,24 +59,35 @@ export function BankTransactionsTable({
   organizationId,
   eventId,
   transactions,
+  sort,
+  direction,
+  onSortChange,
   onPaired,
 }: BankTransactionsTableProps) {
+  const sign = direction === "asc" ? 1 : -1
+  const sorted = [...transactions].sort((a, b) => sign * compare(a, b, sort))
   return (
     <Table containerLabel="Tabulka nespárovaných transakcí">
       <TableHeader>
         <TableRow>
-          <TableHead>Datum</TableHead>
-          <TableHead>Variabilní symbol</TableHead>
-          <TableHead>Odesílatel</TableHead>
-          <TableHead>Zpráva</TableHead>
-          <TableHead className="text-right">Částka</TableHead>
+          {COLUMNS.map(({ key, label, isNumeric }) => (
+            <SortableTableHead
+              key={key}
+              label={label}
+              isNumeric={isNumeric}
+              direction={sort === key ? direction : null}
+              onSort={() =>
+                onSortChange(key, sort === key ? (direction === "asc" ? "desc" : "asc") : "asc")
+              }
+            />
+          ))}
           <TableHead>
             <span className="sr-only">Akce</span>
           </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {transactions.map((transaction) => (
+        {sorted.map((transaction) => (
           <TableRow key={transaction.id}>
             <TableCell>{formatCalendarDate(transaction.bookedOn)}</TableCell>
             <TableCell>

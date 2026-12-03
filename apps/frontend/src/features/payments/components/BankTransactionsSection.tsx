@@ -6,12 +6,16 @@ import { FormError } from "@/components/FormError"
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { PageSection } from "@/components/PageSection"
+import type { SortDirection } from "@/components/SortableTableHead"
 import { Skeleton } from "@/components/ui/skeleton"
 import { readApiError } from "@/lib/apiError"
 
 import { bankTransactionsQueryOptions } from "@/features/payments/api/paymentQueryOptions"
 import type { StatementImport } from "@/features/payments/api/paymentSchemas"
-import { BankTransactionsTable } from "@/features/payments/components/BankTransactionsTable"
+import {
+  BankTransactionsTable,
+  type BankTransactionSort,
+} from "@/features/payments/components/BankTransactionsTable"
 import { StatementImportResult } from "@/features/payments/components/StatementImportResult"
 
 const FAILED = "Výpis se nepodařilo naimportovat. Zkuste to prosím znovu."
@@ -33,6 +37,9 @@ type BankTransactionsSectionProps = {
   importError?: string | null
   /** Pairing a transaction records a received payment of the event. */
   onPaymentsChanged?: () => void
+  sort?: BankTransactionSort
+  direction?: SortDirection
+  onSortChange: (sort: BankTransactionSort, direction: SortDirection) => void
 }
 
 // Správa akce → Platby: the import of a bank statement (F23) and the queue of
@@ -44,6 +51,9 @@ export function BankTransactionsSection({
   importResult,
   importError,
   onPaymentsChanged,
+  sort = "bookedOn",
+  direction = "desc",
+  onSortChange,
 }: BankTransactionsSectionProps) {
   const transactions = useQuery(bankTransactionsQueryOptions(organizationId, eventId))
 
@@ -96,6 +106,9 @@ export function BankTransactionsSection({
               organizationId={organizationId}
               eventId={eventId}
               transactions={transactions.data}
+              sort={sort}
+              direction={direction}
+              onSortChange={onSortChange}
               onPaired={onPaymentsChanged}
             />
           </>

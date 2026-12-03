@@ -40,7 +40,19 @@ import { PaymentsSummary } from "@/features/registrations/components/PaymentsSum
 import { RegistrationBalancesTable } from "@/features/registrations/components/RegistrationBalancesTable"
 
 const tabs = ["registrations", "payments", "unmatched"] as const
-const sortKeys = ["participant", "balance", "date", "amount", "variableSymbol"] as const
+const sortKeys = [
+  "participant",
+  "balance",
+  "date",
+  "amount",
+  "variableSymbol",
+  "paymentState",
+  "amountDue",
+  "paid",
+  "bookedOn",
+  "counterparty",
+  "message",
+] as const
 const paymentFilter = z.union([z.literal("all"), paymentFilterSchema])
 const searchSchema = z.object({
   tab: z.enum(tabs).optional().catch(undefined),
@@ -246,7 +258,15 @@ function PaymentsPage() {
             }
             query={search.q ?? ""}
             status={search.status ?? "all"}
-            sort={search.sort === "balance" ? "balance" : "participant"}
+            sort={
+              search.sort === "balance" ||
+              search.sort === "variableSymbol" ||
+              search.sort === "paymentState" ||
+              search.sort === "amountDue" ||
+              search.sort === "paid"
+                ? search.sort
+                : "participant"
+            }
             direction={search.direction ?? "asc"}
             onQueryChange={(q) => updateSearch({ q: q || undefined }, true)}
             onStatusChange={(status) =>
@@ -269,11 +289,11 @@ function PaymentsPage() {
             isError={overview.isError && !overview.data}
             query={search.q ?? ""}
             sort={
-              search.sort === "amount"
-                ? "amount"
-                : search.sort === "participant"
-                  ? "participant"
-                  : "date"
+              search.sort === "amount" ||
+              search.sort === "participant" ||
+              search.sort === "variableSymbol"
+                ? search.sort
+                : "date"
             }
             direction={search.direction ?? "desc"}
             onQueryChange={(q) => updateSearch({ q: q || undefined }, true)}
@@ -292,6 +312,17 @@ function PaymentsPage() {
             importResult={undefined}
             onPaymentsChanged={onPaymentsChanged}
             importError={null}
+            sort={
+              search.sort === "bookedOn" ||
+              search.sort === "variableSymbol" ||
+              search.sort === "counterparty" ||
+              search.sort === "message" ||
+              search.sort === "amount"
+                ? search.sort
+                : "bookedOn"
+            }
+            direction={search.direction ?? "desc"}
+            onSortChange={(sort, direction) => updateSearch({ sort, direction })}
           />
         </TabsContent>
       </Tabs>

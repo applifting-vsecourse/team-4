@@ -6,6 +6,7 @@ import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { Money } from "@/components/Money"
 import { PAYMENT_FILTER_OPTIONS, PaymentStateBadge } from "@/components/PaymentStateBadge"
+import { SortableTableHead, type SortDirection } from "@/components/SortableTableHead"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -17,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Table, TableBody, TableHeader, TableRow } from "@/components/ui/table"
 
 import type {
   PaymentFilter,
@@ -27,13 +28,9 @@ import {
   RegistrationCell,
   RegistrationNameCell,
 } from "@/features/registrations/components/RegistrationRowLink"
-import {
-  SortableTableHead,
-  type SortDirection,
-} from "@/features/registrations/components/SortableTableHead"
 
 type Filter = "all" | PaymentFilter
-type Sort = "participant" | "balance"
+type Sort = "participant" | "variableSymbol" | "paymentState" | "amountDue" | "paid" | "balance"
 
 type Props = {
   organizationId: string
@@ -57,6 +54,14 @@ const STATUS_LABELS: Record<Filter, string> = {
   all: "Všechny",
   none: NONE_FILTER.label,
   owing: OWING_FILTER.label,
+  paid: PAID_FILTER.label,
+  overpaid: OVERPAID_FILTER.label,
+}
+
+const PAYMENT_STATE_LABELS: Record<RegistrationBalance["paymentState"], string> = {
+  none: NONE_FILTER.label,
+  unpaid: OWING_FILTER.label,
+  partial: OWING_FILTER.label,
   paid: PAID_FILTER.label,
   overpaid: OVERPAID_FILTER.label,
 }
@@ -89,11 +94,31 @@ export function RegistrationBalancesTable({
       return doesMatchQuery && doesMatchStatus
     })
     .sort((a, b) => {
-      const comparison =
-        sort === "balance"
-          ? a.balanceMinor - b.balanceMinor
-          : a.registration.lastName.localeCompare(b.registration.lastName, "cs") ||
-            a.registration.firstName.localeCompare(b.registration.firstName, "cs")
+      const comparison = (() => {
+        switch (sort) {
+          case "variableSymbol":
+            return (a.registration.variableSymbol ?? "").localeCompare(
+              b.registration.variableSymbol ?? "",
+              "cs",
+            )
+          case "paymentState":
+            return PAYMENT_STATE_LABELS[a.paymentState].localeCompare(
+              PAYMENT_STATE_LABELS[b.paymentState],
+              "cs",
+            )
+          case "amountDue":
+            return a.amountDueMinor - b.amountDueMinor
+          case "paid":
+            return a.paidMinor - b.paidMinor
+          case "balance":
+            return a.balanceMinor - b.balanceMinor
+          case "participant":
+            return (
+              a.registration.lastName.localeCompare(b.registration.lastName, "cs") ||
+              a.registration.firstName.localeCompare(b.registration.firstName, "cs")
+            )
+        }
+      })()
       return direction === "asc" ? comparison : -comparison
     })
   const isFiltered = Boolean(normalizedQuery || status !== "all")
@@ -190,10 +215,45 @@ export function RegistrationBalancesTable({
                   )
                 }
               />
-              <TableHead className="whitespace-nowrap">Variabilní symbol</TableHead>
-              <TableHead>Stav platby</TableHead>
-              <TableHead className="text-right whitespace-nowrap">Celkem</TableHead>
-              <TableHead className="text-right whitespace-nowrap">Zaplaceno</TableHead>
+              <SortableTableHead
+                label="Variabilní symbol"
+                direction={sort === "variableSymbol" ? direction : null}
+                onSort={() =>
+                  onSort(
+                    "variableSymbol",
+                    sort === "variableSymbol" ? (direction === "asc" ? "desc" : "asc") : "asc",
+                  )
+                }
+              />
+              <SortableTableHead
+                label="Stav platby"
+                direction={sort === "paymentState" ? direction : null}
+                onSort={() =>
+                  onSort(
+                    "paymentState",
+                    sort === "paymentState" ? (direction === "asc" ? "desc" : "asc") : "asc",
+                  )
+                }
+              />
+              <SortableTableHead
+                label="Celkem"
+                isNumeric
+                direction={sort === "amountDue" ? direction : null}
+                onSort={() =>
+                  onSort(
+                    "amountDue",
+                    sort === "amountDue" ? (direction === "asc" ? "desc" : "asc") : "asc",
+                  )
+                }
+              />
+              <SortableTableHead
+                label="Zaplaceno"
+                isNumeric
+                direction={sort === "paid" ? direction : null}
+                onSort={() =>
+                  onSort("paid", sort === "paid" ? (direction === "asc" ? "desc" : "asc") : "asc")
+                }
+              />
               <SortableTableHead
                 label="Zůstatek"
                 isNumeric
