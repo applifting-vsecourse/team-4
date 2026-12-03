@@ -1,8 +1,16 @@
-import { useState } from "react"
+import { IconSearch, IconX } from "@tabler/icons-react"
 
 import { SECTIONS } from "@/app/routes"
+import { EmptyState } from "@/components/EmptyState"
+import { LoadError } from "@/components/LoadError"
+import { LoadingBlock } from "@/components/LoadingBlock"
 import { Money } from "@/components/Money"
+import { nextSort, SortableTableHead, type SortDirection } from "@/components/SortableTableHead"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Field, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableHeader, TableRow } from "@/components/ui/table"
 import { formatCalendarDate } from "@/lib/date"
 
@@ -11,16 +19,19 @@ import {
   RegistrationCell,
   RegistrationNameCell,
 } from "@/features/registrations/components/RegistrationRowLink"
-import {
-  nextSort,
-  SortableTableHead,
-  type SortDirection,
-} from "@/features/registrations/components/SortableTableHead"
 
 type EventPaymentsTableProps = {
   organizationId: string
   eventId: string
   payments: EventPayment[]
+  isLoading?: boolean
+  isError?: boolean
+  query?: string
+  sort?: SortKey
+  direction?: SortDirection
+  onQueryChange?: (query: string) => void
+  onSortChange?: (sort: SortKey, direction: SortDirection) => void
+  onClear?: () => void
 }
 
 type SortKey = "date" | "participant" | "variableSymbol" | "amount"
@@ -53,66 +64,150 @@ function compare(a: EventPayment, b: EventPayment, key: SortKey) {
 // Received payments of the event, sortable by every column and newest first by
 // default; each opens its registration. A payment through the QR link is marked
 // as in the registration detail.
-export function EventPaymentsTable({ organizationId, eventId, payments }: EventPaymentsTableProps) {
-  const [sort, setSort] = useState<{ key: SortKey; direction: SortDirection }>({
-    key: "date",
-    direction: "desc",
-  })
-  const sign = sort.direction === "asc" ? 1 : -1
+export function EventPaymentsTable({
+  organizationId,
+  eventId,
+  payments,
+  isLoading = false,
+  isError = false,
+  query = "",
+  sort = "date",
+  direction = "desc",
+  onQueryChange,
+  onSortChange,
+  onClear,
+}: EventPaymentsTableProps) {
+  const search = query.trim().toLocaleLowerCase("cs")
+  const filtered = payments.filter(({ registration }) =>
+    `${registration.firstName} ${registration.lastName} ${registration.variableSymbol ?? ""}`
+      .toLocaleLowerCase("cs")
+      .includes(search),
+  )
+  const sign = direction === "asc" ? 1 : -1
   // Equal values keep the order the server sent (newest first).
-  const sorted = [...payments].sort((a, b) => sign * compare(a, b, sort.key))
+  const sorted = [...filtered].sort((a, b) => sign * compare(a, b, sort))
+  const isFilteredSearch = query.trim().length > 0
+
+  if (isLoading) {
+    return (
+      <LoadingBlock
+        label="Načítání přijatých plateb"
+        className="space-y-2"
+      >
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-12 w-full" />
+      </LoadingBlock>
+    )
+  }
+  if (isError) return <LoadError title="Přijaté platby se nepodařilo načíst" />
+  if (payments.length === 0) {
+    return (
+      <EmptyState
+        icon={IconSearch}
+        title="Zatím žádné přijaté platby"
+      />
+    )
+  }
 
   return (
-    <Table containerLabel="Tabulka přijatých plateb">
-      <TableHeader>
-        <TableRow>
-          {COLUMNS.map(({ key, label, isNumeric }) => (
-            <SortableTableHead
-              key={key}
-              label={label}
-              isNumeric={isNumeric}
-              direction={sort.key === key ? sort.direction : null}
-              onSort={() => setSort(nextSort(sort, key, key === "date" ? "desc" : "asc"))}
-            />
-          ))}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {sorted.map(({ registration, ...payment }) => {
-          const link = {
-            organizationId,
-            eventId,
-            registrationId: registration.id,
-            section: SECTIONS.registrationPayments,
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <Field className="min-w-64 flex-1 sm:max-w-md">
+          <FieldLabel htmlFor="event-payments-search">Hledat účastníka nebo VS</FieldLabel>
+          <Input
+            id="event-payments-search"
+            role="searchbox"
+            value={query}
+            placeholder="Jméno nebo variabilní symbol"
+            onChange={(event) => onQueryChange?.(event.currentTarget.value)}
+          />
+        </Field>
+        {isFilteredSearch ? (
+          <Button
+            variant="outline"
+            onClick={onClear}
+          >
+            <IconX aria-hidden />
+            Zrušit hledání
+          </Button>
+        ) : null}
+      </div>
+      {sorted.length === 0 ? (
+        <EmptyState
+          icon={IconSearch}
+          title="Žádné platby neodpovídají hledání"
+          action={
+            <Button
+              variant="outline"
+              onClick={onClear}
+            >
+              Zrušit hledání
+            </Button>
           }
-          return (
-            <TableRow key={payment.id}>
-              <RegistrationCell link={link}>
-                <span className="flex items-center gap-2">
-                  {formatCalendarDate(payment.receivedOn)}
-                  {payment.source === "qr_link" ? (
-                    <Badge variant="secondary">QR platba</Badge>
-                  ) : null}
-                </span>
-              </RegistrationCell>
-              <RegistrationNameCell
-                link={link}
-                firstName={registration.firstName}
-                lastName={registration.lastName}
-              />
-              <RegistrationCell link={link}>
-                <span className="font-mono tabular-nums">{registration.variableSymbol ?? "—"}</span>
-              </RegistrationCell>
-              <RegistrationCell
-                link={link}
-                isNumeric
-              >
-                <Money minor={payment.amountMinor} />
-              </RegistrationCell>
+        />
+      ) : (
+        <Table containerLabel="Tabulka přijatých plateb">
+          <TableHeader>
+            <TableRow>
+              {COLUMNS.map(({ key, label, isNumeric }) => (
+                <SortableTableHead
+                  key={key}
+                  label={label}
+                  isNumeric={isNumeric}
+                  direction={sort === key ? direction : null}
+                  onSort={() => {
+                    const next = nextSort(
+                      { key: sort, direction },
+                      key,
+                      key === "date" ? "desc" : "asc",
+                    )
+                    onSortChange?.(next.key, next.direction)
+                  }}
+                />
+              ))}
             </TableRow>
-          )
-        })}
-      </TableBody>
-    </Table>
+          </TableHeader>
+          <TableBody>
+            {sorted.map(({ registration, ...payment }) => {
+              const link = {
+                organizationId,
+                eventId,
+                registrationId: registration.id,
+                section: SECTIONS.registrationPayments,
+              }
+              return (
+                <TableRow key={payment.id}>
+                  <RegistrationCell link={link}>
+                    <span className="flex items-center gap-2">
+                      {formatCalendarDate(payment.receivedOn)}
+                      {payment.source === "qr_link" ? (
+                        <Badge variant="secondary">QR platba</Badge>
+                      ) : null}
+                    </span>
+                  </RegistrationCell>
+                  <RegistrationNameCell
+                    link={link}
+                    firstName={registration.firstName}
+                    lastName={registration.lastName}
+                  />
+                  <RegistrationCell link={link}>
+                    <span className="font-mono tabular-nums">
+                      {registration.variableSymbol ?? "—"}
+                    </span>
+                  </RegistrationCell>
+                  <RegistrationCell
+                    link={link}
+                    isNumeric
+                  >
+                    <Money minor={payment.amountMinor} />
+                  </RegistrationCell>
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
+      )}
+    </div>
   )
 }

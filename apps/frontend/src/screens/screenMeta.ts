@@ -54,6 +54,7 @@ export const eventUrl = (page = "") =>
 
 /** The organizer's desktop widths of S5-T07, as story `globals`. */
 export const AT_1024 = { viewport: { value: "organizer1024", isRotated: false } }
+export const AT_1024_900 = { viewport: { value: "organizer1024x900", isRotated: false } }
 export const AT_1440 = { viewport: { value: "organizer1440", isRotated: false } }
 export const AT_1920 = { viewport: { value: "organizer1920", isRotated: false } }
 

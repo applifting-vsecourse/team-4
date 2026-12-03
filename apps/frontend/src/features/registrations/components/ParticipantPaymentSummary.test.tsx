@@ -42,11 +42,11 @@ describe("ParticipantPaymentSummary (S5-02)", () => {
 
   it("says settled and names an overpayment without asking for another payment", () => {
     const { unmount } = show({ paidMinor: 450_000 })
-    expect(screen.getByText("Zaplaceno")).toBeInTheDocument()
+    expect(screen.getByText("Stav platby").parentElement).toHaveTextContent("Zaplaceno")
     unmount()
 
     show({ paidMinor: 500_000 })
-    expect(screen.getByText("Přeplatek")).toBeInTheDocument()
+    expect(screen.getAllByText("Přeplatek")).toHaveLength(2)
     expect(screen.queryByText("Zbývá zaplatit")).not.toBeInTheDocument()
     expect(screen.getByText(/Další platba není potřeba/)).toBeInTheDocument()
   })
@@ -58,10 +58,18 @@ describe("ParticipantPaymentSummary (S5-02)", () => {
       terms: [{ status: "confirmed" }],
     })
     expect(screen.getByText("Potvrzená účast je zdarma, nic neplatíte.")).toBeInTheDocument()
+    expect(screen.getByText("Stav platby").parentElement).toHaveTextContent("Nevyžadována")
     unmount()
 
     show({ selectedPriceMinor: 0, amountDueMinor: 0, terms: [{ status: "pending" }] })
     expect(screen.getByText(/po potvrzení nic neplatíte/)).toBeInTheDocument()
+  })
+
+  it("calls a payment with no current amount due an overpayment when money was received", () => {
+    show({ amountDueMinor: 0, paidMinor: 100_000 })
+
+    expect(screen.getByText("Stav platby").parentElement).toHaveTextContent("Přeplatek")
+    expect(screen.getByText(/Další platba není potřeba/)).toBeInTheDocument()
   })
 
   it("says the participation is cancelled, with any overpayment and no preliminary price", () => {
@@ -73,7 +81,7 @@ describe("ParticipantPaymentSummary (S5-02)", () => {
     })
 
     expect(screen.getByText("Účast zrušena")).toBeInTheDocument()
-    expect(screen.getByText("Přeplatek")).toBeInTheDocument()
+    expect(screen.getAllByText("Přeplatek")).toHaveLength(2)
     expect(screen.queryByText(/Předběžná cena/)).not.toBeInTheDocument()
     expect(screen.queryByText("Zbývá zaplatit")).not.toBeInTheDocument()
   })

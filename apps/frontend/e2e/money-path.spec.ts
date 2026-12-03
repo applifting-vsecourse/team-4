@@ -157,7 +157,7 @@ test("an organizer opens an event, participants register and payments settle the
 
     await page.getByRole("link", { name: "Přihlášky" }).first().click()
     await expect(page.getByRole("link", { name: /^Přihláška/ })).toHaveCount(2)
-    await expect(page.getByRole("row", { name: /Anna Nováková/ })).toContainText("Nezaplaceno")
+    await expect(page.getByRole("row", { name: /Anna Nováková/ })).toContainText("K doplacení")
   })
 
   const recordPayment = async (amount: string) => {

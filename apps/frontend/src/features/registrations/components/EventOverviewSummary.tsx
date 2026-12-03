@@ -86,7 +86,7 @@ export function EventOverviewSummary({
 
   const summary = summarizeEvent(query.data.registrations, terms)
   const params = { organizationId, eventId }
-  const link = (label: string, to: string, search?: { payment: "unpaid" }) => (
+  const link = (label: string, to: string, search?: { payment: "owing" }) => (
     <Button
       asChild
       variant="secondary"
@@ -144,7 +144,7 @@ export function EventOverviewSummary({
       <OverviewCard
         title="Platby"
         headline={formatCzk(summary.debtMinor)}
-        action={link("Zobrazit nezaplacené", ROUTES.eventRegistrations, { payment: "unpaid" })}
+        action={link("Zobrazit k doplacení", ROUTES.eventRegistrations, { payment: "owing" })}
       >
         <p className="text-muted-foreground">
           Zbývá doplatit. Přijato {formatCzk(summary.paidMinor)} z{" "}
@@ -156,12 +156,16 @@ export function EventOverviewSummary({
             <dd>{summary.paidCount}</dd>
           </div>
           <div className="flex justify-between gap-2">
-            <dt>Částečně zaplaceno</dt>
-            <dd>{summary.partialCount}</dd>
+            <dt>K doplacení</dt>
+            <dd>{summary.owingCount}</dd>
           </div>
           <div className="flex justify-between gap-2">
-            <dt>Nezaplaceno</dt>
-            <dd>{summary.unpaidCount}</dd>
+            <dt>Přeplatek</dt>
+            <dd>{summary.overpaidCount}</dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt>Nevyžadována</dt>
+            <dd>{summary.noneCount}</dd>
           </div>
         </dl>
       </OverviewCard>

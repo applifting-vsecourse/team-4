@@ -389,7 +389,9 @@ export const Overpaid: Story = {
   play: async ({ canvas }) => {
     await showsText(/O naložení s přeplatkem se domluvte s organizátorem/)
     const status = canvas.getByRole("region", { name: "Stav platby" })
-    await expect(within(status).getByText("Přeplatek")).toBeVisible()
+    await expect(
+      within(status).getByText("Přeplatek", { selector: 'span[data-slot="badge"]' }),
+    ).toBeVisible()
     await expect(within(status).getByText("500 Kč")).toBeVisible()
     await expect(canvas.queryByText("Zbývá zaplatit")).not.toBeInTheDocument()
   },
@@ -437,9 +439,11 @@ export const RegistrationCancelled: Story = {
     await showsText("Odhlášená přihláška")
     await showsText("Účast zrušena")
     await showsText(/O naložení s přeplatkem se domluvte s organizátorem/)
-    // What was paid stays as an overpayment, so the red card shows even here.
+    // What was paid stays as an overpayment, so the amber card shows even here.
     const status = context.canvas.getByRole("region", { name: "Stav platby" })
-    await expect(within(status).getByText("Přeplatek")).toBeVisible()
+    await expect(
+      within(status).getByText("Přeplatek", { selector: 'span[data-slot="badge"]' }),
+    ).toBeVisible()
     await expect(within(status).getByText("2 000 Kč")).toBeVisible()
     await expect(context.canvas.queryByText(/Předběžná cena/)).not.toBeInTheDocument()
     await expect(

@@ -37,10 +37,11 @@ export const eventRegistrationsQueryOptions = (
 ) => {
   // Name/email search runs against the loaded rows; only supported filters go
   // to the API and into its cache key.
+  // `owing` combines unpaid and partial registrations, so the view filters it locally.
   const apiFilter = {
     termId: filter.termId,
     status: filter.status,
-    payment: filter.payment,
+    payment: filter.payment === "owing" ? undefined : filter.payment,
   }
   return queryOptions({
     queryKey: eventRegistrationKeys.list(organizationId, eventId, apiFilter),
