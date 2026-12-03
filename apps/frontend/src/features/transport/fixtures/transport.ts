@@ -108,7 +108,8 @@ const LONG_TRAVELLERS = [
   registrationId: uuid(650 + index),
   firstName,
   lastName,
-  phone: `+42060123456${index}`,
+  // The first one has a long foreign number.
+  phone: index === 0 ? "+491701234567890" : `+42060123456${index}`,
   note,
 }))
 

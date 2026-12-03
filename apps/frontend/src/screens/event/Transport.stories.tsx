@@ -56,8 +56,17 @@ export const JourneyThere: Story = {
     const table = within(canvas.getByRole("region", { name: "Cestující společnou dopravou" }))
     const rows = table.getAllByRole("row")
     await expect(rows).toHaveLength(4)
-    await expect(rows[1]).toHaveTextContent("Dvořáková Eliška+420 601 234 501Přistoupí v Brně")
-    await expect(canvas.getByText("Bez volby (starší přihlášky)")).toBeVisible()
+    await expect(rows[1]).toHaveTextContent("Eliška Dvořáková+420 601 234 501Přistoupí v Brně")
+    await expect(table.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
+      "Cestující společnou dopravou",
+      "Telefon",
+      "Poznámka",
+    ])
+    const summary = within(canvas.getByRole("region", { name: "Souhrn dopravy" }))
+    await expect(summary.getByText("Doprava neuvedena")).toBeVisible()
+    // The counts only inform: no filters, no links.
+    await expect(summary.queryByRole("button")).not.toBeInTheDocument()
+    await expect(summary.queryByRole("link")).not.toBeInTheDocument()
     await expect(canvas.getByRole("button", { name: "Vytisknout seznam" })).toBeVisible()
   },
 }
@@ -118,57 +127,74 @@ export const Mobile: Story = {
 
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"]
 
-/** The counts beside the list, the term under the journey, names opening the registration. */
-async function countsBesideTheList(canvas: Canvas, isBeside: boolean) {
+const LONG_NAME = "Marie-Kristýna Procházková-Dvořáková"
+
+/**
+ * As in Platby: the counts in one compact row above the list, the list across
+ * the full width, every row opening the registration, long content wrapping.
+ */
+async function summaryAboveTheList(canvas: Canvas, width: number) {
+  await expect(window.innerWidth).toBe(width)
   await showsHeading("Cesta tam · 4. 7. 2027")({ canvas })
   const journey = within(canvas.getByRole("region", { name: "Cesta tam · 4. 7. 2027" }))
   await expect(
     journey.getByText("1. turnus – pokračovací s delším názvem · 4. 7. – 17. 7. 2027"),
   ).toBeVisible()
+  const summary = canvas.getByRole("region", { name: "Souhrn dopravy" })
+  const counts = within(summary)
+    .getAllByRole("definition")
+    .map((count) => count.getBoundingClientRect().top)
+  await expect(counts).toHaveLength(3)
+  await expect(new Set(counts).size).toBe(1)
   const table = canvas.getByRole("region", { name: "Cestující společnou dopravou" })
-  const counts = canvas.getByText("Společná doprava").closest<HTMLElement>('[data-slot="card"]')!
-  const [list, card] = [table.getBoundingClientRect(), counts.getBoundingClientRect()]
-  await expect(isBeside ? card.right <= list.left : card.bottom <= list.top).toBe(true)
-  const name = within(table).getByRole("link", { name: "Procházková-Dvořáková Marie-Kristýna" })
+  const [list, box] = [table.getBoundingClientRect(), summary.getBoundingClientRect()]
+  await expect(box.bottom).toBeLessThanOrEqual(list.top)
+  await expect(Math.abs(list.width - box.width)).toBeLessThan(2)
+
+  // The whole row opens the registration; the keyboard reaches it by the name.
+  const row = within(table).getByText(LONG_NAME).closest("tr")!
+  const name = within(row).getByRole("link", { name: `Přihláška ${LONG_NAME}` })
   await expect(name).toHaveAttribute("href", expect.stringContaining("/registrations/"))
-  // Every column is in view without scrolling the table.
+  for (const cell of within(row).getAllByRole("cell").slice(1)) {
+    await expect(cell.querySelector("a")).toHaveAttribute("href", name.getAttribute("href"))
+  }
+  name.focus()
+  await expect(name).toHaveFocus()
+
+  // The long name, the foreign phone and the note fit without scrolling the table.
+  await expect(within(row).getByText("+49 170 12 34567890")).toBeVisible()
   await expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth)
   await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
 }
 
-/** 1024 px: the counts beside the list, long names and notes wrap (S5-T07-4). */
-export const LongContentAt1024: Story = {
-  globals: AT_1024,
+const longContent = (width: number): Pick<Story, "beforeEach" | "play"> => ({
   beforeEach: ({ msw }) => {
     msw.use(...transportHandlers.overview(LONG_TRANSPORT))
   },
-  play: async ({ canvas }) => {
-    await expect(window.innerWidth).toBe(1024)
-    await countsBesideTheList(canvas, true)
-  },
+  play: async ({ canvas }) => summaryAboveTheList(canvas, width),
+})
+
+/** 1024 px: long names, phones and notes wrap (S5-T07-4). */
+export const LongContentAt1024: Story = { globals: AT_1024, ...longContent(1024) }
+
+export const LongContentAt1024Dark: Story = {
+  globals: { ...AT_1024, theme: "dark" },
+  ...longContent(1024),
 }
 
-/** 1440 px in the dark theme. */
+export const LongContentAt1440: Story = { globals: AT_1440, ...longContent(1440) }
+
 export const LongContentAt1440Dark: Story = {
   globals: { ...AT_1440, theme: "dark" },
-  beforeEach: ({ msw }) => {
-    msw.use(...transportHandlers.overview(LONG_TRANSPORT))
-  },
-  play: async ({ canvas }) => {
-    await countsBesideTheList(canvas, true)
-    await expect(document.documentElement.classList.contains("dark")).toBe(true)
-  },
+  ...longContent(1440),
 }
 
 /** 1920 px: the list takes the added width. */
-export const LongContentAt1920: Story = {
-  globals: AT_1920,
-  beforeEach: ({ msw }) => {
-    msw.use(...transportHandlers.overview(LONG_TRANSPORT))
-  },
-  play: async ({ canvas }) => {
-    await countsBesideTheList(canvas, true)
-  },
+export const LongContentAt1920: Story = { globals: AT_1920, ...longContent(1920) }
+
+export const LongContentAt1920Dark: Story = {
+  globals: { ...AT_1920, theme: "dark" },
+  ...longContent(1920),
 }
 
 /** People travel back, none by the shared transport: unlike an empty journey, the counts stay. */
@@ -180,8 +206,10 @@ export const NobodyShared: Story = {
   },
   play: async ({ canvas }) => {
     await showsHeading("Cesta zpět · 17. 7. 2027")({ canvas })
-    await showsText("Společnou dopravou tento den nikdo necestuje.")
-    await expect(canvas.getByText("Vlastní doprava")).toBeVisible()
+    await showsText("Společnou dopravou zatím nikdo nezvolil.")
+    const summary = within(canvas.getByRole("region", { name: "Souhrn dopravy" }))
+    await expect(summary.getByText("Vlastní doprava")).toBeVisible()
+    await expect(summary.getByText("Doprava neuvedena")).toBeVisible()
     await expect(canvas.queryByText("Na konci termínu nikdo neodjíždí")).not.toBeInTheDocument()
     await expect(
       canvas.queryByRole("button", { name: "Vytisknout seznam" }),

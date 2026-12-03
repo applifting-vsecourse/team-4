@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
-import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
 import { EmptyState } from "@/components/EmptyState"
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
@@ -11,7 +10,7 @@ import { Notice } from "@/components/Notice"
 import { PageSection } from "@/components/PageSection"
 import { RefreshButton } from "@/components/RefreshButton"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatCalendarDate, formatCalendarRange } from "@/lib/date"
@@ -165,48 +164,51 @@ function TripView({
       />
     )
   }
-  // From a medium panel width the counts sit in a narrow column beside the
-  // list, so the people start at the top of the section (S5-T07-4).
+  // As in Platby: the counts in one compact row above the people, who get the
+  // full width. The counts only inform; nothing filters the list.
   return (
-    <div className="@container">
-      <div className="flex flex-col gap-4 @3xl:flex-row @3xl:items-start">
-        <Card className="@3xl:w-64 @3xl:shrink-0">
-          <CardContent>
-            <DefinitionList>
-              <DefinitionRow
-                label="Společná doprava"
-                isEmphasised
-              >
-                <span className="font-mono tabular-nums">{trip.shared}</span>
-              </DefinitionRow>
-              <DefinitionRow label="Vlastní doprava">
-                <span className="font-mono tabular-nums">{trip.own}</span>
-              </DefinitionRow>
-              {trip.unanswered > 0 ? (
-                <DefinitionRow label="Bez volby (starší přihlášky)">
-                  <span className="font-mono tabular-nums">{trip.unanswered}</span>
-                </DefinitionRow>
-              ) : null}
-            </DefinitionList>
-          </CardContent>
+    <div className="space-y-4">
+      <section aria-label="Souhrn dopravy">
+        <Card padding="none">
+          <dl className="grid gap-2 p-3 md:grid-cols-3">
+            <TripCount
+              label="Společná doprava"
+              value={trip.shared}
+            />
+            <TripCount
+              label="Vlastní doprava"
+              value={trip.own}
+            />
+            <TripCount
+              label="Doprava neuvedena"
+              value={trip.unanswered}
+            />
+          </dl>
         </Card>
-        <div className="min-w-0 flex-1">
-          {trip.shared > 0 ? (
-            <TravellersTable
-              travellers={trip.travellers}
-              containerLabel="Cestující společnou dopravou"
-              registrationOf={{ organizationId, eventId }}
-            />
-          ) : (
-            // People travel, only none by the shared transport: unlike an
-            // empty journey, the counts beside it stay.
-            <Notice
-              tone="info"
-              title="Společnou dopravou tento den nikdo necestuje."
-            />
-          )}
-        </div>
-      </div>
+      </section>
+      {trip.shared > 0 ? (
+        <TravellersTable
+          travellers={trip.travellers}
+          containerLabel="Cestující společnou dopravou"
+          registrationOf={{ organizationId, eventId }}
+        />
+      ) : (
+        // People travel, only none by the shared transport: unlike an
+        // empty journey, the counts above stay.
+        <Notice
+          tone="info"
+          title="Společnou dopravou zatím nikdo nezvolil."
+        />
+      )}
+    </div>
+  )
+}
+
+function TripCount({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="min-w-0 rounded-md border p-2.5">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="mt-1 font-mono text-lg font-semibold tabular-nums">{value}</dd>
     </div>
   )
 }
