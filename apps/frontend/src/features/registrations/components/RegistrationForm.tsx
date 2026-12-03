@@ -648,7 +648,9 @@ export function RegistrationForm({
                       conditions={conditions}
                     />
                   ) : null}
-                  {submitError ? (
+                  {/* Changed questions are explained at the answers, where the form moves next;
+                      showing them here too would flash before the move. */}
+                  {submitError && submitError.kind !== "questions" ? (
                     <SubmitErrorAlert
                       error={submitError}
                       hasConditionsField={hasConditions}

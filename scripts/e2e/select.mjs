@@ -18,6 +18,7 @@ export const SPEC_AREAS = {
   'mixed-terms.spec.ts': ['registrations', 'accommodation'],
   'organizer-edit.spec.ts': ['registrations', 'accommodation', 'participant'],
   'transport.spec.ts': ['registrations', 'participant'],
+  'meals.spec.ts': ['meals', 'registrations'],
   'money-path.spec.ts': ['landing', 'events', 'registrations', 'payments'],
   'participant-access.spec.ts': ['participant', 'payments'],
   'participant-notifications.spec.ts': [
@@ -135,6 +136,7 @@ const FOLDER_AREAS = {
   registrations: 'registrations',
   // Správa akce → Doprava reads the registrations (S5-03).
   transport: 'registrations',
+  meals: 'meals',
   payments: 'payments',
   programme: 'programme',
   'participant-access': 'participant',
@@ -150,6 +152,7 @@ const ROUTE_AREAS = [
   [new RegExp(`^${EVENT_ROUTES}(registrations|transport)`), 'registrations'],
   [new RegExp(`^${EVENT_ROUTES}(payments|platby)`), 'payments'],
   [new RegExp(`^${EVENT_ROUTES}programme`), 'programme'],
+  [new RegExp(`^${EVENT_ROUTES}meals`), 'meals'],
   [new RegExp(`^${EVENT_ROUTES}`), 'events'],
   [new RegExp(`^${ORG_ROUTES}`), 'events'],
   [
