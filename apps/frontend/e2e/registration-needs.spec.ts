@@ -142,6 +142,9 @@ test("the participant changes the needs through the registration change", async 
   const review = participant.getByRole("dialog", { name: "Kontrola změn přihlášky" })
   await expect(review.getByRole("cell", { name: "Strava" })).toBeVisible()
   await expect(review.getByRole("cell", { name: "Bez omezení" })).toBeVisible()
+  // The health note is reported cleared, never by its text (#561).
+  await expect(review.getByRole("cell", { name: "Smazáno" })).toBeVisible()
+  await expect(review.getByText(HEALTH)).toHaveCount(0)
   await review.getByRole("button", { name: "Potvrdit změnu" }).click()
 
   await expect(participant.getByRole("heading", { name: event.name, level: 1 })).toBeVisible()
@@ -150,6 +153,10 @@ test("the participant changes the needs through the registration change", async 
   await expect(own.getByText("Vegetariánská")).toBeHidden()
   // An emptied health field is "Neuvedeno", not a confirmation of no limits.
   await expect(own.getByText("Neuvedeno")).toBeVisible()
+  const history = participant.getByRole("button", { name: "Původní a nové hodnoty" })
+  await history.click()
+  await expect(participant.getByRole("cell", { name: "Smazáno" })).toBeVisible()
+  await expect(participant.getByText(HEALTH)).toHaveCount(0)
 
   await openOrganizerDetail(page, event)
   await expect(needsCard(page).getByText("Bez omezení")).toBeVisible()

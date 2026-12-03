@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/EmptyState"
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { Money } from "@/components/Money"
+import { RegistrationCell, RegistrationNameCell } from "@/components/RegistrationRowLink"
 import { nextSort, SortableTableHead, type SortDirection } from "@/components/SortableTableHead"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -15,10 +16,6 @@ import { Table, TableBody, TableHeader, TableRow } from "@/components/ui/table"
 import { formatCalendarDate } from "@/lib/date"
 
 import type { EventPayment } from "@/features/registrations/api/eventRegistrationSchemas"
-import {
-  RegistrationCell,
-  RegistrationNameCell,
-} from "@/features/registrations/components/RegistrationRowLink"
 
 type EventPaymentsTableProps = {
   organizationId: string

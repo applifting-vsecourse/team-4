@@ -6,6 +6,7 @@ import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { Money } from "@/components/Money"
 import { PAYMENT_FILTER_OPTIONS, PaymentStateBadge } from "@/components/PaymentStateBadge"
+import { RegistrationCell, RegistrationNameCell } from "@/components/RegistrationRowLink"
 import { SortableTableHead, type SortDirection } from "@/components/SortableTableHead"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -24,10 +25,6 @@ import type {
   PaymentFilter,
   RegistrationBalance,
 } from "@/features/registrations/api/eventRegistrationSchemas"
-import {
-  RegistrationCell,
-  RegistrationNameCell,
-} from "@/features/registrations/components/RegistrationRowLink"
 
 type Filter = "all" | PaymentFilter
 type Sort = "participant" | "variableSymbol" | "paymentState" | "amountDue" | "paid" | "balance"

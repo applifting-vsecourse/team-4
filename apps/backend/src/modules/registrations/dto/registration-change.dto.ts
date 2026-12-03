@@ -13,8 +13,11 @@ import {
   CHANGEABLE_FIELDS,
   ChangeableField,
   ChangeKind,
+  ChangeNeeds,
+  changeNeedsOf,
   ChangePlan,
   ChangeSummary,
+  HealthChange,
   Money,
   NeedsChange,
   PlannedMove,
@@ -38,7 +41,7 @@ import {
   ChangePreview,
   RegistrationChangeModel,
 } from '@/modules/registrations/repositories/registration-changes.repository';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -312,17 +315,27 @@ export class MoneyDto {
   balanceMinor!: number;
 }
 
-export class NeedsChangeDto {
-  @ApiProperty({ type: RegistrationNeedsDto })
-  original!: RegistrationNeedsDto;
+/** Transport and diet as a change compares them; health is never in a change (#561). */
+export class ChangeNeedsDto extends OmitType(RegistrationNeedsDto, [
+  'health',
+] as const) {
+  /** Picks the fields, so no health text in a stored summary can pass. */
+  static from(needs: ChangeNeeds): ChangeNeedsDto {
+    return changeNeedsOf(needs);
+  }
+}
 
-  @ApiProperty({ type: RegistrationNeedsDto })
-  proposed!: RegistrationNeedsDto;
+export class NeedsChangeDto {
+  @ApiProperty({ type: ChangeNeedsDto })
+  original!: ChangeNeedsDto;
+
+  @ApiProperty({ type: ChangeNeedsDto })
+  proposed!: ChangeNeedsDto;
 
   static from(change: NeedsChange): NeedsChangeDto {
     return {
-      original: RegistrationNeedsDto.from(change.original),
-      proposed: RegistrationNeedsDto.from(change.proposed),
+      original: ChangeNeedsDto.from(change.original),
+      proposed: ChangeNeedsDto.from(change.proposed),
     };
   }
 }
@@ -370,9 +383,19 @@ export class ChangeSummaryDto {
   @ApiProperty({
     type: NeedsChangeDto,
     nullable: true,
-    description: 'Transport, diet and health (F63); null when they stay.',
+    description: 'Transport and diet (F63); null when they stay.',
   })
   needs!: NeedsChangeDto | null;
+
+  @ApiProperty({
+    enum: ['added', 'changed', 'cleared'],
+    nullable: true,
+    type: String,
+    description:
+      'How the health note changed; null when it stayed. The text itself is ' +
+      'never part of a change: it is saved at once, without approval (#561).',
+  })
+  health!: HealthChange | null;
 
   @ApiProperty({ type: [PlannedTermDto], description: 'By term start.' })
   terms!: PlannedTermDto[];
@@ -388,6 +411,7 @@ export class ChangeSummaryDto {
       values: summary.values.map((value) => ({ ...value })),
       answers: (summary.answers ?? []).map((change) => ({ ...change })),
       needs: summary.needs && NeedsChangeDto.from(summary.needs),
+      health: summary.health ?? null,
       terms: summary.terms.map((term: PlannedTerm) => ({ ...term })),
       original: { ...summary.original },
       proposed: { ...summary.proposed },

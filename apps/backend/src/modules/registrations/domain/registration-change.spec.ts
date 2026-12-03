@@ -1,6 +1,7 @@
 import { RegistrationTermResult } from '@/modules/registrations/domain/registration';
 import {
   ChangeMode,
+  changeNeedsOf,
   ChangeProposal,
   ChangeSubject,
   EventTermInfo,
@@ -203,14 +204,57 @@ describe('planChange', () => {
     expect(plan.kinds).toEqual(['data']);
     expect(plan.summary.values).toEqual([]);
     expect(plan.summary.needs).toEqual({
-      original: NO_NEEDS,
-      proposed: {
-        ...needs,
-        diet: ['vegetarian', 'vegan'],
-        health: 'Astma',
-      },
+      original: changeNeedsOf(NO_NEEDS),
+      proposed: changeNeedsOf({ ...needs, diet: ['vegetarian', 'vegan'] }),
     });
     expect(plan.summary.terms.map((t) => t.termId)).toEqual(['t1', 't2']);
+    // Health is saved at once and only its kind is kept (#561).
+    expect(plan.health).toBe('Astma');
+    expect(plan.summary.health).toBe('added');
+    expect(JSON.stringify(plan.summary)).not.toContain('Astma');
+  });
+
+  describe('health (#561)', () => {
+    const withNote = { ...PLAIN, needs: { ...NO_NEEDS, health: 'Astma' } };
+    const healthOf = (health: string) =>
+      planChange(
+        withNote,
+        proposal({ needs: { ...NO_NEEDS, health } }),
+        events(),
+        14,
+        NOW,
+      );
+
+    it('never waits for approval when only the note changes', () => {
+      const cleared = healthOf('  ');
+      expect(cleared.requiresApproval).toBe(false);
+      expect(cleared.kinds).toEqual(['data']);
+      expect(cleared.health).toBe('');
+      expect(cleared.summary).toMatchObject({
+        values: [],
+        needs: null,
+        health: 'cleared',
+        terms: [],
+      });
+      expect(healthOf('Astma, pyl').summary.health).toBe('changed');
+    });
+
+    it('keeps the note when the proposal leaves health out', () => {
+      const needs = changeNeedsOf({ ...NO_NEEDS, dietNote: 'Bez ořechů' });
+      const plan = planChange(withNote, proposal({ needs }), events(), 14, NOW);
+      expect(plan.health).toBeNull();
+      expect(plan.summary.health).toBeNull();
+      expect(plan.summary.needs?.proposed.dietNote).toBe('Bez ořechů');
+      expect(() =>
+        planChange(
+          withNote,
+          proposal({ needs: changeNeedsOf(NO_NEEDS) }),
+          events(),
+          14,
+          NOW,
+        ),
+      ).toThrow(new InvalidChangeError('no_change'));
+    });
   });
 
   it('takes the same needs as no change, and clearing them as one', () => {
@@ -231,7 +275,7 @@ describe('planChange', () => {
       null,
       NOW,
     );
-    expect(cleared.summary.needs?.proposed).toEqual(NO_NEEDS);
+    expect(cleared.summary.needs?.proposed).toEqual(changeNeedsOf(NO_NEEDS));
     expect(cleared.requiresApproval).toBe(false);
   });
 

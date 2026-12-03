@@ -17,6 +17,7 @@ import {
   RegistrationHardAttributeAnswers,
 } from '@/modules/accommodation/services/hard-attribute-answers';
 import { TermDecisionService } from '@/modules/accommodation/services/term-decision.service';
+import { TermFeasibility } from '@/modules/accommodation/services/term-feasibility';
 import {
   CreatedEvent,
   createEvent,
@@ -71,6 +72,7 @@ beforeAll(async () => {
       TermEvaluationRepository,
       AccommodationEvaluationService,
       AccommodationEvaluationRepository,
+      TermFeasibility,
       {
         provide: HardAttributeAnswers,
         useClass: RegistrationHardAttributeAnswers,

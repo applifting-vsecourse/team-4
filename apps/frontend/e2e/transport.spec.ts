@@ -65,20 +65,20 @@ test("following terms are one stay, a separate stay travels again, and a cancell
   // Both arrive together at Turnus 1.
   await openTrip(page, event, 0, "there")
   await expect(travellers(page)).toHaveCount(3)
-  await expect(travellers(page).nth(1)).toContainText("Nováková Anna")
-  await expect(travellers(page).nth(2)).toContainText("Svoboda Petr")
+  await expect(travellers(page).nth(1)).toContainText("Anna Nováková")
+  await expect(travellers(page).nth(2)).toContainText("Petr Svoboda")
 
   // Anna stays on into Turnus 2; Petr leaves by himself.
   await openTrip(page, event, 0, "back")
-  await expect(page.getByText("Společnou dopravou tento den nikdo necestuje.")).toBeVisible()
+  await expect(page.getByText("Společnou dopravou zatím nikdo nezvolil.")).toBeVisible()
   await openTrip(page, event, 1, "there")
   await expect(page.getByText("Na začátek termínu nikdo nepřijíždí")).toBeVisible()
   await openTrip(page, event, 1, "back")
-  await expect(travellers(page).nth(1)).toContainText("Nováková Anna")
+  await expect(travellers(page).nth(1)).toContainText("Anna Nováková")
 
   // Petr's separate stay uses the same choice: there together, back by himself.
   await openTrip(page, event, 2, "there")
-  await expect(travellers(page).nth(1)).toContainText("Svoboda Petr")
+  await expect(travellers(page).nth(1)).toContainText("Petr Svoboda")
 
   // Anna leaves Turnus 2: after a refresh she departs at the end of Turnus 1.
   await page.goto(
@@ -88,7 +88,7 @@ test("following terms are one stay, a separate stay travels again, and a cancell
     await page.getByRole("checkbox", { name: /^Turnus 2/ }).uncheck()
   })
   await openTrip(page, event, 0, "back")
-  await expect(travellers(page).nth(1)).toContainText("Nováková Anna")
+  await expect(travellers(page).nth(1)).toContainText("Anna Nováková")
 })
 
 test("a participant's change inside the threshold waits for approval before it reaches the list", async ({
@@ -117,7 +117,7 @@ test("a participant's change inside the threshold waits for approval before it r
 
   // Until approved, the original choice stays on the list.
   await openTrip(page, event, 0, "back")
-  await expect(travellers(page).nth(1)).toContainText("Nováková Jana")
+  await expect(travellers(page).nth(1)).toContainText("Jana Nováková")
 
   await page.goto(
     `/organizations/${event.organizationId}/events/${event.eventId}/registrations/${registration.id}`,
@@ -125,7 +125,7 @@ test("a participant's change inside the threshold waits for approval before it r
   await page.getByRole("button", { name: "Schválit" }).click()
   await expect(page.getByRole("button", { name: "Schválit" })).toHaveCount(0)
   await openTrip(page, event, 0, "back")
-  await expect(page.getByText("Společnou dopravou tento den nikdo necestuje.")).toBeVisible()
+  await expect(page.getByText("Společnou dopravou zatím nikdo nezvolil.")).toBeVisible()
 })
 
 test("another organizer sees neither the page nor the list", async ({ page, browser }) => {

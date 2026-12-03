@@ -82,7 +82,7 @@ export type ApiError = {
   code: ApiErrorCode | null
   field: string | null
   message: string | null
-  /** Terms a refused capacity change would drop below their confirmed participants. */
+  /** Terms whose confirmed participants a refused room change would no longer fit. */
   conflicts: CapacityConflict[]
 }
 
@@ -91,6 +91,11 @@ export type CapacityConflict = {
   termLabel: string
   proposedCapacity: number
   confirmedParticipants: number
+  /**
+   * Too few beds, or rooms the accommodation rules cannot fill with the
+   * confirmed participants (#560); absent is too few beds.
+   */
+  reason?: "capacity" | "incompatible_rooms"
 }
 
 const isConflict = (item: unknown): item is CapacityConflict => {
@@ -105,7 +110,15 @@ const isConflict = (item: unknown): item is CapacityConflict => {
 }
 
 const readConflicts = (value: unknown): CapacityConflict[] =>
-  Array.isArray(value) ? value.filter(isConflict) : []
+  Array.isArray(value)
+    ? value.filter(isConflict).map((conflict) => ({
+        termId: conflict.termId,
+        termLabel: conflict.termLabel,
+        proposedCapacity: conflict.proposedCapacity,
+        confirmedParticipants: conflict.confirmedParticipants,
+        reason: conflict.reason === "incompatible_rooms" ? "incompatible_rooms" : "capacity",
+      }))
+    : []
 
 /**
  * Reads the `code` and `field` the API puts next to its message. ky reads the

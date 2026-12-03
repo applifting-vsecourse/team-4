@@ -1,4 +1,12 @@
-import { useState, type FormEvent } from "react"
+import { useMemo } from "react"
+import { zodResolver } from "@hookform/resolvers/zod"
+import {
+  Controller,
+  useForm,
+  useWatch,
+  type FieldErrors,
+  type UseFormReturn,
+} from "react-hook-form"
 
 import { DialogActions } from "@/components/DialogActions"
 import { FormError } from "@/components/FormError"
@@ -12,12 +20,19 @@ import {
 import {
   Field,
   FieldDescription,
-  FieldError,
   FieldGroup,
   FieldLabel,
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 
@@ -26,7 +41,11 @@ import {
   CapacityConflictAlert,
   type CapacityConflict,
 } from "@/features/rooms/components/CapacityConflictAlert"
-import { readRoomForm } from "@/features/rooms/lib/roomSettings"
+import {
+  readRoomForm,
+  roomFormSchema,
+  type RoomFormValues,
+} from "@/features/rooms/lib/roomSettings"
 
 /** The settings of a room in one term, as entered. */
 export type RoomTermSetting = {
@@ -81,7 +100,7 @@ export function RoomCapacityDialog({
       open={isOpen}
       onOpenChange={onOpenChange}
     >
-      <DialogContent>
+      <DialogContent className="max-h-11/12 overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{isEdit ? `Upravit pokoj ${label}` : "Nový pokoj"}</DialogTitle>
           <DialogDescription className="sr-only">
@@ -124,110 +143,123 @@ function RoomCapacityForm({
   isSaving,
   onSubmit,
 }: RoomCapacityFormProps) {
-  const [label, setLabel] = useState(initialLabel)
-  const [terms, setTerms] = useState(initialTerms)
-  const [defaultBeds, setDefaultBeds] = useState("")
   // The default is offered when adding a room to more than one term.
   const hasDefault = !isEdit && initialTerms.length > 1
-  const [validationLabelError, setValidationLabelError] = useState<string>()
-  // A server refusal belongs to the label it was given for.
-  const [refusedLabel, setRefusedLabel] = useState(initialLabel)
-  const labelError =
-    validationLabelError ?? (label.trim() === refusedLabel.trim() ? serverLabelError : undefined)
-
-  const change = (termId: string, patch: Partial<RoomTermSetting>) =>
-    setTerms((current) =>
-      current.map((term) => (term.termId === termId ? { ...term, ...patch } : term)),
-    )
+  // Refused by the server; it is cleared by correcting the label or by the next attempt.
+  const refused = useMemo<FieldErrors<RoomFormValues> | undefined>(
+    () => (serverLabelError ? { label: { type: "server", message: serverLabelError } } : undefined),
+    [serverLabelError],
+  )
+  const form = useForm<RoomFormValues>({
+    resolver: zodResolver(roomFormSchema),
+    defaultValues: { label: initialLabel, defaultBeds: "", terms: initialTerms },
+    errors: refused,
+  })
+  const { setValue, clearErrors } = form
+  const terms = useWatch({ control: form.control, name: "terms" })
 
   // The default fills every term whose base beds were not typed separately.
   const changeDefault = (value: string) => {
-    setDefaultBeds(value)
-    setTerms((current) =>
-      current.map((term) =>
-        term.isBedsCustom ? term : { ...term, beds: value, bedsError: undefined },
-      ),
-    )
+    terms.forEach((term, index) => {
+      if (term.isBedsCustom) return
+      setValue(`terms.${index}.beds`, value)
+      clearErrors(`terms.${index}.beds`)
+    })
   }
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    const result = readRoomForm(label, terms)
-    if ("input" in result) {
-      setValidationLabelError(undefined)
-      setRefusedLabel(label.trim())
-      onSubmit?.(result.input)
-      return
-    }
-    setValidationLabelError(result.labelError)
-    setTerms(result.terms)
+  const submit = (values: RoomFormValues) => {
+    const result = readRoomForm(values.label, values.terms)
+    if ("input" in result) onSubmit?.(result.input)
   }
 
   return (
-    <form
-      noValidate
-      className="space-y-6"
-      onSubmit={submit}
-    >
-      {conflicts?.length ? <CapacityConflictAlert conflicts={conflicts} /> : null}
-      {errorMessage ? <FormError message={errorMessage} /> : null}
+    <Form {...form}>
+      <form
+        noValidate
+        className="space-y-4"
+        onSubmit={form.handleSubmit(submit)}
+      >
+        {conflicts?.length ? <CapacityConflictAlert conflicts={conflicts} /> : null}
+        {errorMessage ? <FormError message={errorMessage} /> : null}
 
-      <Field data-invalid={labelError ? true : undefined}>
-        <FieldLabel htmlFor="room-label">Označení</FieldLabel>
-        <Input
-          id="room-label"
-          placeholder="např. Chatka 1"
-          value={label}
-          aria-invalid={labelError ? true : undefined}
-          onChange={(event) => {
-            setLabel(event.target.value)
-            setValidationLabelError(undefined)
-          }}
+        <FormField
+          control={form.control}
+          name="label"
+          render={({ field, fieldState }) => (
+            <FormItem>
+              <FormLabel>Označení</FormLabel>
+              <FormControl>
+                <Input
+                  placeholder="např. Chatka 1"
+                  {...field}
+                  onChange={(event) => {
+                    field.onChange(event)
+                    // A server refusal belongs to the label it was given for, also before a resend.
+                    clearErrors("label")
+                  }}
+                />
+              </FormControl>
+              {fieldState.error ? <FormMessage /> : null}
+            </FormItem>
+          )}
         />
-        {labelError ? <FieldError>{labelError}</FieldError> : null}
-      </Field>
 
-      {hasDefault ? (
-        <Field>
-          <FieldLabel htmlFor="room-default-beds">Výchozí základní lůžka</FieldLabel>
-          <Input
-            id="room-default-beds"
-            inputMode="numeric"
-            value={defaultBeds}
-            placeholder="0"
-            onFocus={(event) => event.target.select()}
-            onChange={(event) => changeDefault(event.target.value)}
+        {hasDefault ? (
+          <FormField
+            control={form.control}
+            name="defaultBeds"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Výchozí základní lůžka</FormLabel>
+                <FormControl>
+                  <Input
+                    inputMode="numeric"
+                    placeholder="0"
+                    onFocus={(event) => event.target.select()}
+                    {...field}
+                    onChange={(event) => {
+                      field.onChange(event)
+                      changeDefault(event.target.value)
+                    }}
+                  />
+                </FormControl>
+                <FieldDescription>
+                  Předvyplní se ve všech termínech, upravit ji můžete jen u termínu, který se liší.
+                </FieldDescription>
+              </FormItem>
+            )}
           />
-          <FieldDescription>
-            Předvyplní se ve všech termínech, upravit ji můžete jen u termínu, který se liší.
-          </FieldDescription>
-        </Field>
-      ) : null}
+        ) : null}
 
-      {terms.map((term) => (
-        <TermSettingFields
-          key={term.termId}
-          term={term}
-          onChange={(patch) => change(term.termId, patch)}
+        {terms.map((term, index) => (
+          <TermSettingFields
+            key={term.termId}
+            form={form}
+            index={index}
+            term={term}
+          />
+        ))}
+
+        <DialogActions
+          submitLabel="Uložit"
+          isPending={isSaving}
         />
-      ))}
-
-      <DialogActions
-        submitLabel="Uložit"
-        isPending={isSaving}
-      />
-    </form>
+      </form>
+    </Form>
   )
 }
 
 // Switching a term off disables its bed fields; the entered values stay.
 function TermSettingFields({
+  form,
+  index,
   term,
-  onChange,
 }: {
-  term: RoomTermSetting
-  onChange: (patch: Partial<RoomTermSetting>) => void
+  form: UseFormReturn<RoomFormValues>
+  index: number
+  term: RoomFormValues["terms"][number]
 }) {
+  const isOff = !term.isAvailable
   return (
     <FieldSet>
       <FieldLegend variant="label">
@@ -235,57 +267,65 @@ function TermSettingFields({
         <span className="ml-2 font-normal text-muted-foreground">{term.dates}</span>
       </FieldLegend>
       <FieldGroup>
-        <Field orientation="horizontal">
-          <Switch
-            id={`${term.termId}-available`}
-            checked={term.isAvailable}
-            onCheckedChange={(isAvailable) => onChange({ isAvailable })}
-          />
-          <FieldLabel htmlFor={`${term.termId}-available`}>Dostupný v termínu</FieldLabel>
-        </Field>
+        <Controller
+          control={form.control}
+          name={`terms.${index}.isAvailable`}
+          render={({ field }) => (
+            <Field orientation="horizontal">
+              <Switch
+                id={`${term.termId}-available`}
+                checked={field.value}
+                onCheckedChange={field.onChange}
+                onBlur={field.onBlur}
+                ref={field.ref}
+              />
+              <FieldLabel htmlFor={`${term.termId}-available`}>Dostupný v termínu</FieldLabel>
+            </Field>
+          )}
+        />
         <div className="grid grid-cols-2 gap-4">
-          <Field
-            data-disabled={term.isAvailable ? undefined : true}
-            data-invalid={term.bedsError ? true : undefined}
-          >
-            <FieldLabel htmlFor={`${term.termId}-beds`}>Základní lůžka</FieldLabel>
-            <Input
-              id={`${term.termId}-beds`}
-              inputMode="numeric"
-              value={term.beds}
-              placeholder="0"
-              disabled={!term.isAvailable}
-              onFocus={(event) => event.target.select()}
-              aria-invalid={term.bedsError ? true : undefined}
-              onChange={(event) =>
-                onChange({
-                  beds: event.target.value,
-                  bedsError: undefined,
-                  isBedsCustom: event.target.value.trim() !== "",
-                })
-              }
-            />
-            {term.bedsError ? <FieldError>{term.bedsError}</FieldError> : null}
-          </Field>
-          <Field
-            data-disabled={term.isAvailable ? undefined : true}
-            data-invalid={term.extraBedsError ? true : undefined}
-          >
-            <FieldLabel htmlFor={`${term.termId}-extra-beds`}>Přistýlky</FieldLabel>
-            <Input
-              id={`${term.termId}-extra-beds`}
-              inputMode="numeric"
-              value={term.extraBeds}
-              placeholder="0"
-              disabled={!term.isAvailable}
-              onFocus={(event) => event.target.select()}
-              aria-invalid={term.extraBedsError ? true : undefined}
-              onChange={(event) =>
-                onChange({ extraBeds: event.target.value, extraBedsError: undefined })
-              }
-            />
-            {term.extraBedsError ? <FieldError>{term.extraBedsError}</FieldError> : null}
-          </Field>
+          <FormField
+            control={form.control}
+            name={`terms.${index}.beds`}
+            render={({ field, fieldState }) => (
+              <FormItem data-disabled={isOff ? true : undefined}>
+                <FormLabel>Základní lůžka</FormLabel>
+                <FormControl>
+                  <Input
+                    inputMode="numeric"
+                    placeholder="0"
+                    disabled={isOff}
+                    onFocus={(event) => event.target.select()}
+                    {...field}
+                    onChange={(event) => {
+                      field.onChange(event)
+                      form.setValue(`terms.${index}.isBedsCustom`, event.target.value.trim() !== "")
+                    }}
+                  />
+                </FormControl>
+                {fieldState.error ? <FormMessage /> : null}
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name={`terms.${index}.extraBeds`}
+            render={({ field, fieldState }) => (
+              <FormItem data-disabled={isOff ? true : undefined}>
+                <FormLabel>Přistýlky</FormLabel>
+                <FormControl>
+                  <Input
+                    inputMode="numeric"
+                    placeholder="0"
+                    disabled={isOff}
+                    onFocus={(event) => event.target.select()}
+                    {...field}
+                  />
+                </FormControl>
+                {fieldState.error ? <FormMessage /> : null}
+              </FormItem>
+            )}
+          />
         </div>
       </FieldGroup>
     </FieldSet>

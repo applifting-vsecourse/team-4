@@ -19,6 +19,7 @@ import {
   changedFields,
   ChangeKind,
   ChangeMode,
+  changeNeedsOf,
   ChangePlan,
   ChangeProposal,
   ChangeSubject,
@@ -216,6 +217,7 @@ const toModel = (
       answers: summary.answers ?? [],
       // Summaries stored before F63 have no needs.
       needs: summary.needs ?? null,
+      health: summary.health ?? null,
       terms: summary.terms,
       original: summary.original,
       proposed: summary.proposed,
@@ -232,10 +234,67 @@ const toModel = (
   };
 };
 
-const storedSummary = (plan: ChangePlan): Prisma.InputJsonValue =>
+const storedSummary = (
+  plan: Pick<ChangePlan, 'kinds' | 'summary'>,
+): Prisma.InputJsonValue =>
   JSON.parse(
     JSON.stringify({ kinds: plan.kinds, ...plan.summary }),
   ) as Prisma.InputJsonValue;
+
+/**
+ * The proposal as a change keeps it: without the health text, which is saved
+ * at once and never waits in a request or stays in the history (#561).
+ */
+const storedProposal = (
+  proposal: ChangeProposal,
+  baseVersion: number,
+): Prisma.InputJsonValue => {
+  return JSON.parse(
+    JSON.stringify({
+      ...proposal,
+      ...(proposal.needs ? { needs: changeNeedsOf(proposal.needs) } : {}),
+      baseVersion,
+    }),
+  ) as Prisma.InputJsonValue;
+};
+
+/** Whether the change does nothing but change the health note. */
+const changesOnlyHealth = (plan: ChangePlan): boolean =>
+  plan.health !== null &&
+  plan.summary.values.length === 0 &&
+  (plan.summary.answers ?? []).length === 0 &&
+  plan.summary.needs === null &&
+  plan.summary.terms.length === 0;
+
+/** The part of a change that waits for approval: everything but health. */
+const withoutHealth = (plan: ChangePlan): ChangePlan => {
+  const changesData =
+    plan.summary.values.length > 0 ||
+    (plan.summary.answers ?? []).length > 0 ||
+    plan.summary.needs !== null;
+  return {
+    ...plan,
+    kinds: changesData ? plan.kinds : plan.kinds.filter((k) => k !== 'data'),
+    health: null,
+    summary: { ...plan.summary, health: null },
+  };
+};
+
+/** The health part of a change, applied at once: no term or amount changes. */
+const healthOnly = (
+  plan: ChangePlan,
+): Pick<ChangePlan, 'kinds' | 'summary'> => ({
+  kinds: ['data'],
+  summary: {
+    values: [],
+    answers: [],
+    needs: null,
+    health: plan.summary.health,
+    terms: [],
+    original: plan.summary.original,
+    proposed: plan.summary.original,
+  },
+});
 
 /**
  * A change of answers holds the questions as they are until it commits: the
@@ -384,13 +443,15 @@ export class RegistrationChangesRepository {
       select: snapshotSelect,
     });
     if (!snapshot) return { kind: 'not_found' };
-    if (await this.hasPending(this.prisma, registrationId)) {
-      return { kind: 'change_pending' };
-    }
+    const isPending = await this.hasPending(this.prisma, registrationId);
     try {
       const plan = await this.plan(this.prisma, snapshot, proposal, new Date());
+      // A waiting request blocks every change but the health note (#561).
+      if (isPending && !changesOnlyHealth(plan))
+        return { kind: 'change_pending' };
       return { kind: 'preview', preview: { version: snapshot.version, plan } };
     } catch (error) {
+      if (isPending) return { kind: 'change_pending' };
       return invalid(error);
     }
   }
@@ -423,16 +484,22 @@ export class RegistrationChangesRepository {
         select: snapshotSelect,
       });
       if (snapshot.version !== input.expectedVersion) return { kind: 'stale' };
-      if (await this.hasPending(tx, registrationId)) {
-        return { kind: 'change_pending' };
-      }
+      const isPending = await this.hasPending(tx, registrationId);
 
       let plan: ChangePlan;
       try {
         await this.lockTerms(tx, snapshot, input.proposal);
         plan = await this.plan(tx, snapshot, input.proposal, now);
       } catch (error) {
+        if (isPending) return { kind: 'change_pending' };
         return invalid(error);
+      }
+      // A waiting request blocks every change but the health note, which is
+      // saved at once and leaves the request to its approval (#561).
+      if (isPending) {
+        if (!changesOnlyHealth(plan)) return { kind: 'change_pending' };
+        const change = await this.saveHealth(tx, snapshot, plan, now, null);
+        return { kind: 'applied', change };
       }
       if (plan.moves.some((move) => needsConsent(move))) {
         return { kind: 'release_consent_required', plan };
@@ -442,16 +509,22 @@ export class RegistrationChangesRepository {
       }
 
       if (plan.requiresApproval) {
+        // The health note does not wait: it is saved now, and the request is
+        // made on the registration as it is after that. A note alone touches
+        // no term, so it never gets here and `waiting` always holds a change.
+        const baseVersion =
+          plan.health === null
+            ? snapshot.version
+            : (await this.saveHealth(tx, snapshot, plan, now, null),
+              snapshot.version + 1);
+        const waiting = withoutHealth(plan);
         const row = await tx.registrationChange.create({
           data: {
             registrationId,
             eventId: snapshot.eventId,
             status: 'pending',
-            proposal: {
-              ...input.proposal,
-              baseVersion: snapshot.version,
-            } as unknown as Prisma.InputJsonValue,
-            summary: storedSummary(plan),
+            proposal: storedProposal(input.proposal, baseVersion),
+            summary: storedSummary(waiting),
           },
           select: changeSelect,
         });
@@ -462,7 +535,7 @@ export class RegistrationChangesRepository {
           changeId: row.id,
           proposal: plan.summary.terms,
         });
-        return { kind: 'requested', change: toModel(row, plan) };
+        return { kind: 'requested', change: toModel(row, waiting) };
       }
       await this.apply(tx, snapshot, plan, now);
       const row = await tx.registrationChange.create({
@@ -471,10 +544,7 @@ export class RegistrationChangesRepository {
           eventId: snapshot.eventId,
           status: 'applied',
           decidedAt: now,
-          proposal: {
-            ...input.proposal,
-            baseVersion: snapshot.version,
-          } as unknown as Prisma.InputJsonValue,
+          proposal: storedProposal(input.proposal, snapshot.version),
           summary: storedSummary(plan),
         },
         select: changeSelect,
@@ -579,10 +649,7 @@ export class RegistrationChangesRepository {
           status: 'applied',
           decidedAt: now,
           authorId,
-          proposal: {
-            ...input.proposal,
-            baseVersion: snapshot.version,
-          } as unknown as Prisma.InputJsonValue,
+          proposal: storedProposal(input.proposal, snapshot.version),
           summary: storedSummary(plan),
         },
         select: changeSelect,
@@ -720,6 +787,48 @@ export class RegistrationChangesRepository {
     return pending > 0;
   }
 
+  /**
+   * Saves the health note of a change at once and records it with its kind
+   * only, never the text (#561). A waiting request made on the registration
+   * as it was moves on to the new version: it never holds health, so the
+   * note cannot be undone by approving it, and its approval stays possible.
+   * A form opened before still finds the registration changed.
+   */
+  private async saveHealth(
+    tx: Db,
+    snapshot: Snapshot,
+    plan: ChangePlan,
+    now: Date,
+    authorId: string | null,
+  ): Promise<RegistrationChangeModel> {
+    await tx.registration.update({
+      where: { id: snapshot.id },
+      data: { health: plan.health as string, version: { increment: 1 } },
+    });
+    await tx.$executeRaw`
+      UPDATE "registration_change"
+      SET "proposal" = jsonb_set("proposal", '{baseVersion}', to_jsonb(${snapshot.version + 1}::int))
+      WHERE "registrationId" = ${snapshot.id}::uuid
+        AND "status" = 'pending'
+        AND ("proposal"->>'baseVersion')::int = ${snapshot.version}`;
+    const row = await tx.registrationChange.create({
+      data: {
+        registrationId: snapshot.id,
+        eventId: snapshot.eventId,
+        status: 'applied',
+        decidedAt: now,
+        authorId,
+        proposal: storedProposal(
+          { moves: [], cancelledTermIds: [] },
+          snapshot.version,
+        ),
+        summary: storedSummary(healthOnly(plan)),
+      },
+      select: changeSelect,
+    });
+    return toModel(row);
+  }
+
   /** Terms the change reads or writes, in id order. */
   private async lockTerms(
     tx: Db,
@@ -834,7 +943,11 @@ export class RegistrationChangesRepository {
     const fields = changedFields(plan.summary);
     await tx.registration.update({
       where: { id: snapshot.id },
-      data: { ...fields, version: { increment: 1 } },
+      data: {
+        ...fields,
+        ...(plan.health === null ? {} : { health: plan.health }),
+        version: { increment: 1 },
+      },
     });
     if (fields.gender !== undefined)
       await answerChanged(tx, snapshot.id, GENDER_ATTRIBUTE);

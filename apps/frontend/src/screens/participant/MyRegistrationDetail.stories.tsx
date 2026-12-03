@@ -17,6 +17,7 @@ import {
 import { NO_QUESTIONS } from "@/features/registrations/fixtures/questions"
 import {
   CANCEL_ALL_SUMMARY,
+  HEALTH_CLEARED_SUMMARY,
   makeChangePreview,
   makeOwnChange,
 } from "@/features/registrations/fixtures/registrationChanges"
@@ -202,6 +203,38 @@ export const RequestApproved: Story = {
     await userEvent.click(await screen.findByRole("button", { name: "Žádosti o změnu (1)" }))
     await showsText("Schváleno")
     await showsText("Historie změn")
+  },
+}
+
+/** A cleared health note: the history says so, never what it said (#561). */
+export const HealthClearedInHistory: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...registrationHandlers.ownRegistration({
+        ...OWN_REGISTRATION,
+        needs: { ...OWN_REGISTRATION.needs, health: "" },
+      }),
+      ...registrationHandlers.ownChanges([
+        makeOwnChange({
+          status: "applied",
+          kinds: ["data"],
+          summary: HEALTH_CLEARED_SUMMARY,
+          decidedAt: "2027-03-12T08:30:00.000Z",
+        }),
+      ]),
+    )
+  },
+  play: async ({ canvas }) => {
+    const history = within(
+      (await canvas.findByText("Historie změn")).closest<HTMLElement>('[data-slot="card"]')!,
+    )
+    await userEvent.click(history.getByRole("button", { name: "Původní a nové hodnoty" }))
+    const row = (await history.findByText("Zdravotní omezení")).closest("tr")!
+    await expect(row).toHaveTextContent("Uvedeno")
+    await expect(row).toHaveTextContent("Smazáno")
+    await expect(canvas.queryByText(/inhalátor/)).not.toBeInTheDocument()
+    // Closed again: the comparison table overflows the narrow aside.
+    await userEvent.click(history.getByRole("button", { name: "Původní a nové hodnoty" }))
   },
 }
 

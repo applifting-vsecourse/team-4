@@ -212,23 +212,48 @@ SELECT id FROM event_term WHERE id = ANY($termIds) ORDER BY id FOR UPDATE;
   capacity decides nothing on submit: the organizer confirms or waitlists from the
   term evaluation (spec v4 §3), so a full or bed-less term is saved the same way. A
   participant's move (§3.13) also lands in `pending`.
-- **Room edit/delete/availability change (S2-05):** lock **all terms of the event**
-  (sorted by id), not just the terms the room touches. Recompute, and reject if any
-  `capacity_after < confirmed`.
-- **Future** manual confirm, cancel, promotion and offers (F10, F14, F16) use the same
-  lock.
+- **Confirmation of a participant (S3-02):** check, then write. The check (below) reads
+  the term at its `accommodation_term_state.inputVersion` without a lock. The write locks
+  **only its own term row**, then that term's state row (`FOR UPDATE`), and saves only if
+  the version is still the one checked; otherwise it checks again, at most three times,
+  and then refuses with 409 `term_changed`. A proposal confirmed as a whole (Potvrdit
+  všechny vhodné) compares the version of its run the same way.
+- **Room edit/delete/availability change (S2-05, #560):** check, then write. The check
+  covers every term in which the room loses beds or availability (`shrunkTerms`); adding
+  a room, adding beds or renaming checks nothing. The write locks the event row
+  (`FOR SHARE`) and **all terms of the event** (sorted by id), compares the `inputVersion`
+  of the checked terms (retrying like a confirmation), applies the change, bumps the
+  `inputVersion` and layout version of every term, and still refuses any
+  `capacity_after < confirmed` that the change lowered. Every refusal rolls the whole
+  change back.
+- **The check** is `TermFeasibility` (accommodation module), the one rule for "do the
+  confirmed participants still fit": the phase-1 solve of the confirmed set (with the
+  person being confirmed), rooms split by the hard attribute. More people than beds is
+  `no_capacity` and a term without a hard attribute fits by the count, without solving.
+  A refusal is 409 `no_capacity` / `incompatible_rooms` for a confirmation and
+  `capacity_below_confirmed` / `incompatible_rooms` for a room change, which lists each
+  term with its `reason`. A check that does not finish (solver timeout) is 503
+  `check_unavailable` and saves nothing. The solver never runs under a lock.
+- **A term that did not fit already** (data from before #560) is not blamed on a room
+  change: the change is allowed unless it lowers that term's beds below the confirmed
+  participants, so corrections can be made one room at a time.
+- **Future** cancel, promotion and offers (F14, F16) use the term row lock too.
 
 **Lock scope rule.** A new submission locks only its own terms: it never frees a bed, so
-it cannot affect other terms. Every other capacity write locks all terms of the event up
-front, in id order, because promotion (F16) can move a bed between any two terms. A
-partial lock that later grows into a full one can deadlock against another writer, so
-never lock "what I need so far" and extend it later.
+it cannot affect other terms. A confirmation locks only its own term: it takes a bed in
+that term alone, and the term row lock serializes it with room writes, which lock every
+term of the event; the `inputVersion` catches what changed between its check and its
+write. Room writes lock all terms of the event up front, in id order. A partial lock that
+later grows into a full one can deadlock against another writer, so never lock "what I
+need so far" and extend it later.
 
 **Who holds a bed.** Today only `confirmed` does. Later states (`offered`, F16) hold a
 bed too, so write the capacity query as "holders of a bed" in one place instead of
 repeating `status = 'confirmed'`. Staff reservations and accessible rooms (F11, F12)
 turn "free = capacity − confirmed" into a feasibility check, so keep the capacity logic
-in one domain function that every write goes through.
+in one domain function that every write goes through: `TermFeasibility` (#560). Bed
+totals are summed by one function, `bedTotals`, for the rooms overview, the checks and the
+term evaluation alike.
 
 Why this design: it is correct under the default `READ COMMITTED` isolation, easy to
 reason about and test (T4 fires real concurrent requests at the last bed), and keeps a
@@ -404,6 +429,15 @@ cancel single terms or the whole registration.
   `summary` is worked out live for a pending request and frozen when it is decided. A partial
   unique index allows one `pending` row per registration, and `decidedAt` is set exactly when
   the status is not `pending`. Rows are never deleted.
+- **Health note (#561).** A change never stores the health text: `summary.needs` holds
+  transport and diet only, `summary.health` how the note changed (`added`, `changed`,
+  `cleared` or null) and `proposal.needs` has no `health`. The note is saved at once, also
+  while a request waits and also when the rest of the change needs approval; it is then
+  recorded as an `applied` change of its own. Saving it bumps `version` and moves a waiting
+  request made on the previous version to the new one (`proposal.baseVersion`), so the request
+  stays approvable and, holding no health, cannot write an old note back. A form opened before
+  the note changed is refused as stale. A cleared note is gone from the registration and from
+  every change.
 - **Nothing is reserved or changed while pending.** Data, participation, capacity and balance
   stay as they were until approval; the target term is not held.
 - **Version.** `registration.version` is bumped by every executed change. A proposal carries
@@ -569,13 +603,13 @@ current data; a run only proposes and never changes a participation, a debt or a
 
 ### RegistrationChange
 
-| Field                       | Type                                     | Notes                                                                       |
-| --------------------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
-| `registrationId`, `eventId` | uuid                                     | Composite FK to `registration (id, eventId)`.                               |
-| `status`                    | enum `pending/applied/approved/rejected` | One `pending` per registration (partial unique index).                      |
-| `proposal`                  | jsonb                                    | Names, phone, term moves with waitlist consent, cancelled term ids.         |
-| `summary`                   | jsonb                                    | Original and proposed values, terms, price and balance; frozen on decision. |
-| `createdAt`, `decidedAt`    | timestamptz, timestamptz?                | `decidedAt` is null exactly while `pending` (CHECK).                        |
+| Field                       | Type                                     | Notes                                                                                                                    |
+| --------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `registrationId`, `eventId` | uuid                                     | Composite FK to `registration (id, eventId)`.                                                                            |
+| `status`                    | enum `pending/applied/approved/rejected` | One `pending` per registration (partial unique index).                                                                   |
+| `proposal`                  | jsonb                                    | Names, phone, term moves with waitlist consent, cancelled term ids.                                                      |
+| `summary`                   | jsonb                                    | Original and proposed values, terms, price and balance; frozen on decision. Never the health text, only `health` (#561). |
+| `createdAt`, `decidedAt`    | timestamptz, timestamptz?                | `decidedAt` is null exactly while `pending` (CHECK).                                                                     |
 
 ### Accommodation evaluation
 
@@ -1088,16 +1122,16 @@ deploy`, `pnpm backend seed` twice, then `pnpm backend test:db`.
 These do not block the schema. Each has a default chosen in this design, which the PM
 confirms or changes.
 
-| #   | Question                                                                                                                                              | Default in this design                                                               |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Q1  | Is the reminder date "confirmation + N × 24 h" or "same wall-clock time N days later in Europe/Prague"? The two differ by an hour across DST changes. | Same wall-clock time in Europe/Prague.                                               |
-| Q2  | Is a sequential VS acceptable? It reveals the approximate registration volume.                                                                        | Sequential from 1000001.                                                             |
-| Q3  | Is e-mail identity case-insensitive (`Jan@x.cz` = `jan@x.cz`)?                                                                                        | Yes. Trimmed and lower-cased for the account key, original kept on the registration. |
-| Q4  | Is room label uniqueness case-insensitive ("Pokoj 1" vs "pokoj 1")?                                                                                   | Case-sensitive after trimming.                                                       |
-| Q5  | When everything is waitlisted, is "no reminder date" correct? Does the e-mail and portal omit the reminder date?                                      | `paymentReminderAt = NULL`, nothing shown.                                           |
-| Q6  | What are the rate limits for magic-link requests per e-mail and per IP?                                                                               | 3 per 15 min per account. Needs PM/QA sign-off.                                      |
-| Q7  | Is the payment date "not in the future" judged in Europe/Prague?                                                                                      | Yes.                                                                                 |
-| Q8  | What is the retention and deletion policy for participant data (GDPR)?                                                                                | Not modelled in Sprint 2. Everything uses `RESTRICT` deletes.                        |
+| #   | Question                                                                                                                                              | Default in this design                                                                                                                                                                                                         |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Q1  | Is the reminder date "confirmation + N × 24 h" or "same wall-clock time N days later in Europe/Prague"? The two differ by an hour across DST changes. | Same wall-clock time in Europe/Prague.                                                                                                                                                                                         |
+| Q2  | Is a sequential VS acceptable? It reveals the approximate registration volume.                                                                        | Sequential from 1000001.                                                                                                                                                                                                       |
+| Q3  | Is e-mail identity case-insensitive (`Jan@x.cz` = `jan@x.cz`)?                                                                                        | Yes. Trimmed and lower-cased for the account key, original kept on the registration.                                                                                                                                           |
+| Q4  | Is room label uniqueness case-insensitive ("Pokoj 1" vs "pokoj 1")?                                                                                   | Case-sensitive after trimming.                                                                                                                                                                                                 |
+| Q5  | When everything is waitlisted, is "no reminder date" correct? Does the e-mail and portal omit the reminder date?                                      | `paymentReminderAt = NULL`, nothing shown.                                                                                                                                                                                     |
+| Q6  | What are the rate limits for magic-link requests per e-mail and per IP?                                                                               | 3 per 15 min per account. Needs PM/QA sign-off.                                                                                                                                                                                |
+| Q7  | Is the payment date "not in the future" judged in Europe/Prague?                                                                                      | Yes.                                                                                                                                                                                                                           |
+| Q8  | What is the retention and deletion policy for participant data (GDPR)?                                                                                | Not modelled in Sprint 2. Everything uses `RESTRICT` deletes. A cleared health note leaves no copy (#561); its retention after the event is proposed in [health-data-retention.md](health-data-retention.md), awaiting the PM. |
 
 ## 11. Evolution towards the full MVP
 

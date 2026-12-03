@@ -6,12 +6,14 @@ import { ROUTES } from "@/app/routes"
 import { EmptyState } from "@/components/EmptyState"
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
+import { Notice } from "@/components/Notice"
 import { PageSection } from "@/components/PageSection"
 import { RefreshButton } from "@/components/RefreshButton"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { formatCalendarDate } from "@/lib/date"
+import { formatCalendarDate, formatCalendarRange } from "@/lib/date"
 
 import { eventTransportQueryOptions } from "@/features/transport/api/transportQueryOptions"
 import {
@@ -69,6 +71,12 @@ export function TransportSection({
             trip
               ? `${DIRECTION_TITLES[direction]} · ${formatCalendarDate(trip.date)}`
               : DIRECTION_TITLES[direction]
+          }
+          // The term the counts and people belong to, under the journey (S5-T07-4).
+          description={
+            term
+              ? `${term.label} · ${formatCalendarRange(term.startDate, term.endDate)}`
+              : undefined
           }
           isBusy={query.isFetching}
           actions={
@@ -156,34 +164,51 @@ function TripView({
       />
     )
   }
+  // As in Platby: the counts in one compact row above the people, who get the
+  // full width. The counts only inform; nothing filters the list.
   return (
-    <div className="space-y-6">
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        <Count label="Společná doprava">{trip.shared}</Count>
-        <Count label="Vlastní doprava">{trip.own}</Count>
-        {trip.unanswered > 0 ? (
-          <Count label="Bez volby (starší přihlášky)">{trip.unanswered}</Count>
-        ) : null}
-      </dl>
+    <div className="space-y-4">
+      <section aria-label="Souhrn dopravy">
+        <Card padding="none">
+          <dl className="grid gap-2 p-3 md:grid-cols-3">
+            <TripCount
+              label="Společná doprava"
+              value={trip.shared}
+            />
+            <TripCount
+              label="Vlastní doprava"
+              value={trip.own}
+            />
+            <TripCount
+              label="Doprava neuvedena"
+              value={trip.unanswered}
+            />
+          </dl>
+        </Card>
+      </section>
       {trip.shared > 0 ? (
         <TravellersTable
           travellers={trip.travellers}
           containerLabel="Cestující společnou dopravou"
+          registrationOf={{ organizationId, eventId }}
         />
       ) : (
-        <p className="text-sm text-muted-foreground">
-          Společnou dopravou tento den nikdo necestuje.
-        </p>
+        // People travel, only none by the shared transport: unlike an
+        // empty journey, the counts above stay.
+        <Notice
+          tone="info"
+          title="Společnou dopravou zatím nikdo nezvolil."
+        />
       )}
     </div>
   )
 }
 
-function Count({ label, children }: { label: string; children: number }) {
+function TripCount({ label, value }: { label: string; value: number }) {
   return (
-    <div className="space-y-1">
+    <div className="min-w-0 rounded-md border p-2.5">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="font-mono text-h3 tabular-nums">{children}</dd>
+      <dd className="mt-1 font-mono text-lg font-semibold tabular-nums">{value}</dd>
     </div>
   )
 }

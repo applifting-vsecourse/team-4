@@ -25,6 +25,7 @@ const summary = (overrides: Partial<ChangeSummaryData>): ChangeSummaryData => ({
   values: [],
   answers: [],
   needs: null,
+  health: null,
   terms: [],
   original: MONEY,
   proposed: MONEY,
@@ -106,6 +107,11 @@ export function makeChangePreview(overrides: Partial<ChangePreview> = {}): Chang
     ...overrides,
   })
 }
+
+/** The health note cleared (#561): a change keeps only that, never the text. */
+export const HEALTH_CLEARED_SUMMARY = summary({ health: "cleared" })
+
+export const HEALTH_CLEARED_PREVIEW = makeChangePreview({ summary: HEALTH_CLEARED_SUMMARY })
 
 export const ADD_TERM_PREVIEW = makeChangePreview({
   kinds: ["add_terms"],
