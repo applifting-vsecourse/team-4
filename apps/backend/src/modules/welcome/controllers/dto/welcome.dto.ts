@@ -5,6 +5,7 @@ export class WelcomeDto {
   version!: string;
   healthCheck!: string;
   restApi!: string;
-  swaggerDocs!: string;
-  authEndpointsDocs!: string;
+  // Only outside production, where the docs are registered.
+  swaggerDocs?: string;
+  authEndpointsDocs?: string;
 }

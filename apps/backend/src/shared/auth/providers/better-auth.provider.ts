@@ -8,6 +8,7 @@ import { Config } from '@/shared/config/config.service';
 import { Inject, Provider } from '@nestjs/common';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { openAPI } from 'better-auth/plugins';
 
 const createAuth = (
   prismaService: PrismaService,
@@ -57,7 +58,12 @@ const createAuth = (
     },
     // If change (setup) affects database, must be in core config, in order to be able to run migrations
     ...betterAuthCoreConfig,
-    plugins: [...(betterAuthCoreConfig.plugins ?? [])],
+    // The OpenAPI reference and schema endpoints exist outside production only.
+    // The plugin adds no tables, so it stays out of the core (migration) config.
+    plugins: [
+      ...(betterAuthCoreConfig.plugins ?? []),
+      ...(config.isDevelopmentLike ? [openAPI()] : []),
+    ],
   });
 
 export type BetterAuth = ReturnType<typeof createAuth>;

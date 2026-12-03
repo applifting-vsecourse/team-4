@@ -36,8 +36,9 @@ se při každém obnovení odvodí znovu od D.
 
 ## Účty
 
-- **Organizátor:** Marek Pořadatel, `team4vse@seznam.cz`, heslo `akcio-demo-2026`. Je vlastníkem
-  organizace Spolek Lípa.
+- **Organizátor:** Marek Pořadatel, `team4vse@seznam.cz`, bez uloženého hesla. Heslo si nastavte
+  přes „Zapomenuté heslo“ (e-mail přijde do schránky) po každém spuštění `demo-create.sql`, který
+  účet vytváří znovu. Je vlastníkem organizace Spolek Lípa.
 - **Účastník:** Adam Král, `team4vse@seznam.cz`. Do účastnického portálu se přihlásí magic linkem:
   „Moje přihlášky“ → e-mail přijde do schránky. Má uložené jméno, příjmení a telefon, které se
   spolu s e-mailem předvyplní v nové přihlášce.
@@ -100,7 +101,7 @@ node apps/backend/prisma/demo/demo-photos.mjs upload   # nahradí fotky demo akc
 node apps/backend/prisma/demo/demo-photos.mjs delete   # smaže všechny fotky demo akcí
 ```
 
-Výchozí cíl je produkce. Jinou instanci zvolíte proměnnou `DEMO_URL`, například
+Heslo organizátora předáte proměnnou `DEMO_PASSWORD`, nikde se neukládá. Výchozí cíl je produkce. Jinou instanci zvolíte proměnnou `DEMO_URL`, například
 `DEMO_URL=http://localhost:4050`.
 
 Každá akce dostane tři fotky, takže na demu jde živě nahrát čtvrtou (limit jsou čtyři).
