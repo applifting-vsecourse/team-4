@@ -88,4 +88,14 @@ describe("ProgrammeItemDialog", () => {
     await vi.waitFor(() => expect(onSubmit).toHaveBeenCalled())
     expect(screen.queryByText("Konec musí být po začátku.")).not.toBeInTheDocument()
   })
+
+  it("clears a refusal on edit even before the form was sent", async () => {
+    renderDialog({
+      values: { ...EMPTY, title: "Večeře", date: "2026-11-07", time: "19:00", endTime: "20:00" },
+      errors: { endTime: "Konec musí být po začátku." },
+    })
+    expect(await screen.findByText("Konec musí být po začátku.")).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText("Konec"), "1")
+    expect(screen.queryByText("Konec musí být po začátku.")).not.toBeInTheDocument()
+  })
 })

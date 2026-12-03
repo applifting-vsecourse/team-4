@@ -132,4 +132,11 @@ describe("RoomCapacityDialog", () => {
       expect(screen.queryByText("Označení už existuje.")).not.toBeInTheDocument(),
     )
   })
+
+  it("clears a refused label on edit even before the form was sent", async () => {
+    renderDialog({ labelError: "Označení už existuje." })
+    expect(await screen.findByText("Označení už existuje.")).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText("Označení"), "2")
+    expect(screen.queryByText("Označení už existuje.")).not.toBeInTheDocument()
+  })
 })

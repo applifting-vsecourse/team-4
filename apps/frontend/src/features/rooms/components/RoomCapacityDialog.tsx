@@ -192,6 +192,11 @@ function RoomCapacityForm({
                 <Input
                   placeholder="např. Chatka 1"
                   {...field}
+                  onChange={(event) => {
+                    field.onChange(event)
+                    // A server refusal belongs to the label it was given for, also before a resend.
+                    clearErrors("label")
+                  }}
                 />
               </FormControl>
               {fieldState.error ? <FormMessage /> : null}

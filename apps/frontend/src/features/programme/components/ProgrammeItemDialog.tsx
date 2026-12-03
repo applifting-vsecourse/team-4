@@ -177,7 +177,10 @@ function ProgrammeItemForm({
                   <FormControl>
                     <DatePicker
                       value={field.value}
-                      onChange={field.onChange}
+                      onChange={(date) => {
+                        field.onChange(date)
+                        form.clearErrors(["date", "endTime"])
+                      }}
                       onBlur={field.onBlur}
                       ref={field.ref}
                       disabledBefore={termRange?.startDate}
@@ -199,6 +202,10 @@ function ProgrammeItemForm({
                       <Input
                         type="time"
                         {...field}
+                        onChange={(event) => {
+                          field.onChange(event)
+                          form.clearErrors("endTime")
+                        }}
                       />
                     </FormControl>
                     <FormMessage />
@@ -215,6 +222,10 @@ function ProgrammeItemForm({
                       <Input
                         type="time"
                         {...field}
+                        onChange={(event) => {
+                          field.onChange(event)
+                          form.clearErrors("endTime")
+                        }}
                       />
                     </FormControl>
                     <FormMessage />
