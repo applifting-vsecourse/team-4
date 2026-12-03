@@ -17,20 +17,19 @@ const SAVED: PaymentSettingsFormValues = {
   paymentReminderDays: "14",
 }
 
-function renderForm(
-  initialValues: PaymentSettingsFormValues,
-  options: { fieldError?: PaymentFieldError } = {},
-) {
+function renderForm(initialValues: PaymentSettingsFormValues) {
   const onSubmit = vi.fn()
-  render(
+  const element = (fieldError?: PaymentFieldError) => (
     <PaymentSettingsForm
       initialValues={initialValues}
       isLoading={false}
-      fieldError={options.fieldError}
+      fieldError={fieldError}
       onSubmit={onSubmit}
-    />,
+    />
   )
-  return { onSubmit }
+  const view = render(element())
+  // A refusal arrives after a save, never with the first render.
+  return { onSubmit, refuse: (fieldError: PaymentFieldError) => view.rerender(element(fieldError)) }
 }
 
 const save = () =>
@@ -97,15 +96,57 @@ describe("PaymentSettingsForm", () => {
     )
   })
 
-  it("shows a server rejection at its field and keeps the input", () => {
-    renderForm(SAVED, {
-      fieldError: {
-        field: "bankAccountNumber",
-        message: "Číslo účtu není platné, zkontrolujte ho.",
-      },
+  it("shows a server rejection at its field and keeps the input", async () => {
+    const refuse = renderForm(SAVED).refuse
+    refuse({
+      field: "bankAccountNumber",
+      message: "Číslo účtu není platné, zkontrolujte ho.",
     })
-    expect(screen.getByText("Číslo účtu není platné, zkontrolujte ho.")).toBeInTheDocument()
+    expect(await screen.findByText("Číslo účtu není platné, zkontrolujte ho.")).toBeInTheDocument()
     expect(screen.getByLabelText("Číslo účtu")).toHaveValue("2000145399")
+  })
+
+  it("removes the rejection once the field is corrected and sent", async () => {
+    const { onSubmit, refuse } = renderForm(SAVED)
+    refuse({ field: "bankCode", message: "Banka neexistuje." })
+    expect(await screen.findByText("Banka neexistuje.")).toBeInTheDocument()
+    const code = screen.getByLabelText("Kód banky")
+    await userEvent.clear(code)
+    await userEvent.type(code, "0100")
+    await save()
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    expect(screen.queryByText("Banka neexistuje.")).not.toBeInTheDocument()
+  })
+
+  describe("saved settings", () => {
+    const renderWith = (initialValues: PaymentSettingsFormValues) => {
+      const element = (values: PaymentSettingsFormValues) => (
+        <PaymentSettingsForm
+          initialValues={values}
+          isLoading={false}
+          onSubmit={vi.fn()}
+        />
+      )
+      const view = render(element(initialValues))
+      return (values: PaymentSettingsFormValues) => view.rerender(element(values))
+    }
+
+    it("keeps what is typed when a refetch returns the same content", async () => {
+      const refetch = renderWith(SAVED)
+      await userEvent.type(screen.getByLabelText(/Počet dní do připomenutí platby/), "0")
+      refetch({ ...SAVED })
+      expect(screen.getByLabelText(/Počet dní do připomenutí platby/)).toHaveValue("140")
+    })
+
+    it("shows changed saved settings", async () => {
+      const refetch = renderWith(SAVED)
+      await userEvent.type(screen.getByLabelText(/Počet dní do připomenutí platby/), "0")
+      refetch({ ...SAVED, paymentReminderDays: "21" })
+      await vi.waitFor(() =>
+        expect(screen.getByLabelText(/Počet dní do připomenutí platby/)).toHaveValue("21"),
+      )
+      expect(screen.getByRole("button", { name: "Uložit platební nastavení" })).toBeDisabled()
+    })
   })
 
   it("fills the form from saved settings", () => {

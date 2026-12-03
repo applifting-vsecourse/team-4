@@ -49,7 +49,7 @@ describe("readRoomForm", () => {
     expect(terms[1]?.extraBedsError).toBeTruthy()
   })
 
-  it("saves a blank switched-off term as zero beds, but not a blank available one", () => {
+  it("saves anything typed in a switched-off term, as zero when it is not a number", () => {
     const off = setting({ termId: "t2", isAvailable: false, beds: "", extraBeds: "" })
     expect(readRoomForm("Chatka", [setting(), off])).toEqual({
       input: {
@@ -61,7 +61,15 @@ describe("readRoomForm", () => {
       },
     })
     expect(readRoomForm("Chatka", [setting({ beds: "" })])).not.toHaveProperty("input")
-    expect(readRoomForm("Chatka", [{ ...off, beds: "-1" }])).not.toHaveProperty("input")
+    expect(readRoomForm("Chatka", [{ ...off, beds: "-1", extraBeds: "abc" }])).toEqual({
+      input: {
+        label: "Chatka",
+        terms: [{ termId: "t2", isAvailable: false, baseBeds: 0, extraBeds: 0 }],
+      },
+    })
+    expect(readRoomForm("Chatka", [{ ...off, beds: "6", extraBeds: "x" }])).toMatchObject({
+      input: { terms: [{ baseBeds: 6, extraBeds: 0 }] },
+    })
   })
 
   it("refuses an empty label", () => {

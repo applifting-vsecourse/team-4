@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react"
+import { useMemo, useRef } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { IconExternalLink, IconPhotoOff, IconPhotoPlus, IconTrash } from "@tabler/icons-react"
-import { useForm } from "react-hook-form"
+import { useForm, type FieldErrors } from "react-hook-form"
 import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
@@ -113,24 +113,28 @@ export function EventPublicPresentation({
   onAddPhoto,
   onRemovePhoto,
 }: EventPublicPresentationProps) {
+  // The parent keeps the refusals in state, so the object only changes with a new refusal.
+  const refused = useMemo<FieldErrors<PresentationFormValues> | undefined>(
+    () =>
+      fieldErrors
+        ? Object.fromEntries(
+            Object.entries(fieldErrors).map(([field, message]) => [
+              field,
+              { type: "server", message },
+            ]),
+          )
+        : undefined,
+    [fieldErrors],
+  )
+  // `values` follows the saved values and resets only when their content
+  // changes, so a refetch with the same data keeps what is typed.
   const form = useForm<PresentationFormValues>({
     resolver: zodResolver(schema),
     defaultValues: initialValues,
+    values: initialValues,
+    errors: refused,
   })
-  const { reset, setError } = form
   const fileInput = useRef<HTMLInputElement>(null)
-
-  // Follow the saved values; a refetch with the same data keeps what is typed.
-  const savedKey = JSON.stringify(initialValues)
-  useEffect(() => {
-    reset(JSON.parse(savedKey) as PresentationFormValues)
-  }, [savedKey, reset])
-
-  useEffect(() => {
-    for (const [field, message] of Object.entries(fieldErrors ?? {})) {
-      setError(field as PresentationField, { type: "server", message })
-    }
-  }, [fieldErrors, setError])
 
   const submit = (values: PresentationFormValues) => onSubmit(values)
 
