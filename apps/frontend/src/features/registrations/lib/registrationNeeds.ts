@@ -128,7 +128,10 @@ export const sameNeeds = (a: RegistrationNeeds, b: RegistrationNeeds) =>
   JSON.stringify(normalizeNeeds(a)) === JSON.stringify(normalizeNeeds(b))
 
 /** E.g. "Společná doprava · Nastupujeme v Pardubicích."; "Neuvedeno" when empty. */
-export function formatTransport(needs: RegistrationNeeds, direction: TransportDirection) {
+export function formatTransport(
+  needs: Omit<RegistrationNeeds, "health">,
+  direction: TransportDirection,
+) {
   const fields = TRANSPORT_FIELDS[direction]
   const choice = needs[fields.choice]
   const parts = [choice ? TRANSPORT_LABELS[choice] : "", needs[fields.note]]
@@ -136,7 +139,7 @@ export function formatTransport(needs: RegistrationNeeds, direction: TransportDi
 }
 
 /** E.g. "Vegetariánská, Bezlaktózová · Bez ořechů."; empty never reads "Bez omezení". */
-export function formatDiet(needs: RegistrationNeeds) {
+export function formatDiet(needs: Omit<RegistrationNeeds, "health">) {
   const choices = needs.hasNoDietRestriction
     ? NO_DIET_RESTRICTION
     : needs.diet.map((choice) => DIET_LABELS[choice]).join(", ")

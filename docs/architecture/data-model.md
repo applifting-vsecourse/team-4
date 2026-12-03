@@ -429,6 +429,15 @@ cancel single terms or the whole registration.
   `summary` is worked out live for a pending request and frozen when it is decided. A partial
   unique index allows one `pending` row per registration, and `decidedAt` is set exactly when
   the status is not `pending`. Rows are never deleted.
+- **Health note (#561).** A change never stores the health text: `summary.needs` holds
+  transport and diet only, `summary.health` how the note changed (`added`, `changed`,
+  `cleared` or null) and `proposal.needs` has no `health`. The note is saved at once, also
+  while a request waits and also when the rest of the change needs approval; it is then
+  recorded as an `applied` change of its own. Saving it bumps `version` and moves a waiting
+  request made on the previous version to the new one (`proposal.baseVersion`), so the request
+  stays approvable and, holding no health, cannot write an old note back. A form opened before
+  the note changed is refused as stale. A cleared note is gone from the registration and from
+  every change.
 - **Nothing is reserved or changed while pending.** Data, participation, capacity and balance
   stay as they were until approval; the target term is not held.
 - **Version.** `registration.version` is bumped by every executed change. A proposal carries
@@ -594,13 +603,13 @@ current data; a run only proposes and never changes a participation, a debt or a
 
 ### RegistrationChange
 
-| Field                       | Type                                     | Notes                                                                       |
-| --------------------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
-| `registrationId`, `eventId` | uuid                                     | Composite FK to `registration (id, eventId)`.                               |
-| `status`                    | enum `pending/applied/approved/rejected` | One `pending` per registration (partial unique index).                      |
-| `proposal`                  | jsonb                                    | Names, phone, term moves with waitlist consent, cancelled term ids.         |
-| `summary`                   | jsonb                                    | Original and proposed values, terms, price and balance; frozen on decision. |
-| `createdAt`, `decidedAt`    | timestamptz, timestamptz?                | `decidedAt` is null exactly while `pending` (CHECK).                        |
+| Field                       | Type                                     | Notes                                                                                                                    |
+| --------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `registrationId`, `eventId` | uuid                                     | Composite FK to `registration (id, eventId)`.                                                                            |
+| `status`                    | enum `pending/applied/approved/rejected` | One `pending` per registration (partial unique index).                                                                   |
+| `proposal`                  | jsonb                                    | Names, phone, term moves with waitlist consent, cancelled term ids.                                                      |
+| `summary`                   | jsonb                                    | Original and proposed values, terms, price and balance; frozen on decision. Never the health text, only `health` (#561). |
+| `createdAt`, `decidedAt`    | timestamptz, timestamptz?                | `decidedAt` is null exactly while `pending` (CHECK).                                                                     |
 
 ### Accommodation evaluation
 
@@ -1113,16 +1122,16 @@ deploy`, `pnpm backend seed` twice, then `pnpm backend test:db`.
 These do not block the schema. Each has a default chosen in this design, which the PM
 confirms or changes.
 
-| #   | Question                                                                                                                                              | Default in this design                                                               |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Q1  | Is the reminder date "confirmation + N × 24 h" or "same wall-clock time N days later in Europe/Prague"? The two differ by an hour across DST changes. | Same wall-clock time in Europe/Prague.                                               |
-| Q2  | Is a sequential VS acceptable? It reveals the approximate registration volume.                                                                        | Sequential from 1000001.                                                             |
-| Q3  | Is e-mail identity case-insensitive (`Jan@x.cz` = `jan@x.cz`)?                                                                                        | Yes. Trimmed and lower-cased for the account key, original kept on the registration. |
-| Q4  | Is room label uniqueness case-insensitive ("Pokoj 1" vs "pokoj 1")?                                                                                   | Case-sensitive after trimming.                                                       |
-| Q5  | When everything is waitlisted, is "no reminder date" correct? Does the e-mail and portal omit the reminder date?                                      | `paymentReminderAt = NULL`, nothing shown.                                           |
-| Q6  | What are the rate limits for magic-link requests per e-mail and per IP?                                                                               | 3 per 15 min per account. Needs PM/QA sign-off.                                      |
-| Q7  | Is the payment date "not in the future" judged in Europe/Prague?                                                                                      | Yes.                                                                                 |
-| Q8  | What is the retention and deletion policy for participant data (GDPR)?                                                                                | Not modelled in Sprint 2. Everything uses `RESTRICT` deletes.                        |
+| #   | Question                                                                                                                                              | Default in this design                                                                                                                                                                                                         |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Q1  | Is the reminder date "confirmation + N × 24 h" or "same wall-clock time N days later in Europe/Prague"? The two differ by an hour across DST changes. | Same wall-clock time in Europe/Prague.                                                                                                                                                                                         |
+| Q2  | Is a sequential VS acceptable? It reveals the approximate registration volume.                                                                        | Sequential from 1000001.                                                                                                                                                                                                       |
+| Q3  | Is e-mail identity case-insensitive (`Jan@x.cz` = `jan@x.cz`)?                                                                                        | Yes. Trimmed and lower-cased for the account key, original kept on the registration.                                                                                                                                           |
+| Q4  | Is room label uniqueness case-insensitive ("Pokoj 1" vs "pokoj 1")?                                                                                   | Case-sensitive after trimming.                                                                                                                                                                                                 |
+| Q5  | When everything is waitlisted, is "no reminder date" correct? Does the e-mail and portal omit the reminder date?                                      | `paymentReminderAt = NULL`, nothing shown.                                                                                                                                                                                     |
+| Q6  | What are the rate limits for magic-link requests per e-mail and per IP?                                                                               | 3 per 15 min per account. Needs PM/QA sign-off.                                                                                                                                                                                |
+| Q7  | Is the payment date "not in the future" judged in Europe/Prague?                                                                                      | Yes.                                                                                                                                                                                                                           |
+| Q8  | What is the retention and deletion policy for participant data (GDPR)?                                                                                | Not modelled in Sprint 2. Everything uses `RESTRICT` deletes. A cleared health note leaves no copy (#561); its retention after the event is proposed in [health-data-retention.md](health-data-retention.md), awaiting the PM. |
 
 ## 11. Evolution towards the full MVP
 

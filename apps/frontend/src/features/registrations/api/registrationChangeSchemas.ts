@@ -40,6 +40,16 @@ const moneySchema = z.object({
   balanceMinor: z.number().int(),
 })
 
+/** Transport and diet as a change keeps them: never the health text (#561). */
+const changeNeedsSchema = registrationNeedsSchema.omit({ health: true })
+
+export type ChangeNeeds = z.infer<typeof changeNeedsSchema>
+
+/** How the health note changed; the text is saved at once and never kept in a change (#561). */
+export const healthChangeSchema = z.enum(["added", "changed", "cleared"])
+
+export type HealthChange = z.infer<typeof healthChangeSchema>
+
 export const changeSummarySchema = z.object({
   values: z.array(
     z.discriminatedUnion("field", [
@@ -71,10 +81,10 @@ export const changeSummarySchema = z.object({
       proposed: z.object({ optionId: z.string().uuid(), label: z.string() }).nullable(),
     }),
   ),
-  /** Transport, diet and health (F63); null when they stay. */
-  needs: z
-    .object({ original: registrationNeedsSchema, proposed: registrationNeedsSchema })
-    .nullable(),
+  /** Transport and diet (F63); null when they stay. */
+  needs: z.object({ original: changeNeedsSchema, proposed: changeNeedsSchema }).nullable(),
+  /** Null when the health note stays. */
+  health: healthChangeSchema.nullable(),
   terms: z.array(plannedTermSchema),
   original: moneySchema,
   proposed: moneySchema,

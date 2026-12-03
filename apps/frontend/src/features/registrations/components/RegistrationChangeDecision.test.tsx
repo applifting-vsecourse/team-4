@@ -38,6 +38,7 @@ const change = (overrides: Record<string, unknown> = {}) => ({
     values: [],
     answers: [],
     needs: null,
+    health: null,
     terms: [
       {
         termId: id(101),
