@@ -1,4 +1,4 @@
-import { useState, type DragEvent, type ReactNode } from "react"
+import { useId, useState, type DragEvent, type ReactNode } from "react"
 import {
   IconBed,
   IconChevronDown,
@@ -57,6 +57,8 @@ export type RoomAssignmentProps = {
 
 const SECTION_TITLE = "Uložené rozdělení"
 const DRAG_TYPE = "text/plain"
+/** More unplaced participants than this fold away, so the sections below stay in reach. */
+const UNPLACED_PREVIEW = 5
 
 // Správa akce → Ubytování → Rozdělení do pokojů (F14-2): the confirmed
 // participants of the selected term, its rooms with their occupancy, and the
@@ -143,6 +145,16 @@ type BoardProps = {
 }
 
 function Board({ board, isInert, isSaving, onMove, onLock }: BoardProps) {
+  // A long "Bez pokoje" shows its first few; the rest open on request. Rooms
+  // still take a drop from the folded list.
+  const unplacedListId = useId()
+  const [isAllUnplacedShown, setIsAllUnplacedShown] = useState(false)
+  const isUnplacedFoldable = board.unplaced.length > UNPLACED_PREVIEW
+  const shownUnplaced =
+    isUnplacedFoldable && !isAllUnplacedShown
+      ? board.unplaced.slice(0, UNPLACED_PREVIEW)
+      : board.unplaced
+
   // Anything else dropped on a zone (a file, a text) is not a participant and is ignored.
   const drop = (roomId: string | null) => (event: DragEvent) => {
     event.preventDefault()
@@ -183,6 +195,28 @@ function Board({ board, isInert, isSaving, onMove, onLock }: BoardProps) {
           className="@3xl:w-72 @3xl:shrink-0"
         >
           <DropZone
+            listId={unplacedListId}
+            footer={
+              isUnplacedFoldable ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="group"
+                  aria-expanded={isAllUnplacedShown}
+                  aria-controls={unplacedListId}
+                  onClick={() => setIsAllUnplacedShown((isShown) => !isShown)}
+                >
+                  <IconChevronDown
+                    aria-hidden
+                    className="transition-transform group-aria-expanded:rotate-180 motion-reduce:transition-none"
+                  />
+                  {isAllUnplacedShown
+                    ? "Zobrazit méně"
+                    : `Zobrazit všechny (${board.unplaced.length})`}
+                </Button>
+              ) : undefined
+            }
             title="Bez pokoje"
             count={board.unplaced.length}
             description={
@@ -192,9 +226,7 @@ function Board({ board, isInert, isSaving, onMove, onLock }: BoardProps) {
             }
             onDrop={drop(null)}
           >
-            {board.unplaced.length > 0 ? (
-              <ul className="space-y-1">{board.unplaced.map(person)}</ul>
-            ) : null}
+            {shownUnplaced.map(person)}
           </DropZone>
         </div>
 
@@ -323,15 +355,19 @@ function RoomRow({
 }
 
 type DropZoneProps = {
+  listId: string
   title: string
   count: number
   description?: string
   /** Without it the zone accepts no drop. */
   onDrop?: (event: DragEvent) => void
+  /** The participants, as list items. */
   children: ReactNode
+  /** Below the list, outside its scrolling. */
+  footer?: ReactNode
 }
 
-function DropZone({ title, count, description, onDrop, children }: DropZoneProps) {
+function DropZone({ listId, title, count, description, onDrop, children, footer }: DropZoneProps) {
   const [isOver, setIsOver] = useState(false)
   // The outline marks where a dragged participant lands; the card keeps its own look.
   return (
@@ -373,9 +409,15 @@ function DropZone({ title, count, description, onDrop, children }: DropZoneProps
           data-drop-zone-list
           className="pb-2"
         >
-          {children}
+          <ul
+            id={listId}
+            className="space-y-1"
+          >
+            {children}
+          </ul>
         </div>
       ) : null}
+      {footer ? <div className="pb-2">{footer}</div> : null}
     </div>
   )
 }

@@ -85,8 +85,17 @@ const zoneOf = async (canvas: Canvas, name: string | RegExp) => {
   return region
 }
 
+/** Unfolds a long "Bez pokoje" list. */
+const showAllUnplaced = async (canvas: Canvas) => {
+  const unplaced = within(await zone(canvas, /^Bez pokoje/))
+  const toggle = unplaced.queryByRole("button", { name: /^Zobrazit všechny/ })
+  if (toggle) await userEvent.click(toggle)
+}
+
 const revealPerson = async (canvas: Canvas, person: string) => {
   const board = await section(canvas)
+  if (board.queryByText(person)?.checkVisibility()) return
+  await showAllUnplaced(canvas)
   if (board.queryByText(person)?.checkVisibility()) return
   for (const roomName of ["Chatka 1", "Chatka 2", "Chatka 3", "Srub u lesa"]) {
     const element = await zone(canvas, roomName)
@@ -248,7 +257,9 @@ const workOnCrowdedBoard =
       await zoneOf(canvas, name)
     }
     const bar = document.querySelector('[data-slot="organizer-bar"]')!
+    await showAllUnplaced(canvas)
     const unplaced = await unplacedList(canvas)
+    await expect(unplaced.items()).toHaveLength(30)
 
     // Scrolled to the end of the board, "Bez pokoje" stays whole between the bar and the bottom.
     unplaced.element.closest("[data-unplaced-panel]")!.parentElement!.scrollIntoView({
@@ -271,6 +282,10 @@ const workOnCrowdedBoard =
       unplaced.list.scrollTop = unplaced.list.scrollHeight
       const last = unplaced.items().at(-1)!.getBoundingClientRect()
       await expect(last.bottom).toBeLessThanOrEqual(Math.min(window.innerHeight, shown().bottom))
+      // Folding back stays at hand below the scrolling list.
+      const fold = within(unplaced.element).getByRole("button", { name: "Zobrazit méně" })
+      await expect(fold.getBoundingClientRect().top).toBeGreaterThanOrEqual(shown().bottom)
+      await expect(fold.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight)
 
       // The drop outline goes round the whole card: nothing around it clips.
       unplaced.element.dispatchEvent(
@@ -313,6 +328,46 @@ const workOnCrowdedBoard =
     await expect(await board.findByRole("heading", { name: "Bez pokoje (29)" })).toBeVisible()
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
   }
+
+/**
+ * Many participants without a room: the list shows five and folds the rest, so
+ * it no longer pushes the sections below the board down; it unfolds and folds again on request.
+ */
+export const ManyUnplacedFolded: Story = {
+  globals: AT_1440,
+  parameters: { placements: CROWDED_STORE },
+  play: async ({ canvas }) => {
+    const board = await section(canvas)
+    await expect(await board.findByRole("heading", { name: "Bez pokoje (30)" })).toBeVisible()
+    const unplaced = await unplacedList(canvas)
+    await expect(unplaced.items()).toHaveLength(5)
+    await expect(unplaced.list.scrollHeight).toBeLessThanOrEqual(unplaced.list.clientHeight)
+    // The rooms, not the list, set the board's height.
+    const lastRoom = await zone(canvas, "Pokoj 12")
+    await expect(unplaced.element.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      lastRoom.getBoundingClientRect().bottom,
+    )
+
+    const toggle = within(unplaced.element).getByRole("button", {
+      name: "Zobrazit všechny (30)",
+    })
+    await expect(toggle).toHaveAttribute("aria-expanded", "false")
+    await userEvent.click(toggle)
+    await expect(unplaced.items()).toHaveLength(30)
+    await expect(toggle).toHaveAttribute("aria-expanded", "true")
+    await expect(toggle).toHaveAccessibleName("Zobrazit méně")
+    await userEvent.click(toggle)
+    await expect(unplaced.items()).toHaveLength(5)
+    await expect(toggle).toHaveFocus()
+
+    // A room still takes a participant straight from the folded list.
+    const mover = unplaced.items()[0]!.textContent.trim()
+    await drag(canvas, mover, "Pokoj 12")
+    await expect(await (await zoneOf(canvas, "Pokoj 12")).findByText(mover)).toBeVisible()
+    await expect(await board.findByRole("heading", { name: "Bez pokoje (29)" })).toBeVisible()
+    await expect(unplaced.items()).toHaveLength(5)
+  },
+}
 
 /** A big term at 1024 px: one column of rooms beside the long "Bez pokoje". */
 export const CrowdedAt1024: Story = {
