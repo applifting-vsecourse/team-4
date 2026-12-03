@@ -16,9 +16,24 @@ export function describeRoomError(error: unknown, fallback: string): RoomSaveErr
   if (apiError.code === "room_label_taken" && apiError.message) {
     return { ...none, fieldError: { field: "label", message: apiError.message } }
   }
-  // The saved room stays as it was; the terms and counts are shown to the organizer.
-  if (apiError.code === "capacity_below_confirmed" && apiError.conflicts.length > 0) {
+  // The saved room stays as it was; the terms and why they refuse are shown (#560).
+  if (
+    (apiError.code === "capacity_below_confirmed" || apiError.code === "incompatible_rooms") &&
+    apiError.conflicts.length > 0
+  ) {
     return { ...none, conflicts: apiError.conflicts, shouldRefresh: true }
+  }
+  // Confirmations kept changing the terms during the check: show it and reload.
+  if (apiError.code === "term_changed") {
+    return {
+      ...none,
+      errorMessage: apiError.message ?? "Termín se mezitím změnil. Zkuste to znovu.",
+      shouldRefresh: true,
+    }
+  }
+  // The check did not finish; nothing is saved and the same change can be tried again.
+  if (apiError.code === "check_unavailable" && apiError.message) {
+    return { ...none, errorMessage: apiError.message }
   }
   if (apiError.status === 404 || apiError.code === "term_unknown") {
     return {

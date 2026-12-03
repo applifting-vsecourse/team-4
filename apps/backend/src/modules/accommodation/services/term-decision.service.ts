@@ -1,8 +1,6 @@
 import { refuseDetermination } from '@/modules/accommodation/domain/determination';
 import { effectiveValue } from '@/modules/accommodation/domain/effective-value';
-import { buildEvaluation } from '@/modules/accommodation/domain/evaluation-input';
 import { DecisionRefusal } from '@/modules/accommodation/domain/term-decision';
-import { AccommodationEvaluationRepository } from '@/modules/accommodation/repositories/accommodation-evaluation.repository';
 import {
   BulkOutcome,
   DecideOutcome,
@@ -10,8 +8,7 @@ import {
   TermDecisionRepository,
 } from '@/modules/accommodation/repositories/term-decision.repository';
 import { TermEvaluationRepository } from '@/modules/accommodation/repositories/term-evaluation.repository';
-import { HardAttributeAnswers } from '@/modules/accommodation/services/hard-attribute-answers';
-import { solveAssignmentInWorker } from '@/modules/accommodation/solver/solver-runner';
+import { TermFeasibility } from '@/modules/accommodation/services/term-feasibility';
 import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   BadRequestException,
@@ -92,9 +89,8 @@ export type Determination = {
 export class TermDecisionService {
   constructor(
     private readonly decisions: TermDecisionRepository,
-    private readonly terms: AccommodationEvaluationRepository,
     private readonly termScope: TermEvaluationRepository,
-    private readonly answers: HardAttributeAnswers,
+    private readonly feasibility: TermFeasibility,
   ) {}
 
   /** Confirms the suitable people of the run, or nobody. */
@@ -207,7 +203,7 @@ export class TermDecisionService {
     registrationId: string,
     determination: Determination | undefined,
   ): Promise<void> {
-    const term = await this.terms.findTerm(scope.eventId, termId);
+    const term = await this.feasibility.load(scope.eventId, termId);
     const person = term?.participants.find(
       (participant) => participant.registrationId === registrationId,
     );
@@ -215,14 +211,7 @@ export class TermDecisionService {
     if (person.isConfirmed) throw REFUSALS.not_undecided();
 
     const hard = term.rules.hardAttribute;
-    const answers = hard
-      ? await this.answers.answers(
-          scope.eventId,
-          hard.attribute,
-          term.participants.map((participant) => participant.registrationId),
-        )
-      : new Map<string, string | null>();
-    const answer = answers.get(registrationId) ?? null;
+    const answer = term.answers.get(registrationId) ?? null;
 
     let manualValue = person.manualValue;
     const needsValue =
@@ -257,39 +246,18 @@ export class TermDecisionService {
       };
     }
 
-    const { input } = buildEvaluation(
-      term.rules,
-      term.rooms,
-      term.participants.map((participant) => ({
-        ...participant,
-        isConfirmed:
-          participant.isConfirmed ||
-          participant.registrationId === registrationId,
-        manualValue:
-          participant.registrationId === registrationId
-            ? manualValue
-            : participant.manualValue,
-        answer: answers.get(participant.registrationId) ?? null,
-      })),
-      term.storedOrder,
-    );
-    // Only the confirmed set has to fit; nobody else is being decided.
-    const result = await solveAssignmentInWorker(
-      { ...input, candidates: [] },
-      { phase: 1 },
-    );
-    if (result.status === 'timeout') {
+    // The same check a room change makes (#560), with this person confirmed.
+    const verdict = await this.feasibility.check(term, {
+      confirming: { registrationId, manualValue },
+    });
+    if (verdict === 'unavailable') {
       throw new ServiceUnavailableException({
         statusCode: 503,
         code: 'check_unavailable',
         message: 'Kapacitu se nepodařilo ověřit. Zkuste to znovu.',
       });
     }
-    if (result.status === 'infeasible') {
-      throw result.constraint === 'capacity'
-        ? REFUSALS.no_capacity()
-        : REFUSALS.incompatible_rooms();
-    }
+    if (verdict !== 'fits') throw REFUSALS[verdict]();
   }
 
   private determinationFailure(

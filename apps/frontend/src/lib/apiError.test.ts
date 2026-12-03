@@ -62,9 +62,24 @@ describe("readApiError", () => {
     const conflicts = [
       { termId: "t1", termLabel: "Turnus 1", proposedCapacity: 2, confirmedParticipants: 3 },
     ]
+    // Without a reason it is too few beds.
     expect(
       readApiError(await failWith(409, { code: "capacity_below_confirmed", conflicts })).conflicts,
-    ).toEqual(conflicts)
+    ).toEqual([{ ...conflicts[0], reason: "capacity" }])
     expect(readApiError(await failWith(409, { conflicts: [{ termId: 1 }] })).conflicts).toEqual([])
+  })
+
+  it("tells rooms the rules cannot fill apart from too few beds (#560)", async () => {
+    const conflict = {
+      termId: "t1",
+      termLabel: "Turnus 1",
+      proposedCapacity: 6,
+      confirmedParticipants: 6,
+      reason: "incompatible_rooms",
+    }
+    expect(
+      readApiError(await failWith(409, { code: "incompatible_rooms", conflicts: [conflict] }))
+        .conflicts,
+    ).toEqual([conflict])
   })
 })

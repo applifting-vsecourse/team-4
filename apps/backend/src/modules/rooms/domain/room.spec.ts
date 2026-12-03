@@ -1,5 +1,6 @@
 import {
   findCapacityShortfalls,
+  shrunkTerms,
   TermCapacity,
   termCapacity,
   termOccupancy,
@@ -108,5 +109,45 @@ describe('findCapacityShortfalls', () => {
         [term('T1', 1, 3), term('T2', 0, 3)],
       ).map((t) => t.id),
     ).toEqual(['T1', 'T2']);
+  });
+});
+
+describe('shrunkTerms (#560)', () => {
+  const setting = (
+    termId: string,
+    baseBeds: number,
+    extraBeds = 0,
+    isAvailable = true,
+  ) => ({
+    termId,
+    isAvailable,
+    baseBeds,
+    extraBeds,
+  });
+
+  it('names the terms that lose beds or availability, never the ones that gain', () => {
+    expect(
+      shrunkTerms(
+        [
+          setting('t1', 4),
+          setting('t2', 4),
+          setting('t3', 2, 1),
+          setting('t4', 4),
+          setting('t5', 0, 0, false),
+        ],
+        [
+          setting('t1', 2),
+          setting('t2', 5),
+          setting('t3', 3, 0),
+          setting('t5', 4),
+        ],
+      ),
+    ).toEqual(['t1', 't3', 't4']);
+  });
+
+  it('names every available term of a deleted room', () => {
+    expect(
+      shrunkTerms([setting('t1', 4), setting('t2', 4, 0, false)], []),
+    ).toEqual(['t1']);
   });
 });
