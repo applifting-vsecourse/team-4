@@ -11,6 +11,7 @@ import { PageSection } from "@/components/PageSection"
 import { ParticipationBadge } from "@/components/ParticipationBadge"
 import { PaymentStateBadge } from "@/components/PaymentStateBadge"
 import { RefreshButton } from "@/components/RefreshButton"
+import { RegistrationCell, RegistrationNameCell } from "@/components/RegistrationRowLink"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -39,10 +40,6 @@ import {
 } from "@/features/registrations/api/eventRegistrationSchemas"
 import { RecordPaymentDialog } from "@/features/registrations/components/RecordPaymentDialog"
 import { RegistrationFilters } from "@/features/registrations/components/RegistrationFilters"
-import {
-  RegistrationCell,
-  RegistrationNameCell,
-} from "@/features/registrations/components/RegistrationRowLink"
 
 type ListTerm = { id: string; label: string; capacity?: number }
 
