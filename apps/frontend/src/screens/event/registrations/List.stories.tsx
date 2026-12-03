@@ -57,9 +57,9 @@ export const Registrations: StoryObj<typeof meta> = {
       exact: true,
       selector: 'span[data-slot="badge"]',
     })
-    const noPayment = canvas.getByText("Bez povinnosti", {
+    const noPayment = canvas.getByText("Nevyžadována", {
       exact: true,
-      selector: 'span[data-slot="badge"]',
+      selector: "span.inline-flex",
     })
     await expect(Math.abs(textLeft(paid) - textLeft(paymentHeader))).toBeLessThanOrEqual(1)
     await expect(Math.abs(textLeft(noPayment) - textLeft(paymentHeader))).toBeLessThanOrEqual(1)
@@ -203,7 +203,7 @@ export const SwitchingFilter: Story = {
   play: async (context) => {
     await showsHeading("Seznam přihlášek")(context)
     const { canvas } = context
-    const [row] = await canvas.findAllByRole("row", { name: /Zaplaceno|Bez povinnosti/ })
+    const [row] = await canvas.findAllByRole("row", { name: /Zaplaceno|Nevyžadována/ })
     const term = within(canvas.getByRole("radiogroup", { name: "Termín" }))
     await userEvent.click(term.getByRole("radio", { name: "Turnus 1" }))
     // The filter is applied while its rows are still on the way.

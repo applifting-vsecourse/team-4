@@ -17,6 +17,7 @@ import "@/features/meals/components/meal-counts-table.css"
 import type { MealCategory, MealOverview } from "@/features/meals/api/mealSchemas"
 import {
   categoryAbbreviation,
+  categoryCount,
   categoryKey,
   categoryLabel,
   mealColumns,
@@ -152,19 +153,14 @@ export function MealCountsTable({
                     {formatCalendarWeekday(day.date)} {formatCalendarDate(day.date)}
                   </span>
                 </TableCell>
-                {columns.map((column) => {
-                  const count =
-                    day.categories.find((category) => categoryKey(category) === categoryKey(column))
-                      ?.count ?? 0
-                  return (
-                    <TableCell
-                      key={categoryKey(column)}
-                      className="min-w-24 text-right"
-                    >
-                      <span className="font-mono tabular-nums">{count}</span>
-                    </TableCell>
-                  )
-                })}
+                {columns.map((column) => (
+                  <TableCell
+                    key={categoryKey(column)}
+                    className="min-w-24 text-right"
+                  >
+                    <span className="font-mono tabular-nums">{categoryCount(day, column)}</span>
+                  </TableCell>
+                ))}
                 <TableCell
                   data-meal-edge="trailing"
                   className="right-0 min-w-32 text-right"

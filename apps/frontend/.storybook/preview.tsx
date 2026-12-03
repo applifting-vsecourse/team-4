@@ -56,6 +56,10 @@ const preview: Preview = {
       options: {
         desktop: { name: "Desktop", styles: { width: "1280px", height: "800px" } },
         organizer1024: { name: "Organizer 1024", styles: { width: "1024px", height: "800px" } },
+        organizer1024x900: {
+          name: "Organizer 1024 × 900",
+          styles: { width: "1024px", height: "900px" },
+        },
         // The organizer's wide desktops (S5-T07).
         organizer1440: { name: "Organizer 1440", styles: { width: "1440px", height: "900px" } },
         organizer1920: { name: "Organizer 1920", styles: { width: "1920px", height: "900px" } },

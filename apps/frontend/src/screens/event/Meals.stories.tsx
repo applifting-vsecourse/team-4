@@ -1,6 +1,7 @@
 import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
 import { delay, http, HttpResponse } from "msw"
-import { expect, screen, userEvent, waitFor, within } from "storybook/test"
+import { toast } from "sonner"
+import { expect, screen, spyOn, userEvent, waitFor, within } from "storybook/test"
 
 import { apiUrl, failOn, failsOnRefresh, neverAnswer } from "@/screens/msw"
 import {
@@ -375,6 +376,9 @@ export const OtherTerm: Story = {
     await userEvent.click(canvas.getByRole("tab", { name: "Turnus 2" }))
     await showsText("V termínu zatím nejsou potvrzení účastníci")
     await expect(canvas.getByRole("link", { name: "Přejít na přihlášky" })).toBeVisible()
+    // Nothing to export or print without confirmed participants.
+    await expect(canvas.queryByRole("button", { name: "Exportovat CSV" })).toBeNull()
+    await expect(canvas.queryByRole("button", { name: "Vytisknout" })).toBeNull()
   },
 }
 
@@ -455,6 +459,122 @@ export const WideDietPrintGroups: Story = {
   },
 }
 
+/** Captures the generated file instead of saving it; `failures` first exports throw. */
+const captureDownloads = (failures = 0) => {
+  const files: { name: string; blob: Blob }[] = []
+  let remaining = failures
+  const createUrl = spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+    if (remaining > 0) {
+      remaining -= 1
+      throw new Error("Blob URL unavailable")
+    }
+    files.push({ name: "", blob: blob as Blob })
+    return "blob:meals-csv"
+  })
+  const revokeUrl = spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined)
+  const click = spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    files.at(-1)!.name = this.download
+  })
+  return {
+    files,
+    restore: () => {
+      createUrl.mockRestore()
+      revokeUrl.mockRestore()
+      click.mockRestore()
+      toast.dismiss()
+    },
+  }
+}
+
+/** Exportovat CSV saves the shown counts for the selected event and term, without names or notes. */
+export const ExportCsv: Story = {
+  play: async ({ canvas }) => {
+    const downloads = captureDownloads()
+    try {
+      const overview = await canvas.findByRole(
+        "region",
+        { name: "Denní počty strávníků" },
+        { timeout: 5000 },
+      )
+      await within(overview).findByRole("region", { name: "Tabulka stravování po dnech" })
+      const exportButton = within(overview).getByRole("button", { name: "Exportovat CSV" })
+      // Beside the print, which stays the one primary action at the end.
+      await expect(
+        exportButton.compareDocumentPosition(
+          within(overview).getByRole("button", { name: "Vytisknout" }),
+        ),
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+
+      await userEvent.click(exportButton)
+
+      await expect(downloads.files).toHaveLength(1)
+      const [file] = downloads.files
+      await expect(file!.name).toBe(
+        "stravovani-letni-tabor-modra-hora-2027-turnus-1-2027-07-04.csv",
+      )
+      await expect(file!.blob.type).toBe("text/csv;charset=utf-8")
+      const csv = await file!.blob.text()
+      const [header, firstDay] = csv.replace(/^\uFEFF/, "").split("\r\n")
+      await expect(header).toBe(
+        "Akce;Termín;Datum;Základní strava;Vegetariánská;Veganská;Bezlepková;" +
+          "Vegetariánská + Bezlaktózová;Celkem osob",
+      )
+      await expect(firstDay).toBe("Letní tábor Modrá Hora 2027;Turnus 1;2027-07-04;14;5;1;2;2;24")
+      await expect(csv).not.toMatch(/Svobodová|ořechy/)
+      await showsText(/se stahuje/)
+    } finally {
+      downloads.restore()
+    }
+  },
+}
+
+/** A failed export says so instead of confirming, and can be tried again. */
+export const ExportCsvFailed: Story = {
+  play: async ({ canvas }) => {
+    const downloads = captureDownloads(1)
+    try {
+      await userEvent.click(
+        await canvas.findByRole("button", { name: "Exportovat CSV" }, { timeout: 5000 }),
+      )
+      await showsText("CSV se nepodařilo vytvořit.")
+      await expect(screen.queryByText(/se stahuje/)).toBeNull()
+      await expect(downloads.files).toHaveLength(0)
+
+      await userEvent.click(await screen.findByRole("button", { name: "Zkusit znovu" }))
+      await showsText(/se stahuje/)
+      await expect(downloads.files).toHaveLength(1)
+    } finally {
+      downloads.restore()
+    }
+  },
+}
+
+/** While another term loads, the previous term's counts can't be exported or printed. */
+export const ExportWhileSwitching: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(apiUrl(MEALS), async ({ params }) => {
+        if (params.termId === MEAL_OVERVIEW.termId) return HttpResponse.json(MEAL_OVERVIEW)
+        await delay("infinite")
+        return HttpResponse.json({})
+      }),
+    )
+  },
+  play: async ({ canvas }) => {
+    const exportButton = await canvas.findByRole(
+      "button",
+      { name: "Exportovat CSV" },
+      { timeout: 5000 },
+    )
+    await expect(exportButton).toBeEnabled()
+    await userEvent.click(canvas.getByRole("tab", { name: "Turnus 2" }))
+    await waitFor(() => expect(exportButton).toBeDisabled())
+    await expect(canvas.getByRole("button", { name: "Vytisknout" })).toBeDisabled()
+  },
+}
+
 export const Loading: Story = {
   beforeEach: ({ msw }) => {
     msw.use(...neverAnswer("get", MEALS))
@@ -477,6 +597,7 @@ export const LoadFailed: Story = {
     await expect(
       canvas.queryByText("V termínu zatím nejsou potvrzení účastníci"),
     ).not.toBeInTheDocument()
+    await expect(canvas.queryByRole("button", { name: "Exportovat CSV" })).toBeNull()
   },
 }
 

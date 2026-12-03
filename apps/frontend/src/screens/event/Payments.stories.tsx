@@ -3,18 +3,31 @@ import { http, HttpResponse } from "msw"
 import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 
 import { apiError, apiUrl, failOn, failsOnRefresh, neverAnswer } from "@/screens/msw"
-import { eventUrl, organizerBackend, screenMeta, showsHeading } from "@/screens/screenMeta"
+import {
+  AT_1024_900,
+  AT_1440,
+  AT_1920,
+  eventUrl,
+  fitsTheWindow,
+  organizerBackend,
+  screenMeta,
+  showsHeading,
+} from "@/screens/screenMeta"
 import { openDialog, refresh, showsText, submitDialog } from "@/screens/steps"
 
 import { paymentHandlers } from "@/features/payments/fixtures/handlers"
 import { BANK_TRANSACTIONS, EMPTY_STATEMENT } from "@/features/payments/fixtures/payments"
+import { eventPaymentsSchema } from "@/features/registrations/api/eventRegistrationSchemas"
 import { registrationHandlers } from "@/features/registrations/fixtures/handlers"
 import {
   makeEventPayments,
   makeEventWithoutPayments,
+  makeRegistrationList,
+  makeRegistrationSummary,
 } from "@/features/registrations/fixtures/registrations"
 
 const TRANSACTIONS = "/organizations/:organizationId/events/:eventId/bank-transactions"
+const REGISTRATIONS = "/organizations/:organizationId/events/:eventId/registrations"
 const OVERVIEW = "/organizations/:organizationId/events/:eventId/payments"
 
 const meta = {
@@ -36,11 +49,116 @@ const statement = new File(['"ID operace";"Datum";"Objem";"Měna"'], "vypis.csv"
   type: "text/csv",
 })
 
+const makeLongEventPayments = () => {
+  const overview = makeEventPayments()
+  const firstPayment = overview.payments[0]
+  if (!firstPayment) throw new Error("The overview fixture has no payment")
+  const longRegistration = {
+    ...firstPayment.registration,
+    firstName: "Anna Marie Eliška Kristýna",
+    lastName: "Nováková-Svobodová s dlouhým příjmením",
+  }
+  const withLongName = (registration: typeof longRegistration) =>
+    registration.id === longRegistration.id ? longRegistration : registration
+  return {
+    balances: overview.balances.map((balance) => ({
+      ...balance,
+      registration: withLongName(balance.registration),
+    })),
+    payments: overview.payments.map((payment) => ({
+      ...payment,
+      registration: withLongName(payment.registration),
+    })),
+  }
+}
+
+const makeDensePaymentData = () => {
+  const registrations = Array.from({ length: 44 }, (_, index) => {
+    const state = index % 4
+    const base = makeRegistrationSummary({
+      id: `0190c0de-0000-7000-8000-${String(2000 + index).padStart(12, "0")}`,
+      receivedAt: `2027-03-${String((index % 28) + 1).padStart(2, "0")}T09:00:00.000Z`,
+      firstName: `Účastník ${String(index + 1).padStart(2, "0")}`,
+      lastName: index % 3 === 0 ? "Nováková-Svobodová" : `Příjmení ${index + 1}`,
+    })
+    const paidMinor = state === 0 ? 0 : state === 1 ? 20_000 : state === 2 ? 45_000 : 50_000
+    const balanceMinor = 45_000 - paidMinor
+    return {
+      ...base,
+      paidMinor,
+      balanceMinor,
+      paymentState:
+        state === 0
+          ? ("unpaid" as const)
+          : state === 1
+            ? ("partial" as const)
+            : state === 2
+              ? ("paid" as const)
+              : ("overpaid" as const),
+    }
+  })
+  const balances = registrations.map((registration, index) => ({
+    registration: {
+      id: registration.id,
+      firstName: registration.firstName,
+      lastName: registration.lastName,
+      variableSymbol: String(20001 + index),
+    },
+    amountDueMinor: 45_000,
+    paidMinor: registration.paidMinor,
+    balanceMinor: registration.balanceMinor,
+    paymentState: registration.paymentState,
+  }))
+  const payments = registrations.slice(0, 30).map((registration, index) => ({
+    id: `0190c0de-0000-7000-8000-${String(3000 + index).padStart(12, "0")}`,
+    receivedOn: `2027-03-${String((index % 28) + 1).padStart(2, "0")}`,
+    amountMinor: 20_000,
+    source: index % 5 === 0 ? ("qr_link" as const) : ("bank_transfer" as const),
+    registration: balances[index]?.registration,
+  }))
+  return {
+    registrations: makeRegistrationList(registrations),
+    payments: eventPaymentsSchema.parse({ balances, payments }),
+  }
+}
+
+const LONG_TRANSACTION_MESSAGE =
+  "Platba za účast na letním táboře, včetně dopravy, stravy a doplatku za prodloužený pobyt"
+
+const selectUnmatchedTab = async (canvas: Canvas) => {
+  const tab = await canvas.findByRole("tab", { name: /Nespárované transakce/ }, { timeout: 5000 })
+  if (tab.getAttribute("aria-selected") !== "true") await userEvent.click(tab)
+  await expect(tab).toHaveAttribute("aria-selected", "true")
+}
+
 /** Picks a statement through „Import výpisu“. */
 const importStatement = async (canvas: Canvas) => {
+  await selectUnmatchedTab(canvas)
   await canvas.findByRole("button", { name: "Import výpisu" }, { timeout: 5000 })
   await userEvent.upload(canvas.getByLabelText("Soubor s výpisem"), statement)
 }
+
+const checkPaymentsLayout =
+  (width: number, height = 900) =>
+  async ({ canvas }: Pick<StoryContext, "canvas">) => {
+    await expect(window.innerWidth).toBe(width)
+    await expect(window.innerHeight).toBe(height)
+    const balances = await canvas.findByRole("region", { name: "Tabulka sald přihlášek" })
+    await expect(balances).toBeVisible()
+    await expect(balances).toHaveAttribute("data-slot", "table-container")
+    const search = canvas.getByRole("searchbox", { name: "Hledat účastníka" })
+    const status = canvas.getByRole("combobox", { name: "Stav platby" })
+    const searchBounds = search.getBoundingClientRect()
+    const statusBounds = status.getBoundingClientRect()
+    await expect(searchBounds.left).toBeLessThan(statusBounds.left)
+    await expect(Math.abs(searchBounds.top - statusBounds.top)).toBeLessThan(1)
+    await expect(balances.getBoundingClientRect().width).toBeGreaterThan(900)
+    await userEvent.click(canvas.getByRole("tab", { name: "Přijaté platby" }))
+    const payments = await canvas.findByRole("region", { name: "Tabulka přijatých plateb" })
+    await expect(payments).toBeVisible()
+    await expect(payments).toHaveAttribute("data-slot", "table-container")
+    await fitsTheWindow()
+  }
 
 /** From the selected event's management, Platby opens the import of that event. */
 export const OpenFromEvent: Story = {
@@ -52,7 +170,15 @@ export const OpenFromEvent: Story = {
       { timeout: 5000 },
     )
     await userEvent.click(within(navigation).getByRole("link", { name: "Platby" }))
-    await showsHeading("Nespárované transakce")({ canvas })
+    await showsHeading("Platby")({ canvas })
+    await expect(canvas.getByRole("tab", { name: "Přihlášky" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await selectUnmatchedTab(canvas)
+    await expect(
+      await canvas.findByRole("heading", { name: "Nespárované transakce", level: 2 }),
+    ).toBeVisible()
     await expect(canvas.getByRole("button", { name: "Import výpisu" })).toBeEnabled()
     await expect(within(navigation).getByRole("link", { name: "Platby" })).toHaveAttribute(
       "aria-current",
@@ -61,10 +187,120 @@ export const OpenFromEvent: Story = {
   },
 }
 
+/** A direct link restores the unmatched transactions workspace. */
+export const OpenUnmatchedFromUrl: Story = {
+  args: { url: eventUrl("/payments?tab=unmatched") },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("tab", { name: "Nespárované transakce" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await expect(
+      await canvas.findByRole("heading", { name: "Nespárované transakce", level: 2 }),
+    ).toBeVisible()
+    await expect(canvas.getByRole("button", { name: "Import výpisu" })).toBeVisible()
+  },
+}
+
+export const OpenReceivedPaymentsFromUrl: Story = {
+  args: { url: eventUrl("/payments?tab=payments") },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("tab", { name: "Přijaté platby" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await expect(
+      await canvas.findByRole("region", { name: "Tabulka přijatých plateb" }),
+    ).toBeVisible()
+  },
+}
+
+/** Direct links open each peer tab and filters/sorting remain in the URL. */
+export const PaymentsTabAndBalanceFilters: Story = {
+  args: { url: eventUrl("/payments?tab=registrations") },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("tab", { name: "Přihlášky" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await canvas.findByRole("region", { name: "Tabulka sald přihlášek" })
+    const summary = canvas.getByRole("region", { name: "Souhrn plateb celé akce" })
+    await expect(within(summary).queryByRole("heading")).not.toBeInTheDocument()
+    await expect(
+      summary.compareDocumentPosition(canvas.getByRole("tablist", { name: "Platby" })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    const [debtButton] = within(summary).getAllByRole("button", { name: "Zobrazit" })
+    if (!debtButton) throw new Error("The debt summary link is missing")
+    await userEvent.click(debtButton)
+    await expect(
+      within(canvas.getByRole("region", { name: "Tabulka sald přihlášek" })).getByRole("row", {
+        name: /Jakub Dvořák/,
+      }),
+    ).toBeVisible()
+    await userEvent.type(canvas.getByRole("searchbox", { name: "Hledat účastníka" }), "Jakub")
+    await expect(
+      within(canvas.getByRole("region", { name: "Tabulka sald přihlášek" })).getByRole("row", {
+        name: /Jakub Dvořák/,
+      }),
+    ).toBeVisible()
+    await expect(
+      within(canvas.getByRole("region", { name: "Tabulka sald přihlášek" })).queryByRole("row", {
+        name: /Anna Nováková/,
+      }),
+    ).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole("button", { name: "Zrušit filtr" }))
+    await userEvent.click(canvas.getByRole("combobox", { name: "Stav platby" }))
+    await userEvent.click(await screen.findByRole("option", { name: "K doplacení" }))
+    await expect(
+      within(await canvas.findByRole("region", { name: "Tabulka sald přihlášek" })).getByRole(
+        "row",
+        {
+          name: /Jakub Dvořák/,
+        },
+      ),
+    ).toBeVisible()
+    await expect(
+      within(await canvas.findByRole("region", { name: "Tabulka sald přihlášek" })).getByRole(
+        "row",
+        { name: /Anna Nováková/ },
+      ),
+    ).toBeVisible()
+    await userEvent.click(canvas.getByRole("combobox", { name: "Stav platby" }))
+    await userEvent.click(await screen.findByRole("option", { name: "Všechny" }))
+    await canvas.findByRole("region", { name: "Tabulka sald přihlášek" })
+    const overpaymentMetric = within(summary).getByText("Přeplatky").parentElement
+    if (!overpaymentMetric) throw new Error("The overpayment summary metric is missing")
+    await userEvent.click(within(overpaymentMetric).getByRole("button", { name: "Zobrazit" }))
+    const filteredBalances = within(
+      await canvas.findByRole("region", { name: "Tabulka sald přihlášek" }),
+    )
+    await expect(filteredBalances.getByRole("row", { name: /Tomáš Černý/ })).toBeVisible()
+    await expect(
+      filteredBalances.queryByRole("row", { name: /Jakub Dvořák/ }),
+    ).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole("tab", { name: "Přijaté platby" }))
+    const paymentsTable = await canvas.findByRole("region", { name: "Tabulka přijatých plateb" })
+    const dateHeader = within(paymentsTable).getByRole("columnheader", { name: /Datum/ })
+    await userEvent.click(within(dateHeader).getByRole("button"))
+    await expect(dateHeader).toHaveAttribute("aria-sort", "ascending")
+    const unmatchedMetric = within(summary).getByText("Nespárované transakce").parentElement
+    if (!unmatchedMetric) throw new Error("The unmatched summary metric is missing")
+    await userEvent.click(within(unmatchedMetric).getByRole("button", { name: "Zobrazit" }))
+    await expect(canvas.getByRole("tab", { name: /Nespárované transakce/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await expect(
+      await canvas.findByRole("region", { name: "Tabulka nespárovaných transakcí" }),
+    ).toBeVisible()
+  },
+}
+
 /** Balances of registrations with an obligation and received payments, newest first (S4-09). */
 export const PaymentsAndBalances: Story = {
   play: async ({ canvas }) => {
-    await showsHeading("Přijaté platby a salda")({ canvas })
+    await showsHeading("Platby")({ canvas })
     const balances = await canvas.findByRole(
       "region",
       { name: "Tabulka sald přihlášek" },
@@ -74,22 +310,41 @@ export const PaymentsAndBalances: Story = {
     await expect(balances).toHaveClass("rounded-md", "border", "border-border", "bg-card")
     await expect(balances.querySelector("thead")).toHaveAttribute("data-variant", "muted")
     const jakub = within(balances).getByRole("row", { name: /Jakub Dvořák/ })
-    await expect(within(jakub).getByText("Částečně zaplaceno")).toBeVisible()
+    const owing = within(jakub).getByText("K doplacení")
+    await expect(owing).toBeVisible()
+    await expect(owing).toHaveAttribute("data-variant", "destructive-subtle")
     // Celkem, Zaplaceno and Zbývá zaplatit, as the registration list counts them.
     for (const amount of ["4 500 Kč", "2 000 Kč", "2 500 Kč"]) {
       await expect(within(jakub).getByText(amount)).toBeVisible()
     }
     // An overpayment is left as a negative amount.
     const tomas = within(balances).getByRole("row", { name: /Tomáš Černý/ })
+    await expect(
+      within(tomas).getByText("Přeplatek", { selector: 'span[data-slot="badge"]' }),
+    ).toHaveAttribute("data-variant", "warning")
+    await expect(within(tomas).getByText(/-500/).parentElement).toHaveClass("text-warning")
     await expect(tomas).toHaveTextContent(/[-−]\s*500\s*Kč$/)
-    // Without an obligation there is no balance to watch.
-    await expect(within(balances).queryByText(/Klára Procházková/)).not.toBeInTheDocument()
+    const klara = within(balances).getByRole("row", { name: /Klára Procházková/ })
+    await expect(within(klara).getByText("Nevyžadována")).toBeVisible()
 
-    const payments = canvas.getByRole("region", { name: "Tabulka přijatých plateb" })
+    await userEvent.click(canvas.getByRole("tab", { name: "Přijaté platby" }))
+    const payments = await canvas.findByRole("region", { name: "Tabulka přijatých plateb" })
     await expect(payments).toHaveAttribute("data-slot", "table-container")
     await expect(payments).toHaveClass("rounded-md", "border", "border-border", "bg-card")
     await expect(payments.querySelector("thead")).toHaveAttribute("data-variant", "muted")
     await expect(within(payments).getAllByRole("row")).toHaveLength(5)
+    const summary = canvas.getByRole("region", { name: "Souhrn plateb celé akce" })
+    await expect(within(summary).queryByRole("heading")).not.toBeInTheDocument()
+    await expect(
+      await within(summary).findByText("8 000,50 Kč", {}, { timeout: 5000 }),
+    ).toBeVisible()
+    await expect(within(summary).getByText(/^Celkem k úhradě:/)).toBeVisible()
+    await expect(within(summary).getByText("18 000 Kč")).toBeVisible()
+    await expect(within(summary).getByText(/^Zaplaceno:/)).toBeVisible()
+    await expect(within(summary).getByText("11 500 Kč")).toBeVisible()
+    await expect(within(summary).getByText("Zbývá doplatit")).toBeVisible()
+    await expect(within(summary).getByText("7 000 Kč")).toBeVisible()
+    await expect(within(summary).findByText("Přeplatky")).resolves.toBeVisible()
     await expect(within(payments).getByRole("row", { name: /QR platba/ }).textContent).toContain(
       "Tomáš Černý",
     )
@@ -161,14 +416,156 @@ export const PaymentsAndBalances: Story = {
   },
 }
 
+/** The overview stays within the page frame at each required desktop width. */
+export const PaymentsAt1024: Story = {
+  globals: AT_1024_900,
+  play: checkPaymentsLayout(1024),
+}
+
+export const PaymentsAt1024Dark: Story = {
+  globals: { ...AT_1024_900, theme: "dark" },
+  play: checkPaymentsLayout(1024),
+}
+
+export const PaymentsAt1440: Story = {
+  globals: AT_1440,
+  play: checkPaymentsLayout(1440),
+}
+
+export const PaymentsAt1920: Story = {
+  globals: AT_1920,
+  play: checkPaymentsLayout(1920),
+}
+
+export const PaymentsAt1920Dark: Story = {
+  globals: { ...AT_1920, theme: "dark" },
+  play: checkPaymentsLayout(1920),
+}
+
+/** Attached tabs and table surfaces use the dark semantic palette. */
+export const PaymentsAt1440Dark: Story = {
+  globals: { ...AT_1440, theme: "dark" },
+  play: async ({ canvas }) => {
+    const balances = within(await canvas.findByRole("region", { name: "Tabulka sald přihlášek" }))
+    const owingBadges = balances.getAllByText("K doplacení", {
+      selector: 'span[data-slot="badge"]',
+    })
+    await expect(owingBadges).toHaveLength(2)
+    for (const badge of owingBadges) {
+      await expect(badge).toHaveAttribute("data-variant", "destructive-subtle")
+    }
+    await expect(
+      balances.getByText("Zaplaceno", { selector: 'span[data-slot="badge"]' }),
+    ).toHaveAttribute("data-variant", "success")
+    await expect(
+      balances.getByText("Přeplatek", { selector: 'span[data-slot="badge"]' }),
+    ).toHaveAttribute("data-variant", "warning")
+    await expect(
+      balances.getByText("Nevyžadována", { selector: 'span[data-slot="badge"]' }),
+    ).toHaveAttribute("data-variant", "muted")
+    await checkPaymentsLayout(1440)({ canvas })
+    await expect(document.documentElement.classList.contains("dark")).toBe(true)
+    const overviewTab = canvas.getByRole("tab", { name: "Přihlášky" })
+    overviewTab.focus()
+    await userEvent.keyboard("{ArrowRight}")
+    await expect(canvas.getByRole("tab", { name: "Přijaté platby" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await userEvent.keyboard("{ArrowLeft}")
+    await expect(overviewTab).toHaveAttribute("aria-selected", "true")
+  },
+}
+
+/** Long participant and transaction details remain in their full-width table containers. */
+export const LongContent: Story = {
+  globals: AT_1440,
+  beforeEach: ({ msw }) => {
+    const [first, ...rest] = BANK_TRANSACTIONS
+    if (!first) throw new Error("The transaction fixture has no first row")
+    msw.use(
+      ...registrationHandlers.eventPayments(makeLongEventPayments()),
+      ...paymentHandlers.transactions([
+        {
+          ...first,
+          counterpartyName: "Spolek pro letní vzdělávací a poznávací tábor",
+          message: LONG_TRANSACTION_MESSAGE,
+        },
+        ...rest,
+      ]),
+    )
+  },
+  play: async ({ canvas }) => {
+    const longName = "Anna Marie Eliška Kristýna Nováková-Svobodová s dlouhým příjmením"
+    const balances = await canvas.findByRole("region", { name: "Tabulka sald přihlášek" })
+    await expect(within(balances).getByText(longName)).toBeVisible()
+    await userEvent.click(canvas.getByRole("tab", { name: "Přijaté platby" }))
+    const payments = await canvas.findByRole("region", { name: "Tabulka přijatých plateb" })
+    await expect(within(payments).getByText(longName)).toBeVisible()
+    await selectUnmatchedTab(canvas)
+    const transactions = canvas.getByRole("region", { name: "Tabulka nespárovaných transakcí" })
+    await expect(
+      within(transactions).getByText("Spolek pro letní vzdělávací a poznávací tábor"),
+    ).toBeVisible()
+    await expect(within(transactions).getByText(LONG_TRANSACTION_MESSAGE)).toBeVisible()
+    await fitsTheWindow()
+  },
+}
+
+/** Many participants and payments retain one scrollable table per workspace. */
+export const ManyRows: Story = {
+  globals: AT_1024_900,
+  beforeEach: ({ msw }) => {
+    const data = makeDensePaymentData()
+    msw.use(...registrationHandlers.eventPayments(data.payments))
+    msw.use(http.get(apiUrl(REGISTRATIONS), () => HttpResponse.json(data.registrations)))
+  },
+  play: async ({ canvas }) => {
+    const balances = await canvas.findByRole("region", { name: "Tabulka sald přihlášek" })
+    await expect(within(balances).getAllByRole("row")).toHaveLength(45)
+    await userEvent.click(canvas.getByRole("tab", { name: "Přijaté platby" }))
+    const payments = await canvas.findByRole("region", { name: "Tabulka přijatých plateb" })
+    await expect(within(payments).getAllByRole("row")).toHaveLength(31)
+    await fitsTheWindow()
+  },
+}
+
 /** Nothing received yet: the balances are shown; the import is in the section below. */
 export const NoPayments: Story = {
   beforeEach: ({ msw }) => {
     msw.use(...registrationHandlers.eventPayments(makeEventWithoutPayments()))
   },
   play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("region", { name: "Tabulka sald přihlášek" }),
+    ).toBeVisible()
+    await userEvent.click(canvas.getByRole("tab", { name: "Přijaté platby" }))
     await showsText("Zatím žádné přijaté platby")
-    await expect(canvas.getByRole("region", { name: "Tabulka sald přihlášek" })).toBeVisible()
+    await selectUnmatchedTab(canvas)
+    await expect(canvas.getByRole("button", { name: "Import výpisu" })).toBeEnabled()
+  },
+}
+
+/** No obligation, received payment, or unmatched transaction: each empty area stays distinct. */
+export const NoPaymentObligation: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...registrationHandlers.eventPayments({ payments: [], balances: [] }))
+    msw.use(...paymentHandlers.transactions([]))
+    msw.use(http.get(apiUrl(REGISTRATIONS), () => HttpResponse.json(makeRegistrationList([]))))
+  },
+  play: async ({ canvas }) => {
+    await showsText("Zatím nejsou evidované žádné platební povinnosti")
+    const summary = canvas.getByRole("region", { name: "Souhrn plateb celé akce" })
+    await expect(within(summary).getAllByText("0 Kč").length).toBeGreaterThanOrEqual(3)
+    await expect(within(summary).getAllByText("0 přihlášek")).toHaveLength(2)
+    await expect(within(summary).getByText("0 transakcí")).toBeVisible()
+    await expect(
+      within(summary).queryByRole("button", { name: "Zobrazit" }),
+    ).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole("tab", { name: "Přijaté platby" }))
+    await showsText("Zatím žádné přijaté platby")
+    await selectUnmatchedTab(canvas)
+    await showsText("Žádné nespárované transakce")
     await expect(canvas.getByRole("button", { name: "Import výpisu" })).toBeEnabled()
   },
 }
@@ -179,8 +576,15 @@ export const OverviewLoading: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByRole("status", { name: "Načítání plateb" }, { timeout: 5000 }),
+      await canvas.findByRole("status", { name: "Načítání přihlášek" }, { timeout: 5000 }),
     ).toBeVisible()
+    await expect(canvas.getByRole("searchbox", { name: "Hledat účastníka" })).toBeVisible()
+    await expect(canvas.getByRole("combobox", { name: "Stav platby" })).toBeVisible()
+    const summary = canvas.getByRole("region", { name: "Souhrn plateb celé akce" })
+    await expect(within(summary).getAllByText("Načítání…").length).toBeGreaterThanOrEqual(3)
+    await expect(
+      within(summary).queryByRole("button", { name: "Zobrazit" }),
+    ).not.toBeInTheDocument()
   },
 }
 
@@ -190,9 +594,21 @@ export const OverviewLoadFailed: Story = {
     msw.use(...failOn("get", OVERVIEW))
   },
   play: async ({ canvas }) => {
-    await showsText("Platby se nepodařilo načíst")
-    await expect(canvas.getByRole("button", { name: "Zkusit znovu" })).toBeVisible()
-    await expect(canvas.queryByText("Zatím žádné přijaté platby")).not.toBeInTheDocument()
+    await showsText(/souhrnné údaje se nepodařilo načíst/)
+    const summary = canvas.getByRole("region", { name: "Souhrn plateb celé akce" })
+    await expect(within(summary).getAllByText("Údaje nejsou dostupné")).toHaveLength(2)
+    for (const title of ["Zbývá doplatit", "Přeplatky"]) {
+      const metric = within(summary).getByText(title).parentElement
+      if (!metric) throw new Error(`The ${title} metric is missing`)
+      await expect(within(metric).queryByText("0 Kč")).not.toBeInTheDocument()
+      await expect(
+        within(metric).queryByRole("button", { name: "Zobrazit" }),
+      ).not.toBeInTheDocument()
+    }
+    await expect(canvas.getByRole("region", { name: "Tabulka sald přihlášek" })).toBeVisible()
+    await expect(
+      canvas.queryByText("Zatím nejsou evidované žádné platební povinnosti"),
+    ).not.toBeInTheDocument()
   },
 }
 
@@ -202,17 +618,20 @@ export const OverviewRefreshFailed: Story = {
     msw.use(...failsOnRefresh("get", OVERVIEW, makeEventPayments()))
   },
   play: async ({ canvas }) => {
-    await canvas.findByRole("region", { name: "Tabulka přijatých plateb" }, { timeout: 5000 })
+    await canvas.findByRole("region", { name: "Tabulka sald přihlášek" }, { timeout: 5000 })
     await refresh(canvas)
-    await showsText("Aktualizace se nezdařila")
-    await expect(canvas.getByRole("region", { name: "Tabulka přijatých plateb" })).toBeVisible()
+    await showsText(/Aktualizace se nezdařila/)
+    await expect(canvas.getByRole("region", { name: "Tabulka sald přihlášek" })).toBeVisible()
   },
 }
 
 /** Transactions pairing by variable symbol left: a mistyped symbol and none (F24). */
 export const UnpairedTransactions: Story = {
   play: async ({ canvas }) => {
-    await showsHeading("Nespárované transakce")({ canvas })
+    await selectUnmatchedTab(canvas)
+    await expect(
+      await canvas.findByRole("heading", { name: "Nespárované transakce", level: 2 }),
+    ).toBeVisible()
     const table = await canvas.findByRole("region", { name: "Tabulka nespárovaných transakcí" })
     await expect(within(table).getByText("Petra Svobodová")).toBeVisible()
     await expect(within(table).getByText("10003")).toBeVisible()
@@ -228,6 +647,7 @@ export const NoUnpairedTransactions: Story = {
     msw.use(...paymentHandlers.transactions([]))
   },
   play: async ({ canvas }) => {
+    await selectUnmatchedTab(canvas)
     await showsText("Žádné nespárované transakce")
     await expect(canvas.getByRole("button", { name: "Import výpisu" })).toBeEnabled()
   },
@@ -280,8 +700,10 @@ const pairingBackend = (outcome: "paired" | "alreadyPaired") => {
 }
 
 /** Opens „Přiřadit“ of the first transaction and returns the dialog. */
-const openPairing = async (canvas: Canvas) =>
-  openDialog(canvas, /^Přiřadit transakci 4\s500\sKč/, "Přiřadit transakci")
+const openPairing = async (canvas: Canvas) => {
+  await selectUnmatchedTab(canvas)
+  return openDialog(canvas, /^Přiřadit transakci 4\s500\sKč/, "Přiřadit transakci")
+}
 
 /** Picks a registration in the dialog's combobox by its participant's name. */
 const pickRegistration = async (dialog: HTMLElement, name: string) => {
@@ -329,16 +751,21 @@ export const Paired: Story = {
       { timeout: 5000 },
     )
     const anna = within(balances).getByRole("row", { name: /Anna Nováková/ })
-    await expect(within(anna).getByText("Nezaplaceno")).toBeVisible()
+    await expect(within(anna).getByText("K doplacení")).toBeVisible()
 
     const dialog = await openPairing(canvas)
     await pickRegistration(dialog, "Anna Nováková")
     await userEvent.type(within(dialog).getByLabelText("Důvod přiřazení"), "Platila sestra")
     await submitDialog(dialog, "Přiřadit")
     await showsText("Transakce přiřazena k přihlášce Anna Nováková")
+    await expect(canvas.getByRole("tab", { name: "Nespárované transakce (2)" })).toBeVisible()
     const table = canvas.getByRole("region", { name: "Tabulka nespárovaných transakcí" })
     await waitFor(() => expect(within(table).queryByText("Petra Svobodová")).toBeNull())
+    const summary = canvas.getByRole("region", { name: "Souhrn plateb celé akce" })
+    await expect(await within(summary).findByText("3 500,50 Kč")).toBeVisible()
+    await expect(within(summary).getByText("2 transakce")).toBeVisible()
     // The resulting balance: the whole price is paid.
+    await userEvent.click(canvas.getByRole("tab", { name: "Přihlášky" }))
     await waitFor(() =>
       expect(within(balances).getByRole("row", { name: /Anna Nováková/ })).toHaveTextContent(
         /Zaplaceno.*0\sKč$/,
@@ -381,6 +808,7 @@ export const Loading: Story = {
     msw.use(...neverAnswer("get", TRANSACTIONS))
   },
   play: async ({ canvas }) => {
+    await selectUnmatchedTab(canvas)
     await expect(
       await canvas.findByRole("status", { name: "Načítání transakcí" }, { timeout: 5000 }),
     ).toBeVisible()
@@ -392,8 +820,11 @@ export const LoadFailed: Story = {
     msw.use(...failOn("get", TRANSACTIONS))
   },
   play: async ({ canvas }) => {
+    await selectUnmatchedTab(canvas)
     await showsText("Transakce se nepodařilo načíst")
-    await expect(canvas.getByRole("button", { name: "Zkusit znovu" })).toBeVisible()
+    await expect(
+      await canvas.findByRole("button", { name: "Zkusit znovu" }, { timeout: 5000 }),
+    ).toBeVisible()
   },
 }
 
@@ -415,6 +846,76 @@ export const Imported: Story = {
     await expect(canvas.getByText("Spárováno podle variabilního symbolu")).toBeVisible()
     await expect(canvas.getByText("Již dříve naimportované")).toBeVisible()
     await expect(canvas.getByText("Přeskočené odchozí platby")).toBeVisible()
+    await userEvent.click(canvas.getByRole("tab", { name: "Přihlášky" }))
+    await expect(canvas.getByRole("tab", { name: "Přihlášky" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await selectUnmatchedTab(canvas)
+    await expect(canvas.getByText("Výpis byl naimportován")).toBeVisible()
+  },
+}
+
+/** The page-level import action works from the overview and reveals its result. */
+export const ImportFromOverview: Story = {
+  play: async ({ canvas }) => {
+    await canvas.findByRole("button", { name: "Import výpisu" }, { timeout: 5000 })
+    await userEvent.upload(canvas.getByLabelText("Soubor s výpisem"), statement)
+    await showsText("Výpis byl naimportován")
+    await expect(canvas.getByRole("tab", { name: /Nespárované transakce/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    const unmatched = within(
+      canvas.getByRole("region", { name: "Tabulka nespárovaných transakcí" }),
+    )
+    await expect(unmatched.getAllByRole("row").length).toBe(4)
+  },
+}
+
+/** A complete pairing still opens the empty unmatched-transactions queue. */
+export const ImportedAllPaired: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...paymentHandlers.transactions([]))
+    msw.use(
+      ...paymentHandlers.import({
+        received: 1,
+        imported: 1,
+        duplicates: 0,
+        skippedOutgoing: 0,
+        paired: 1,
+      }),
+    )
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("tab", { name: "Přihlášky" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await userEvent.upload(canvas.getByLabelText("Soubor s výpisem"), statement)
+    await showsText("Výpis byl naimportován")
+    await showsText("Import byl dokončen. Nečekají žádné nespárované transakce.")
+    await expect(canvas.getByRole("tab", { name: "Nespárované transakce" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+  },
+}
+
+/** A locally refused file does not leave the selected tab. */
+export const InvalidLocalFile: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.upload(
+      await canvas.findByLabelText("Soubor s výpisem"),
+      new File(["text"], "poznamky.txt", { type: "text/plain" }),
+      { applyAccept: false },
+    )
+    await showsText("Výpis nebyl naimportován")
+    await showsText("Vyberte soubor ve formátu CSV.")
+    await expect(canvas.getByRole("tab", { name: "Přihlášky" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
   },
 }
 

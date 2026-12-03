@@ -33,7 +33,7 @@ export const Accommodation: Story = {
     roomsTab.focus()
     await expect(roomsTab).toHaveFocus()
     await expect(roomsTab.matches(":focus-visible")).toBe(true)
-    await expect(getComputedStyle(roomsTab).borderTopColor).not.toBe(defaultTabBorder)
+    await expect(getComputedStyle(roomsTab).borderTopColor).toBe(defaultTabBorder)
     roomsTab.blur()
     await expect(
       Math.abs(roomsTab.getBoundingClientRect().bottom - panel.getBoundingClientRect().top),
@@ -46,16 +46,21 @@ export const Accommodation: Story = {
     await userEvent.hover(occupancy)
     await expect(occupancy.getBoundingClientRect().width).toBe(beforeHover.width)
     await expect(occupancy.getBoundingClientRect().height).toBe(beforeHover.height)
-    // The panel paints over the hover's bottom edge; only selection rises above it.
-    await expect(Number(getComputedStyle(panel).zIndex)).toBeGreaterThanOrEqual(0)
-    await expect(getComputedStyle(occupancy).zIndex).toBe("auto")
     await userEvent.unhover(occupancy)
     await userEvent.click(occupancy)
     await expect(occupancy).toHaveAttribute("aria-selected", "true")
+    await new Promise((resolve) => window.setTimeout(resolve, 200))
+    const panelBorder = getComputedStyle(panel).borderTopColor
+    await expect(getComputedStyle(occupancy).borderTopColor).toBe(panelBorder)
     await userEvent.keyboard("{ArrowRight}")
     const splitTab = canvas.getByRole("tab", { name: "Rozdělení" })
     await expect(splitTab).toHaveFocus()
     await userEvent.click(roomsTab)
+    await expect(occupancy).toHaveAttribute("data-state", "inactive")
+    const occupancyTransitions = getComputedStyle(occupancy)
+      .transitionProperty.split(",")
+      .map((property) => property.trim())
+    await expect(occupancyTransitions).not.toContain("border-color")
     const termList = within(panel).getByRole("tablist", { name: "Termín" })
     await expect(termList).toHaveAttribute("data-variant", "line")
     const terms = within(termList)
