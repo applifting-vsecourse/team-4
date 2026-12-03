@@ -28,6 +28,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
+import "@/features/accommodation/components/room-assignment.css"
+
 import { useShownLabels } from "@/features/accommodation/lib/attributeLabelsContext"
 import type {
   BoardPerson,
@@ -167,15 +169,19 @@ function Board({ board, isInert, isSaving, onMove, onLock }: BoardProps) {
     />
   )
 
-  // From a medium panel width the unplaced participants stay beside the rooms
-  // (and in view while the rooms scroll), so a drag needs no scrolling.
+  // From a medium panel width the unplaced participants stay beside the rooms,
+  // below the organizer bar and in view while the rooms scroll, so a drag
+  // needs no scrolling (room-assignment.css).
   return (
     <div
       inert={isInert}
       className="@container"
     >
       <div className="flex flex-col gap-4 @3xl:flex-row @3xl:items-start">
-        <div className="@3xl:sticky @3xl:top-4 @3xl:max-h-screen @3xl:w-72 @3xl:shrink-0 @3xl:overflow-y-auto">
+        <div
+          data-unplaced-panel
+          className="@3xl:w-72 @3xl:shrink-0"
+        >
           <DropZone
             title="Bez pokoje"
             count={board.unplaced.length}
@@ -222,6 +228,10 @@ function Board({ board, isInert, isSaving, onMove, onLock }: BoardProps) {
   )
 }
 
+/** Moving onto a participant inside the zone leaves the zone's own box, not the zone. */
+const isStillOver = (event: DragEvent) =>
+  event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)
+
 function RoomRow({
   room,
   onDrop,
@@ -256,7 +266,7 @@ function RoomRow({
                 }
               : undefined
           }
-          onDragLeave={() => setIsOver(false)}
+          onDragLeave={(event) => setIsOver(isStillOver(event))}
           onDrop={
             onDrop
               ? (event) => {
@@ -327,6 +337,7 @@ function DropZone({ title, count, description, onDrop, children }: DropZoneProps
   return (
     <div
       role="region"
+      data-drop-zone
       aria-label={`${title} (${count})`}
       className={cn(
         "rounded-lg border border-dashed bg-card px-3",
@@ -341,7 +352,7 @@ function DropZone({ title, count, description, onDrop, children }: DropZoneProps
             }
           : undefined
       }
-      onDragLeave={() => setIsOver(false)}
+      onDragLeave={(event) => setIsOver(isStillOver(event))}
       onDrop={
         onDrop
           ? (event) => {
@@ -356,9 +367,15 @@ function DropZone({ title, count, description, onDrop, children }: DropZoneProps
           {title} ({count})
         </h3>
         {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
-        {count > 0 ? <p className="text-sm text-muted-foreground">Účastníci</p> : null}
       </div>
-      {count > 0 ? <div className="pb-2">{children}</div> : null}
+      {count > 0 ? (
+        <div
+          data-drop-zone-list
+          className="pb-2"
+        >
+          {children}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -414,7 +431,8 @@ function PersonItem({
     <li
       draggable={!isDisabled && isMovable}
       onDragStart={onDragStart}
-      className="flex items-center gap-2 rounded-md py-1 hover:bg-accent"
+      // Its own layer, so the dragged copy keeps the rounded shape without the page behind it.
+      className="flex transform-gpu items-center gap-2 rounded-md py-1 hover:bg-accent"
     >
       <IconGripVertical
         aria-hidden

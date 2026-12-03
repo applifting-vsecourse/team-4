@@ -207,3 +207,25 @@ export const LONG_CONTENT_STORE: PlacementStore = {
 export const TERM_PLACEMENTS = placementResponse(PLACEMENTS_STORE)
 export const TERM_WITHOUT_PLACEMENTS = placementResponse(WITHOUT_PLACEMENTS_STORE)
 export const TERM_NOT_SPLIT = placementResponse(NOT_SPLIT_STORE)
+
+const FIRST_NAMES = ["Adam", "Barbora", "Cyril", "Dana", "Emil", "Fanny", "Gustav", "Hana", "Ivan"]
+const LAST_NAMES = ["Bartoš", "Doležal", "Fiala", "Havel"]
+
+/**
+ * A big term for working with the layout: twelve rooms, six people already in
+ * the first two and thirty more without a room, longer than the viewport.
+ */
+export const CROWDED_STORE: PlacementStore = {
+  hardAttribute: null,
+  rooms: Array.from({ length: 12 }, (_, index) =>
+    room(uuid(700 + index), `Pokoj ${String(index + 1).padStart(2, "0")}`, 4),
+  ),
+  people: Array.from({ length: 36 }, (_, index) =>
+    person(
+      200 + index,
+      `${FIRST_NAMES[index % FIRST_NAMES.length]} ${LAST_NAMES[Math.floor(index / FIRST_NAMES.length)]}`,
+      null,
+      index < 6 ? uuid(700 + Math.floor(index / 3)) : null,
+    ),
+  ),
+}

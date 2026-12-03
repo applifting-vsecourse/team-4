@@ -87,7 +87,7 @@ export const Rooms: Story = {
   },
 }
 
-/** 1920 px: the few counts per term stay near the term's name, with their units. */
+/** 1920 px: the table spans the shared wide frame; its counts keep compact columns with their units. */
 export const OccupancyAt1920: Story = {
   globals: AT_1920,
   play: async ({ canvas }) => {
@@ -104,26 +104,38 @@ export const OccupancyAt1920: Story = {
       "Náhradníci (osoby)",
     ])
     const table = occupancy.querySelector('[data-slot="table"]')!.getBoundingClientRect()
-    await expect(table.width).toBeLessThanOrEqual(1024)
+    const frame = occupancy.getBoundingClientRect()
+    await expect(table.width).toBeGreaterThan(1200)
+    await expect(Math.abs(table.left - frame.left)).toBeLessThan(2)
     // Aktualizovat ends where the table ends.
     const refresh = within(occupancy).getByRole("button", { name: "Aktualizovat" })
     await expect(Math.abs(refresh.getBoundingClientRect().right - table.right)).toBeLessThan(2)
+    // Every count column stays narrow; the term takes the rest.
+    const [term, ...counts] = within(occupancy)
+      .getAllByRole("columnheader")
+      .map((header) => header.getBoundingClientRect().width)
+    for (const width of counts) await expect(width).toBeLessThan(200)
+    await expect(term!).toBeGreaterThan(table.width / 2)
   },
 }
 
-/** 1440 px: the term's totals beside its rooms; the dark theme. */
+/** 1440 px: the term's totals in one compact row above its rooms, the table full width; dark theme. */
 export const RoomsAt1440Dark: Story = {
   globals: { ...AT_1440, theme: "dark" },
   args: { url: roomsUrl },
   play: async ({ canvas }) => {
     await expect(window.innerWidth).toBe(1440)
     const rooms = await canvas.findByRole("region", { name: "Pokoje" })
-    const totals = within(rooms).getByText("Kapacita termínu").closest('[data-slot="card"]')!
-    const table = rooms.querySelector('[data-slot="table"]')!
-    await expect(totals.getBoundingClientRect().right).toBeLessThanOrEqual(
-      table.getBoundingClientRect().left,
-    )
-    await expect(within(rooms).getByText(`${JULY!.label}, `, { exact: false })).toBeVisible()
+    const summary = within(rooms).getByRole("region", { name: `Souhrn termínu ${JULY!.label}` })
+    const stats = within(summary)
+      .getAllByRole("definition")
+      .map((value) => value.getBoundingClientRect().top)
+    await expect(new Set(stats).size).toBe(1)
+    const table = rooms.querySelector('[data-slot="table"]')!.getBoundingClientRect()
+    await expect(summary.getBoundingClientRect().bottom).toBeLessThanOrEqual(table.top)
+    await expect(Math.abs(table.width - summary.getBoundingClientRect().width)).toBeLessThan(2)
+    // The term and its dates once, at the summary.
+    await expect(within(rooms).getAllByText(JULY!.label)).toHaveLength(1)
     await expect(document.documentElement.classList.contains("dark")).toBe(true)
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
   },

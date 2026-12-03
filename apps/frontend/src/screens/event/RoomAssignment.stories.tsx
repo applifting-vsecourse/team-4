@@ -3,11 +3,19 @@ import { http, HttpResponse } from "msw"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { apiUrl, failOn, neverAnswer } from "@/screens/msw"
-import { AT_1440, AT_1920, eventUrl, organizerBackend, screenMeta } from "@/screens/screenMeta"
+import {
+  AT_1024,
+  AT_1440,
+  AT_1920,
+  eventUrl,
+  organizerBackend,
+  screenMeta,
+} from "@/screens/screenMeta"
 import { openRowMenu, showsText } from "@/screens/steps"
 
 import { placementHandlers, PLACEMENTS } from "@/features/accommodation/fixtures/placementHandlers"
 import {
+  CROWDED_STORE,
   LONG_CONTENT_STORE,
   NOT_SPLIT_STORE,
   TURNED_MIXED_STORE,
@@ -196,6 +204,153 @@ export const PlacementsAt1920Dark: Story = {
     await expect(third!.top).toBe(first!.top)
     await expect(document.documentElement).toHaveClass("dark")
   },
+}
+
+/** The scrolling list of "Bez pokoje" beside the rooms. */
+const unplacedList = async (canvas: Canvas) => {
+  const element = await zone(canvas, /^Bez pokoje/)
+  const list = element.querySelector<HTMLElement>("[data-drop-zone-list]")
+  if (!list) throw new Error("No list in Bez pokoje")
+  return { element, list, items: () => within(list).getAllByRole("listitem") }
+}
+
+/** Picks a room from a participant's menu with the keyboard only. */
+const moveWithKeyboard = async (canvas: Canvas, person: string, room: string) => {
+  const trigger = await (await section(canvas)).findByRole("button", { name: `Akce: ${person}` })
+  trigger.focus()
+  await userEvent.keyboard("{Enter}")
+  await within(document.body).findByRole("menu")
+  await userEvent.keyboard("{ArrowDown}")
+  await expect(document.activeElement).toHaveTextContent(/do pokoje$/)
+  await userEvent.keyboard("{ArrowRight}")
+  const target = await within(document.body).findByRole("menuitem", {
+    name: new RegExp(`^${room} `),
+  })
+  for (let step = 0; step < 20 && document.activeElement !== target; step++) {
+    await userEvent.keyboard("{ArrowDown}")
+  }
+  await expect(target).toHaveFocus()
+  await userEvent.keyboard("{Enter}")
+}
+
+/**
+ * Work on a big term: open rooms, a page scrolled to its last room, the long
+ * "Bez pokoje" list scrolled to both ends, then moves to a distant room, between
+ * rooms, back, and with the keyboard.
+ */
+const workOnCrowdedBoard =
+  (width: number) =>
+  async ({ canvas }: { canvas: Canvas }) => {
+    await expect(window.innerWidth).toBe(width)
+    const board = await section(canvas)
+    await expect(await board.findByRole("heading", { name: "Bez pokoje (30)" })).toBeVisible()
+    for (const name of ["Pokoj 01", "Pokoj 02", "Pokoj 05", "Pokoj 08", "Pokoj 11", "Pokoj 12"]) {
+      await zoneOf(canvas, name)
+    }
+    const bar = document.querySelector('[data-slot="organizer-bar"]')!
+    const unplaced = await unplacedList(canvas)
+
+    // Scrolled to the end of the board, "Bez pokoje" stays whole between the bar and the bottom.
+    unplaced.element.closest("[data-unplaced-panel]")!.parentElement!.scrollIntoView({
+      block: "end",
+      behavior: "instant",
+    })
+    try {
+      await waitFor(() => expect(window.scrollY).toBeGreaterThan(0))
+      const barBottom = bar.getBoundingClientRect().bottom
+      const card = unplaced.element.getBoundingClientRect()
+      await expect(card.top).toBeGreaterThanOrEqual(barBottom)
+      await expect(card.bottom).toBeLessThanOrEqual(window.innerHeight)
+      await expect(unplaced.list.scrollHeight).toBeGreaterThan(unplaced.list.clientHeight)
+
+      // Neither end of the list is out of reach.
+      const shown = () => unplaced.list.getBoundingClientRect()
+      unplaced.list.scrollTop = 0
+      const first = unplaced.items()[0]!.getBoundingClientRect()
+      await expect(first.top).toBeGreaterThanOrEqual(Math.max(barBottom, shown().top))
+      unplaced.list.scrollTop = unplaced.list.scrollHeight
+      const last = unplaced.items().at(-1)!.getBoundingClientRect()
+      await expect(last.bottom).toBeLessThanOrEqual(Math.min(window.innerHeight, shown().bottom))
+
+      // The drop outline goes round the whole card: nothing around it clips.
+      unplaced.element.dispatchEvent(
+        new DragEvent("dragover", {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer: new DataTransfer(),
+        }),
+      )
+      await waitFor(() => expect(getComputedStyle(unplaced.element).outlineStyle).toBe("solid"))
+      for (let parent = unplaced.element.parentElement; parent; parent = parent.parentElement) {
+        await expect(getComputedStyle(parent).overflowY).toBe("visible")
+        if (
+          parent === board.getByRole("heading", { name: "Uložené rozdělení" }).closest("section")
+        ) {
+          break
+        }
+      }
+      unplaced.element.dispatchEvent(new DragEvent("dragleave", { bubbles: true }))
+    } finally {
+      window.scrollTo({ top: 0, behavior: "instant" })
+    }
+
+    // From the panel to the most distant room, on to another one and back.
+    const mover = within(unplaced.list).getAllByRole("listitem")[0]!.textContent.trim()
+    await drag(canvas, mover, "Pokoj 12")
+    await expect(await (await zoneOf(canvas, "Pokoj 12")).findByText(mover)).toBeVisible()
+    await expect(await board.findByRole("heading", { name: "Bez pokoje (29)" })).toBeVisible()
+    await drag(canvas, mover, "Pokoj 01")
+    const first = await zoneOf(canvas, "Pokoj 01")
+    await expect(await first.findByText(mover)).toBeVisible()
+    await expect(first.getByText("4 / 4")).toBeVisible()
+    await expect((await zoneOf(canvas, "Pokoj 12")).getByText("Volný")).toBeVisible()
+    await drag(canvas, mover, /^Bez pokoje/)
+    await expect(await board.findByRole("heading", { name: "Bez pokoje (30)" })).toBeVisible()
+
+    // The same with the keyboard: from the panel to a distant room.
+    await moveWithKeyboard(canvas, mover, "Pokoj 11")
+    await expect(await (await zoneOf(canvas, "Pokoj 11")).findByText(mover)).toBeVisible()
+    await expect(await board.findByRole("heading", { name: "Bez pokoje (29)" })).toBeVisible()
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+  }
+
+/** A big term at 1024 px: one column of rooms beside the long "Bez pokoje". */
+export const CrowdedAt1024: Story = {
+  globals: AT_1024,
+  parameters: { placements: CROWDED_STORE },
+  play: workOnCrowdedBoard(1024),
+}
+
+export const CrowdedAt1024Dark: Story = {
+  globals: { ...AT_1024, theme: "dark" },
+  parameters: { placements: CROWDED_STORE },
+  play: workOnCrowdedBoard(1024),
+}
+
+/** A big term at 1440 px: two columns of rooms. */
+export const CrowdedAt1440: Story = {
+  globals: AT_1440,
+  parameters: { placements: CROWDED_STORE },
+  play: workOnCrowdedBoard(1440),
+}
+
+export const CrowdedAt1440Dark: Story = {
+  globals: { ...AT_1440, theme: "dark" },
+  parameters: { placements: CROWDED_STORE },
+  play: workOnCrowdedBoard(1440),
+}
+
+/** A big term at 1920 px: three columns of rooms. */
+export const CrowdedAt1920: Story = {
+  globals: AT_1920,
+  parameters: { placements: CROWDED_STORE },
+  play: workOnCrowdedBoard(1920),
+}
+
+export const CrowdedAt1920Dark: Story = {
+  globals: { ...AT_1920, theme: "dark" },
+  parameters: { placements: CROWDED_STORE },
+  play: workOnCrowdedBoard(1920),
 }
 
 /** The hard rule includes attendees with no usable value at organizer width. */

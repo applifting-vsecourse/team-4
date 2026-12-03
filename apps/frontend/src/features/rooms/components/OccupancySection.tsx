@@ -45,11 +45,8 @@ export function OccupancySection({
   const updated = formatPragueDateTime(new Date(updatedAt).toISOString())
 
   return (
-    // A few counts per term: the section keeps them near their term's name
-    // instead of spreading them across a wide panel.
     <PageSection
       title="Obsazenost po termínech"
-      className="max-w-5xl"
       isBusy={isRefreshing}
       actions={
         terms.length > 0 ? (
@@ -85,14 +82,19 @@ export function OccupancySection({
             />
           ) : null}
 
+          {/* The term takes the width; the counts keep compact columns at its end. */}
           <Table containerLabel="Tabulka obsazenosti po termínech">
             <TableHeader>
               <TableRow>
                 <TableHead>Termín</TableHead>
-                <TableHead className="text-right">Kapacita (lůžka)</TableHead>
-                <TableHead className="text-right">Potvrzení (osoby)</TableHead>
-                <TableHead className="text-right">Volná lůžka</TableHead>
-                <TableHead className="text-right">Náhradníci (osoby)</TableHead>
+                <TableHead className="w-0 text-right whitespace-nowrap">Kapacita (lůžka)</TableHead>
+                <TableHead className="w-0 text-right whitespace-nowrap">
+                  Potvrzení (osoby)
+                </TableHead>
+                <TableHead className="w-0 text-right whitespace-nowrap">Volná lůžka</TableHead>
+                <TableHead className="w-0 text-right whitespace-nowrap">
+                  Náhradníci (osoby)
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
