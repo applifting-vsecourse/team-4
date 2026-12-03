@@ -16,14 +16,22 @@ import { mealOverviewQueryOptions } from "@/features/meals/api/mealQueryOptions"
 import { MealCountsTable } from "@/features/meals/components/MealCountsTable"
 import { MealLegend } from "@/features/meals/components/MealLegend"
 import { MealNotes } from "@/features/meals/components/MealNotes"
+import { MealsCsvExportButton } from "@/features/meals/components/MealsCsvExportButton"
 import { mealColumns } from "@/features/meals/lib/mealCategories"
 
-type MealsSectionProps = { organizationId: string; eventId: string; termId: string }
+type MealsSectionProps = {
+  organizationId: string
+  eventId: string
+  termId: string
+  /** Names the event in the exported CSV. */
+  eventName: string
+}
 
 // Správa akce → Stravování (S5-04): the meal counts of one term for each day,
-// by diet category, and the printout for the kitchen. A failed first load is
-// never shown as empty; a failed refresh keeps the last counts and says so.
-export function MealsSection({ organizationId, eventId, termId }: MealsSectionProps) {
+// by diet category, the printout for the kitchen and the CSV export. A failed
+// first load is never shown as empty; a failed refresh keeps the last counts
+// and says so.
+export function MealsSection({ organizationId, eventId, termId, eventName }: MealsSectionProps) {
   const query = useQuery(mealOverviewQueryOptions(organizationId, eventId, termId))
   const { data } = query
   // While the other term loads, the previous counts stay but are not acted on.
@@ -46,13 +54,20 @@ export function MealsSection({ organizationId, eventId, termId }: MealsSectionPr
               onRefresh={() => query.refetch()}
             />
             {data && data.participants > 0 ? (
-              <Button
-                disabled={isStale}
-                onClick={() => window.print()}
-              >
-                <IconPrinter aria-hidden="true" />
-                Vytisknout
-              </Button>
+              <>
+                <MealsCsvExportButton
+                  overview={data}
+                  eventName={eventName}
+                  isDisabled={isStale}
+                />
+                <Button
+                  disabled={isStale}
+                  onClick={() => window.print()}
+                >
+                  <IconPrinter aria-hidden="true" />
+                  Vytisknout
+                </Button>
+              </>
             ) : null}
           </>
         }
