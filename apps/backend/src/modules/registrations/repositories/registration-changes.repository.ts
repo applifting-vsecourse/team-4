@@ -510,7 +510,8 @@ export class RegistrationChangesRepository {
 
       if (plan.requiresApproval) {
         // The health note does not wait: it is saved now, and the request is
-        // made on the registration as it is after that.
+        // made on the registration as it is after that. A note alone touches
+        // no term, so it never gets here and `waiting` always holds a change.
         const baseVersion =
           plan.health === null
             ? snapshot.version

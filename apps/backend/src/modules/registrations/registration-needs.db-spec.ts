@@ -687,6 +687,31 @@ describe('the health note leaves no trace (#561)', () => {
     await expectNoText(fixture, registration);
   });
 
+  it('saves a note-only change at once inside the approval threshold, leaving no request to decide', async () => {
+    // Turnus 1 starts within the threshold, so other changes wait.
+    const fixture = await setup(14);
+    const registration = await register(fixture);
+
+    const added = await change(registration, { ...BASE, health: NOTE });
+
+    expect(added.status).toBe(200);
+    expect(added.body.outcome).toBe('applied');
+    expect((await stored(registration.id)).health).toBe(NOTE);
+    expect(
+      await prisma.registrationChange.count({
+        where: { registrationId: registration.id, status: 'pending' },
+      }),
+    ).toBe(0);
+    // Nothing blocks the next change, which waits for approval as usual.
+    const next = await change(registration, {
+      ...BASE,
+      dietNote: 'Bez lepku.',
+      health: NOTE,
+    });
+    expect(next.body.outcome).toBe('requested');
+    await expectNoText(fixture, registration);
+  });
+
   it('saves the note at once while a request waits, which stays approvable and never brings it back', async () => {
     // Turnus 1 starts within the threshold, so changes wait for approval.
     const fixture = await setup(14);
