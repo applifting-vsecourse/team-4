@@ -10,7 +10,9 @@ import { ReservedDomainEmailService } from './services/reserved-domain-email.ser
  * Picks an email adapter based on env:
  *   SMTP_HOST + USERNAME + PASS  → SMTP (Gmail, or any SMTP server); mail to
  *                                  reserved test domains is not sent
- *   otherwise                    → Console (logs emails to stdout, dev only)
+ *   otherwise, development/test → Console (logs emails to stdout)
+ *   otherwise, anywhere else     → startup fails: production never falls back
+ *                                  to logging message bodies and login links
  *
  * Import this module whenever you need to inject `'EmailService'`.
  * The single shared `EmailService` instance is provided here so every
@@ -29,7 +31,7 @@ import { ReservedDomainEmailService } from './services/reserved-domain-email.ser
 })
 export class MailModule {}
 
-function createAdapter(config: Config): EmailService {
+export function createAdapter(config: Config): EmailService {
   if (config.smtpHost && config.smtpUsername && config.smtpPassword) {
     const smtp = SMTPAdapterFactory.create({
       host: config.smtpHost,
@@ -41,5 +43,10 @@ function createAdapter(config: Config): EmailService {
     });
     return new ReservedDomainEmailService(smtp);
   }
-  return ConsoleMailerAdapterFactory.create();
+  if (config.isDevelopmentLike) {
+    return ConsoleMailerAdapterFactory.create();
+  }
+  throw new Error(
+    'SMTP_HOST, SMTP_USERNAME and SMTP_PASSWORD must be set outside development and test.',
+  );
 }

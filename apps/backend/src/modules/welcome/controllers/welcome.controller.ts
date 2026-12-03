@@ -27,8 +27,10 @@ export class WelcomeController {
       version: this.config.version,
       healthCheck: '/api/health',
       restApi: '/api',
-      swaggerDocs: '/api/docs',
-      authEndpointsDocs: '/api/auth/reference',
+      ...(this.config.isDevelopmentLike && {
+        swaggerDocs: '/api/docs',
+        authEndpointsDocs: '/api/auth/reference',
+      }),
     };
   }
 
