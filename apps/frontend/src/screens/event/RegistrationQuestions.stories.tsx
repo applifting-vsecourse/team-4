@@ -3,7 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { failOn } from "@/screens/msw"
 import { eventUrl, organizerBackend, screenMeta } from "@/screens/screenMeta"
-import { showsText } from "@/screens/steps"
+import { dragOnto, showsText } from "@/screens/steps"
 
 import { SCHOOL_ATTRIBUTE } from "@/features/accommodation/fixtures/evaluation"
 import { accommodationHandlers } from "@/features/accommodation/fixtures/handlers"
@@ -32,6 +32,12 @@ type Canvas = StoryContext["canvas"]
 
 const region = async (canvas: Canvas, name: string) =>
   within(await canvas.findByRole("region", { name }, { timeout: 5000 }))
+
+/** The question names in list order. */
+const rows = (section: Awaited<ReturnType<typeof region>>) =>
+  within(section.getByRole("list"))
+    .getAllByRole("button", { name: /možnost/ })
+    .map((header) => header.querySelector("span")?.textContent)
 
 const withQuestions: Pick<Story, "beforeEach"> = {
   beforeEach: ({ msw }) => {
@@ -129,7 +135,7 @@ export const AddQuestion: Story = {
   },
 }
 
-/** The preference handle pattern also reorders questions with the keyboard. */
+/** Questions move by keyboard (Escape puts one back) and by dragging the handle. */
 export const ReorderQuestions: Story = {
   ...withQuestions,
   globals: { theme: "light" },
@@ -146,9 +152,25 @@ export const ReorderQuestions: Story = {
     )
     await userEvent.click(handle)
     await userEvent.keyboard(" {ArrowUp} ")
-    const headers = within(section.getByRole("list")).getAllByRole("button", { name: /možnosti/ })
-    await expect(headers[0]).toHaveTextContent("Oddíl")
-    await expect(headers[1]).toHaveTextContent("Škola")
+    await expect(handle).toHaveFocus()
+    await expect(section.getByRole("status")).toHaveTextContent("Oddíl, pozice 1 z 2.")
+    await expect(rows(section)).toEqual(["Oddíl", "Škola"])
+
+    const school = section.getByRole("button", { name: "Přesunout Škola" })
+    await userEvent.click(school)
+    await userEvent.keyboard(" {ArrowUp}")
+    await expect(rows(section)).toEqual(["Škola", "Oddíl"])
+    await expect(school).toHaveAttribute("aria-pressed", "true")
+    await userEvent.keyboard("{Escape}")
+    await expect(rows(section)).toEqual(["Oddíl", "Škola"])
+    await expect(school).toHaveFocus()
+    await expect(school).toHaveAttribute("aria-pressed", "false")
+    await expect(section.getByRole("status")).toHaveTextContent("Přesun otázky zrušen.")
+
+    const items = within(section.getByRole("list")).getAllByRole("listitem")
+    await dragOnto(school, items[0]!, "upper")
+    await expect(rows(section)).toEqual(["Škola", "Oddíl"])
+    await expect(section.getByRole("status")).toHaveTextContent("Škola, pozice 1 z 2.")
     const remove = section.getByRole("button", { name: "Odebrat Oddíl" })
     await userEvent.click(remove)
     await expect(section.queryByRole("button", { name: "Odebrat Oddíl" })).not.toBeInTheDocument()

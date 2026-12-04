@@ -44,3 +44,25 @@ export async function showsText(text: Name) {
   // Dialogs and toasts fade in.
   await waitFor(() => expect(first).toBeVisible(), TIMEOUT)
 }
+
+/**
+ * Drags `handle` over the upper or lower half of the list item `target` and
+ * drops it there, as a mouse does. One DataTransfer serves the whole drag, as
+ * in a browser, and each event waits for the render the previous one caused.
+ */
+export async function dragOnto(handle: Element, target: Element, half: "upper" | "lower") {
+  const dataTransfer = new DataTransfer()
+  const bounds = target.getBoundingClientRect()
+  const clientY = half === "upper" ? bounds.top + 1 : bounds.bottom - 1
+  for (const [element, type] of [
+    [handle, "dragstart"],
+    [target, "dragover"],
+    [target, "drop"],
+    [handle, "dragend"],
+  ] as const) {
+    element.dispatchEvent(
+      new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer, clientY }),
+    )
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+}

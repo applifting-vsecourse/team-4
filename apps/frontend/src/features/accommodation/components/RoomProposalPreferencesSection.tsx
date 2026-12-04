@@ -14,12 +14,10 @@ import { HTTPError } from "@/lib/api-client"
 
 import { roomProposalPreferencesQueryOptions } from "@/features/accommodation/api/roomProposalQueryOptions"
 import type { RoomProposalPreferences as Preferences } from "@/features/accommodation/api/roomProposalSchemas"
-import {
-  preferenceLabel,
-  RoomProposalPreferences,
-} from "@/features/accommodation/components/RoomProposalPreferences"
+import { RoomProposalPreferences } from "@/features/accommodation/components/RoomProposalPreferences"
 import { useSaveRoomProposalPreferences } from "@/features/accommodation/hooks/useSaveRoomProposalPreferences"
 import { attributeLabels } from "@/features/accommodation/lib/evaluationView"
+import { preferenceLabel } from "@/features/accommodation/lib/preferences"
 
 /** Where the Nastavení button of Ubytování leads (#389). */
 export const ROOM_PROPOSAL_SETTINGS_HEADING = "room-proposal-settings-heading"
