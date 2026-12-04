@@ -1,8 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { EventOverviewSummary } from "@/features/registrations/components/EventOverviewSummary"
+import {
+  EventOverviewSummary,
+  type OverviewTab,
+} from "@/features/registrations/components/EventOverviewSummary"
 import {
   makeRegistrationList,
   makeRegistrationSummary,
@@ -28,7 +32,10 @@ const TERMS = [
   },
 ]
 
-function renderSummary() {
+function renderSummary({
+  tab = "summary",
+  onTabChange = vi.fn(),
+}: { tab?: OverviewTab; onTabChange?: (tab: OverviewTab) => void } = {}) {
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -38,6 +45,9 @@ function renderSummary() {
         eventId="event"
         terms={TERMS}
         placed={{ placed: 0, isLoading: false, hasFailed: false }}
+        tab={tab}
+        onTabChange={onTabChange}
+        tips={<p>Obsah tipů</p>}
         accommodationCard={null}
         programmeCard={null}
         mealsCard={null}
@@ -46,6 +56,8 @@ function renderSummary() {
     </QueryClientProvider>,
   )
 }
+
+const ONE_REGISTRATION = makeRegistrationList([makeRegistrationSummary()])
 
 describe("EventOverviewSummary", () => {
   beforeEach(() => get.mockReset())
@@ -63,6 +75,51 @@ describe("EventOverviewSummary", () => {
     expect(await screen.findByText("Souhrn se nepodařilo načíst")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Zkusit znovu" })).toBeInTheDocument()
     expect(screen.queryByText("Přihlášky")).not.toBeInTheDocument()
+  })
+
+  it("keeps the tips in the Souhrn tab when loading fails", async () => {
+    get.mockReturnValue({ json: () => Promise.reject(new Error("down")) })
+    renderSummary()
+    expect(await screen.findByText("Souhrn se nepodařilo načíst")).toBeInTheDocument()
+    expect(screen.getByText("Obsah tipů")).toBeInTheDocument()
+  })
+
+  it("shows the failure in the Statistiky tab too, without charts", async () => {
+    get.mockReturnValue({ json: () => Promise.reject(new Error("down")) })
+    renderSummary({ tab: "statistics" })
+    expect(await screen.findByText("Souhrn se nepodařilo načíst")).toBeInTheDocument()
+    expect(screen.queryByText("Vývoj přihlášek")).not.toBeInTheDocument()
+  })
+
+  it("renders the section cards and tips in the Souhrn tab", async () => {
+    get.mockReturnValue({ json: () => Promise.resolve(ONE_REGISTRATION) })
+    renderSummary()
+    const tabs = screen.getByRole("tablist", { name: "Přehled akce" })
+    expect(tabs).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "Souhrn" })).toHaveAttribute("aria-selected", "true")
+    expect(screen.getByRole("tab", { name: "Statistiky" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    )
+    expect(await screen.findByText("Přihlášky")).toBeInTheDocument()
+    expect(screen.getByText("Obsah tipů")).toBeInTheDocument()
+    expect(screen.queryByText("Vývoj přihlášek")).not.toBeInTheDocument()
+  })
+
+  it("shows the charts in the Statistiky tab", async () => {
+    get.mockReturnValue({ json: () => Promise.resolve(ONE_REGISTRATION) })
+    renderSummary({ tab: "statistics" })
+    expect(await screen.findByText("Vývoj přihlášek")).toBeInTheDocument()
+    expect(screen.queryByText("Přihlášky")).not.toBeInTheDocument()
+    expect(screen.queryByText("Obsah tipů")).not.toBeInTheDocument()
+  })
+
+  it("calls onTabChange when Statistiky is clicked", async () => {
+    get.mockReturnValue({ json: () => Promise.resolve(ONE_REGISTRATION) })
+    const onTabChange = vi.fn()
+    renderSummary({ onTabChange })
+    await userEvent.click(screen.getByRole("tab", { name: "Statistiky" }))
+    expect(onTabChange).toHaveBeenCalledWith("statistics")
   })
 
   it("sums registrations, occupancy and payments", async () => {
