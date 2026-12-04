@@ -66,14 +66,15 @@ applies or changes an accepted decision mentions the ADR in its description.
 
 ## Index
 
-| ADR                                                           | Title                                                | Status     |
-| ------------------------------------------------------------- | ---------------------------------------------------- | ---------- |
-| [0001](0001-feature-integration-branches.md)                  | Integrate FE/BE slices on integration branches       | Superseded |
-| [0002](0002-room-proposal-local-search.md)                    | Lay out room proposals by deterministic local search | Accepted   |
-| [0003](0003-pause-copilot-review.md)                          | Pause Copilot review during outages                  | Superseded |
-| [0004](0004-pause-copilot-review-for-integration-children.md) | Pause Copilot review for integration child PRs       | Superseded |
-| [0005](0005-native-github-delivery.md)                        | Deliver through native GitHub rules                  | Accepted   |
-| [0006](0006-role-based-code-ownership.md)                     | Assign code ownership by team role                   | Superseded |
-| [0007](0007-codeowners-guide-review-routing.md)               | Use code ownership to guide reviewer routing         | Superseded |
-| [0008](0008-per-term-waitlist-order.md)                       | Order each term's waitlist by when it was added      | Proposed   |
-| [0009](0009-author-based-review-routing.md)                   | Route review requests by PR author                   | Proposed   |
+| ADR                                                           | Title                                                  | Status     |
+| ------------------------------------------------------------- | ------------------------------------------------------ | ---------- |
+| [0001](0001-feature-integration-branches.md)                  | Integrate FE/BE slices on integration branches         | Superseded |
+| [0002](0002-room-proposal-local-search.md)                    | Lay out room proposals by deterministic local search   | Accepted   |
+| [0003](0003-pause-copilot-review.md)                          | Pause Copilot review during outages                    | Superseded |
+| [0004](0004-pause-copilot-review-for-integration-children.md) | Pause Copilot review for integration child PRs         | Superseded |
+| [0005](0005-native-github-delivery.md)                        | Deliver through native GitHub rules                    | Accepted   |
+| [0006](0006-role-based-code-ownership.md)                     | Assign code ownership by team role                     | Superseded |
+| [0007](0007-codeowners-guide-review-routing.md)               | Use code ownership to guide reviewer routing           | Superseded |
+| [0008](0008-per-term-waitlist-order.md)                       | Order each term's waitlist by when it was added        | Proposed   |
+| [0009](0009-author-based-review-routing.md)                   | Route review requests by PR author                     | Proposed   |
+| [0011](0011-public-request-rate-limits.md)                    | Limit public requests per IP and event in the database | Proposed   |

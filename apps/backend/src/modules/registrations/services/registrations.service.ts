@@ -1,3 +1,4 @@
+import { RateLimiter } from '@/core/rate-limit/rate-limiter.service';
 import {
   ANSWER_MESSAGES,
   AnswerError,
@@ -71,6 +72,7 @@ export class RegistrationsService {
   constructor(
     private readonly repository: RegistrationsRepository,
     private readonly confirmation: RegistrationConfirmationService,
+    private readonly limiter: RateLimiter,
   ) {}
 
   /**
@@ -81,10 +83,13 @@ export class RegistrationsService {
   async submit(
     publicId: string,
     input: RegistrationInput,
+    clientIp = 'unknown',
   ): Promise<SubmitResult> {
     const payloadHash = submissionHash(input);
     const stored = await this.storedResult(publicId, input, payloadHash);
     if (stored) return { created: false, result: stored };
+    // Before anything is written or sent (#559); a repeat above is not limited.
+    await this.limiter.registration(clientIp, publicId);
 
     let outcome;
     try {

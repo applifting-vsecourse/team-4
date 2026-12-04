@@ -15,6 +15,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { tooManyRequestsMessage } from "@/lib/apiError"
 
 import {
   magicLinkEmailSchema,
@@ -56,7 +57,12 @@ export function MagicLinkRequest({ notice, registrationId }: MagicLinkRequestPro
               />
             ) : null}
             {request.isError ? (
-              <FormError message="Odkaz se nepodařilo vyžádat. Zkuste to prosím znovu." />
+              <FormError
+                message={
+                  tooManyRequestsMessage(request.error) ??
+                  "Odkaz se nepodařilo vyžádat. Zkuste to prosím znovu."
+                }
+              />
             ) : null}
 
             <FormField

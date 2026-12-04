@@ -55,6 +55,15 @@ export class QrPaymentsRepository {
    * Records one payment under a row lock on the registration, so concurrent
    * payments are checked one after another against the balance they leave.
    */
+  /** A payment was saved with this key: a repeat, which the rate limit lets through (#559). */
+  async isSubmitted(submissionKey: string): Promise<boolean> {
+    const saved = await this.prisma.payment.findUnique({
+      where: { submissionKey },
+      select: { id: true },
+    });
+    return saved !== null;
+  }
+
   async pay(
     token: string,
     submissionKey: string,

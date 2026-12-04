@@ -1,4 +1,9 @@
 import {
+  ClientIp,
+  RateLimitedFilter,
+} from '@/core/rate-limit/rate-limited.filter';
+import { RateLimiter } from '@/core/rate-limit/rate-limiter.service';
+import {
   LINK_REQUESTED_MESSAGE,
   PARTICIPANT_SESSION_COOKIE,
   ParticipantIdentity,
@@ -23,6 +28,7 @@ import {
   Post,
   Req,
   Res,
+  UseFilters,
   UseGuards,
   UsePipes,
   ValidationPipe,
@@ -42,6 +48,7 @@ const sessionCookie = (request: Request): string | undefined =>
 
 @ApiTags('participant access')
 @Controller('participant')
+@UseFilters(RateLimitedFilter)
 @UsePipes(
   new ValidationPipe({
     whitelist: true,
@@ -53,6 +60,7 @@ export class ParticipantAccessController {
   constructor(
     private readonly access: ParticipantAccessService,
     private readonly config: Config,
+    private readonly limiter: RateLimiter,
   ) {}
 
   @Post('magic-links')
@@ -62,12 +70,17 @@ export class ParticipantAccessController {
     description:
       'No sign-in. The answer is the same for an e-mail with registrations, ' +
       'an unknown e-mail and an exhausted limit (3 links per account in 15 ' +
-      'minutes); only a known e-mail within the limit is sent a link.',
+      'minutes); only a known e-mail within the limit is sent a link. 429 ' +
+      '`too_many_requests` with `Retry-After` over the rate limit per IP ' +
+      '(#559), whatever the e-mail.',
   })
   @ApiResponse({ status: 200, type: MagicLinkRequestedDto })
   async requestLink(
     @Body() dto: RequestMagicLinkDto,
+    @ClientIp() clientIp: string,
   ): Promise<MagicLinkRequestedDto> {
+    // Per IP before the e-mail is even looked at, so it reveals nothing.
+    await this.limiter.magicLink(clientIp);
     await this.access.requestLink(dto.email, new Date(), dto.registrationId);
     return { message: LINK_REQUESTED_MESSAGE };
   }

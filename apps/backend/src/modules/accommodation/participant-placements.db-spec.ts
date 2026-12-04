@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { PrismaModule } from '@/core/prisma/prisma.module';
 import { PrismaService } from '@/core/prisma/prisma.service';
+import { RateLimiter } from '@/core/rate-limit/rate-limiter.service';
 import { ParticipationStatus, Registration } from '@/generated/prisma/client';
 import { ParticipantPlacementsController } from '@/modules/accommodation/controllers/participant-placements.controller';
 import { ParticipantPlacementsRepository } from '@/modules/accommodation/repositories/participant-placements.repository';
@@ -47,6 +48,7 @@ beforeAll(async () => {
       ParticipantPlacementsRepository,
       ParticipantAccessService,
       ParticipantAccessRepository,
+      RateLimiter,
       ParticipantSessionGuard,
       {
         provide: Config,

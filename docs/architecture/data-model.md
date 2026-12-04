@@ -88,6 +88,7 @@ erDiagram
 | `Payment`                                       | `payment`                                        | Received payment recorded by an organizer.                                                        |
 | `BankTransaction`                               | `bank_transaction`                               | Incoming movement of an imported bank statement, not yet paired with a registration (F23).        |
 | `EmailDelivery`                                 | `email_delivery`                                 | Outbound e-mail log (status, provider id, sanitized error).                                       |
+| `RateLimitHit`                                  | `rate_limit_hit`                                 | One accepted public request while it counts towards a rate limit (#559, ADR-0011).                |
 
 ## 3. Design decisions
 
@@ -659,6 +660,17 @@ Only incoming movements of an imported statement are stored; an invalid movement
 | `counterpartyAccount`, `counterpartyName`, `message` | varchar(60)?, (200)?, (500)?       | As in the statement, for pairing by hand.                  |
 | `importedById`, `importedAt`                         | user id, timestamptz               | Who imported it and when.                                  |
 
+### RateLimitHit
+
+Public requests are limited per client IP and event (ADR-0011): at most N accepted requests in any window. Each accepted request stores one row per limit it counts towards; a refused one stores none.
+
+| Field | Type         | Notes                                                                            |
+| ----- | ------------ | -------------------------------------------------------------------------------- |
+| `key` | varchar(100) | The limit's name and an HMAC of its subject (IP, IP and event, or event). No IP. |
+| `at`  | timestamptz  | When the request was accepted.                                                   |
+
+A check takes `pg_advisory_xact_lock` on every key of the request in one order, counts the rows in each window and inserts its rows only if all have room, so instances share the counts. Rows older than 24 hours, the longest window allowed, are deleted as new requests come in.
+
 ## 5. Key flows against the model
 
 **Organizer creates an organization (S2-02).** One transaction inserts
@@ -714,6 +726,8 @@ filtered by `participantAccountId` from the session.
 | `bank_transaction (eventId, bookedOn)`                     | Received transactions of an event, newest first.       |
 | `participant_magic_link (participantAccountId, createdAt)` | Rate limiting.                                         |
 | `email_delivery (status, createdAt)`                       | Operator view of failures.                             |
+| `rate_limit_hit (key, at)`                                 | Requests of one limit in its window.                   |
+| `rate_limit_hit (at)`                                      | Deleting hits no window counts.                        |
 
 ## 7. Prisma schema
 

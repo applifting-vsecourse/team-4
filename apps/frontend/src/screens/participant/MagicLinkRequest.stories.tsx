@@ -69,3 +69,19 @@ export const SendFailed: Story = {
     await showsText("Odkaz se nepodařilo vyžádat. Zkuste to prosím znovu.")
   },
 }
+
+/** Too many requests from the visitor's network (#559): wait, nothing about the e-mail. */
+export const TooManyRequests: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...failOn("post", MAGIC_LINKS, 429, {
+        code: "too_many_requests",
+        message: "Příliš mnoho požadavků. Zkuste to prosím později.",
+      }),
+    )
+  },
+  play: async (context) => {
+    await askForLink(context)
+    await showsText("Příliš mnoho požadavků. Zkuste to prosím později.")
+  },
+}
