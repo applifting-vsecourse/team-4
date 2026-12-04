@@ -1,6 +1,7 @@
 import type { Preview } from "@storybook/react-vite"
 import { mswLoader } from "msw-storybook-addon/csf3"
 import { setupWorker } from "msw/browser"
+import { configure } from "storybook/test"
 
 import "@/styles/global.css"
 
@@ -23,6 +24,10 @@ window.fetch = async (input, init) => {
   }
   return response
 }
+
+// `findBy…` and `waitFor` give a page several delayed requests in a row
+// before they fail; a `getBy…` that should have waited still fails at once.
+configure({ asyncUtilTimeout: 5000 })
 
 const preview: Preview = {
   // The first decorator is the innermost: theme → query client → router.
