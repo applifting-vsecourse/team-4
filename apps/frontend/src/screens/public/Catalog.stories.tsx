@@ -20,6 +20,30 @@ type Story = StoryObj<typeof meta>
 
 const MOBILE = { viewport: { value: "mobile", isRotated: false } }
 
+/**
+ * The status sits over the card's image, above the title, and a click on it
+ * still reaches the card's link (S5-T08).
+ */
+async function expectStatusOverImage(link: HTMLElement) {
+  const card = link.closest<HTMLElement>('[data-slot="card"]')!
+  const badge = card.querySelector<HTMLElement>('[data-slot="badge"]')!
+  const image = card.querySelector<HTMLElement>('[data-slot="aspect-ratio"]')!
+  // Hit-testing needs the badge on screen.
+  badge.scrollIntoView({ block: "center" })
+  const badgeBox = badge.getBoundingClientRect()
+  const imageBox = image.getBoundingClientRect()
+  await expect(badgeBox.top).toBeGreaterThanOrEqual(imageBox.top)
+  await expect(badgeBox.bottom).toBeLessThanOrEqual(imageBox.bottom)
+  await expect(badgeBox.right).toBeLessThanOrEqual(imageBox.right)
+  await expect(badgeBox.left).toBeGreaterThan(imageBox.left + imageBox.width / 2)
+  await expect(badgeBox.bottom).toBeLessThanOrEqual(link.getBoundingClientRect().top)
+  const hit = card.ownerDocument.elementFromPoint(
+    badgeBox.left + badgeBox.width / 2,
+    badgeBox.top + badgeBox.height / 2,
+  )
+  await expect(hit).toBe(link)
+}
+
 /** Published events of all organizations; each card leads to its detail (F54-2a). */
 export const Catalog: Story = {
   globals: { theme: "light" },
@@ -42,7 +66,7 @@ export const Catalog: Story = {
     const link = await canvas.findByRole("link", { name: "Letní tábor Modrá Hora 2027" })
     await expect(link).toHaveAttribute("href", "/e/letni-tabor-2027")
     await expect(canvas.getAllByText("Spolek Modrá Hora")).toHaveLength(2)
-    // A term's dates keep together on one line, apart from the status badge (S5-T08).
+    // A term's dates keep together on one line (S5-T08).
     const dates = canvas.getByText("4. 7. – 17. 7. 2027")
     await expect(dates.closest("li")).toHaveTextContent("Turnus 1: 4. 7. – 17. 7. 2027")
     await expect(dates).toHaveClass("whitespace-nowrap")
@@ -51,10 +75,11 @@ export const Catalog: Story = {
         canvas.getAllByText(label, { selector: '[data-slot="badge"]' }),
       ).not.toHaveLength(0)
     }
-    await expect(canvas.getByRole("link", { name: "Zimní víkend v horách" })).toHaveAttribute(
-      "href",
-      "/e/zimni-vikend-2027",
-    )
+    // Over a photo and over the default image.
+    await expectStatusOverImage(link)
+    const withoutPhoto = canvas.getByRole("link", { name: "Zimní víkend v horách" })
+    await expectStatusOverImage(withoutPhoto)
+    await expect(withoutPhoto).toHaveAttribute("href", "/e/zimni-vikend-2027")
     filters.focus()
     await expect(context.canvasElement.ownerDocument.activeElement).toBe(filters)
     await userEvent.keyboard("{Enter}")
@@ -81,6 +106,10 @@ export const MobileRegistrationBadges: Story = {
     await expect(canvas.getByRole("link", { name: "Zimní víkend v horách" })).toHaveAttribute(
       "href",
       "/e/zimni-vikend-2027",
+    )
+    // A long name keeps its full width; the status stays over the image.
+    await expectStatusOverImage(
+      canvas.getByRole("link", { name: "Podzimní víkend pro mladé organizátory" }),
     )
     await expect(canvasElement.ownerDocument.documentElement.scrollWidth).toBeLessThanOrEqual(360)
   },

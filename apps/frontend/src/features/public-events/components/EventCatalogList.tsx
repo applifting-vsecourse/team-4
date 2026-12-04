@@ -1,3 +1,4 @@
+import { type ReactNode } from "react"
 import { IconCalendar, IconMapPin } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 
@@ -67,30 +68,29 @@ export function EventCatalogCard({
       padding="none"
       className="relative flex-1"
     >
-      <EventImage imageUrl={event.imageUrl} />
+      {/* The status sits over the image, leaving the title and dates their full width (S5-T08). */}
+      <EventImage
+        imageUrl={event.imageUrl}
+        overlay={
+          isRegistrationStatusVisible ? (
+            <Badge variant={event.registrationStatus === "open" ? "success" : "secondary"}>
+              {REGISTRATION_STATUS_LABEL[event.registrationStatus]}
+            </Badge>
+          ) : null
+        }
+      />
       <div className="flex flex-1 flex-col gap-3 px-6 pb-6">
         <div className="flex flex-col gap-1">
-          {/* The status sits on the title's line and wraps below a long name, leaving the dates their width (S5-T08). */}
-          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-            <Heading className="min-w-0 text-h4 break-words">
-              {/* The link covers the whole card, so the image is clickable too. */}
-              <Link
-                to={ROUTES.publicEvent}
-                params={{ publicId: event.publicId }}
-                className="underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:underline"
-              >
-                {event.name}
-              </Link>
-            </Heading>
-            {isRegistrationStatusVisible ? (
-              <Badge
-                variant={event.registrationStatus === "open" ? "success" : "secondary"}
-                className="mt-1"
-              >
-                {REGISTRATION_STATUS_LABEL[event.registrationStatus]}
-              </Badge>
-            ) : null}
-          </div>
+          <Heading className="min-w-0 text-h4 break-words">
+            {/* The link covers the whole card, so the image and its status are clickable too. */}
+            <Link
+              to={ROUTES.publicEvent}
+              params={{ publicId: event.publicId }}
+              className="underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:underline"
+            >
+              {event.name}
+            </Link>
+          </Heading>
           <p className="text-sm text-muted-foreground">{event.organizationName}</p>
         </div>
         <p className="flex items-center gap-1.5 text-sm">
@@ -126,9 +126,10 @@ export function EventCatalogCard({
 }
 
 // Decorative: the event name in the heading is the card's accessible name.
-function EventImage({ imageUrl }: { imageUrl: string | null }) {
+// The overlay sits in the top-right corner, under the card link that takes its clicks.
+function EventImage({ imageUrl, overlay }: { imageUrl: string | null; overlay?: ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-t-xl">
+    <div className="relative overflow-hidden rounded-t-xl">
       <AspectRatio ratio={16 / 9}>
         {imageUrl ? (
           <img
@@ -146,6 +147,7 @@ function EventImage({ imageUrl }: { imageUrl: string | null }) {
           </div>
         )}
       </AspectRatio>
+      {overlay ? <div className="pointer-events-none absolute top-3 right-3">{overlay}</div> : null}
     </div>
   )
 }

@@ -81,6 +81,10 @@ export const Landing: Story = {
       name: "Letní tábor Modrá Hora 2027",
     })
     await expect(link).toHaveAttribute("href", "/e/letni-tabor-2027")
+    // The preview leaves the registration status to the catalog (S5-T08).
+    await expect(
+      link.closest('[data-slot="card"]')!.querySelector('[data-slot="badge"]'),
+    ).toBeNull()
   },
 }
 
