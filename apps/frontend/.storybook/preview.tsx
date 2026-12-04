@@ -1,6 +1,7 @@
 import type { Preview } from "@storybook/react-vite"
+import { delay, http, type RequestHandler } from "msw"
 import { mswLoader } from "msw-storybook-addon/csf3"
-import { setupWorker } from "msw/browser"
+import { setupWorker, type SetupWorker } from "msw/browser"
 import { configure } from "storybook/test"
 
 import "@/styles/global.css"
@@ -15,14 +16,33 @@ import { isApiRequest } from "./storybook-config"
 // every run instead of now and then on a busy CI runner. Read such results
 // with `findBy…` or `waitFor`. `VITE_STORY_API_DELAY_MS=0` turns it off.
 const API_DELAY_MS = Number(import.meta.env.VITE_STORY_API_DELAY_MS ?? 300)
-const realFetch = window.fetch.bind(window)
-window.fetch = async (input, init) => {
-  const response = await realFetch(input, init)
-  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url
-  if (API_DELAY_MS > 0 && isApiRequest(url, env.VITE_API_URL)) {
-    await new Promise((resolve) => setTimeout(resolve, API_DELAY_MS))
+
+// Waits, then answers nothing, so MSW goes on to the story's own handler.
+const lateApi = http.all("*", async ({ request }) => {
+  if (isApiRequest(request.url, env.VITE_API_URL)) await delay(API_DELAY_MS)
+})
+
+/**
+ * Keeps `lateApi` first, once, in front of the handlers a story adds:
+ * `use()` puts new handlers in front of the others.
+ */
+const keepApiLate = (worker: SetupWorker): SetupWorker => {
+  if (API_DELAY_MS <= 0) return worker
+  const use = worker.use.bind(worker)
+  const reset = worker.resetHandlers.bind(worker)
+  let added: RequestHandler[] = []
+  worker.use = (...handlers) => {
+    added = [...(handlers as RequestHandler[]), ...added]
+    reset()
+    use(lateApi, ...added)
   }
-  return response
+  worker.resetHandlers = (...next) => {
+    added = []
+    reset(...next)
+    use(lateApi)
+  }
+  use(lateApi)
+  return worker
 }
 
 // `findBy…` and `waitFor` give a page several delayed requests in a row
@@ -51,7 +71,7 @@ const preview: Preview = {
           if (request && isApiRequest(request.url, env.VITE_API_URL)) defaults.error()
         },
       })
-      return worker
+      return keepApiLate(worker)
     }),
   ],
   globalTypes: {
