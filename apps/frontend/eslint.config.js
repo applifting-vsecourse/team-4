@@ -242,6 +242,17 @@ export default [
     ignores: [...(config.ignores ?? []), UI_DIR],
   })),
   {
+    // Advisory signs to ask what a component is responsible for (CLAUDE.md,
+    // "Components and comments"), not limits. Stories define fixtures in
+    // place, and tests group their cases in long describe blocks.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [UI_DIR, "src/**/*.stories.tsx", "src/**/*.test.{ts,tsx}"],
+    rules: {
+      "max-lines-per-function": ["warn", { max: 150, skipBlankLines: true, skipComments: true }],
+      "react/no-multi-comp": "warn",
+    },
+  },
+  {
     files: ["src/**/*.tsx"],
     plugins: { shadcn },
     settings: { shadcn: { note: "See AGENTS.md, UI rules." } },
