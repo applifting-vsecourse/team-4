@@ -94,7 +94,7 @@ export const EditForm: Story = {
     for (const [label, hash] of [
       ["Osobní údaje", "osobni-udaje"],
       ["Termíny", "zmena-terminu"],
-      ["Ubytování", "ubytovani"],
+      ["Ubytování a spolubydlící", "ubytovani"],
       ["Doprava, strava a zdraví", "doprava-strava-zdravi"],
     ]) {
       await expect(parts.getByRole("link", { name: label })).toHaveAttribute("href", `#${hash}`)

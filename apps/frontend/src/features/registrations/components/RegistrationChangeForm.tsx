@@ -416,7 +416,8 @@ function PartLinks({ hasQuestions }: { hasQuestions: boolean }) {
     { hash: SECTIONS.changeContact, label: "Osobní údaje" },
     ...(hasQuestions ? [{ hash: SECTIONS.changeQuestions, label: "Otázky" }] : []),
     { hash: SECTIONS.changeTerms, label: "Termíny" },
-    { hash: SECTIONS.changeAccommodation, label: "Ubytování" },
+    // Names the roommate wishes too, so the card's „Ubytování“ title stays the one such text.
+    { hash: SECTIONS.changeAccommodation, label: "Ubytování a spolubydlící" },
     { hash: SECTIONS.changeNeeds, label: "Doprava, strava a zdraví" },
   ]
   return (
