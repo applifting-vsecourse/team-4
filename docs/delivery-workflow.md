@@ -47,6 +47,14 @@ result. A re-run of `verify` that passes counts; a check state set by hand, a
 skipped required check or a rule removed and restored around a merge does
 not.
 
+## ADR acceptance
+
+An ADR is proposed in its PR and accepted when that PR is approved and merged
+into `main`. The PR records acceptance; no separate command or `Accepted`
+status edit is needed. Use the normal review and merge rules above. See
+[the ADR process](adr/README.md#propose-review-and-accept) and
+[ADR-0013](adr/0013-accept-adrs-by-pr-merge.md).
+
 ## QA
 
 QA approves the PR's current commit after testing it as described in
