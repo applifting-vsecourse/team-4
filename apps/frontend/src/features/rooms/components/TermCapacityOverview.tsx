@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/EmptyState"
 import { PageSection } from "@/components/PageSection"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -103,13 +103,17 @@ export function TermCapacityOverview({
         </Button>
       }
     >
+      {/* The term's totals in one compact row above its rooms, as in Platby; the table below gets the full width. */}
       <div className="space-y-4">
-        <Card>
-          <CardContent>
-            <p className="mb-4 text-sm text-muted-foreground">
-              {term.label}, {term.dates}
+        <Card padding="none">
+          <section
+            aria-label={`Souhrn termínu ${term.label}`}
+            className="@container space-y-2 p-3"
+          >
+            <p className="text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">{term.label}</span> · {term.dates}
             </p>
-            <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-2 @2xl:grid-cols-4">
               <Stat
                 label="Základní lůžka"
                 value={term.beds}
@@ -127,83 +131,87 @@ export function TermCapacityOverview({
                 value={term.confirmed}
               />
             </dl>
-          </CardContent>
+          </section>
         </Card>
 
-        {term.rooms.length === 0 ? (
-          <EmptyState
-            icon={IconBed}
-            title="Zatím žádné pokoje"
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Pokoj</TableHead>
-                <TableHead>Dostupnost</TableHead>
-                <TableHead className="text-right">Základní lůžka</TableHead>
-                <TableHead className="text-right">Přistýlky</TableHead>
-                <TableHead className="text-right">Celkem</TableHead>
-                <TableHead>
-                  <span className="sr-only">Akce</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {term.rooms.map((room) => (
-                <TableRow key={room.id}>
-                  <TableCell>
-                    <span className="font-medium">{room.label}</span>
-                  </TableCell>
-                  <TableCell>
-                    {room.isAvailable ? (
-                      <Badge variant="success">Dostupný</Badge>
-                    ) : (
-                      <Badge variant="outline">Nedostupný</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">{room.isAvailable ? room.beds : "–"}</TableCell>
-                  <TableCell className="text-right">
-                    {room.isAvailable ? room.extraBeds : "–"}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <span className="font-medium">{room.isAvailable ? room.total : "–"}</span>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={`Upravit pokoj ${room.label}`}
-                        onClick={() => onEditRoom?.(room.id)}
-                      >
-                        <IconPencil />
-                        Upravit
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Odstranit pokoj ${room.label}`}
-                        onClick={() => onDeleteRoom?.(room.id)}
-                      >
-                        <IconTrash />
-                      </Button>
-                    </div>
-                  </TableCell>
+        <div>
+          {term.rooms.length === 0 ? (
+            <EmptyState
+              icon={IconBed}
+              title="Zatím žádné pokoje"
+            />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Pokoj</TableHead>
+                  <TableHead>Dostupnost</TableHead>
+                  <TableHead className="text-right">Základní lůžka</TableHead>
+                  <TableHead className="text-right">Přistýlky</TableHead>
+                  <TableHead className="text-right">Celkem</TableHead>
+                  <TableHead>
+                    <span className="sr-only">Akce</span>
+                  </TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-            <TableFooter>
-              <TableRow>
-                <TableCell colSpan={2}>Dostupná místa v termínu</TableCell>
-                <TableCell className="text-right">{term.beds}</TableCell>
-                <TableCell className="text-right">{term.extraBeds}</TableCell>
-                <TableCell className="text-right">{term.capacity}</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableFooter>
-          </Table>
-        )}
+              </TableHeader>
+              <TableBody>
+                {term.rooms.map((room) => (
+                  <TableRow key={room.id}>
+                    <TableCell>
+                      <span className="font-medium">{room.label}</span>
+                    </TableCell>
+                    <TableCell>
+                      {room.isAvailable ? (
+                        <Badge variant="success">Dostupný</Badge>
+                      ) : (
+                        <Badge variant="outline">Nedostupný</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {room.isAvailable ? room.beds : "–"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {room.isAvailable ? room.extraBeds : "–"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <span className="font-medium">{room.isAvailable ? room.total : "–"}</span>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Upravit pokoj ${room.label}`}
+                          onClick={() => onEditRoom?.(room.id)}
+                        >
+                          <IconPencil />
+                          Upravit
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Odstranit pokoj ${room.label}`}
+                          onClick={() => onDeleteRoom?.(room.id)}
+                        >
+                          <IconTrash />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+              <TableFooter>
+                <TableRow>
+                  <TableCell colSpan={2}>Dostupná místa v termínu</TableCell>
+                  <TableCell className="text-right">{term.beds}</TableCell>
+                  <TableCell className="text-right">{term.extraBeds}</TableCell>
+                  <TableCell className="text-right">{term.capacity}</TableCell>
+                  <TableCell />
+                </TableRow>
+              </TableFooter>
+            </Table>
+          )}
+        </div>
       </div>
     </PageSection>
   )
@@ -211,9 +219,9 @@ export function TermCapacityOverview({
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div>
+    <div className="min-w-0 rounded-md border p-2.5">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="text-h3">{value}</dd>
+      <dd className="mt-1 font-mono text-lg font-semibold tabular-nums">{value}</dd>
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  classicProtectionPlan,
   mainRuleset,
   planInstall,
   rulesetDifferences,
@@ -149,4 +150,27 @@ test('the installer creates Protect main when there is none', () => {
   assert.equal(plan.main, null);
   assert.deepEqual(plan.changes, ['create']);
   assert.deepEqual(plan.retired, []);
+});
+
+test('any classic branch protection of main is deleted, and its bypass named', () => {
+  assert.deepEqual(classicProtectionPlan(null), { remove: false, bypass: [] });
+  assert.deepEqual(
+    classicProtectionPlan({
+      required_pull_request_reviews: {
+        bypass_pull_request_allowances: {
+          users: [{ login: 'darebakdavca' }],
+          teams: [],
+          apps: [],
+        },
+      },
+    }),
+    { remove: true, bypass: ['darebakdavca'] },
+  );
+  assert.deepEqual(
+    classicProtectionPlan({ enforce_admins: { enabled: true } }),
+    {
+      remove: true,
+      bypass: [],
+    },
+  );
 });

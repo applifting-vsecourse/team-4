@@ -1,10 +1,17 @@
-import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
 import { http, HttpResponse } from "msw"
 import { toast } from "sonner"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { apiUrl, failOn, failsOnRefresh, neverAnswer } from "@/screens/msw"
-import { eventUrl, organizerBackend, screenMeta } from "@/screens/screenMeta"
+import {
+  AT_1024,
+  AT_1440,
+  AT_1920,
+  eventUrl,
+  organizerBackend,
+  screenMeta,
+} from "@/screens/screenMeta"
 import { openDialog, refresh, showsText } from "@/screens/steps"
 
 import type { TermRoomProposalData } from "@/features/accommodation/api/roomProposalSchemas"
@@ -16,7 +23,7 @@ import {
 } from "@/features/accommodation/fixtures/roomProposal"
 import { OPEN_EVENT } from "@/features/events/fixtures/events"
 import { eventHandlers } from "@/features/events/fixtures/handlers"
-import { ROOMS_OVERVIEW } from "@/features/rooms/fixtures/rooms"
+import { OCCUPANCY_STATES, ROOMS_OVERVIEW } from "@/features/rooms/fixtures/rooms"
 
 const ROOMS = "/organizations/:organizationId/events/:eventId/rooms"
 const [JULY] = ROOMS_OVERVIEW.terms
@@ -37,6 +44,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
+type Canvas = StoryContext["canvas"]
+
 const overview = (rooms: typeof ROOMS_OVERVIEW.rooms) => [
   http.get(apiUrl(ROOMS), () => HttpResponse.json({ ...ROOMS_OVERVIEW, rooms })),
 ]
@@ -55,9 +64,10 @@ export const Rooms: Story = {
     )
     const occupancy = await canvas.findByRole("region", { name: "Obsazenost po termínech" })
     await expect(occupancy).toBeVisible()
-    const table = occupancy.querySelector('[data-slot="table"]')
-    await expect(table).not.toBeNull()
-    await expect(table?.closest('[data-slot="card"]')).toBeNull()
+    await expect(within(occupancy).getAllByRole("region", { name: /^Termín / })).toHaveLength(
+      ROOMS_OVERVIEW.terms.length,
+    )
+    await expect(within(occupancy).queryByRole("table")).toBeNull()
 
     const navigation = canvas.getByRole("navigation", { name: "Navigace organizace a akce" })
     const header = navigation.closest("header")!
@@ -87,6 +97,131 @@ export const Rooms: Story = {
   },
 }
 
+/** The card of a term on the Obsazenost tab. */
+const termCard = async (canvas: Canvas, label: string) =>
+  within(await canvas.findByRole("region", { name: `Termín ${label}` }, { timeout: 5000 }))
+
+/** The deciding figure of a card: the number under "Volná místa". */
+const freePlaces = (card: Awaited<ReturnType<typeof termCard>>) =>
+  card.getByText("Volná místa").nextElementSibling!
+
+const [, , LONG, WEEKEND, AUTUMN] = OCCUPANCY_STATES.terms
+
+/**
+ * Term cards at a width (#536): every state reads at a glance, the cards fill
+ * the frame and wrap by the space, a long name wraps inside its card.
+ */
+const occupancyCards = (width: number, columns: number) => ({
+  beforeEach: ({ msw }: { msw: { use: (...handlers: ReturnType<typeof http.get>[]) => void } }) => {
+    msw.use(http.get(apiUrl(ROOMS), () => HttpResponse.json(OCCUPANCY_STATES)))
+  },
+  play: async ({ canvas }: { canvas: Canvas }) => {
+    await expect(window.innerWidth).toBe(width)
+    const occupancy = await canvas.findByRole("region", { name: "Obsazenost po termínech" })
+    const cards = await within(occupancy).findAllByRole("region", { name: /^Termín / })
+    await expect(cards).toHaveLength(OCCUPANCY_STATES.terms.length)
+
+    const open = await termCard(canvas, JULY!.label)
+    await expect(freePlaces(open)).toHaveTextContent("21")
+    await expect(open.getByText(/z kapacity/)).toHaveTextContent("4 potvrzení z kapacity 25")
+    const long = await termCard(canvas, LONG!.label)
+    await expect(long.getByText("Termín je plně obsazený")).toBeVisible()
+    await expect(long.getByText(/Náhradníci/)).toHaveTextContent("Náhradníci mimo kapacitu: 3")
+    await expect(
+      (await termCard(canvas, WEEKEND!.label)).getByText("Termín nemá dostupná lůžka"),
+    ).toBeVisible()
+    await expect((await termCard(canvas, AUTUMN!.label)).getByText("Chybí 2 místa")).toBeVisible()
+
+    // The cards share rows by the space they get, within the shared frame.
+    const frame = occupancy.getBoundingClientRect()
+    const rows = new Set(cards.map((card) => Math.round(card.getBoundingClientRect().top)))
+    await expect(Math.ceil(cards.length / columns)).toBe(rows.size)
+    for (const card of cards) {
+      const box = card.getBoundingClientRect()
+      await expect(box.left).toBeGreaterThanOrEqual(frame.left - 1)
+      await expect(box.right).toBeLessThanOrEqual(frame.right + 1)
+      await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
+    }
+    const refresh = within(occupancy).getByRole("button", { name: "Aktualizovat" })
+    await expect(refresh).toBeVisible()
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+  },
+})
+
+export const OccupancyAt1024: Story = { globals: AT_1024, ...occupancyCards(1024, 3) }
+export const OccupancyAt1024Dark: Story = {
+  globals: { ...AT_1024, theme: "dark" },
+  ...occupancyCards(1024, 3),
+}
+export const OccupancyAt1440: Story = { globals: AT_1440, ...occupancyCards(1440, 4) }
+export const OccupancyAt1440Dark: Story = {
+  globals: { ...AT_1440, theme: "dark" },
+  ...occupancyCards(1440, 4),
+}
+export const OccupancyAt1920: Story = { globals: AT_1920, ...occupancyCards(1920, 4) }
+export const OccupancyAt1920Dark: Story = {
+  globals: { ...AT_1920, theme: "dark" },
+  ...occupancyCards(1920, 4),
+}
+
+/** A card's links open Rozdělení and Pokoje a kapacity for its own term. */
+export const OccupancyLinks: Story = {
+  globals: AT_1440,
+  play: async ({ canvas }) => {
+    const august = ROOMS_OVERVIEW.terms[1]!
+    await userEvent.click(
+      (await termCard(canvas, august.label)).getByRole("link", {
+        name: `Pokoje a kapacity – ${august.label}`,
+      }),
+    )
+    await expect(
+      await canvas.findByRole("tab", { name: "Pokoje a kapacity" }, { timeout: 5000 }),
+    ).toHaveAttribute("aria-selected", "true")
+    await expect(
+      await canvas.findByRole(
+        "region",
+        { name: `Souhrn termínu ${august.label}` },
+        { timeout: 5000 },
+      ),
+    ).toBeVisible()
+
+    await userEvent.click(await canvas.findByRole("tab", { name: "Obsazenost" }))
+    await userEvent.click(
+      (await termCard(canvas, august.label)).getByRole("link", {
+        name: `Rozdělení – ${august.label}`,
+      }),
+    )
+    await expect(
+      await canvas.findByRole("tab", { name: "Rozdělení" }, { timeout: 5000 }),
+    ).toHaveAttribute("aria-selected", "true")
+    await expect(
+      await canvas.findByRole("heading", { name: "Uložené rozdělení" }, { timeout: 5000 }),
+    ).toBeVisible()
+  },
+}
+
+/** 1440 px: the term's totals in one compact row above its rooms, the table full width; dark theme. */
+export const RoomsAt1440Dark: Story = {
+  globals: { ...AT_1440, theme: "dark" },
+  args: { url: roomsUrl },
+  play: async ({ canvas }) => {
+    await expect(window.innerWidth).toBe(1440)
+    const rooms = await canvas.findByRole("region", { name: "Pokoje" })
+    const summary = within(rooms).getByRole("region", { name: `Souhrn termínu ${JULY!.label}` })
+    const stats = within(summary)
+      .getAllByRole("definition")
+      .map((value) => value.getBoundingClientRect().top)
+    await expect(new Set(stats).size).toBe(1)
+    const table = rooms.querySelector('[data-slot="table"]')!.getBoundingClientRect()
+    await expect(summary.getBoundingClientRect().bottom).toBeLessThanOrEqual(table.top)
+    await expect(Math.abs(table.width - summary.getBoundingClientRect().width)).toBeLessThan(2)
+    // The term and its dates once, at the summary.
+    await expect(within(rooms).getAllByText(JULY!.label)).toHaveLength(1)
+    await expect(document.documentElement.classList.contains("dark")).toBe(true)
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+  },
+}
+
 /** The same accommodation rule form opens from the split proposal dialog. */
 export const RoomSplitRules: Story = {
   args: { url: assignmentUrl },
@@ -104,7 +239,8 @@ export const RoomSplitRules: Story = {
     })
     await waitFor(() => expect(dialogElement).toBeVisible())
     const dialog = within(dialogElement)
-    const preferences = dialog.getByRole("list")
+    // The preferences render once they have loaded.
+    const preferences = await dialog.findByRole("list", {}, { timeout: 5000 })
     preferences.style.width = "12rem"
     const wishRow = within(preferences).getAllByRole("listitem")[1]!
     const sourceBadge = within(wishRow).getByText("Z přihlášek")
