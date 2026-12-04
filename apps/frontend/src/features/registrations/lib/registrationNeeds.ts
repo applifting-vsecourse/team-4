@@ -9,8 +9,8 @@ import {
   type TransportDirection,
 } from "@/features/registrations/api/registrationSchemas"
 
-// Transport each way (S5-03), diet and health (F63): the limits the server
-// enforces, how the form compares them and how both detail views word them.
+// Transport each way, diet and health: the limits the server enforces, how the
+// form compares them and how both detail views word them.
 
 export const TRANSPORT_LABELS: Record<TransportChoice, string> = {
   own: "Vlastní doprava",
@@ -80,7 +80,7 @@ export const TRANSPORT_REQUIRED = {
   back: "Vyberte vlastní, nebo společnou dopravu zpět.",
 } as const
 
-/** A new registration chooses the transport each way (S5-03). */
+/** A new registration chooses the transport each way. */
 export const newRegistrationNeedsSchema = registrationNeedsFormSchema.superRefine(
   (needs, context) => {
     if (needs.transportThere === null) {

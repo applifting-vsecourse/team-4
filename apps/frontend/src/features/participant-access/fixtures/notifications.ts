@@ -3,10 +3,10 @@ import {
   type ParticipantNotification,
 } from "@/features/participant-access/api/participantNotificationSchemas"
 
-// Preview data for Oznámení (S4-06), parsed with the API schema so it can't
-// drift from the contract. Newest first, as the server sends them. The
-// registrations are those of the participant registration fixtures (same ids,
-// events and terms), so a notification opens a detail the stories serve.
+// Preview data for Oznámení, parsed with the API schema so it can't drift from
+// the contract. Newest first, as the server sends them. The registrations are
+// those of the participant registration fixtures (same ids, events and terms),
+// so a notification opens a detail the stories serve.
 
 const uuid = (n: number) => `0190c0de-0000-7000-8000-${String(n).padStart(12, "0")}`
 

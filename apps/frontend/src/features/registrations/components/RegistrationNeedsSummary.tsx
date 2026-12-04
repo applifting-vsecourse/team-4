@@ -27,8 +27,8 @@ export type RegistrationNeedsSummaryProps = {
   layout?: "stacked" | "grid"
 }
 
-// Detail přihlášky, participant and organizer (F63): the stored transport,
-// diet and health data. Empty values read "Neuvedeno", never "Bez omezení".
+// Detail přihlášky, participant and organizer: the stored transport, diet and
+// health data. Empty values read "Neuvedeno", never "Bez omezení".
 export function RegistrationNeedsSummary({
   values,
   action,

@@ -14,7 +14,7 @@ export const GENDER_OTHER_MAX_LENGTH = 100
 
 export const NO_GENDER_ANSWER: GenderAnswer = { gender: null, genderOther: null }
 
-/** No answer reads "Neuvedeno", never "Nechci uvést" (F64). */
+/** No answer reads "Neuvedeno", never "Nechci uvést". */
 export const genderText = (gender: Gender | null) => (gender ? GENDER_LABELS[gender] : "Neuvedeno")
 
 /** The answer as it is sent: own words trimmed, kept only beside "Jiná odpověď". */

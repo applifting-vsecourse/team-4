@@ -66,12 +66,11 @@ const toEntries = (queue: readonly OrderEntry[]): QueueMoveEntry[] =>
 /** Refusals of the target; the rest of the entry stays for a correction. */
 const TARGET_CODES = new Set<ApiErrorCode>(["target_invalid", "order_unchanged"])
 
-// Změnit pořadí (S3-03, F39-1; spec v4 §6), from the order of a term: where
-// to place the person and why, then the original and the new queue before
-// saving. The version the organizer saw goes with the move, so a change of
-// the queue meanwhile refuses it; the current queue is loaded for a new
-// confirmation. A retry after a failed write sends the same move, which the
-// server records once.
+// Změnit pořadí, from the order of a term: where to place the person and why,
+// then the original and the new queue before saving. The version the organizer
+// saw goes with the move, so a change of the queue meanwhile refuses it; the
+// current queue is loaded for a new confirmation. A retry after a failed write
+// sends the same move, which the server records once.
 export function MoveInQueueDialog({
   organizationId,
   eventId,

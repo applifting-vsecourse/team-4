@@ -5,9 +5,9 @@ import {
   type StatementImport,
 } from "@/features/payments/api/paymentSchemas"
 
-// Preview data, parsed with the API schema so it can't drift from the
-// contract. The queue (F24) holds what pairing by variable symbol left: a
-// mistyped symbol (the registration fixtures use 1001–1004) and none at all.
+// Preview data, parsed with the API schema so it can't drift from the contract.
+// The queue holds what pairing by variable symbol left: a mistyped symbol (the
+// registration fixtures use 1001–1004) and none at all.
 
 const uuid = (n: number) => `0190c0de-0000-7000-8000-${String(n).padStart(12, "0")}`
 

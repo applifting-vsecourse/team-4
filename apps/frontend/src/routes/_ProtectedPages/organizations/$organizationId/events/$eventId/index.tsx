@@ -24,7 +24,7 @@ import { ProgrammeOverviewCard } from "@/features/programme/components/Programme
 import { EventOverviewSummary } from "@/features/registrations/components/EventOverviewSummary"
 import { EventToDo } from "@/features/registrations/components/EventToDo"
 
-// Management of one event: its details, terms (S2-04), rooms (S2-05) and payments (S2-09).
+// Management of one event: its details, terms, rooms and payments.
 export const Route = createFileRoute(
   "/_ProtectedPages/organizations/$organizationId/events/$eventId/",
 )({

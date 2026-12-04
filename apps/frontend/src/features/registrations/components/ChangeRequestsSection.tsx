@@ -18,9 +18,9 @@ import {
 
 type ChangeRequestsSectionProps = { organizationId: string; eventId: string }
 
-// Správa akce → Přihlášky → Ke schválení (F35-2a): the participants' change
-// requests of this event, oldest first, each opening the registration detail
-// where the organizer decides. A failed load is never shown as an empty queue.
+// The participants' change requests of this event, oldest first, each opening
+// the registration detail where the organizer decides. A failed load is never
+// shown as an empty queue.
 export function ChangeRequestsSection({ organizationId, eventId }: ChangeRequestsSectionProps) {
   const query = useQuery(pendingChangesQueryOptions(organizationId, eventId))
   const { data } = query

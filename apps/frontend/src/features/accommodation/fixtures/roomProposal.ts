@@ -11,9 +11,9 @@ import {
 } from "@/features/accommodation/api/roomProposalSchemas"
 import { GENDER_ATTRIBUTE } from "@/features/accommodation/fixtures/evaluation"
 
-// Preview and test data for the room proposal of a term (#365, #385). Every
-// factory parses its result with the API schema; values are fixed so stories
-// render the same every time.
+// Preview and test data for the room proposal of a term. Every factory parses
+// its result with the API schema; values are fixed so stories render the same
+// every time.
 
 /** The id of "Přání" in the API. */
 const WISHES = "roommate-wishes"
@@ -65,7 +65,7 @@ const LAYOUT: ProposalLayoutData = {
     isLockConflict: false,
     change: key ? "new" : null,
   })),
-  // One wish of each state in this layout (#317).
+  // One wish of each state in this layout.
   wishes: [
     { from: uuid(201), to: uuid(202), state: "satisfied" },
     { from: uuid(207), to: uuid(203), state: "unsatisfied" },
@@ -171,7 +171,7 @@ export type ProposalPreset =
   | "runningFirst"
   | "failedStale"
 
-/** The room proposal of Turnus 1 in one of the states #385 shows. */
+/** The room proposal of Turnus 1 in one of its states. */
 export function makeTermRoomProposal(
   preset: ProposalPreset = "current",
   overrides: Partial<TermRoomProposalData> = {},
@@ -248,9 +248,9 @@ const GENDER_SOFT = GENDER_ATTRIBUTE
 export type PreferencesPreset = "default" | "ranked" | "empty"
 
 /**
- * The soft preferences of the room proposal (#389). `default`: a new event
- * splitting rooms by gender, so only "Přání" can be ranked; `ranked`: no
- * hard attribute, gender above "Přání"; `empty`: nothing ranked.
+ * The soft preferences of the room proposal. `default`: a new event splitting
+ * rooms by gender, so only "Přání" can be ranked; `ranked`: no hard attribute,
+ * gender above "Přání"; `empty`: nothing ranked.
  */
 export function makeRoomProposalPreferences(
   preset: PreferencesPreset = "default",
@@ -279,9 +279,9 @@ const person = (n: number) => {
 export type WishesPreset = "unsaved" | "saved" | "empty"
 
 /**
- * The usable roommate wishes of Turnus 1 (#317), the same four as in the
- * proposal. `unsaved`: nobody has a saved room yet; `saved`: the placements
- * of the `withSaved` proposal; `empty`: no usable wish.
+ * The usable roommate wishes of Turnus 1, the same four as in the proposal.
+ * `unsaved`: nobody has a saved room yet; `saved`: the placements of the
+ * `withSaved` proposal; `empty`: no usable wish.
  */
 export function makeTermWishes(preset: WishesPreset = "saved"): TermWishes {
   const wishes: [number, number, Record<Exclude<WishesPreset, "empty">, WishState>][] = [

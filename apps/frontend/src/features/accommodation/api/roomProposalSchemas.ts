@@ -6,17 +6,17 @@ import {
 } from "@/features/accommodation/api/evaluationSchemas"
 
 /**
- * The state of a roommate wish in a layout (#317, phase-2 spec §5.3). When
- * several apply, the first wins, as the solver decides it (`wishStates`):
- * same room ⇒ `satisfied` (also a manual placement of different values);
- * else different effective values of the hard attribute ⇒ `impossible`;
- * else at least one without a room ⇒ `unplaced`; else `unsatisfied`.
+ * The state of a roommate wish in a layout. When several apply, the first wins,
+ * as the solver decides it (`wishStates`): same room ⇒ `satisfied` (also a
+ * manual placement of different values); else different effective values of the
+ * hard attribute ⇒ `impossible`; else at least one without a room ⇒ `unplaced`;
+ * else `unsatisfied`.
  */
 export const wishStateSchema = z.enum(["satisfied", "unsatisfied", "unplaced", "impossible"])
 
 export type WishState = z.infer<typeof wishStateSchema>
 
-// The room proposal API of #365 (Ubytování → Návrh pokojů, Nastavení →
+// The room proposal API (Ubytování → Návrh pokojů, Nastavení →
 // Automatizace). A proposal only proposes: it never changes a saved placement.
 
 export const roomProposalModeResponseSchema = z.object({ mode: evaluationModeSchema })
@@ -119,7 +119,7 @@ export const termRoomProposalSchema = z.object({
 })
 export type TermRoomProposalData = z.infer<typeof termRoomProposalSchema>
 
-/** One ranked item: "Přání", or a soft attribute with its neutral answers (#389). */
+/** One ranked item: "Přání", or a soft attribute with its neutral answers. */
 export const softPreferenceItemSchema = z.object({
   id: z.string(),
   neutralValues: z.array(z.string()).optional(),
@@ -137,7 +137,7 @@ export const roomProposalPreferencesSchema = z.object({
 export type SoftPreferenceItem = z.infer<typeof softPreferenceItemSchema>
 export type RoomProposalPreferences = z.infer<typeof roomProposalPreferencesSchema>
 
-/** "Použít návrh" (#390, #365): what applying the proposal saved. */
+/** "Použít návrh": what applying the proposal saved. */
 export const appliedProposalSchema = z.object({
   added: z.number().int().nonnegative(),
   moved: z.number().int().nonnegative(),
@@ -152,8 +152,8 @@ export type AppliedProposal = z.infer<typeof appliedProposalSchema>
 const wishPersonSchema = z.object({ registrationId: z.string().uuid(), name: z.string() })
 
 /**
- * The usable roommate wishes of a term (#317): one-sided, between two people
- * confirmed in the term, with their state in the saved placements now (#365).
+ * The usable roommate wishes of a term: one-sided, between two people confirmed
+ * in the term, with their state in the saved placements now.
  */
 export const termWishesSchema = z.object({
   wishes: z.array(

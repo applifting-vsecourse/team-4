@@ -10,7 +10,7 @@ export const magicLinkEmailSchema = z.object({
 })
 export type MagicLinkEmail = z.infer<typeof magicLinkEmailSchema>
 
-/** The optional profile of the signed-in account (S4-08); `null` is not filled in. */
+/** The optional profile of the signed-in account; `null` is not filled in. */
 export const participantProfileSchema = z.object({
   email: z.string(),
   firstName: z.string().nullable(),

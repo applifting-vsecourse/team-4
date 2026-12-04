@@ -93,7 +93,7 @@ export type CapacityConflict = {
   confirmedParticipants: number
   /**
    * Too few beds, or rooms the accommodation rules cannot fill with the
-   * confirmed participants (#560); absent is too few beds.
+   * confirmed participants; absent is too few beds.
    */
   reason?: "capacity" | "incompatible_rooms"
 }

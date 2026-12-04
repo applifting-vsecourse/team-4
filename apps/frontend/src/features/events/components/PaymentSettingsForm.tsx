@@ -19,10 +19,10 @@ import { Input } from "@/components/ui/input"
 
 import { type PaymentSettings } from "@/features/events/api/paymentSettingsSchemas"
 
-// The largest value the stored 32-bit column holds; no business limit (S2-09).
+// The largest value the stored 32-bit column holds; no business limit.
 const MAX_PAYMENT_REMINDER_DAYS = 2_147_483_647
 
-// Format only: the account checksum is enforced by the server (S2-09).
+// Format only: the account checksum is enforced by the server.
 const schema = z.object({
   bankAccountPrefix: z
     .string()

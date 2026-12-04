@@ -1,7 +1,7 @@
-// Shared vocabulary of the accommodation evaluation designs (F13-1, F14-1,
-// F16-1, F17-1, F39-1), mirroring what the solver of S3-T4 returns
-// (spec v4 §5, §7): a run is solved, infeasible, timeout or failed, and a
-// solved proposal is current only while the term's inputs are unchanged.
+// Shared vocabulary of the accommodation evaluation designs, mirroring what the
+// solver returns (spec v4 §5, §7): a run is solved, infeasible,
+// timeout or failed, and a solved proposal is current only while the term's
+// inputs are unchanged.
 
 import { type TermParticipation } from "@/lib/participation"
 

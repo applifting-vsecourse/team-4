@@ -4,8 +4,8 @@ import { Link } from "@tanstack/react-router"
 import { ROUTES } from "@/app/routes"
 import { Button } from "@/components/ui/button"
 
-// The context "Nastavení" of Přihlášky and Ubytování: the event's one
-// settings page, opened at the section that belongs to the page (#384).
+// The context "Nastavení" of Přihlášky and Ubytování: the event's one settings
+// page, opened at the section that belongs to the page.
 export function EventSettingsButton({
   organizationId,
   eventId,

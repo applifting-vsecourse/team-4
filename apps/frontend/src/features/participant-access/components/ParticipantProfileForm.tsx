@@ -30,7 +30,7 @@ import {
 } from "@/features/participant-access/api/participantSchemas"
 import { useSaveParticipantProfile } from "@/features/participant-access/hooks/useSaveParticipantProfile"
 
-// Every field is optional (S4-08); the limits match the registration form.
+// Every field is optional; the limits match the registration form.
 const profileFormSchema = z.object({
   firstName: z.string().trim().max(100, "Jméno může mít nejvýše 100 znaků."),
   lastName: z.string().trim().max(100, "Příjmení může mít nejvýše 100 znaků."),

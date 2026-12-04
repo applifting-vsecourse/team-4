@@ -17,18 +17,18 @@ export type EditState = {
   firstName: string
   lastName: string
   phone: string
-  /** Null is "not answered" (F64). */
+  /** Null is "not answered". */
   gender: Gender | null
   /** Own words for "Jiná odpověď" as typed. */
   genderOther: string | null
-  /** Transport, diet and health (F63). */
+  /** Transport, diet and health. */
   needs: RegistrationNeeds
   /**
    * The terms the participant wants to take part in: the held ones are
-   * preselected, unticking one cancels it, ticking another adds it (F35-2c).
+   * preselected, unticking one cancels it, ticking another adds it.
    */
   selectedTermIds: string[]
-  /** The chosen option by question of the organizer (#485); null is no answer. */
+  /** The chosen option by question of the organizer; null is no answer. */
   answers: AnswerValues
 }
 
@@ -44,7 +44,7 @@ type Current = {
   answers: AnswerValues
 } & GenderAnswer
 
-/** The limits of the registration form (S2-07); the server checks them again. */
+/** The limits of the registration form; the server checks them again. */
 export const NAME_MAX_LENGTH = 100
 
 const nameError = (value: string, empty: string, label: string) => {
@@ -72,7 +72,7 @@ export function validateContact(state: EditState): ContactErrors {
 /**
  * Only what differs from the registration is proposed; null when nothing does.
  * A held term that is no longer selected is cancelled, a selected one that is
- * not held is added next to the others (F35-2c).
+ * not held is added next to the others.
  */
 export function buildProposal(contact: Current, state: EditState): ChangeProposal | null {
   const proposal: ChangeProposal = { moves: [], cancelledTermIds: [] }
@@ -117,7 +117,7 @@ export function buildProposal(contact: Current, state: EditState): ChangeProposa
 /**
  * Adds or replaces a term: the term is evaluated by the answers, so every
  * required one is needed first. A data correction or a cancellation is saved
- * without an unrelated missing answer (F10-1, #485).
+ * without an unrelated missing answer.
  */
 export const changesTerms = (proposal: ChangeProposal): boolean =>
   proposal.moves.length > 0 || (proposal.addedTermIds?.length ?? 0) > 0

@@ -9,9 +9,8 @@ import {
 
 const uuid = (n: number) => `0190c0de-0000-7000-8000-${String(n).padStart(12, "0")}`
 
-// The own rooms of a participant's registration (S4-02, #341): Jana is
-// confirmed for Turnus 1 (published) of the summer camp. Install with
-// `msw.use(...)`.
+// The own rooms of a participant's registration: Jana is confirmed for Turnus 1
+// (published) of the summer camp. Install with `msw.use(...)`.
 
 export const PARTICIPANT_PLACEMENTS = "/participant/registrations/:registrationId/room-placements"
 

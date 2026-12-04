@@ -18,11 +18,11 @@ export function isCatalogFiltered(filter: CatalogFilter): boolean {
 }
 
 /**
- * The published events matching the search and every active filter (F54-2b),
- * in the API order. Text matches a part of the name, organizer or place,
- * ignoring letter case and diacritics like the other searches of the app. A
- * period matches an event when at least one of its terms shares a day with
- * it, both end days included; an open end reaches as far as the terms do.
+ * The published events matching the search and every active filter, in the API
+ * order. Text matches a part of the name, organizer or place, ignoring letter
+ * case and diacritics like the other searches of the app. A period matches an
+ * event when at least one of its terms shares a day with it, both end days
+ * included; an open end reaches as far as the terms do.
  */
 export function filterCatalog(items: CatalogItem[], filter: CatalogFilter): CatalogItem[] {
   const query = normalizeSearch(filter.q)

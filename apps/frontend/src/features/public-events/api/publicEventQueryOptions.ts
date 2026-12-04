@@ -23,8 +23,8 @@ export const catalogPhotoUrl = (publicId: string, photoId: string) =>
   `${env.VITE_API_URL}/${catalogEventPath(publicId)}/photos/${photoId}`
 
 /**
- * The catalog detail (F55). `null` is the unavailable state: an unpublished,
- * a missing and a malformed link look the same. Other failures stay errors.
+ * The catalog detail. `null` is the unavailable state: an unpublished, a
+ * missing and a malformed link look the same. Other failures stay errors.
  */
 export const catalogEventQueryOptions = (publicId: string) =>
   queryOptions({
@@ -59,9 +59,9 @@ export const publicEventQueryOptions = (publicId: string) =>
   })
 
 /**
- * The public catalog (F54-2a): published events of all organizations. A
- * failure stays an error, so it is never mistaken for an empty catalog. The
- * catalog follows publishing, so a stale list is not kept.
+ * The public catalog: published events of all organizations. A failure stays an
+ * error, so it is never mistaken for an empty catalog. The catalog follows
+ * publishing, so a stale list is not kept.
  */
 export const catalogListQueryOptions = () =>
   queryOptions({

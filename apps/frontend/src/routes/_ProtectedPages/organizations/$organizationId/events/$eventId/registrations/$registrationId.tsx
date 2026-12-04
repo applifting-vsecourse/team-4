@@ -39,16 +39,15 @@ import {
 import { RegistrationDetail } from "@/features/registrations/components/RegistrationDetail"
 import { RegistrationNeedsSummary } from "@/features/registrations/components/RegistrationNeedsSummary"
 
-// Správa akce → Přihlášky → Detail účastníka (S2-11): the organizer's view of
-// one registration, not the participant's account.
+// The organizer's view of one registration, not the participant's account.
 export const Route = createFileRoute(
   "/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/$registrationId",
 )({
-  // Opened from Vyhodnocení (S3-01): the way back returns to the same term and queue.
+  // Opened from Vyhodnocení: the way back returns to the same term and queue.
   validateSearch: z.object({
     fromTerm: z.string().uuid().optional().catch(undefined),
     fromQueue: z.string().max(100).optional().catch(undefined),
-    // The term the terms point at (F38-1).
+    // The term the terms point at.
     term: z.string().uuid().optional().catch(undefined),
   }),
   loader: ({ context, params }) =>
@@ -73,8 +72,8 @@ function RegistrationPage() {
   const name = `${registration.data.firstName} ${registration.data.lastName}`
   const hash = useLocation({ select: (location) => location.hash })
 
-  // The router's own hash scroll may run before the sections below the
-  // loaded data exist (a link to the diet or the payments, S5-04): scroll again.
+  // The router's own hash scroll may run before the sections below the loaded
+  // data exist (a link to the diet or the payments): scroll again.
   useEffect(() => {
     if (!hash) return
     let firstFrame = 0
@@ -129,7 +128,7 @@ function RegistrationPage() {
                 Napsat e-mail
               </a>
             </Button>
-            {/* The one way to change the registration for the participant (F10-1). */}
+            {/* The one way to change the registration for the participant. */}
             <Button asChild>
               <Link
                 to={ROUTES.registrationEdit}
@@ -177,7 +176,7 @@ function RegistrationPage() {
                 eventId={eventId}
                 registrationId={registrationId}
                 person={name}
-                // The F64 notice follows the determination.
+                // The accommodation notice follows the determination.
                 invalidate={eventRegistrationKeys.detail(organizationId, eventId, registrationId)}
               />
             }
@@ -237,8 +236,8 @@ function RegistrationPage() {
   )
 }
 
-// A registration of another event or organization looks like a missing one
-// (S2-03); any other failure can be retried and is never shown as data.
+// A registration of another event or organization looks like a missing one; any
+// other failure can be retried and is never shown as data.
 function RegistrationErrorPage({ error, reset }: ErrorComponentProps) {
   const { organizationId, eventId } = Route.useParams()
   const router = useRouter()

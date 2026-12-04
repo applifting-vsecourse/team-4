@@ -10,8 +10,6 @@ export type PaymentQrCardProps = {
   link: string
 }
 
-// Moje přihlášky → Detail přihlášky → Platba → QR / odkaz (F21-1). The QR
-// encodes a web link, not a bank instruction.
 export function PaymentQrCard({ link }: PaymentQrCardProps) {
   const [isCopied, setIsCopied] = useState(false)
 

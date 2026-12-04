@@ -23,10 +23,10 @@ const STEPS: { title: string; text: string; demo: ReactNode }[] = [
 ]
 
 /**
- * „Jak to funguje“ on the landing page (S5-T03): three steps with a product demo each. On a wide
- * screen the demo stays beside the steps (sticky) and shows the step in view; the page scrolls
- * naturally, nothing is hijacked. Below lg, or with reduced motion, every demo sits under its step,
- * so the content is complete without the interaction.
+ * „Jak to funguje“ on the landing page: three steps with a product demo each. On a wide screen the
+ * demo stays beside the steps (sticky) and shows the step in view; the page scrolls naturally,
+ * nothing is hijacked. Below lg, or with reduced motion, every demo sits under its step, so the
+ * content is complete without the interaction.
  */
 export function ProductTour() {
   const [active, setActive] = useState(0)

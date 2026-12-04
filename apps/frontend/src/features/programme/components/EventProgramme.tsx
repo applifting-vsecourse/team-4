@@ -18,7 +18,7 @@ type EventProgrammeProps = {
   onChanged?: () => unknown
 }
 
-// Správa akce → Program (F65-1): one term at a time, chosen in the tabs.
+// One term at a time, chosen in the tabs.
 export function EventProgramme({
   organizationId,
   eventId,

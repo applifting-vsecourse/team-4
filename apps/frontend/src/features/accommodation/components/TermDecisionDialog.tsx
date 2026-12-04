@@ -52,9 +52,8 @@ const REJECTED: Record<TermDecision, string> = {
   waitlist: "Zařazení mezi náhradníky nebylo uloženo",
 }
 
-// Správa akce → Přihlášky → detail přihlášky, or a row of Vyhodnocení (F14-1):
-// one person's decision in one term. Every value is passed in; the decision
-// is the caller's to send.
+// One person's decision in one term. Every value is passed in; the decision is
+// the caller's to send.
 export function TermDecisionDialog({
   isOpen,
   decision,

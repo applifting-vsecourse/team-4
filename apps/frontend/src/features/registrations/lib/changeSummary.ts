@@ -42,14 +42,14 @@ const NEEDS_PARTS = [
   { label: "Strava", format: formatDiet },
 ]
 
-// A change keeps only how the health note changed, never its text (#561).
+// A change keeps only how the health note changed, never its text.
 const HEALTH_ROWS: Record<HealthChange, Omit<ChangedValue, "label">> = {
   added: { original: "Neuvedeno", proposed: "Uvedeno" },
   changed: { original: "Uvedeno", proposed: "Upraveno" },
   cleared: { original: "Uvedeno", proposed: "Smazáno" },
 }
 
-/** A row per part of transport and diet that changes (F63), and one for health. */
+/** A row per part of transport and diet that changes, and one for health. */
 const needsRows = (summary: Pick<ChangeSummaryData, "needs" | "health">): ChangedValue[] => {
   const { needs, health } = summary
   const rows = needs
@@ -71,7 +71,7 @@ export type HeldTerm = Pick<
 /**
  * The server's summary as the comparison tables show it. With the held terms
  * the term table lists every term of the change: those that stay, those that
- * are added and those that are removed (F35-2c).
+ * are added and those that are removed.
  */
 export function toSummaryProps(
   summary: ChangeSummaryData,
@@ -94,7 +94,7 @@ export function toSummaryProps(
         original: valueText(value, "original"),
         proposed: valueText(value, "proposed"),
       })),
-      // The organizer's questions (#485): by their own labels.
+      // The organizer's questions: by their own labels.
       ...summary.answers.map((answer) => ({
         label: answer.question,
         original: answer.original?.label ?? "Neuvedeno",
@@ -161,7 +161,7 @@ export function describeTerms(change: Pick<RegistrationChange, "kinds" | "summar
   return terms.map((term) => term.label).join(", ")
 }
 
-/** A change of the health note alone, saved at once (#561). */
+/** A change of the health note alone, saved at once. */
 const healthOnly = ({ summary }: Pick<RegistrationChange, "summary">) =>
   summary.health !== null &&
   summary.values.length === 0 &&
@@ -192,7 +192,7 @@ export function describeHistoryEntry(change: RegistrationChange) {
 
 export const formatChangeTime = (value: string) => formatPragueDateTime(value)
 
-/** Who made the change (F10-1): the organizer by name where the view knows it. */
+/** Who made the change: the organizer by name where the view knows it. */
 export function describeAuthor(change: Pick<RegistrationChange, "author">) {
   if (change.author.role === "participant") return "Účastník"
   return change.author.name ? `Organizátor ${change.author.name}` : "Organizátor"

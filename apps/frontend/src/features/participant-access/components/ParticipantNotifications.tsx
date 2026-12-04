@@ -22,9 +22,9 @@ type ParticipantNotificationsProps = {
   sessionEnded: ReactNode
 }
 
-// Oznámení (S4-06): saved decisions, decided change requests and received
-// payments of the participant's own registrations, newest first. Opening one
-// marks it read; the cross hides it for good.
+// Oznámení: saved decisions, decided change requests and received payments of
+// the participant's own registrations, newest first. Opening one marks it read;
+// the cross hides it for good.
 export function ParticipantNotifications({ sessionEnded }: ParticipantNotificationsProps) {
   const query = useQuery(participantNotificationsQueryOptions())
   const markRead = useMarkNotificationRead()

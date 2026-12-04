@@ -16,8 +16,8 @@ type ParticipantProfileProps = {
   sessionEnded: ReactNode
 }
 
-// Můj profil (S4-08): the optional personal details of the signed-in account,
-// used to prefill the participant's next registration.
+// Můj profil: the optional personal details of the signed-in account, used to
+// prefill the participant's next registration.
 export function ParticipantProfile({ sessionEnded }: ParticipantProfileProps) {
   const query = useQuery(participantProfileQueryOptions())
 

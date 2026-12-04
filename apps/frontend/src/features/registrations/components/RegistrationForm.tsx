@@ -74,21 +74,21 @@ const baseSchema = z.object({
     .min(1, "Vyplňte telefon.")
     .refine((value) => toE164(value) !== null, PHONE_FIELD_MESSAGE),
   termIds: z.array(z.string()).min(1, "Vyberte alespoň jeden termín."),
-  /** Voluntary (F64); null is "not answered". */
+  /** Voluntary; null is "not answered". */
   gender: genderSchema.nullable(),
   /** Own words for "Jiná odpověď"; sent only beside it. */
   genderOther: genderOtherSchema,
   needs: newRegistrationNeedsSchema,
-  /** The chosen option by question of the organizer (#485); null is no answer. */
+  /** The chosen option by question of the organizer; null is no answer. */
   answers: z.record(z.string(), z.string().nullable()),
-  /** Read-confirmation of the participation terms (F07); never persisted. */
+  /** Read-confirmation of the participation terms; never persisted. */
   conditionsConfirmed: z.boolean(),
 })
 
 export type RegistrationFormValues = z.infer<typeof baseSchema>
 
 // Confirmation is required only when the event has participation terms; an
-// answer only to a required question (#485).
+// answer only to a required question.
 export const GENDER_REQUIRED = "Vyberte odpověď, i kdyby to mělo být „Nechci uvést“."
 
 const createSchema = (isRequired: boolean, questions: FormQuestion[], isGenderRequired: boolean) =>
@@ -129,8 +129,8 @@ const EMPTY: RegistrationFormValues = {
 }
 
 /**
- * The four steps of the registration (S5-T03) and the fields each one validates before the next.
- * Every field stays in the one form, so moving between the steps never loses a value.
+ * The four steps of the registration and the fields each one validates before the next. Every
+ * field stays in the one form, so moving between the steps never loses a value.
  */
 const STEPS: { title: string; fields: FieldPath<RegistrationFormValues>[] }[] = [
   { title: "Termíny", fields: ["termIds"] },
@@ -151,9 +151,9 @@ const scrollBehavior = (): ScrollBehavior =>
 
 type RegistrationFormProps = {
   terms: SelectableTerm[]
-  /** Participation terms of the event (F07); blank means nothing to confirm. */
+  /** Participation terms of the event; blank means nothing to confirm. */
   conditions: string
-  /** The organizer's categorical questions (#485), in form order. */
+  /** The organizer's categorical questions, in form order. */
   questions?: FormQuestion[]
   /** Rooms are split by gender, so the gender answer is required. */
   isGenderRequired?: boolean
@@ -169,10 +169,10 @@ type RegistrationFormProps = {
   onSubmit: (values: RegistrationFormValues) => void
 }
 
-// The fixed form of an adult participant (S2-07), with the optional
-// transport, diet and health data for the whole registration (F63), in four steps (S5-T03).
-// Free beds, occupancy and waitlisting are deliberately absent: the server decides each
-// term when saving (S2-08), and a full term can be selected like any other.
+// The fixed form of an adult participant, with the optional transport, diet and health data
+// for the whole registration, in four steps. Free beds, occupancy and waitlisting are
+// deliberately absent: the server decides each term when saving, and a full term can be
+// selected like any other.
 export function RegistrationForm({
   terms,
   conditions,
@@ -207,7 +207,7 @@ export function RegistrationForm({
   const totalMinor = selected.reduce((sum, term) => sum + term.priceMinor, 0)
 
   // Only a change is reported, not the opened form: prefilled values that were
-  // never touched are no draft (S4-08).
+  // never touched are no draft.
   useEffect(() => {
     if (!onValuesChange) return
     const subscription = form.watch((typed) => {

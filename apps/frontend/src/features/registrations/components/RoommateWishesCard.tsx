@@ -64,10 +64,9 @@ type RoommateWishesCardProps = {
   isReadOnly?: boolean
 }
 
-// Moje přihlášky → Detail přihlášky → Ubytování (S4-05): the confirmed
-// participant's wish to share a room with other confirmed participants of the
-// event. It is saved at once, apart from the change of the registration, and
-// needs no approval.
+// The confirmed participant's wish to share a room with other confirmed
+// participants of the event. It is saved at once, apart from the change of the
+// registration, and needs no approval.
 export function RoommateWishesCard({
   registrationId,
   isReadOnly = false,

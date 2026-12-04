@@ -33,8 +33,6 @@ function countActiveFilters(filter: CatalogFilter) {
   )
 }
 
-// Veřejný katalog akcí → hledání podle názvu nebo organizátora a filtry podle
-// období, místa a otevřeného přihlašování (F54-2b).
 export function EventCatalogFilters({ filter, onChange }: EventCatalogFiltersProps) {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [isOpen, setIsOpen] = useState(false)

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 
 import { type ChangeTarget } from "@/features/registrations/hooks/useRegistrationChange"
 
-/** Why a change waits: a participant's request is decided first (F10-1). */
+/** Why a change waits: a participant's request is decided first. */
 export const PENDING_REQUEST = {
   own: "Vaše žádost o změnu čeká na schválení organizátora. Dokud není vyřízená, nelze přihlášku dál měnit.",
   managed:

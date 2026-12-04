@@ -79,10 +79,10 @@ type RoomCapacityDialogProps = {
   onSubmit?: (input: RoomInput) => void
 }
 
-// Adding and editing a room (F11-1): availability, base beds and extra beds
-// set separately for each term. The form is mounted only while the dialog is
-// open, so closing discards the changes; after a refused save the entered
-// values stay for a correction or retry.
+// Adding and editing a room: availability, base beds and extra beds set
+// separately for each term. The form is mounted only while the dialog is open,
+// so closing discards the changes; after a refused save the entered values stay
+// for a correction or retry.
 export function RoomCapacityDialog({
   isOpen,
   isEdit = false,

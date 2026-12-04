@@ -8,7 +8,7 @@ export type BalanceAmountProps = {
 }
 
 // The "Zbývá zaplatit" amount, emphasised as the most important number of a
-// payment overview (F21-1). Design only: the amount comes formatted.
+// payment overview. Design only: the amount comes formatted.
 export function BalanceAmount({ amount, isSettled }: BalanceAmountProps) {
   return (
     <span

@@ -17,10 +17,9 @@ export type EvaluationModeSettingsProps = {
   isSaving?: boolean
 }
 
-// Správa akce → Nastavení → Automatizace (F13-1; spec v4 §5): whether the
-// proposal of a term is recalculated on its own after a change of inputs, or
-// only from "Přepočítat". Neither mode confirms anybody. Design only: every
-// value is passed in.
+// Whether the proposal of a term is recalculated on its own after a change of
+// inputs, or only from "Přepočítat". Neither mode confirms anybody. Design
+// only: every value is passed in.
 export function EvaluationModeSettings({
   mode,
   saveError,

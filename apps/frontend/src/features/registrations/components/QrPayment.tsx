@@ -21,8 +21,8 @@ const LOAD_FAILED = "Částku k úhradě se nepodařilo načíst. Zkuste to pros
 
 type QrPaymentProps = { token: string }
 
-// The page opened from the QR (F21-1). Opening it records nothing; "Zaplatit"
-// records one payment. The amount and the debt are checked again by the server.
+// The page opened from the QR. Opening it records nothing; "Zaplatit" records
+// one payment. The amount and the debt are checked again by the server.
 function QrPaymentFlow({ token }: QrPaymentProps) {
   const query = useQuery(qrPaymentPageQueryOptions(token))
   const payment = useQrPayment(token)
@@ -154,9 +154,9 @@ function QrPaymentFlow({ token }: QrPaymentProps) {
   )
 }
 
-// The page opened from the QR (F21-1) with the way back to the registration.
-// The detail asks for a magic link when the visitor has no session, so the
-// payment link itself still opens nothing private.
+// The page opened from the QR with the way back to the registration. The detail
+// asks for a magic link when the visitor has no session, so the payment link
+// itself still opens nothing private.
 export function QrPayment({ token }: QrPaymentProps) {
   // The same query as the flow below: one request, shared through the cache.
   const { data: page } = useQuery(qrPaymentPageQueryOptions(token))

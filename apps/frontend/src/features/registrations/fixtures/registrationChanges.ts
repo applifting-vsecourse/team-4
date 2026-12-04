@@ -10,9 +10,9 @@ import {
   OWN_REGISTRATION,
 } from "@/features/registrations/fixtures/participantRegistrations"
 
-// Story and test data for changes of the participant's own registration
-// (F35-2a): what the server previews before a change and the stored changes.
-// Turnus 1 is confirmed, Turnus 2 waitlisted, Turnus 3 free to move to.
+// Story and test data for changes of the participant's own registration: what
+// the server previews before a change and the stored changes. Turnus 1 is
+// confirmed, Turnus 2 waitlisted, Turnus 3 free to move to.
 
 const uuid = (n: number) => `0190c0de-0000-7000-8000-${String(n).padStart(12, "0")}`
 
@@ -108,7 +108,7 @@ export function makeChangePreview(overrides: Partial<ChangePreview> = {}): Chang
   })
 }
 
-/** The health note cleared (#561): a change keeps only that, never the text. */
+/** The health note cleared: a change keeps only that, never the text. */
 export const HEALTH_CLEARED_SUMMARY = summary({ health: "cleared" })
 
 export const HEALTH_CLEARED_PREVIEW = makeChangePreview({ summary: HEALTH_CLEARED_SUMMARY })

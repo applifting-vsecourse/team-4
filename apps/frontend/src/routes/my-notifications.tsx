@@ -9,8 +9,8 @@ import { ParticipantLayout } from "@/features/participant-access/components/Part
 import { ParticipantNotifications } from "@/features/participant-access/components/ParticipantNotifications"
 import { ParticipantSessionEnded } from "@/features/participant-access/components/ParticipantSessionEnded"
 
-// Oznámení from the participant's account menu (S4-06). Bound to the verified
-// session; without one the visitor can ask for a new link.
+// Oznámení from the participant's account menu. Bound to the verified session;
+// without one the visitor can ask for a new link.
 export const Route = createFileRoute("/my-notifications")({
   loader: ({ context }) => context.queryClient.ensureQueryData(participantSessionQueryOptions()),
   component: MyNotificationsPage,

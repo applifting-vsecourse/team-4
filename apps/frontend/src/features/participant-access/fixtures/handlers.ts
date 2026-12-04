@@ -24,7 +24,7 @@ export const MAGIC_LINK_SENT =
   "Pokud k e-mailu existuje přihláška, poslali jsme na něj přihlašovací odkaz."
 
 export const participantHandlers = {
-  /** The header's account menu reads the notifications (S4-06); none by default. */
+  /** The header's account menu reads the notifications; none by default. */
   signedIn: () => [
     http.get(ME, () => HttpResponse.json(PARTICIPANT)),
     http.get(NOTIFICATIONS_URL, () => HttpResponse.json({ items: [] })),
@@ -44,7 +44,7 @@ export const participantHandlers = {
     http.post(`${API}/session`, () => new HttpResponse(null, { status: 204 })),
     ...participantHandlers.signedIn(),
   ],
-  /** The stored profile (S4-08); a save answers with what was sent, as the server stores it. */
+  /** The stored profile; a save answers with what was sent, as the server stores it. */
   profile: (profile: ParticipantProfile = PROFILE) => [
     http.get(PROFILE_URL, () => HttpResponse.json(profile)),
     http.put(PROFILE_URL, async ({ request }) => {
@@ -60,8 +60,8 @@ export const participantHandlers = {
     }),
   ],
   /**
-   * Oznámení (S4-06). Each install keeps its own list, so opening, reading all
-   * and dismissing show in the next load as the server would store them.
+   * Oznámení. Each install keeps its own list, so opening, reading all and
+   * dismissing show in the next load as the server would store them.
    */
   notifications: (initial: ParticipantNotification[] = NOTIFICATIONS) => {
     let items = initial.map((item) => ({ ...item }))

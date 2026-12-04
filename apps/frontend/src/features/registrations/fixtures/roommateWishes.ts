@@ -5,8 +5,8 @@ import {
   type RoommateWishes,
 } from "@/features/registrations/api/roommateWishSchemas"
 
-// Preview data for the roommate wishes of the own registration (S4-05),
-// parsed with the API schema so it can't drift from the contract.
+// Preview data for the roommate wishes of the own registration, parsed with the
+// API schema so it can't drift from the contract.
 
 const uuid = (n: number) => `0190c0de-0000-7000-8000-${String(n).padStart(12, "0")}`
 

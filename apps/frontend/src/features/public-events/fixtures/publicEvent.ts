@@ -43,10 +43,10 @@ export const PUBLIC_EVENT: PublicEvent = publicEventSchema.parse({
     "Věk účastníka 11 až 15 let.\nZdravotní způsobilost potvrzená rodičem při přihlášce.\nZáloha 2 000 Kč je splatná do 7 dnů od přihlášení.\nPři odhlášení do 30 dnů před začátkem turnusu vracíme celou zálohu, později 50 %.",
 })
 
-/** The same event without participation terms: nothing to read or confirm (F07). */
+/** The same event without participation terms: nothing to read or confirm. */
 export const PUBLIC_EVENT_WITHOUT_CONDITIONS: PublicEvent = { ...PUBLIC_EVENT, conditions: "" }
 
-/** Its catalog detail (F55): published, open, with photos and a public contact. */
+/** Its catalog detail: published, open, with photos and a public contact. */
 export const CATALOG_EVENT: CatalogEvent = catalogEventSchema.parse({
   name: PUBLIC_EVENT.name,
   organizationName: "Spolek Modrá Hora",
@@ -60,7 +60,7 @@ export const CATALOG_EVENT: CatalogEvent = catalogEventSchema.parse({
   terms: PUBLIC_EVENT.terms,
 })
 
-/** The public catalog (F54-2a): events of several organizations. */
+/** The public catalog: events of several organizations. */
 export const CATALOG_LIST: CatalogItem[] = catalogListSchema.parse([
   {
     publicId: PUBLIC_ID,

@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 
-// Participant e-mails (F45-1). Design only: every value is passed in. The shell
-// shows the message as a mail client would: subject and recipient above a
-// narrow card with the brand, the content and the "Moje přihlášky" action.
+// Participant e-mails. Design only: every value is passed in. The shell shows
+// the message as a mail client would: subject and recipient above a narrow card
+// with the brand, the content and the "Moje přihlášky" action.
 
 export type EmailLayoutProps = {
   subject: string

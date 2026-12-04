@@ -43,7 +43,7 @@ export type HistoryDetermination = HistoryBase & {
   reason: string
 }
 
-/** One person's decision in one term (F14-1), individual or from a bulk confirmation. */
+/** One person's decision in one term, individual or from a bulk confirmation. */
 export type HistoryDecision = HistoryBase & {
   kind: "decision"
   person: string
@@ -163,10 +163,9 @@ function EntryBody({
   }
 }
 
-// Správa akce → Přihlášky → Vyhodnocení → vybraný termín, and detail přihlášky
-// (F39-1): the immutable record of runs, order changes, determinations and
-// decisions, newest first. No entry can be edited or deleted. Design only:
-// every value is passed in.
+// The immutable record of runs, order changes, determinations and decisions,
+// newest first. No entry can be edited or deleted. Design only: every value is
+// passed in.
 export function EvaluationHistory({
   title,
   entries,

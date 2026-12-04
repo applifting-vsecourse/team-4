@@ -25,8 +25,8 @@ import {
   makeTermWishes,
 } from "@/features/accommodation/fixtures/roomProposal"
 
-// MSW handlers for the term evaluation of an event (S3-01, S3-03). Install with
-// `msw.use(...)` in a story's `beforeEach`.
+// MSW handlers for the term evaluation of an event. Install with `msw.use(...)`
+// in a story's `beforeEach`.
 
 const EVENT = `${env.VITE_API_URL}/organizations/:organizationId/events/:eventId`
 const BASE = `${EVENT}/accommodation`
@@ -37,13 +37,13 @@ export const accommodationHandlers = {
   termEvaluation: (evaluation: TermEvaluationData) => [
     http.get(`${BASE}/terms/:termId/evaluation`, () => HttpResponse.json(evaluation)),
   ],
-  /** The event's hard attribute, `null` when rooms are not split (#384). */
+  /** The event's hard attribute, `null` when rooms are not split. */
   hardAttribute: (hardAttribute: string | null) => [
     http.get(`${BASE}/hard-attribute`, () =>
       HttpResponse.json(makeHardAttributeSetting(hardAttribute)),
     ),
   ],
-  /** Gender and the event's own questions (#485); a save keeps what was sent. */
+  /** Gender and the event's own questions; a save keeps what was sent. */
   attributeRules: (questions: EventAttribute[], hardAttribute: string | null = null) => {
     let setting = makeHardAttributeSetting(hardAttribute, questions)
     return [
@@ -58,7 +58,7 @@ export const accommodationHandlers = {
       }),
     ]
   },
-  /** The soft preferences of the room proposal (#389); a save keeps the sent list. */
+  /** The soft preferences of the room proposal; a save keeps the sent list. */
   roomProposalPreferences: (setting: RoomProposalPreferences = makeRoomProposalPreferences()) => [
     http.get(`${BASE}/room-proposal-preferences`, () => HttpResponse.json(setting)),
     http.put(`${BASE}/room-proposal-preferences`, async ({ request }) => {
@@ -106,11 +106,11 @@ export const accommodationHandlers = {
   termRoomProposal: (proposal: TermRoomProposalData) => [
     http.get(`${BASE}/terms/:termId/room-proposal`, () => HttpResponse.json(proposal)),
   ],
-  /** The usable roommate wishes of the term, changed for one story (#317). */
+  /** The usable roommate wishes of the term, changed for one story. */
   termWishes: (wishes: TermWishes) => [
     http.get(`${BASE}/terms/:termId/roommate-wishes`, () => HttpResponse.json(wishes)),
   ],
-  /** The room proposal mode and the proposal of a term (#365, #385). */
+  /** The room proposal mode and the proposal of a term. */
   roomProposal: () => {
     let mode: "automatic" | "manual" = "manual"
     return [
@@ -125,9 +125,9 @@ export const accommodationHandlers = {
       http.post(`${BASE}/terms/:termId/room-proposal`, () =>
         HttpResponse.json(makeTermRoomProposal("running"), { status: 202 }),
       ),
-      // Přání na spolubydlící (#317) of a term, with their saved state (#365).
+      // Přání na spolubydlící of a term, with their saved state.
       http.get(`${BASE}/terms/:termId/roommate-wishes`, () => HttpResponse.json(makeTermWishes())),
-      // "Použít návrh" (#390, #365).
+      // "Použít návrh".
       http.post(`${BASE}/terms/:termId/room-proposal/apply`, () =>
         HttpResponse.json({ added: 2, moved: 1, removed: 1, layoutVersion: 5 }),
       ),

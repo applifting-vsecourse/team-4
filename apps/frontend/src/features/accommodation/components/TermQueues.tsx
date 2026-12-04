@@ -31,9 +31,8 @@ export type TermQueuesProps = {
 
 const count = (value: number | undefined) => value ?? "—"
 
-// Správa akce → Přihlášky → Vyhodnocení → vybraný termín → Fronty (F16-1):
-// totals per queue, no names; the people are in the order below. Design
-// only: every value is passed in.
+// Totals per queue, no names; the people are in the order below. Design only:
+// every value is passed in.
 export function TermQueues({ queues, manualCount }: TermQueuesProps) {
   return (
     <Table>

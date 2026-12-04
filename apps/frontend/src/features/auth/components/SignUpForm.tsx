@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 
-// Exactly three inputs (S2-02): no username, no password confirmation.
+// Exactly three inputs: no username, no password confirmation.
 const schema = z.object({
   name: z.string().trim().min(1, "Zadejte jméno."),
   email: z.string().trim().min(1, "Zadejte e-mail.").email("Zadejte e-mail ve správném tvaru."),

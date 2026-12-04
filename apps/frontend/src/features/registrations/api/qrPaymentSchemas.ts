@@ -1,7 +1,7 @@
 import { z } from "zod"
 
-// The public payment page opened from the QR link (F21-1). The token in the
-// path is the only credential; nothing personal comes back.
+// The public payment page opened from the QR link. The token in the path is the
+// only credential; nothing personal comes back.
 
 export const qrPaymentPageSchema = z.object({
   /** The registration being paid, for the way back to its detail. */

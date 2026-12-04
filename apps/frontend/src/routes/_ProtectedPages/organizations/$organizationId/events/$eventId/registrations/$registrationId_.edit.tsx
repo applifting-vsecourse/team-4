@@ -13,9 +13,6 @@ import { organizationQueryOptions } from "@/features/organizations/api/organizat
 import { eventRegistrationQueryOptions } from "@/features/registrations/api/eventRegistrationQueryOptions"
 import { OrganizerRegistrationEdit } from "@/features/registrations/components/OrganizerRegistrationEdit"
 
-// Správa akce → Přihlášky → Detail účastníka → Upravit přihlášku (F10-1). A
-// registration of another event or organization looks like a missing one and
-// ends in the detail's own error page.
 export const Route = createFileRoute(
   "/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/$registrationId_/edit",
 )({

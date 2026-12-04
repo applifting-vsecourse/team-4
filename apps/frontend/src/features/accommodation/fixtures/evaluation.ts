@@ -16,9 +16,9 @@ import {
   type TermEvaluationData,
 } from "@/features/accommodation/api/evaluationSchemas"
 
-// Preview and test data for the term evaluation (S3-01). Every factory parses
-// its result with the API schema; values are fixed so stories render the same
-// every time. The term is Turnus 1 of the open summer camp fixture.
+// Preview and test data for the term evaluation. Every factory parses its
+// result with the API schema; values are fixed so stories render the same every
+// time. The term is Turnus 1 of the open summer camp fixture.
 
 const uuid = (n: number) => `0190c0de-0000-7000-8000-${String(n).padStart(12, "0")}`
 
@@ -246,7 +246,7 @@ export const GENDER_ATTRIBUTE: EventAttribute = {
   defaultNeutralValues: ["other", "undisclosed"],
 }
 
-/** A question of the event's form (#485): its id is the attribute, option ids the values. */
+/** A question of the event's form: its id is the attribute, option ids the values. */
 export const SCHOOL_ATTRIBUTE: EventAttribute = {
   attribute: "0190c0de-0000-7000-8000-000000000485",
   label: "Škola",
@@ -259,7 +259,7 @@ export const SCHOOL_ATTRIBUTE: EventAttribute = {
   defaultNeutralValues: [],
 }
 
-/** Nastavení → Pravidla ubytování (#384, #485): gender and the event's questions. */
+/** Gender and the event's questions. */
 export function makeHardAttributeSetting(
   hardAttribute: string | null = "gender",
   questions: EventAttribute[] = [],

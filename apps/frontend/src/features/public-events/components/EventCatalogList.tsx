@@ -27,7 +27,6 @@ const REGISTRATION_STATUS_LABEL: Record<PublicEventRegistrationStatus, string> =
   "no-terms": "Připravujeme",
 }
 
-// Veřejný katalog akcí → mřížka karet akcí s odkazem na veřejný detail (F54-2).
 // Every value is passed in. Shows no capacity or private data.
 export function EventCatalogList({ events }: { events: CatalogEventItem[] }) {
   return (

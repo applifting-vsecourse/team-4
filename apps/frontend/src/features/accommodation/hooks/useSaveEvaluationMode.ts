@@ -11,7 +11,7 @@ import {
   type EvaluationMode,
 } from "@/features/accommodation/api/evaluationSchemas"
 
-/** Nastavení → Automatizace (S3-01): saving the mode evaluates nothing by itself. */
+/** Saving the mode evaluates nothing by itself. */
 export function useSaveEvaluationMode(organizationId: string, eventId: string) {
   const queryClient = useQueryClient()
   return useMutation({

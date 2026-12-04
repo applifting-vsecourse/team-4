@@ -6,7 +6,7 @@ import { eventKeys, eventPath } from "@/features/events/api/eventQueryOptions"
 import { eventDetailSchema } from "@/features/events/api/eventSchemas"
 
 // The answer is the event read back from the database, so the switch shows
-// "published" only once it is saved (F54-1).
+// "published" only once it is saved.
 export function useSetPublication(organizationId: string, eventId: string) {
   const queryClient = useQueryClient()
   return useMutation({

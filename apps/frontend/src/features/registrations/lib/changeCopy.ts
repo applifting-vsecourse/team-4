@@ -1,7 +1,7 @@
 /**
- * Who edits the registration: the participant their own (F35-2a) or the
- * organizer for them (F10-1). The form and its review are the same; only the
- * sentences that speak to the person differ.
+ * Who edits the registration: the participant their own or the organizer for
+ * them. The form and its review are the same; only the sentences that speak to
+ * the person differ.
  */
 export type ChangeAudience = "participant" | "organizer"
 
@@ -40,5 +40,5 @@ export const CHANGE_COPY: Record<ChangeAudience, ChangeCopy> = {
   },
 }
 
-/** After the organizer saves, the participant is told (F10-1). */
+/** After the organizer saves, the participant is told. */
 export const ORGANIZER_MAIL_NOTICE = "Po uložení dostane účastník e-mail se shrnutím změny."

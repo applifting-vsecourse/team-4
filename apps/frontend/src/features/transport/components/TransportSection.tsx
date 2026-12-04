@@ -32,10 +32,10 @@ type TransportSectionProps = {
   onSelectDirection: (direction: TripDirection) => void
 }
 
-// Správa akce → Doprava (S5-03): for one term and direction, how many travel
-// by themselves and by the shared transport, and who the shared ones are. A
-// stay continuing into the next term is no journey. A failed first load is
-// never shown as empty; a failed refresh keeps the last list and says so.
+// For one term and direction, how many travel by themselves and by the shared
+// transport, and who the shared ones are. A stay continuing into the next term
+// is no journey. A failed first load is never shown as empty; a failed refresh
+// keeps the last list and says so.
 export function TransportSection({
   organizationId,
   eventId,
@@ -72,7 +72,7 @@ export function TransportSection({
               ? `${DIRECTION_TITLES[direction]} · ${formatCalendarDate(trip.date)}`
               : DIRECTION_TITLES[direction]
           }
-          // The term the counts and people belong to, under the journey (S5-T07-4).
+          // The term the counts and people belong to, under the journey.
           description={
             term
               ? `${term.label} · ${formatCalendarRange(term.startDate, term.endDate)}`

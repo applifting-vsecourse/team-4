@@ -54,7 +54,7 @@ export type RunEvidenceSheetProps = {
   rules: { attribute: string; nonDetermining: string[] } | null
   rooms: EvidenceRoom[]
   confirmedCount: number
-  /** A manual order (F39-1) applied to the run. */
+  /** A manual order applied to the run. */
   isOrderManual: boolean
   order: EvidencePerson[]
   onOpenChange?: (isOpen: boolean) => void
@@ -71,11 +71,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-// Správa akce → Přihlášky → Vyhodnocení → Historie → Doklad (F39-1): what one
-// stored run decided from (spec v4 §9 snapshot): rules, the rooms and beds of
-// the term, the order with each answer and determination, and the result. A
-// later change of inputs or rules does not rewrite it. Design only: every
-// value is passed in.
+// What one stored run decided from (spec v4 §9 snapshot): rules, the rooms and
+// beds of the term, the order with each answer and determination, and the
+// result. A later change of inputs or rules does not rewrite it. Design only:
+// every value is passed in.
 export function RunEvidenceSheet({
   isOpen,
   runLabel,

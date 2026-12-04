@@ -53,11 +53,11 @@ type PairTransactionDialogProps = {
   onPaired?: () => void
 }
 
-// „Přiřadit“ of an unpaired transaction (F24): the organizer picks a
-// registration of the same event and says why. The form is mounted only
-// while the dialog is open, so it starts empty every time; a failed save
-// keeps the dialog and the values. A transaction paired meanwhile (another
-// tab, an import) leaves the queue: the dialog closes and says so.
+// „Přiřadit“ of an unpaired transaction: the organizer picks a registration of
+// the same event and says why. The form is mounted only while the dialog is
+// open, so it starts empty every time; a failed save keeps the dialog and the
+// values. A transaction paired meanwhile (another tab, an import) leaves the
+// queue: the dialog closes and says so.
 export function PairTransactionDialog({
   organizationId,
   eventId,

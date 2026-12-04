@@ -11,8 +11,8 @@ import { placementKeys } from "@/features/accommodation/api/placementQueryOption
 import { roomProposalKeys } from "@/features/accommodation/api/roomProposalQueryOptions"
 
 /**
- * Nastavení → Pravidla ubytování (#384): a new hard attribute makes every
- * term's evaluation stale; it confirms, cancels and moves nobody.
+ * A new hard attribute makes every term's evaluation stale; it confirms,
+ * cancels and moves nobody.
  */
 export function useSaveHardAttribute(
   organizationId: string,

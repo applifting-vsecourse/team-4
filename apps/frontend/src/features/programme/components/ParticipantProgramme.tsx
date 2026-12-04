@@ -27,9 +27,6 @@ export type ParticipantProgrammeTerm = {
   isLoading?: boolean
 }
 
-// Moje přihlášky → Detail přihlášky → Program termínu (F65), participant.
-// One card per term of the registration. An unconfirmed term shows only an
-// explanation, never its content. Every value is passed in.
 type ParticipantProgrammeProps = {
   terms: ParticipantProgrammeTerm[]
   onRetry?: (termId: string) => void

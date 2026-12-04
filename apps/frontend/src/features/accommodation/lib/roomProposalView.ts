@@ -7,9 +7,9 @@ import type {
   WishState,
 } from "@/features/accommodation/api/roomProposalSchemas"
 
-// The room proposal of a term (#365, #385) as the screen shows it: names
-// instead of ids, rooms instead of room ids, and only what the organizer
-// reviews before using a proposal.
+// The room proposal of a term as the screen shows it: names instead of ids,
+// rooms instead of room ids, and only what the organizer reviews before using a
+// proposal.
 
 export type ProposalPerson = {
   id: string
@@ -126,8 +126,8 @@ export function toProposalLayout(layout: ProposalLayoutData): RoomProposalLayout
 }
 
 /**
- * An applied layout (#390): its differences were against the placements
- * saved before the apply, which now hold its rooms; none of them is left.
+ * An applied layout: its differences were against the placements saved before
+ * the apply, which now hold its rooms; none of them is left.
  */
 export function asApplied(layout: RoomProposalLayout): RoomProposalLayout {
   const settled = <T extends ProposalPerson>(person: T): T => ({
@@ -143,7 +143,7 @@ export function asApplied(layout: RoomProposalLayout): RoomProposalLayout {
   }
 }
 
-/** What "Použít návrh" changes in the saved placements (#390), by kind. */
+/** What "Použít návrh" changes in the saved placements, by kind. */
 export type ApplyChanges = {
   added: { id: string; name: string; room: string }[]
   moved: { id: string; name: string; from: string; to: string }[]
@@ -177,7 +177,7 @@ export function toApplyChanges(layout: RoomProposalLayout): ApplyChanges {
 export const hasApplyChanges = (changes: ApplyChanges) =>
   changes.added.length + changes.moved.length + changes.removed.length > 0
 
-/** One usable roommate wish of the term (#317) in the saved placements and the proposal. */
+/** One usable roommate wish of the term in the saved placements and the proposal. */
 export type WishRow = {
   id: string
   from: string

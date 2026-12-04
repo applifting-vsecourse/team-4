@@ -10,7 +10,7 @@ type ProgrammeOverviewCardProps = {
   terms: { programmeItemCount: number }[]
 }
 
-// Přehled → Program: the terms that have nothing planned yet.
+// The terms that have nothing planned yet.
 export function ProgrammeOverviewCard({
   organizationId,
   eventId,

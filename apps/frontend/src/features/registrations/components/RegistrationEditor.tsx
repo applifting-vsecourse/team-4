@@ -59,7 +59,7 @@ export type EditableRegistration = {
 }
 
 type RegistrationEditorProps = {
-  /** The participant's own registration (F35-2a) or the organizer's managed one (F10-1). */
+  /** The participant's own registration or the organizer's managed one. */
   target: ChangeTarget
   registration: EditableRegistration
   /** Under the gender answer, e.g. the roommate wishes. */
@@ -99,12 +99,11 @@ const NOTHING_CHANGED = {
     "Nic se nezměnilo. Upravte údaje nebo pohlaví pro ubytování, přidejte termín nebo účastníka z termínu odhlaste.",
 } as const
 
-// Úprava přihlášky (F35-2a, F10-1): personal and contact data in the scope of
-// the registration form (never the e-mail), one list of the event's terms to
-// add, replace or cancel (F35-2c), the answers to the organizer's questions
-// (#485), and transport, diet and health (F63). The same form and review for
-// the participant and for the organizer; only the endpoints and the voice of
-// the sentences differ.
+// Personal and contact data in the scope of the registration form (never the
+// e-mail), one list of the event's terms to add, replace or cancel, the answers
+// to the organizer's questions, and transport, diet and health. The same form and review for the
+// participant and for the organizer; only the endpoints and the voice of the
+// sentences differ.
 export function RegistrationEditor({
   target,
   registration: live,
@@ -175,8 +174,8 @@ export function RegistrationEditor({
     const invalidNeeds = validateNeeds(state.needs)
     const next = buildProposal({ ...contact, needs, heldTermIds, answers: currentAnswers }, state)
     // A term added or replaced is evaluated by the answers: every required one
-    // first, also one added after the registration. A correction of the data
-    // or a cancellation is saved without an unrelated missing answer (F10-1).
+    // first, also one added after the registration. A correction of the data or
+    // a cancellation is saved without an unrelated missing answer.
     const isTermChange = next !== null && changesTerms(next)
     const unanswered = isTermChange
       ? Object.fromEntries(

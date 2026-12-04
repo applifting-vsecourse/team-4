@@ -3,8 +3,8 @@ import { Notice } from "@/components/Notice"
 
 import type { StatementImport } from "@/features/payments/api/paymentSchemas"
 
-// The result of one import and of the pairing after it (F24). An empty
-// statement still says how many transactions it brought: none.
+// The result of one import and of the pairing after it. An empty statement
+// still says how many transactions it brought: none.
 export function StatementImportResult({ result }: { result: StatementImport }) {
   const isEmpty = result.received === 0
   return (

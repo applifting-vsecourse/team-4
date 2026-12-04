@@ -14,9 +14,9 @@ type RegistrationStepRailProps = {
 }
 
 /**
- * Where the participant is in the stepped registration (S5-T03). From md up every step is named
- * on one line; below md only the current one, with „Krok 2 ze 4“ and progress. A step already
- * reached can be opened again; the form keeps every value.
+ * Where the participant is in the stepped registration. From md up every step is named on one
+ * line; below md only the current one, with „Krok 2 ze 4“ and progress. A step already reached
+ * can be opened again; the form keeps every value.
  */
 export function RegistrationStepRail({
   steps,

@@ -42,10 +42,10 @@ export type ChangeRequestCardProps = {
   actions?: ReactNode
 }
 
-// A participant's change request awaiting or after the organizer's decision
-// (F35-2a): Moje přihlášky → Detail přihlášky, and Správa akce → Přihlášky →
-// Ke schválení → Detail přihlášky. Until approval, the valid registration
-// stays as it is. Design only: every value is passed in.
+// A participant's change request awaiting or after the organizer's decision:
+// Moje přihlášky → Detail přihlášky, and Správa akce → Přihlášky → Ke schválení
+// → Detail přihlášky. Until approval, the valid registration stays as it is.
+// Design only: every value is passed in.
 export function ChangeRequestCard({
   status,
   kind,

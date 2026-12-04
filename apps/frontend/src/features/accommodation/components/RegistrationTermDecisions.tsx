@@ -41,10 +41,9 @@ type RegistrationTermDecisionsProps = {
   invalidate: readonly unknown[]
 }
 
-// Detail přihlášky → Termíny (F13-1): each term with its own state and the
-// person's place in the term's current proposal, and the decision still open
-// for it (F14-1). Confirming a person without an effective value determines
-// it in the same dialog.
+// Each term with its own state and the person's place in the term's current
+// proposal, and the decision still open for it. Confirming a person without an
+// effective value determines it in the same dialog.
 export function RegistrationTermDecisions({
   organizationId,
   eventId,

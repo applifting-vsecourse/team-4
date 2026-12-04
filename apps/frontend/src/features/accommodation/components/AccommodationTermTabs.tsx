@@ -14,7 +14,7 @@ export type AccommodationTermTabsProps = {
 }
 
 // Ubytování: the terms of the event as tabs, with the selected term's room
-// proposal, placements and roommate wishes below, under one selection (#26).
+// proposal, placements and roommate wishes below, under one selection.
 export function AccommodationTermTabs({
   terms,
   selectedTermId,

@@ -72,13 +72,12 @@ function participations(count: number) {
 /** The confirmation the organizer is shown: one proposal, one key. */
 type BulkAttempt = { runId: string; submissionKey: string; people: string[]; remaining?: string }
 
-// Přihlášky → Vyhodnocení (S3-01): the proposal of the selected term, its
-// queues and order, the history of its runs with their evidence, and the
-// determination of the accommodation of whoever needs one, the decisions on
-// participation (S3-02): confirming the suitable of the current proposal at
-// once, or one person at a time, and the manual order of a queue (S3-03).
-// Reading never evaluates; "Přepočítat" queues a run and the term is read
-// again until it is stored.
+// The proposal of the selected term, its queues and order, the history of its
+// runs with their evidence, and the determination of the accommodation of
+// whoever needs one, the decisions on participation: confirming the suitable of
+// the current proposal at once, or one person at a time, and the manual order
+// of a queue. Reading never evaluates; "Přepočítat" queues a run and the term
+// is read again until it is stored.
 export function TermEvaluationSection({
   organizationId,
   eventId,
@@ -91,8 +90,8 @@ export function TermEvaluationSection({
   const labels = useAttributeLabels(organizationId, eventId)
   const queryClient = useQueryClient()
   const hasTerm = termId !== ""
-  // Another term keeps the previous one on screen until its own data arrive,
-  // so the page does not shrink and move the organizer (S4-01).
+  // Another term keeps the previous one on screen until its own data arrive, so
+  // the page does not shrink and move the organizer.
   const evaluation = useQuery({
     ...termEvaluationQueryOptions(organizationId, eventId, termId),
     enabled: hasTerm,

@@ -16,9 +16,9 @@ type ParticipationConditionsFieldProps = {
   conditions: string
 }
 
-// The read-confirmation of the event's participation terms (F07). Showing the
-// text is optional and independent of the checkbox; nothing is recorded beyond
-// the submit being accepted.
+// The read-confirmation of the event's participation terms. Showing the text is
+// optional and independent of the checkbox; nothing is recorded beyond the
+// submit being accepted.
 export function ParticipationConditionsField({
   control,
   conditions,

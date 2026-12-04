@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { PARTICIPATION_LABELS, type TermParticipation } from "@/lib/participation"
 
-// Participant e-mails (F45-1). Design only: one row per chosen term with its own status.
+// Participant e-mails. Design only: one row per chosen term with its own status.
 
 export type EmailTerm = {
   id: string

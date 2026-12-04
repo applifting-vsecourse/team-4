@@ -22,7 +22,7 @@ type AudiencePageProps = {
   otherAudience: { to: typeof ROUTES.forOrganizers | typeof ROUTES.forParticipants; label: string }
 }
 
-/** Public presentation page for one audience (F58/F59), static so it never waits for the API. */
+/** Public presentation page for one audience, static so it never waits for the API. */
 export function AudiencePage({
   title,
   lead,

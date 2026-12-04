@@ -52,11 +52,9 @@ function ChangeList({ title, items }: { title: string; items: { id: string; text
   )
 }
 
-// Správa akce → Ubytování → Návrh pokojů → Použít návrh (#390, phase-2 spec
-// §7.2): what applying the proposal changes in the saved placements, then
-// one explicit step. Only unlocked placements change; locks, participation
-// and publication stay. Every value is passed in; the handlers belong to the
-// caller.
+// What applying the proposal changes in the saved placements, then one explicit
+// step. Only unlocked placements change; locks, participation and publication
+// stay. Every value is passed in; the handlers belong to the caller.
 export function ApplyProposalDialog({
   isOpen,
   state,

@@ -37,8 +37,8 @@ type EventOverviewSummaryProps = {
   settingsCard: ReactNode
 }
 
-// Charts and one card per section of the event (S5-06). While loading or after a
-// failure it never shows the missing values as zeros.
+// Charts and one card per section of the event. While loading or after a failure
+// it never shows the missing values as zeros.
 export function EventOverviewSummary({
   organizationId,
   eventId,
@@ -183,7 +183,7 @@ export function EventOverviewSummary({
         headingId="overview-charts"
         title="Grafy"
       >
-        {/* Four in a row on a wide desktop; each chart keeps its own height (S5-T07). */}
+        {/* Four in a row on a wide desktop; each chart keeps its own height. */}
         <div className="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-4">{charts}</div>
       </CollapsibleSection>
       <div className="grid gap-4 md:grid-cols-3">{cards}</div>

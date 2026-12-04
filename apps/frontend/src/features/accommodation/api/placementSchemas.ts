@@ -1,7 +1,7 @@
 import { z } from "zod"
 
-// The saved room placements of one term (F14-2, #20), as the backend (#337)
-// answers them, and the board model the section works with.
+// The saved room placements of one term, as the backend answers them, and the
+// board model the section works with.
 
 /** A warning the organizer can confirm as an exception when placing someone. */
 export const confirmableWarningSchema = z.enum(["mixed", "extra_bed", "over_capacity"])

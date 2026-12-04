@@ -76,8 +76,8 @@ const occupancy = (
 })
 
 /**
- * Every state of a term card (#536): free places, a full term with people
- * waiting, a term without beds, more confirmed than places, a long name.
+ * Every state of a term card: free places, a full term with people waiting, a
+ * term without beds, more confirmed than places, a long name.
  */
 export const OCCUPANCY_STATES: RoomsOverview = roomsOverviewSchema.parse({
   rooms: ROOMS_OVERVIEW.rooms,

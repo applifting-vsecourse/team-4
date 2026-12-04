@@ -57,12 +57,11 @@ type RoomAssignmentSectionProps = {
   selectedTermId: string
 }
 
-// The saved room placements of the selected term (F14-2). A placement
-// without a warning is saved at once; one that breaks a room rule waits for
-// the organizer's confirmation in a dialog. The server checks the rules
-// again: when its room differs from the board's (someone else placed
-// meanwhile), the dialog shows the warnings it found, and only those
-// confirmed are saved.
+// The saved room placements of the selected term. A placement without a warning
+// is saved at once; one that breaks a room rule waits for the organizer's
+// confirmation in a dialog. The server checks the rules again: when its room
+// differs from the board's (someone else placed meanwhile), the dialog shows
+// the warnings it found, and only those confirmed are saved.
 export function RoomAssignmentSection({
   organizationId,
   eventId,
