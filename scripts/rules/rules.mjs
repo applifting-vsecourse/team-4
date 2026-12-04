@@ -103,6 +103,24 @@ export function rulesetDifferences(stored, proposed) {
 }
 
 /**
+ * Classic branch protection on `main` beside the ruleset (#544): a second,
+ * older layer with its own bypass list. The ruleset is the only source of
+ * the rules, so any classic protection the API returns is deleted. `null` is
+ * the API's 404: there is none.
+ */
+export function classicProtectionPlan(protection) {
+  if (!protection) return { remove: false, bypass: [] };
+  const allowances =
+    protection.required_pull_request_reviews?.bypass_pull_request_allowances;
+  const bypass = [
+    ...(allowances?.users ?? []).map((user) => user.login),
+    ...(allowances?.teams ?? []).map((team) => team.slug),
+    ...(allowances?.apps ?? []).map((app) => app.slug),
+  ];
+  return { remove: true, bypass };
+}
+
+/**
  * What the installer will do, or why it refuses. `stored` is the stored main
  * ruleset (null when there is none); the trees are the git object ids of
  * scripts/rules in this checkout and on origin/main.
