@@ -75,11 +75,42 @@ export const Overview: StoryObj<typeof meta> = {
   },
 }
 
-/** Charts and one card per section of the event (S5-06). */
+/**
+ * One card per section of the event in Souhrn, the charts in Statistiky (S5-06). The tabs
+ * sit below K vyřízení, which stays in view on both (S5-T07-6).
+ */
 export const OverviewCharts: StoryObj<typeof meta> = {
-  play: async ({ canvas }) => {
-    const summary = within(await canvas.findByRole("region", { name: "Souhrn akce" }))
-    const chart = await summary.findByRole("img", { name: "Přihlášená místa v čase, 5 z 42" })
+  play: async ({ canvas, userEvent }) => {
+    const cards = within(await canvas.findByRole("tabpanel", { name: "Souhrn" }))
+    await expect(canvas.getByRole("tab", { name: "Souhrn" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    for (const [title, link, path] of [
+      ["Přihlášky", "Zobrazit přihlášky", "/registrations"],
+      ["Platby", "Zobrazit k doplacení", "/registrations?payment=owing"],
+      ["Ubytování", "Zobrazit ubytování", "/rooms"],
+      ["Stravování", "Zobrazit stravování", "/meals"],
+      ["Program", "Zobrazit program", "/programme"],
+      ["Nastavení", "Zobrazit nastavení", "/settings"],
+    ] as const) {
+      await expect(
+        await cards.findByText(title, { selector: '[data-slot="card-title"]' }),
+      ).toBeVisible()
+      await expect(cards.getByRole("link", { name: link })).toHaveAttribute(
+        "href",
+        `${eventUrl()}${path}`,
+      )
+    }
+    await expect(await cards.findByText("z 2 termínů bez naplánovaných položek.")).toBeVisible()
+    await expect(await cards.findByText("Potvrzených účastníků bez pokoje.")).toBeVisible()
+    await expect(await cards.findByText(/Strávníků v termínu Turnus 1/)).toBeVisible()
+    await expect(cards.queryByText("Vývoj přihlášek")).not.toBeInTheDocument()
+
+    const statistics = await openStatistics({ canvas, userEvent })
+    await expect(canvas.getByRole("region", { name: /^K vyřízení/ })).toBeVisible()
+    await expect(statistics.queryByText("Zobrazit přihlášky")).not.toBeInTheDocument()
+    const chart = await statistics.findByRole("img", { name: "Přihlášená místa v čase, 5 z 42" })
     await expect(chart).toBeVisible()
     // Clicking a chart focuses one of its layers; it shows no outline.
     const layer = chart.querySelector<SVGGElement>("g[class*=recharts-zIndex-layer]")!
@@ -87,7 +118,7 @@ export const OverviewCharts: StoryObj<typeof meta> = {
     await expect(getComputedStyle(layer).outlineStyle).toBe("none")
     // The journey of the registrations: each stage opens the people in it.
     const journey = within(
-      summary.getByText("Cesta přihlášky").closest<HTMLElement>("[data-slot=card]")!,
+      statistics.getByText("Cesta přihlášky").closest<HTMLElement>("[data-slot=card]")!,
     )
     await expect(journey.getByRole("link", { name: /Potvrzeno/ })).toHaveAttribute(
       "href",
@@ -98,41 +129,48 @@ export const OverviewCharts: StoryObj<typeof meta> = {
       `${eventUrl()}/rooms`,
     )
     await expect(
-      summary.getByRole("img", { name: "Přijaté a zbývající platby podle termínů" }),
+      statistics.getByRole("img", { name: "Přijaté a zbývající platby podle termínů" }),
     ).toBeVisible()
     await expect(
-      summary.getByRole("progressbar", { name: "Obsazenost termínu Turnus 1" }),
+      statistics.getByRole("progressbar", { name: "Obsazenost termínu Turnus 1" }),
     ).toBeVisible()
     // A term row opens that term's registrations.
     const interest = within(
-      summary.getByText("Zájem o termíny").closest<HTMLElement>("[data-slot=card]")!,
+      statistics.getByText("Zájem o termíny").closest<HTMLElement>("[data-slot=card]")!,
     )
     await expect(interest.getByRole("link", { name: /Turnus 1/ })).toHaveAttribute(
       "href",
       expect.stringContaining("termId=0190c0de-0000-7000-8000-000000000101"),
     )
-    for (const [title, link, path] of [
-      ["Přihlášky", "Zobrazit přihlášky", "/registrations"],
-      ["Platby", "Zobrazit k doplacení", "/registrations?payment=owing"],
-      ["Ubytování", "Zobrazit ubytování", "/rooms"],
-      ["Stravování", "Zobrazit stravování", "/meals"],
-      ["Program", "Zobrazit program", "/programme"],
-      ["Nastavení", "Zobrazit nastavení", "/settings"],
-    ] as const) {
-      await expect(summary.getByText(title, { selector: '[data-slot="card-title"]' })).toBeVisible()
-      await expect(summary.getByRole("link", { name: link })).toHaveAttribute(
-        "href",
-        `${eventUrl()}${path}`,
-      )
-    }
-    await expect(await summary.findByText("z 2 termínů bez naplánovaných položek.")).toBeVisible()
-    await expect(await summary.findByText("Potvrzených účastníků bez pokoje.")).toBeVisible()
-    await expect(await summary.findByText(/Strávníků v termínu Turnus 1/)).toBeVisible()
+  },
+}
+
+/** A link with `?tab=statistics` opens the charts; an unknown tab falls back to Souhrn (S5-T07-6). */
+export const OverviewStatistics: StoryObj<typeof meta> = {
+  args: { url: eventUrl("?tab=statistics") },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("tab", { name: "Statistiky" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    const statistics = within(canvas.getByRole("tabpanel", { name: "Statistiky" }))
+    for (const title of CHARTS) await expect(await statistics.findByText(title)).toBeVisible()
+  },
+}
+
+export const OverviewWithUnknownTab: StoryObj<typeof meta> = {
+  args: { url: eventUrl("?tab=charts") },
+  play: async ({ canvas }) => {
+    const cards = within(await canvas.findByRole("tabpanel", { name: "Souhrn" }))
+    await expect(
+      await cards.findByText("Přihlášky", { selector: '[data-slot="card-title"]' }),
+    ).toBeVisible()
   },
 }
 
 /** No registration yet: the trend says what is missing instead of an empty chart. */
 export const OverviewWithoutRegistrations: StoryObj<typeof meta> = {
+  args: { url: eventUrl("?tab=statistics") },
   beforeEach: ({ msw }) => {
     msw.use(
       http.get(`${env.VITE_API_URL}${eventUrl()}/registrations`, () =>
@@ -147,6 +185,7 @@ export const OverviewWithoutRegistrations: StoryObj<typeof meta> = {
 
 /** A long run of days: the places asked for climb towards the capacity. */
 export const OverviewWithManyDays: StoryObj<typeof meta> = {
+  args: { url: eventUrl("?tab=statistics") },
   beforeEach: ({ msw }) => {
     const registrations = Array.from({ length: 20 }, (_, index) =>
       makeRegistrationSummary({
@@ -398,6 +437,8 @@ export const SummaryLoading: StoryObj<typeof meta> = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("status", { name: "Načítání souhrnu" })).toBeVisible()
+    // The tabs stay while their content loads.
+    await expect(canvas.getByRole("tablist", { name: "Přehled akce" })).toBeVisible()
     await showsText("Žádné žádosti nečekají na vaše rozhodnutí.")
   },
 }
@@ -418,9 +459,10 @@ export const SummaryLoadFailed: StoryObj<typeof meta> = {
   beforeEach: ({ msw }) => {
     msw.use(...failOn("get", `${EVENT}/registrations`))
   },
-  play: async () => {
+  play: async ({ canvas }) => {
     await showsText("Souhrn se nepodařilo načíst")
     await showsText("Žádné žádosti nečekají na vaše rozhodnutí.")
+    await expect(canvas.getByRole("tablist", { name: "Přehled akce" })).toBeVisible()
   },
 }
 
@@ -439,10 +481,12 @@ export const OpenWithoutTerms: StoryObj<typeof meta> = {
   beforeEach: ({ msw }) => {
     msw.use(...eventHandlers.detail({ ...OPEN_EVENT, terms: [] }))
   },
-  play: async () => {
+  play: async ({ canvas }) => {
     await showsText("Od otevření přihlašování jsou termíny zamčené, nový termín už nelze přidat.")
     // Wait for the pending requests too, so the page is checked once settled.
     await showsText("Žádné žádosti nečekají na vaše rozhodnutí.")
+    // Nothing to sum up or chart: no tabs (S5-T07-6).
+    await expect(canvas.queryByRole("tablist", { name: "Přehled akce" })).not.toBeInTheDocument()
   },
 }
 
@@ -454,10 +498,26 @@ export const EventUnavailable: StoryObj<typeof meta> = {
 /** The overview with tasks to do, at an organizer's desktop (S5-T07). */
 async function fitsWithToDo({ canvas }: Pick<StoryContext, "canvas">) {
   await showsHeading("Letní tábor Modrá Hora 2027")({ canvas })
-  const summary = within(await canvas.findByRole("region", { name: "Souhrn akce" }))
-  await summary.findByRole("img", { name: /^Přihlášená místa v čase/ })
+  const summary = within(await canvas.findByRole("tabpanel", { name: "Souhrn" }))
+  await summary.findByText("Přihlášky", { selector: '[data-slot="card-title"]' })
   await expect(await canvas.findByRole("link", { name: /Žádosti o změnu/ })).toBeVisible()
+  await toDoAboveTabs(canvas)
   await fitsTheWindow()
+}
+
+/** Opens the Statistiky tab and waits for its first chart; returns the tab's panel. */
+async function openStatistics({ canvas, userEvent }: Pick<StoryContext, "canvas" | "userEvent">) {
+  await userEvent.click(await canvas.findByRole("tab", { name: "Statistiky" }))
+  const statistics = within(canvas.getByRole("tabpanel", { name: "Statistiky" }))
+  await statistics.findByRole("img", { name: /^Přihlášená místa v čase/ })
+  return statistics
+}
+
+/** K vyřízení stays above the tabs, in view whichever tab is open (S5-T07-6). */
+async function toDoAboveTabs(canvas: StoryContext["canvas"]) {
+  const toDo = canvas.getByRole("region", { name: /^K vyřízení/ })
+  const tabs = canvas.getByRole("tablist", { name: "Přehled akce" })
+  await expect(toDo.getBoundingClientRect().bottom).toBeLessThan(tabs.getBoundingClientRect().top)
 }
 
 const SECTION_CARDS = [
@@ -475,22 +535,16 @@ const CHARTS = [
   "Zájem o termíny",
 ] as const
 
-/** The titles of the section cards in Souhrn akce, in the order of `SECTION_CARDS`. */
+/** The titles of the section cards in Souhrn, in the order of `SECTION_CARDS`. */
 function sectionCardTitles(summary: HTMLElement): HTMLElement[] {
   return SECTION_CARDS.map((title) =>
     within(summary).getByText(title, { selector: '[data-slot="card-title"]' }),
   )
 }
 
-/** The section cards, the next step from each part of the event, come before the charts (S5-T07-6). */
-async function cardsBeforeCharts(summary: HTMLElement) {
-  const cardsBottom = Math.max(
-    ...sectionCardTitles(summary).map(
-      (title) => title.closest<HTMLElement>("[data-slot=card]")!.getBoundingClientRect().bottom,
-    ),
-  )
-  const charts = within(summary).getByRole("button", { name: /Grafy/ })
-  await expect(cardsBottom).toBeLessThan(charts.getBoundingClientRect().top)
+/** The top of a chart's title in Statistiky. */
+function chartTop(statistics: HTMLElement, title: (typeof CHARTS)[number]): number {
+  return within(statistics).getByText(title).getBoundingClientRect().top
 }
 
 /** At 1024 px with tasks to do. */
@@ -501,41 +555,51 @@ export const OverviewAt1024: StoryObj<typeof meta> = {
 }
 
 /**
- * At 1440 px in the dark theme with tasks to do: the section cards three in a row above
- * the charts, which sit in two columns.
+ * At 1440 px in the dark theme with tasks to do: the section cards three in a row in
+ * Souhrn, the charts in two columns in Statistiky.
  */
 export const OverviewAt1440Dark: StoryObj<typeof meta> = {
   globals: { ...AT_1440, theme: "dark" },
   beforeEach: OverviewWithManyToDo.beforeEach,
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await fitsWithToDo({ canvas })
-    const summary = canvas.getByRole("region", { name: "Souhrn akce" })
+    const summary = canvas.getByRole("tabpanel", { name: "Souhrn" })
     const tops = sectionCardTitles(summary).map((title) => title.getBoundingClientRect().top)
     // Přihlášky, Platby and Ubytování in the first row; the other three in the second.
     const [firstRow, secondRow] = [tops.slice(0, 3), tops.slice(3)]
     await expect(new Set(firstRow).size).toBe(1)
     await expect(new Set(secondRow).size).toBe(1)
     await expect(Math.min(...secondRow)).toBeGreaterThan(Math.max(...firstRow))
-    await cardsBeforeCharts(summary)
+
+    await openStatistics({ canvas, userEvent })
+    // Registrations in the first column, money and terms in the second.
+    const statistics = canvas.getByRole("tabpanel", { name: "Statistiky" })
+    const top = (title: (typeof CHARTS)[number]) => chartTop(statistics, title)
+    await expect(top("Peníze po termínech")).toBe(top("Vývoj přihlášek"))
+    await expect(top("Cesta přihlášky")).toBeGreaterThan(top("Vývoj přihlášek"))
+    await expect(top("Zájem o termíny")).toBeGreaterThan(top("Peníze po termínech"))
+    await fitsTheWindow()
   },
 }
 
 /**
- * At 1920 px the six section cards share one row above the charts, the four charts share
- * the next, each at its own height, and the short to-do list keeps a readable width
+ * At 1920 px the six section cards share one row in Souhrn, the four charts share one in
+ * Statistiky, each at its own height, and the short to-do list keeps a readable width
  * instead of stretching across the page.
  */
 export const OverviewAt1920: StoryObj<typeof meta> = {
   globals: AT_1920,
   beforeEach: OverviewWithManyToDo.beforeEach,
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await fitsWithToDo({ canvas })
-    const summary = canvas.getByRole("region", { name: "Souhrn akce" })
+    const summary = canvas.getByRole("tabpanel", { name: "Souhrn" })
     const cardTops = sectionCardTitles(summary).map((title) => title.getBoundingClientRect().top)
     await expect(new Set(cardTops).size).toBe(1)
-    await cardsBeforeCharts(summary)
-    const tops = CHARTS.map((title) => within(summary).getByText(title).getBoundingClientRect().top)
+    await openStatistics({ canvas, userEvent })
+    const statistics = canvas.getByRole("tabpanel", { name: "Statistiky" })
+    const tops = CHARTS.map((title) => chartTop(statistics, title))
     for (const top of tops) await expect(top).toBe(tops[0])
+    await fitsTheWindow()
     const toDo = canvas
       .getByRole("link", { name: /Žádosti o změnu/ })
       .closest<HTMLElement>("[data-slot=card]")!
@@ -580,7 +644,7 @@ export const OverviewWithLargeAmounts: StoryObj<typeof meta> = {
     )
   },
   play: async ({ canvas }) => {
-    const summary = await canvas.findByRole("region", { name: "Souhrn akce" })
+    const summary = await canvas.findByRole("tabpanel", { name: "Souhrn" })
     await within(summary).findByText("1 500 000 Kč", {
       normalizer: (text) => text.replace(/\s/g, " "),
     })
