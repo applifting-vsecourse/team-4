@@ -561,7 +561,7 @@ async function cardContentFits(card: HTMLElement) {
 
 /**
  * At the narrowest width with six cards in a row, a seven-figure debt and the longest
- * action ("Zobrazit nezaplacené") stay inside their cards.
+ * action ("Zobrazit k doplacení") stay inside their cards.
  */
 export const OverviewWithLargeAmounts: StoryObj<typeof meta> = {
   globals: AT_1536,
