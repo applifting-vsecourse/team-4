@@ -28,7 +28,10 @@ import {
 import { RegistrationNeedsFields } from "@/features/registrations/components/RegistrationNeedsFields"
 import { RequiredMark } from "@/features/registrations/components/RequiredMark"
 import { CHANGE_COPY, type ChangeAudience } from "@/features/registrations/lib/changeCopy"
-import { type RegistrationNeedsErrors } from "@/features/registrations/lib/registrationNeeds"
+import {
+  hasAdjacentTerms,
+  type RegistrationNeedsErrors,
+} from "@/features/registrations/lib/registrationNeeds"
 
 export type ContactValues = {
   firstName: string
@@ -49,6 +52,8 @@ export type ContactValues = {
 export type FormTerm = {
   id: string
   label: string
+  startDate: string
+  endDate: string
   /** Already formatted, e.g. "20. 11. – 22. 11. 2026 · 2 400 Kč". */
   details: string
   /** The participation in a held term; null for a term the registration does not hold. */
@@ -386,6 +391,7 @@ export function RegistrationChangeForm({
             defaultValue={needs}
             onChange={onNeedsChange}
             errors={needsErrors}
+            hasAdjacentTerms={hasAdjacentTerms(terms.filter((term) => selected.includes(term.id)))}
           />
         </CardContent>
       </Card>

@@ -53,7 +53,10 @@ import {
   CONDITIONS_MESSAGE,
   type RegistrationSubmitError,
 } from "@/features/registrations/lib/registrationErrors"
-import { newRegistrationNeedsSchema } from "@/features/registrations/lib/registrationNeeds"
+import {
+  hasAdjacentTerms,
+  newRegistrationNeedsSchema,
+} from "@/features/registrations/lib/registrationNeeds"
 
 const baseSchema = z.object({
   firstName: z
@@ -411,7 +414,7 @@ export function RegistrationForm({
                               return (
                                 <div
                                   key={term.id}
-                                  className="relative rounded-xl border border-input bg-card p-4 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-accent"
+                                  className="relative rounded-xl border border-input bg-card p-4 has-data-[state=checked]:border-transparent has-data-[state=checked]:bg-accent"
                                 >
                                   <Field
                                     orientation="horizontal"
@@ -470,7 +473,8 @@ export function RegistrationForm({
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>
-                              Jméno <RequiredMark />
+                              <span>Jméno</span>
+                              <RequiredMark spacing="compact" />
                             </FormLabel>
                             <FormControl>
                               <Input
@@ -490,7 +494,8 @@ export function RegistrationForm({
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>
-                              Příjmení <RequiredMark />
+                              <span>Příjmení</span>
+                              <RequiredMark spacing="compact" />
                             </FormLabel>
                             <FormControl>
                               <Input
@@ -512,7 +517,8 @@ export function RegistrationForm({
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>
-                              E-mail <RequiredMark />
+                              <span>E-mail</span>
+                              <RequiredMark spacing="compact" />
                             </FormLabel>
                             <FormControl>
                               <Input
@@ -533,7 +539,8 @@ export function RegistrationForm({
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>
-                              Telefon <RequiredMark />
+                              <span>Telefon</span>
+                              <RequiredMark spacing="compact" />
                             </FormLabel>
                             <FormControl>
                               <PhoneField {...field} />
@@ -599,35 +606,30 @@ export function RegistrationForm({
                       />
                     </StepPart>
                   ) : null}
-                  <StepPart title="Doprava, strava a zdraví">
-                    <FieldSet>
-                      <FieldLegend className="sr-only">Doprava, strava a zdraví</FieldLegend>
-                      <FormField
-                        control={form.control}
-                        name="needs"
-                        render={({ field, fieldState }) => {
-                          const errors = fieldState.error as
-                            | Partial<Record<keyof RegistrationNeeds, { message?: string }>>
-                            | undefined
-                          return (
-                            <RegistrationNeedsFields
-                              defaultValue={field.value}
-                              onChange={field.onChange}
-                              errors={{
-                                transportThere: errors?.transportThere?.message,
-                                transportThereNote: errors?.transportThereNote?.message,
-                                transportBack: errors?.transportBack?.message,
-                                transportBackNote: errors?.transportBackNote?.message,
-                                diet: errors?.diet?.message,
-                                dietNote: errors?.dietNote?.message,
-                                health: errors?.health?.message,
-                              }}
-                            />
-                          )
-                        }}
-                      />
-                    </FieldSet>
-                  </StepPart>
+                  <FormField
+                    control={form.control}
+                    name="needs"
+                    render={({ field, fieldState }) => {
+                      const errors = fieldState.error as
+                        Partial<Record<keyof RegistrationNeeds, { message?: string }>> | undefined
+                      return (
+                        <RegistrationNeedsFields
+                          defaultValue={field.value}
+                          onChange={field.onChange}
+                          hasAdjacentTerms={hasAdjacentTerms(selected)}
+                          errors={{
+                            transportThere: errors?.transportThere?.message,
+                            transportThereNote: errors?.transportThereNote?.message,
+                            transportBack: errors?.transportBack?.message,
+                            transportBackNote: errors?.transportBackNote?.message,
+                            diet: errors?.diet?.message,
+                            dietNote: errors?.dietNote?.message,
+                            health: errors?.health?.message,
+                          }}
+                        />
+                      )
+                    }}
+                  />
                 </>
               ) : null}
 
@@ -637,7 +639,7 @@ export function RegistrationForm({
                     title={STEPS[0]!.title}
                     onChange={() => goTo(0)}
                   >
-                    <ul className="divide-y">
+                    <ul>
                       {selected.map((term) => (
                         <li
                           key={term.id}
@@ -785,7 +787,7 @@ function SummaryPart({
   return (
     <section
       aria-label={title}
-      className="space-y-3 border-t pt-6 first:border-t-0 first:pt-0"
+      className="space-y-3 pt-6 first:pt-0"
     >
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-h4">{title}</h3>
@@ -809,9 +811,9 @@ function StepPart({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section
       aria-label={title}
-      className="space-y-4 border-t pt-6 first:border-t-0 first:pt-0"
+      className="space-y-6"
     >
-      <h3 className="text-h4">{title}</h3>
+      <h3 className="text-base font-medium">{title}</h3>
       {children}
     </section>
   )

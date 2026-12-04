@@ -19,6 +19,7 @@ const buttonVariants = cva(
         link: "text-foreground underline underline-offset-4 hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground",
       },
       size: {
+        inline: "inline h-auto rounded-sm p-0 whitespace-normal text-inherit",
         default: "h-9 px-4 py-2 has-[>svg]:px-3",
         xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",
@@ -28,6 +29,9 @@ const buttonVariants = cva(
         "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-8",
         "icon-lg": "size-10",
+      },
+      shape: {
+        pill: "rounded-full",
       },
     },
     defaultVariants: {
@@ -41,6 +45,7 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  shape,
   asChild = false,
   ...props
 }: React.ComponentProps<"button"> &
@@ -54,7 +59,8 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      data-shape={shape}
+      className={cn(buttonVariants({ variant, size, shape, className }))}
       {...props}
     />
   )

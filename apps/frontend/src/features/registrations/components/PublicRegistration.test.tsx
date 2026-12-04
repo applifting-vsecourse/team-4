@@ -765,7 +765,7 @@ describe("participation terms (F07)", () => {
     renderForm(TERMS, "  \n ")
     await fillValid()
     expect(screen.queryByRole("checkbox", CHECKBOX)).not.toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Zobrazit podmínky" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "podmínky účasti" })).not.toBeInTheDocument()
 
     await send()
 
@@ -777,7 +777,7 @@ describe("participation terms (F07)", () => {
     await fillValid()
 
     expect(screen.getByRole("checkbox", CHECKBOX)).not.toBeChecked()
-    expect(screen.getByRole("button", { name: "Zobrazit podmínky" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "podmínky účasti" })).toHaveAttribute(
       "aria-expanded",
       "false",
     )
@@ -788,11 +788,11 @@ describe("participation terms (F07)", () => {
     renderForm(TERMS, CONDITIONS)
     await fillValid()
 
-    await user.click(screen.getByRole("button", { name: "Zobrazit podmínky" }))
+    await user.click(screen.getByRole("button", { name: "podmínky účasti" }))
     expect(screen.getByText(/Záloha je splatná/)).toBeVisible()
     expect(screen.getByRole("checkbox", CHECKBOX)).not.toBeChecked()
 
-    await user.click(screen.getByRole("button", { name: "Skrýt podmínky" }))
+    await user.click(screen.getByRole("button", { name: "podmínky účasti" }))
     expect(screen.queryByText(/Záloha je splatná/)).not.toBeInTheDocument()
     expectContactKept()
   })

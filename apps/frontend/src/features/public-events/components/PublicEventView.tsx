@@ -27,7 +27,7 @@ export function PublicEventView({
   ]
 
   return (
-    <article className="max-w-3xl space-y-6">
+    <article className="mx-auto max-w-3xl space-y-6">
       {event.isPublished ? (
         <BackLink
           to={ROUTES.publicEvent}

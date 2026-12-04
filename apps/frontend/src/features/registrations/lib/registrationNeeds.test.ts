@@ -5,6 +5,7 @@ import {
   formatDiet,
   formatHealth,
   formatTransport,
+  hasAdjacentTerms,
   newRegistrationNeedsSchema,
   validateNeeds,
 } from "@/features/registrations/lib/registrationNeeds"
@@ -25,7 +26,7 @@ describe("validateNeeds", () => {
       }),
     ).toEqual({
       transportBackNote: "Poznámka k dopravě zpět může mít nejvýše 500 znaků.",
-      dietNote: "Vlastní text ke stravě může mít nejvýše 500 znaků.",
+      dietNote: "Poznámka ke stravě může mít nejvýše 500 znaků.",
       health: "Zdravotní omezení mohou mít nejvýše 2000 znaků.",
     })
   })
@@ -51,6 +52,24 @@ describe("newRegistrationNeedsSchema (S5-03)", () => {
         transportBack: "shared",
       }).success,
     ).toBe(true)
+  })
+})
+
+describe("hasAdjacentTerms", () => {
+  it("uses inclusive adjacent dates and only the currently supplied terms", () => {
+    expect(
+      hasAdjacentTerms([
+        { startDate: "2027-07-08", endDate: "2027-07-10" },
+        { startDate: "2027-07-01", endDate: "2027-07-07" },
+      ]),
+    ).toBe(true)
+    expect(hasAdjacentTerms([{ startDate: "2027-07-01", endDate: "2027-07-07" }])).toBe(false)
+    expect(
+      hasAdjacentTerms([
+        { startDate: "2027-07-01", endDate: "2027-07-07" },
+        { startDate: "2027-07-09", endDate: "2027-07-10" },
+      ]),
+    ).toBe(false)
   })
 })
 

@@ -50,11 +50,11 @@ export function RegistrationStepRail({
                 className={cn(
                   "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
                   isCurrent && "bg-primary text-primary-foreground",
-                  isDone && "bg-accent text-accent-foreground",
+                  isDone && "bg-accent text-accent-foreground ",
                   !isCurrent && !isDone && "border border-input",
                 )}
               >
-                {isDone ? <IconCheck className="size-4" /> : index + 1}
+                {isDone ? <IconCheck className={cn("size-4")} /> : index + 1}
               </span>
               <span className="whitespace-nowrap">{title}</span>
               {isDone ? <span className="sr-only">, hotovo</span> : null}
@@ -65,7 +65,7 @@ export function RegistrationStepRail({
               key={title}
               aria-current={isCurrent ? "step" : undefined}
               className={cn(
-                "flex min-w-0 flex-1 rounded-full text-sm",
+                "flex min-w-0 flex-1 items-center rounded-full text-sm",
                 isCurrent && "bg-card font-semibold shadow-sm",
                 !canOpen && !isCurrent && "text-muted-foreground",
               )}
@@ -74,13 +74,17 @@ export function RegistrationStepRail({
                 <Button
                   type="button"
                   variant="ghost"
+                  size="sm"
+                  shape="pill"
                   onClick={() => onSelect(index)}
-                  className="w-full justify-start"
+                  className="min-h-11 w-full"
                 >
                   {content}
                 </Button>
               ) : (
-                <span className="flex w-full items-center gap-2 px-3 py-1.5">{content}</span>
+                <span className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-3 py-2">
+                  {content}
+                </span>
               )}
             </li>
           )

@@ -101,12 +101,45 @@ export const EditForm: Story = {
       await expect(context.canvasElement.querySelector(`#${hash}`)).not.toBeNull()
     }
     await expect(context.canvas.getByText("Pohlaví pro ubytování")).toBeVisible()
+    await expect(context.canvas.queryByText("Pro rozdělení do pokojů.")).not.toBeInTheDocument()
+    await expect(context.canvas.getByLabelText("Poznámka k dopravě tam")).toHaveValue(
+      "Nastupujeme v Pardubicích u hlavního nádraží.",
+    )
+    await expect(context.canvas.getByLabelText("Poznámka ke stravě")).toHaveValue("Bez ořechů.")
+    await expect(
+      context.canvas.queryByText("Navazující termíny jsou jeden pobyt, mezi nimi se necestuje."),
+    ).not.toBeInTheDocument()
     await expect(
       context.canvas.getByText("Ukládá se samostatně, ne přes Zkontrolovat změny."),
     ).toBeVisible()
     await expect(
       await context.canvas.findByRole("button", { name: /Upravit výběr|Vybrat spolubydlící/ }),
     ).toBeVisible()
+  },
+}
+
+/** Editing a registration with selected adjacent term ranges shows the same stay explanation. */
+export const AdjacentSelectedTerms: Story = {
+  beforeEach: ({ msw }) => {
+    const registration = {
+      ...OWN_REGISTRATION,
+      terms: [
+        { ...OWN_REGISTRATION.terms[0]!, endDate: "2027-07-17" },
+        { ...OWN_REGISTRATION.terms[1]!, startDate: "2027-07-18" },
+      ],
+    }
+    msw.use(
+      ...registrationHandlers.ownRegistration(
+        registration,
+        AVAILABLE_TERMS.map((term) => {
+          const held = registration.terms.find(({ termId }) => termId === term.termId)
+          return held ? { ...term, startDate: held.startDate, endDate: held.endDate } : term
+        }),
+      ),
+    )
+  },
+  play: async () => {
+    await showsText("Navazující termíny jsou jeden pobyt, mezi nimi se necestuje.")
   },
 }
 
