@@ -184,9 +184,9 @@ export function EventOverviewSummary({
         title="Grafy"
       >
         {/* Four in a row on a wide desktop; each chart keeps its own height (S5-T07). */}
-        <div className="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-4">{charts}</div>
+        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 2xl:grid-cols-4">{charts}</div>
       </CollapsibleSection>
-      <div className="grid gap-4 md:grid-cols-3">{cards}</div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">{cards}</div>
     </PageSection>
   )
 }
