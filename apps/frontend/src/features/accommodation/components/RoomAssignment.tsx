@@ -1,4 +1,4 @@
-import { useState, type DragEvent, type ReactNode } from "react"
+import { useId, useState, type DragEvent, type ReactNode } from "react"
 import {
   IconBed,
   IconChevronDown,
@@ -28,6 +28,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
+import "@/features/accommodation/components/room-assignment.css"
+
 import { useShownLabels } from "@/features/accommodation/lib/attributeLabelsContext"
 import type {
   BoardPerson,
@@ -55,6 +57,8 @@ export type RoomAssignmentProps = {
 
 const SECTION_TITLE = "Uložené rozdělení"
 const DRAG_TYPE = "text/plain"
+/** More unplaced participants than this fold away, so the sections below stay in reach. */
+const UNPLACED_PREVIEW = 5
 
 // Správa akce → Ubytování → Rozdělení do pokojů (F14-2): the confirmed
 // participants of the selected term, its rooms with their occupancy, and the
@@ -82,10 +86,10 @@ export function RoomAssignment({
       ) : !board ? (
         <LoadingBlock
           label="Načítání rozdělení do pokojů"
-          className="grid gap-4 lg:grid-cols-3"
+          className="flex flex-col gap-4 lg:flex-row"
         >
-          <Skeleton className="h-64" />
-          <Skeleton className="h-64 lg:col-span-2" />
+          <Skeleton className="h-64 lg:w-72 lg:shrink-0" />
+          <Skeleton className="h-64 lg:flex-1" />
         </LoadingBlock>
       ) : board.people.length === 0 ? (
         <>
@@ -141,6 +145,16 @@ type BoardProps = {
 }
 
 function Board({ board, isInert, isSaving, onMove, onLock }: BoardProps) {
+  // A long "Bez pokoje" shows its first few; the rest open on request. Rooms
+  // still take a drop from the folded list.
+  const unplacedListId = useId()
+  const [isAllUnplacedShown, setIsAllUnplacedShown] = useState(false)
+  const isUnplacedFoldable = board.unplaced.length > UNPLACED_PREVIEW
+  const shownUnplaced =
+    isUnplacedFoldable && !isAllUnplacedShown
+      ? board.unplaced.slice(0, UNPLACED_PREVIEW)
+      : board.unplaced
+
   // Anything else dropped on a zone (a file, a text) is not a participant and is ignored.
   const drop = (roomId: string | null) => (event: DragEvent) => {
     event.preventDefault()
@@ -167,51 +181,88 @@ function Board({ board, isInert, isSaving, onMove, onLock }: BoardProps) {
     />
   )
 
+  // From a medium panel width the unplaced participants stay beside the rooms,
+  // below the organizer bar and in view while the rooms scroll, so a drag
+  // needs no scrolling (room-assignment.css).
   return (
     <div
       inert={isInert}
-      className="space-y-4"
+      className="@container"
     >
-      <DropZone
-        title="Bez pokoje"
-        count={board.unplaced.length}
-        description={
-          board.unplaced.length === 0
-            ? "Přetáhněte sem účastníka pro odebrání z pokoje."
-            : undefined
-        }
-        onDrop={drop(null)}
-      >
-        {board.unplaced.length > 0 ? (
-          <ul className="space-y-1">{board.unplaced.map(person)}</ul>
-        ) : null}
-      </DropZone>
+      <div className="flex flex-col gap-4 @3xl:flex-row @3xl:items-start">
+        <div
+          data-unplaced-panel
+          className="@3xl:w-72 @3xl:shrink-0"
+        >
+          <DropZone
+            listId={unplacedListId}
+            footer={
+              isUnplacedFoldable ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="group"
+                  aria-expanded={isAllUnplacedShown}
+                  aria-controls={unplacedListId}
+                  onClick={() => setIsAllUnplacedShown((isShown) => !isShown)}
+                >
+                  <IconChevronDown
+                    aria-hidden
+                    className="transition-transform group-aria-expanded:rotate-180 motion-reduce:transition-none"
+                  />
+                  {isAllUnplacedShown
+                    ? "Zobrazit méně"
+                    : `Zobrazit všechny (${board.unplaced.length})`}
+                </Button>
+              ) : undefined
+            }
+            title="Bez pokoje"
+            count={board.unplaced.length}
+            description={
+              board.unplaced.length === 0
+                ? "Přetáhněte sem účastníka pro odebrání z pokoje."
+                : undefined
+            }
+            onDrop={drop(null)}
+          >
+            {shownUnplaced.map(person)}
+          </DropZone>
+        </div>
 
-      {board.rooms.length === 0 ? (
-        <EmptyState
-          icon={IconBed}
-          title="V termínu nejsou dostupné pokoje"
-        />
-      ) : (
-        <ul className="space-y-2">
-          {board.rooms.map((room) => (
-            <RoomRow
-              key={room.id}
-              room={room}
-              onDrop={room.isAvailable ? drop(room.id) : undefined}
-            >
-              {room.people.length > 0 ? (
-                <ul className="space-y-1">{room.people.map(person)}</ul>
-              ) : (
-                <p className="text-sm text-muted-foreground">Volný</p>
-              )}
-            </RoomRow>
-          ))}
-        </ul>
-      )}
+        <div className="@container min-w-0 flex-1">
+          {board.rooms.length === 0 ? (
+            <EmptyState
+              icon={IconBed}
+              title="V termínu nejsou dostupné pokoje"
+            />
+          ) : (
+            // Rooms keep their own height; a wider space shows more of them side by side.
+            <ul className="grid items-start gap-2 @3xl:grid-cols-2 @6xl:grid-cols-3">
+              {board.rooms.map((room) => (
+                <RoomRow
+                  key={room.id}
+                  room={room}
+                  onDrop={room.isAvailable ? drop(room.id) : undefined}
+                >
+                  {room.people.length > 0 ? (
+                    <ul className="space-y-1">{room.people.map(person)}</ul>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">Volný</p>
+                  )}
+                </RoomRow>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
     </div>
   )
 }
+
+/** Moving onto a participant inside the zone leaves the zone's own box, not the zone. */
+const isStillOver = (event: DragEvent) =>
+  event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)
 
 function RoomRow({
   room,
@@ -247,7 +298,7 @@ function RoomRow({
                 }
               : undefined
           }
-          onDragLeave={() => setIsOver(false)}
+          onDragLeave={(event) => setIsOver(isStillOver(event))}
           onDrop={
             onDrop
               ? (event) => {
@@ -304,20 +355,25 @@ function RoomRow({
 }
 
 type DropZoneProps = {
+  listId: string
   title: string
   count: number
   description?: string
   /** Without it the zone accepts no drop. */
   onDrop?: (event: DragEvent) => void
+  /** The participants, as list items. */
   children: ReactNode
+  /** Below the list, outside its scrolling. */
+  footer?: ReactNode
 }
 
-function DropZone({ title, count, description, onDrop, children }: DropZoneProps) {
+function DropZone({ listId, title, count, description, onDrop, children, footer }: DropZoneProps) {
   const [isOver, setIsOver] = useState(false)
   // The outline marks where a dragged participant lands; the card keeps its own look.
   return (
     <div
       role="region"
+      data-drop-zone
       aria-label={`${title} (${count})`}
       className={cn(
         "rounded-lg border border-dashed bg-card px-3",
@@ -332,7 +388,7 @@ function DropZone({ title, count, description, onDrop, children }: DropZoneProps
             }
           : undefined
       }
-      onDragLeave={() => setIsOver(false)}
+      onDragLeave={(event) => setIsOver(isStillOver(event))}
       onDrop={
         onDrop
           ? (event) => {
@@ -347,9 +403,21 @@ function DropZone({ title, count, description, onDrop, children }: DropZoneProps
           {title} ({count})
         </h3>
         {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
-        {count > 0 ? <p className="text-sm text-muted-foreground">Účastníci</p> : null}
       </div>
-      {count > 0 ? <div className="pb-2">{children}</div> : null}
+      {count > 0 ? (
+        <div
+          data-drop-zone-list
+          className="pb-2"
+        >
+          <ul
+            id={listId}
+            className="space-y-1"
+          >
+            {children}
+          </ul>
+        </div>
+      ) : null}
+      {footer ? <div className="pb-2">{footer}</div> : null}
     </div>
   )
 }
@@ -405,7 +473,8 @@ function PersonItem({
     <li
       draggable={!isDisabled && isMovable}
       onDragStart={onDragStart}
-      className="flex items-center gap-2 rounded-md py-1 hover:bg-accent"
+      // Its own layer, so the dragged copy keeps the rounded shape without the page behind it.
+      className="flex transform-gpu items-center gap-2 rounded-md py-1 hover:bg-accent"
     >
       <IconGripVertical
         aria-hidden
