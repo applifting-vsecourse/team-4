@@ -1,6 +1,6 @@
 # ADR-0012: Merge to main by one ruleset without code owners
 
-- **Status:** Accepted 2026-12-04 in #PR_NUMBER
+- **Status:** Accepted 2026-12-04 in #597
 - **Proposed:** 2026-12-04
 - **Deciders:** tech lead (`rmnskb`)
 - **Related:** #544, #530, ADR-0005, ADR-0009

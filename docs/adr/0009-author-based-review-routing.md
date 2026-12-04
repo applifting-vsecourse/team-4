@@ -1,6 +1,6 @@
 # ADR-0009: Route review requests by PR author
 
-- **Status:** Accepted 2026-12-04 in #PR_NUMBER
+- **Status:** Accepted 2026-12-04 in #597
 - **Proposed:** 2026-11-30
 - **Deciders:** tech lead (`rmnskb`); PM (`darebakdavca`) for team workflow
 - **Related:** #531, #499, #506, ADR-0005
