@@ -51,10 +51,11 @@ export function HorizontalOverflowViewport({
       >
         {children}
       </div>
+      {/* -right-1: the scroll box above reaches 4px past this one (its -m-1). */}
       {shouldShowRightCue ? (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 flex w-9 items-center justify-end bg-gradient-to-l from-background via-background/90 to-transparent pr-1 text-muted-foreground md:hidden"
+          className="pointer-events-none absolute inset-y-0 -right-1 z-10 flex w-9 items-center justify-end bg-gradient-to-l from-background via-background/90 to-transparent pr-1 text-muted-foreground md:hidden"
         >
           <IconChevronRight className="size-4" />
         </div>
