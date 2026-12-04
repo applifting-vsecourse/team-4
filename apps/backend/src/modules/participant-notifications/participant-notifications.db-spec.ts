@@ -381,7 +381,7 @@ describe('payments', () => {
     await qr.pay(registration.paymentToken, qrKey, 20_000);
 
     // Imported (#30): one paired, twice; the other stays unpaired.
-    await bank.insertNew(setup.scope, [
+    await bank.insertNew(setup.scope, '2001234567/2010', [
       {
         bankTransactionId: `tx-${randomUUID().slice(0, 8)}`,
         bookedOn: '2026-11-03',

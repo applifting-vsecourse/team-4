@@ -1,8 +1,10 @@
 // A bank statement in CSV, as exported from the account movements of the
 // internet banking (F23): a few lines about the account and period, then a
 // header row and one row per movement, `;`-separated, values in quotes. The
-// header row is found by its column names, so the lines above it do not
-// matter. Only incoming movements are kept; outgoing ones are counted.
+// header row is found by its column names; of the lines above it only the
+// account is read, because the account and the bank's id of a movement
+// identify it (#573). Only incoming movements are kept; outgoing ones are
+// counted.
 
 export const MAX_STATEMENT_BYTES = 2 * 1024 * 1024;
 
@@ -17,6 +19,8 @@ export type StatementTransaction = {
 };
 
 export type ParsedStatement = {
+  /** The statement's account, `prefix-number/bank` without leading zeros. */
+  sourceAccount: string;
   transactions: StatementTransaction[];
   /** Outgoing (or zero) movements of the statement, which are not imported. */
   skippedOutgoing: number;
@@ -33,6 +37,29 @@ export type StatementResult =
 
 const FORMAT_MESSAGE =
   'Soubor není podporovaný výpis. Nahrajte výpis pohybů na účtu ve formátu CSV.';
+
+const NO_ACCOUNT_MESSAGE =
+  'Ve výpisu chybí číslo účtu. Nahrajte celý export pohybů na účtu včetně úvodních řádků.';
+
+// „Výpis č. 3/2027 z účtu "2001234567/2010"“, the account possibly with a prefix.
+const ACCOUNT_LINE =
+  /z\s+účtu\s*"?\s*(?:(\d{1,6})\s*-\s*)?(\d{2,10})\s*\/\s*(\d{4})/i;
+
+/**
+ * The account a line above the header names, without the leading zeros a
+ * bank may add, so `000019-0002000145/0800` and `19-2000145/0800` are one
+ * account; or null.
+ */
+export const parseStatementAccount = (line: string): string | null => {
+  const match = ACCOUNT_LINE.exec(line);
+  if (!match) return null;
+  const [, prefix, number, bank] = match;
+  const unpadded = (digits: string): string => digits.replace(/^0+/, '');
+  const shortPrefix = prefix ? unpadded(prefix) : '';
+  const shortNumber = unpadded(number!);
+  if (shortNumber.length < 2) return null;
+  return `${shortPrefix ? `${shortPrefix}-` : ''}${shortNumber}/${bank}`;
+};
 
 // Column names, as exported; the first name found is used.
 const COLUMNS = {
@@ -173,6 +200,16 @@ export const parseStatement = (bytes: Uint8Array): StatementResult => {
       ok: false,
       error: { code: 'statement_format', message: FORMAT_MESSAGE },
     };
+  const sourceAccount =
+    rows
+      .slice(0, headerAt)
+      .map((row) => parseStatementAccount(row.cells.join(' ')))
+      .find((account) => account !== null) ?? null;
+  if (!sourceAccount)
+    return {
+      ok: false,
+      error: { code: 'statement_format', message: NO_ACCOUNT_MESSAGE },
+    };
   const columns = headerIndexes(rows[headerAt]!)!;
   const cell = (row: Row, column: Column): string | undefined =>
     columns[column] === undefined ? undefined : row.cells[columns[column]];
@@ -218,5 +255,8 @@ export const parseStatement = (bytes: Uint8Array): StatementResult => {
         optional(cell(row, 'message'), 500) ?? optional(cell(row, 'note'), 500),
     });
   }
-  return { ok: true, statement: { transactions, skippedOutgoing } };
+  return {
+    ok: true,
+    statement: { sourceAccount, transactions, skippedOutgoing },
+  };
 };

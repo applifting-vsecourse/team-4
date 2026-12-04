@@ -87,6 +87,8 @@ erDiagram
 | `RoomProposalApplication`                       | `accommodation_proposal_application`             | Immutable record of one "Použít návrh" of a term's proposal, keyed per attempt (§3.14).           |
 | `Payment`                                       | `payment`                                        | Received payment recorded by an organizer.                                                        |
 | `BankTransaction`                               | `bank_transaction`                               | Incoming movement of an imported bank statement, not yet paired with a registration (F23).        |
+| `BankMovementCredit`                            | `bank_movement_credit`                           | The one payment crediting a bank movement in the organization (#573).                             |
+| `BankMovementConflict`                          | `bank_movement_conflict`                         | A payment found crediting a movement a second time when the credits were first recorded (#573).   |
 | `EmailDelivery`                                 | `email_delivery`                                 | Outbound e-mail log (status, provider id, sanitized error).                                       |
 
 ## 3. Design decisions
@@ -647,17 +649,33 @@ current data; a run only proposes and never changes a participation, a debt or a
 
 ### BankTransaction
 
-Only incoming movements of an imported statement are stored; an invalid movement rejects the whole file. Importing does not create `payment` rows or change any balance; pairing does (F24).
+Only incoming movements of an imported statement are stored; an invalid movement rejects the whole file, and so does a statement that names no account. Importing does not create `payment` rows or change any balance; pairing does (F24).
 
-| Field                                                | Type                               | Notes                                                      |
-| ---------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------- |
-| `organizationId`, `eventId`                          | uuid                               | Composite FK to `event`.                                   |
-| `bankTransactionId`                                  | varchar(40), unique with `eventId` | The bank's id of the movement; a repeated import skips it. |
-| `bookedOn`                                           | date                               | As in the statement.                                       |
-| `amountMinor`                                        | int > 0                            | CHECK.                                                     |
-| `variableSymbol`                                     | varchar(10)?                       | Digits only (CHECK).                                       |
-| `counterpartyAccount`, `counterpartyName`, `message` | varchar(60)?, (200)?, (500)?       | As in the statement, for pairing by hand.                  |
-| `importedById`, `importedAt`                         | user id, timestamptz               | Who imported it and when.                                  |
+A movement is identified by the statement's account and the bank's id ([ADR-0010](../adr/0010-bank-movement-credited-once.md)). The same statement may be imported into several events of the organization; each keeps its own row, but only one of them may be credited. A movement imported before the account was read has `sourceAccount = null` and counts as the same movement as any other with its bank id in the organization.
+
+| Field                                                | Type                                                | Notes                                                                                          |
+| ---------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `organizationId`, `eventId`                          | uuid                                                | Composite FK to `event`.                                                                       |
+| `sourceAccount`                                      | varchar(30)?                                        | The statement's account, `prefix-number/bank` without leading zeros (CHECK); null before #573. |
+| `bankTransactionId`                                  | varchar(40), unique with `eventId`, `sourceAccount` | The bank's id of the movement; a repeated import skips it, also one stored without an account. |
+| `bookedOn`                                           | date                                                | As in the statement.                                                                           |
+| `amountMinor`                                        | int > 0                                             | CHECK.                                                                                         |
+| `variableSymbol`                                     | varchar(10)?                                        | Digits only (CHECK).                                                                           |
+| `counterpartyAccount`, `counterpartyName`, `message` | varchar(60)?, (200)?, (500)?                        | As in the statement, for pairing by hand.                                                      |
+| `importedById`, `importedAt`                         | user id, timestamptz                                | Who imported it and when.                                                                      |
+
+### BankMovementCredit
+
+| Field                                                  | Type                                             | Notes                                               |
+| ------------------------------------------------------ | ------------------------------------------------ | --------------------------------------------------- |
+| `organizationId`, `sourceAccount`, `bankTransactionId` | uuid, varchar(30)?, varchar(40); unique together | The movement. Null account: one stored before #573. |
+| `paymentId`                                            | uuid unique                                      | FK to `payment`; the payment that credits it.       |
+
+Pairing (by variable symbol or by hand) runs in one transaction: it takes `pg_advisory_xact_lock` on the organization and the bank id, checks the credits of the movement (a null account on either side matches any account), and creates the `payment` and its credit row. The lock serializes every pairing of one movement, including those without an account, which the unique index (nulls distinct) cannot; the unique index backs the movements with an account. A refused pairing returns 409 `transaction_already_paired` and changes no balance. The queue and the pairing by variable symbol leave out a movement credited in another event.
+
+### BankMovementConflict
+
+Filled once by the migration that introduced the credits: when one movement was already credited by several payments, the oldest became its credit and each other payment is listed here with the credit's payment (`creditPaymentId`). No payment is changed or deleted; the operator decides.
 
 ## 5. Key flows against the model
 
@@ -712,6 +730,7 @@ filtered by `participantAccountId` from the session.
 | `accommodation_intervention (eventId, createdAt)`          | Intervention history of an event.                      |
 | `payment (registrationId)`                                 | Balance.                                               |
 | `bank_transaction (eventId, bookedOn)`                     | Received transactions of an event, newest first.       |
+| `bank_transaction (organizationId, bankTransactionId)`     | Copies of a movement in the organization's events.     |
 | `participant_magic_link (participantAccountId, createdAt)` | Rate limiting.                                         |
 | `email_delivery (status, createdAt)`                       | Operator view of failures.                             |
 

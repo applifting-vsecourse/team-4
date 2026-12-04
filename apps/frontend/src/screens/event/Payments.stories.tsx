@@ -16,7 +16,11 @@ import {
 import { openDialog, refresh, showsText, submitDialog } from "@/screens/steps"
 
 import { paymentHandlers } from "@/features/payments/fixtures/handlers"
-import { BANK_TRANSACTIONS, EMPTY_STATEMENT } from "@/features/payments/fixtures/payments"
+import {
+  BANK_TRANSACTIONS,
+  EMPTY_STATEMENT,
+  STATEMENT_CREDITED_ELSEWHERE,
+} from "@/features/payments/fixtures/payments"
 import { eventPaymentsSchema } from "@/features/registrations/api/eventRegistrationSchemas"
 import { registrationHandlers } from "@/features/registrations/fixtures/handlers"
 import {
@@ -658,7 +662,12 @@ export const NoUnpairedTransactions: Story = {
  * with Anna's unpaid registration: either it is paired, or another tab paired it
  * first. Either way it leaves the queue; when paired, the overview has the payment.
  */
-const pairingBackend = (outcome: "paired" | "alreadyPaired") => {
+const REFUSALS = {
+  alreadyPaired: "Transakce už je přiřazená k přihlášce. Načtěte frontu znovu.",
+  creditedElsewhere: "Platba je už započtená v jiné akci organizace. Načtěte frontu znovu.",
+}
+
+const pairingBackend = (outcome: "paired" | keyof typeof REFUSALS) => {
   const [first, ...rest] = BANK_TRANSACTIONS
   const before = makeEventPayments()
   const [annaBalance, ...otherBalances] = before.balances
@@ -691,10 +700,7 @@ const pairingBackend = (outcome: "paired" | "alreadyPaired") => {
       isPaired = true
       return outcome === "paired"
         ? new HttpResponse(null, { status: 204 })
-        : apiError(409, {
-            code: "transaction_already_paired",
-            message: "Transakce už je přiřazená k přihlášce. Načtěte frontu znovu.",
-          })
+        : apiError(409, { code: "transaction_already_paired", message: REFUSALS[outcome] })
     }),
   ]
 }
@@ -791,6 +797,26 @@ export const PairRefused: Story = {
   },
 }
 
+/**
+ * Credited meanwhile in another event of the organization from its copy of the
+ * same statement (#573): refused, the queue no longer offers it.
+ */
+export const PairCreditedElsewhere: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...pairingBackend("creditedElsewhere"))
+  },
+  play: async ({ canvas }) => {
+    const dialog = await openPairing(canvas)
+    await pickRegistration(dialog, "Anna Nováková")
+    await userEvent.type(within(dialog).getByLabelText("Důvod přiřazení"), "Platila sestra")
+    await submitDialog(dialog, "Přiřadit")
+    await showsText(/Platba je už započtená v jiné akci organizace/)
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    const table = canvas.getByRole("region", { name: "Tabulka nespárovaných transakcí" })
+    await waitFor(() => expect(within(table).queryByText("Petra Svobodová")).toBeNull())
+  },
+}
+
 /** The registrations to pick from failed to load: retry in the dialog. */
 export const PairRegistrationsLoadFailed: Story = {
   beforeEach: ({ msw }) => {
@@ -856,6 +882,40 @@ export const Imported: Story = {
   },
 }
 
+/**
+ * The organization's statement imported into a second event (#573): a movement
+ * credited in the first event is counted, not offered here.
+ */
+export const ImportedCreditedElsewhere: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...paymentHandlers.import(STATEMENT_CREDITED_ELSEWHERE))
+  },
+  play: async ({ canvas }) => {
+    await importStatement(canvas)
+    await showsText("Výpis byl naimportován")
+    await expect(canvas.getByText("Už započtené v jiné akci")).toBeVisible()
+    await expect(canvas.queryByText("Již dříve naimportované")).toBeNull()
+  },
+}
+
+/** A statement without its account line: refused, nothing imported (#573). */
+export const StatementWithoutAccount: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...failOn("post", `${TRANSACTIONS}/import`, 400, {
+        code: "statement_format",
+        message:
+          "Ve výpisu chybí číslo účtu. Nahrajte celý export pohybů na účtu včetně úvodních řádků.",
+      }),
+    )
+  },
+  play: async ({ canvas }) => {
+    await importStatement(canvas)
+    await showsText("Výpis nebyl naimportován")
+    await showsText(/Ve výpisu chybí číslo účtu/)
+  },
+}
+
 /** The page-level import action works from the overview and reveals its result. */
 export const ImportFromOverview: Story = {
   play: async ({ canvas }) => {
@@ -884,6 +944,7 @@ export const ImportedAllPaired: Story = {
         duplicates: 0,
         skippedOutgoing: 0,
         paired: 1,
+        creditedElsewhere: 0,
       }),
     )
   },
