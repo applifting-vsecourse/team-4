@@ -91,8 +91,8 @@ test("the needs entered in the form reach the participant and the organizer, who
   await expect(definition(own, "Doprava tam")).toContainText("Společná doprava")
   await expect(definition(own, "Doprava tam")).toContainText("Nastupujeme v Pardubicích.")
   await expect(definition(own, "Doprava zpět")).toHaveText("Vlastní doprava")
-  await expect(own.getByText("Vegetariánská")).toBeVisible()
-  await expect(own.getByText("Bezlaktózová")).toBeVisible()
+  // The diets read as one line of text, the note below them (S5-T08).
+  await expect(own.getByText("Vegetariánská, Bezlaktózová")).toBeVisible()
   await expect(own.getByText("Bez ořechů.")).toBeVisible()
   await expect(own.getByText(HEALTH)).toBeVisible()
 
@@ -108,7 +108,7 @@ test("the needs entered in the form reach the participant and the organizer, who
 
   await expect(managed.getByText("Astma, inhalátor má u sebe vedoucí.")).toBeVisible()
   await expect(definition(managed, "Doprava tam")).toHaveText("Vlastní doprava")
-  await expect(managed.getByText("Vegetariánská")).toBeVisible()
+  await expect(managed.getByText("Vegetariánská, Bezlaktózová")).toBeVisible()
   await page.reload()
   await expect(needsCard(page).getByText("Astma, inhalátor má u sebe vedoucí.")).toBeVisible()
 
@@ -149,8 +149,7 @@ test("the participant changes the needs through the registration change", async 
 
   await expect(participant.getByRole("heading", { name: event.name, level: 1 })).toBeVisible()
   const own = needsCard(participant)
-  await expect(own.getByText("Bez omezení")).toBeVisible()
-  await expect(own.getByText("Vegetariánská")).toBeHidden()
+  await expect(definition(own, "Strava")).toHaveText("Bez omezení")
   // An emptied health field is "Neuvedeno", not a confirmation of no limits.
   await expect(own.getByText("Neuvedeno")).toBeVisible()
   const history = participant.getByRole("button", { name: "Původní a nové hodnoty" })

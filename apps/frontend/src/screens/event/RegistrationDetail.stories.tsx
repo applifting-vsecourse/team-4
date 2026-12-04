@@ -456,6 +456,10 @@ async function groupsLongContent({ canvas }: Pick<StoryContext, "canvas">) {
     canvas.getByText("Doprava zpět", { selector: "dt" }),
   ]
   await expect(there.getBoundingClientRect().top).toBe(back.getBoundingClientRect().top)
+  // The diets read as plain text, the note on its own line (S5-T08).
+  const diet = canvas.getByText("Strava", { selector: "dt" }).nextElementSibling!
+  await expect(within(diet as HTMLElement).getByText("Vegetariánská, Bezlepková")).toBeVisible()
+  await expect(diet.querySelector('[data-slot="badge"]')).toBeNull()
   const gender = canvas.getByText("Pohlaví pro ubytování", { selector: "dt" })
   const wishes = await canvas.findByText("Přání na spolubydlící", { selector: "dt" })
   await expect(gender.getBoundingClientRect().top).toBe(wishes.getBoundingClientRect().top)

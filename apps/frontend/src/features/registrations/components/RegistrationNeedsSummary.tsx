@@ -4,7 +4,6 @@ import { IconChevronDown } from "@tabler/icons-react"
 import { SECTIONS } from "@/app/routes"
 import { CardTitleRow } from "@/components/CardTitleRow"
 import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -72,7 +71,11 @@ export function RegistrationNeedsList({
   dietId,
   isHealthFolded = false,
 }: RegistrationNeedsListProps) {
-  const hasDiet = values.hasNoDietRestriction || values.diet.length > 0 || values.dietNote !== ""
+  const dietChoices = [
+    ...(values.hasNoDietRestriction ? [NO_DIET_RESTRICTION] : []),
+    ...values.diet.map((choice) => DIET_LABELS[choice]),
+  ].join(", ")
+  const hasDiet = dietChoices !== "" || values.dietNote !== ""
   const health = (
     <DefinitionRow label="Zdravotní omezení">
       {values.health && isHealthFolded ? (
@@ -114,21 +117,9 @@ export function RegistrationNeedsList({
           id={dietId}
         >
           {hasDiet ? (
-            <div className="space-y-2">
-              {values.hasNoDietRestriction || values.diet.length > 0 ? (
-                <ul className="flex flex-wrap gap-2">
-                  {values.hasNoDietRestriction ? (
-                    <li>
-                      <Badge variant="secondary">{NO_DIET_RESTRICTION}</Badge>
-                    </li>
-                  ) : null}
-                  {values.diet.map((choice) => (
-                    <li key={choice}>
-                      <Badge variant="secondary">{DIET_LABELS[choice]}</Badge>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+            // Plain text like the other values; the note on its own line (S5-T08).
+            <div className="space-y-1">
+              {dietChoices ? <p>{dietChoices}</p> : null}
               {values.dietNote ? <p className="wrap-break-word">{values.dietNote}</p> : null}
             </div>
           ) : (
