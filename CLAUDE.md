@@ -92,6 +92,7 @@ Frontend stack (`apps/frontend`): Vite + React 19, Tailwind v4, shadcn/ui, TypeS
 - Do not, without asking the developer: add theme tokens, add lint-disable comments, edit the lint config (including `SHADCN_LEGACY_FILES`), or edit `src/components/ui` just to make a violation go away.
 - UI is implemented directly from the issue and [`DESIGN.md`](DESIGN.md); there is no separate design-preview step. Follow the existing screens of the same area.
 - Every screen has a light desktop story in Storybook (`pnpm storybook`). Its data comes from fixtures parsed with the feature's zod schemas and served through MSW; an API request without a handler fails instead of reaching the backend. `pnpm frontend test:stories` renders every story in Chromium with its `play` checks and the accessibility check; it is the evidence for UI work, and agents run it through the Storybook MCP server too. While iterating, run only the affected file (`pnpm frontend test:stories <path>`).
+- In a story's `play`, read anything that appears after a request — a load, a save, a reload — with `findBy…` or `waitFor`, never `getBy…`. Story tests answer every API request 300 ms late, so a story that doesn't wait fails every time.
 - After any UI change, run `pnpm check` and the story files you touched (`pnpm frontend test:stories <path>`) and fix every error before finishing. CI runs every story on the PR.
 
 ### UI controls come from the kit

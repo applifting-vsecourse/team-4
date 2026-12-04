@@ -104,7 +104,8 @@ export const RoomSplitRules: Story = {
     })
     await waitFor(() => expect(dialogElement).toBeVisible())
     const dialog = within(dialogElement)
-    const preferences = dialog.getByRole("list")
+    // The preferences render once they have loaded.
+    const preferences = await dialog.findByRole("list", {}, { timeout: 5000 })
     preferences.style.width = "12rem"
     const wishRow = within(preferences).getAllByRole("listitem")[1]!
     const sourceBadge = within(wishRow).getByText("Z přihlášek")
