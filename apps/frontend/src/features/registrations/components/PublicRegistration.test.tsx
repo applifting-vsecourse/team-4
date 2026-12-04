@@ -215,6 +215,13 @@ describe("selecting terms", () => {
     expect(screen.getByText(/Nejde o částku k úhradě/)).toBeInTheDocument()
   })
 
+  it("shows only the amount in the price bar, its name left to assistive tech (S5-T08)", () => {
+    renderForm()
+
+    expect(total()).toBeVisible()
+    expect(screen.getByText("Cena vybraných termínů")).toHaveClass("sr-only")
+  })
+
   it("explains that nothing can be submitted without terms", () => {
     renderForm([])
 

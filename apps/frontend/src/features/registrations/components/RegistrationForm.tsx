@@ -722,9 +722,10 @@ export function RegistrationForm({
             aria-live="polite"
             className="min-w-0 flex-1"
           >
+            {/* Only the amount shows; the name stays for assistive tech (S5-T08). */}
             <p
               id="registration-total-heading"
-              className="text-xs"
+              className="sr-only"
             >
               Cena vybraných termínů
             </p>
