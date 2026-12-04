@@ -1,9 +1,9 @@
 # Review, testing and merge
 
 Work reaches `main` as one pull request per issue. GitHub enforces the rules
-natively (a ruleset and merge queue); there is no custom merge check. The
-delivery model is in [ADR-0005](adr/0005-native-github-delivery.md) and the
-proposed reviewer routing decision is in
+natively (one ruleset and the merge queue); there is no custom merge check.
+The merge rule is in [ADR-0012](adr/0012-one-merge-rule.md), which supersedes
+[ADR-0005](adr/0005-native-github-delivery.md), and reviewer routing is in
 [ADR-0009](adr/0009-author-based-review-routing.md).
 
 ## The path of a change
@@ -34,8 +34,18 @@ delivered by one PR. Split an issue that is too big into smaller issues.
 | Resolved conversations | Every review thread is resolved.                                                                                           |
 | Merge queue            | Merges go through the queue with a merge commit; direct pushes, force pushes and deleting `main` are blocked.              |
 
-A rejected or dismissed review never counts. There is no bypass, including for
-administrators.
+A rejected or dismissed review never counts. There is no code-owner approval:
+any user GitHub counts as eligible may approve. `Protect main` has no bypass
+actors, and there is no classic branch protection beside it (the installer
+deletes one), so nobody can merge past these rules.
+
+Every teammate is a repository administrator and can technically edit the
+ruleset. That is not a way to deliver: the rules change only through a merged
+PR to [`scripts/rules/rules.mjs`](../scripts/rules/rules.mjs) and the
+installer, never temporarily to get a PR merged. A gate passes only by its own
+result. A re-run of `verify` that passes counts; a check state set by hand, a
+skipped required check or a rule removed and restored around a merge does
+not.
 
 ## QA
 
@@ -119,9 +129,12 @@ for major updates (`vitest-major`, `nestjs-major`; TypeScript majors are
 ignored) and security updates as soon as an advisory applies. Every Dependabot
 PR gets the `dependencies` label and GitHub auto-merge
 ([`dependency-merge.yml`](../.github/workflows/dependency-merge.yml)): it merges
-through the queue as soon as CI passes; the workflow approves it itself (as the
-owner of `PROJECT_AUTOMATION_TOKEN`), so no teammate is involved. Commits pushed
-by a person do not trigger it.
+through the queue as soon as CI passes. The workflow approves the PR with
+`PROJECT_AUTOMATION_TOKEN`, a teammate's personal token, so GitHub shows that
+teammate as the reviewer. The approval is automated, not a review: nobody has
+looked at the update, and CI with the merge queue's full suite is what checks
+it. Only Dependabot's own pushes are approved this way; after a person pushes
+to a Dependabot branch, it needs an ordinary approval.
 
 ## Releases and the stage
 
@@ -157,8 +170,9 @@ node scripts/rules/install.mjs --apply  # applies it and reads it back
 The installer refuses to run unless its code matches `origin/main`. It updates
 `Protect main` (one approval of the latest push, resolved conversations,
 the required `verify` check from GitHub Actions and the merge queue), deletes the
-retired `Protect integration branches` ruleset and fails unless GitHub stored
-exactly the proposed rules. It does not delete labels or branches.
+retired `Protect integration branches` ruleset and any classic branch
+protection of `main`, and fails unless GitHub stored exactly the proposed rules
+and no classic protection remains. It does not delete labels or branches.
 
 Run `--apply` after a change to `scripts/rules/rules.mjs` reaches `main`.
 Removing or changing reviewer-routing files does not require a ruleset update.
