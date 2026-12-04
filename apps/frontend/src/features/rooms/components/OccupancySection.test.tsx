@@ -5,9 +5,24 @@ import { describe, expect, it, vi } from "vitest"
 import { type TermOccupancy } from "@/features/rooms/api/roomSchemas"
 import { OccupancySection } from "@/features/rooms/components/OccupancySection"
 
-// The links need a router; the tests only look at their text.
+// The links need a router; the tests read their name and the search they open.
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children }: { children: React.ReactNode }) => <a href="#test">{children}</a>,
+  Link: ({
+    children,
+    search,
+    "aria-label": label,
+  }: {
+    children: React.ReactNode
+    search?: Record<string, string>
+    "aria-label"?: string
+  }) => (
+    <a
+      href={`#${new URLSearchParams(search).toString()}`}
+      aria-label={label}
+    >
+      {children}
+    </a>
+  ),
 }))
 
 const term = (
@@ -49,38 +64,50 @@ function renderSection(
   return { onRefresh }
 }
 
-/** Kapacita / Potvrzení / Volná lůžka / Náhradníci of the term's row. */
-function countsOf(label: string): string[] {
-  const row = screen.getAllByRole("row").find((r) => within(r).queryByText(label))!
-  return within(row)
-    .getAllByRole("cell")
-    .slice(1)
-    .map((cell) => cell.textContent ?? "")
-}
+const SHORT = term("T4", { capacity: 3, confirmed: 5, free: 0, waitlisted: 0 })
+
+/** The card of the term. */
+const card = (label: string) => within(screen.getByRole("region", { name: `Termín ${label}` }))
+
+/** The deciding figure: the number under "Volná místa". */
+const freeOf = (label: string) =>
+  card(label).getByText("Volná místa").nextElementSibling?.textContent
 
 describe("OccupancySection", () => {
-  it("shows the four counts of every term with its dates", () => {
+  it("shows a card per term: free places, confirmed against capacity, the waiting apart, and links", () => {
     renderSection([FULL, OPEN])
 
-    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
-      "Termín",
-      "Kapacita (lůžka)",
-      "Potvrzení (osoby)",
-      "Volná lůžka",
-      "Náhradníci (osoby)",
-    ])
-    expect(countsOf("T1")).toEqual(["2", "2", "0", "1"])
-    expect(countsOf("T2")).toEqual(["5", "0", "5", "0"])
-    expect(screen.getAllByText("1. 7. – 7. 7. 2027")).toHaveLength(2)
+    expect(screen.getAllByRole("listitem")).toHaveLength(2)
+    expect(screen.queryByRole("table")).not.toBeInTheDocument()
+    expect(freeOf("T2")).toBe("5")
+    expect(card("T2").getByText(/z kapacity/)).toHaveTextContent("0 potvrzených z kapacity 5")
+    expect(card("T2").getByText(/Náhradníci/)).toHaveTextContent("Náhradníci mimo kapacitu: 0")
+    expect(card("T2").getByText("1. 7. – 7. 7. 2027")).toBeInTheDocument()
+    expect(card("T2").getByRole("link", { name: "Rozdělení – T2" })).toHaveAttribute(
+      "href",
+      "#tab=split&term=term-T2&view=assignment",
+    )
+    expect(card("T2").getByRole("link", { name: "Pokoje a kapacity – T2" })).toHaveAttribute(
+      "href",
+      "#tab=rooms&term=term-T2",
+    )
     expect(screen.getByText("Aktualizováno 20. 10. 2026 14:03")).toBeInTheDocument()
   })
 
-  it("explains a term without beds and still shows its waiting participants", () => {
-    renderSection([OPEN, NO_BEDS])
-    expect(countsOf("T3")).toEqual(["0", "0", "0", "2"])
-    expect(
-      screen.getByText("T3 nemá dostupná lůžka. Náhradníci kapacitu nespotřebovávají."),
-    ).toBeInTheDocument()
+  it("says when a term is full, has no beds or lacks places", () => {
+    renderSection([FULL, NO_BEDS, SHORT])
+
+    expect(freeOf("T1")).toBe("0")
+    expect(card("T1").getByText("Termín je plně obsazený")).toBeInTheDocument()
+    expect(card("T1").getByText(/z kapacity/)).toHaveTextContent("2 potvrzení z kapacity 2")
+    expect(card("T1").getByText(/Náhradníci/)).toHaveTextContent("Náhradníci mimo kapacitu: 1")
+
+    expect(card("T3").getByText("Termín nemá dostupná lůžka")).toBeInTheDocument()
+    expect(card("T3").getByText(/Náhradníci/)).toHaveTextContent("Náhradníci mimo kapacitu: 2")
+
+    expect(card("T4").getByText("Chybí 2 místa")).toBeInTheDocument()
+    expect(card("T4").getByText(/z kapacity/)).toHaveTextContent("5 potvrzených z kapacity 3")
+    expect(card("T4").queryByText("Termín je plně obsazený")).not.toBeInTheDocument()
   })
 
   it("reloads the counts on Aktualizovat", async () => {
@@ -106,7 +133,7 @@ describe("OccupancySection", () => {
       screen.getByText("Zobrazené údaje jsou z posledního úspěšného načtení (20. 10. 2026 14:03)."),
     ).toBeInTheDocument()
     expect(screen.queryByText(/^Aktualizováno/)).not.toBeInTheDocument()
-    expect(countsOf("T1")).toEqual(["2", "2", "0", "1"])
+    expect(freeOf("T1")).toBe("0")
 
     await userEvent.click(screen.getByRole("button", { name: "Zkusit znovu" }))
     expect(onRefresh).toHaveBeenCalledTimes(1)
@@ -116,7 +143,7 @@ describe("OccupancySection", () => {
     renderSection([])
     expect(screen.getByText(/Akce zatím nemá žádné termíny/)).toBeInTheDocument()
     expect(screen.getByText("Přidat termín")).toBeInTheDocument()
-    expect(screen.queryByRole("table")).not.toBeInTheDocument()
+    expect(screen.queryByRole("list")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Aktualizovat" })).not.toBeInTheDocument()
   })
 })
