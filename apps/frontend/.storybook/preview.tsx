@@ -9,6 +9,21 @@ import { env } from "@/config/env"
 import { withQueryClient, withRouter, withTheme } from "./decorators"
 import { isApiRequest } from "./storybook-config"
 
+// Every API response arrives a little late, as from a real server, so a
+// story that reads the screen before a request or reload finishes fails on
+// every run instead of now and then on a busy CI runner. Read such results
+// with `findBy…` or `waitFor`. `VITE_STORY_API_DELAY_MS=0` turns it off.
+const API_DELAY_MS = Number(import.meta.env.VITE_STORY_API_DELAY_MS ?? 300)
+const realFetch = window.fetch.bind(window)
+window.fetch = async (input, init) => {
+  const response = await realFetch(input, init)
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url
+  if (API_DELAY_MS > 0 && isApiRequest(url, env.VITE_API_URL)) {
+    await new Promise((resolve) => setTimeout(resolve, API_DELAY_MS))
+  }
+  return response
+}
+
 const preview: Preview = {
   // The first decorator is the innermost: theme → query client → router.
   decorators: [withTheme, withQueryClient, withRouter],
