@@ -53,3 +53,46 @@ export const ROOMS_OVERVIEW: RoomsOverview = roomsOverviewSchema.parse({
     },
   ],
 })
+
+const occupancy = (
+  n: number,
+  label: string,
+  startDate: string,
+  endDate: string,
+  capacity: number,
+  confirmed: number,
+  waitlisted: number,
+) => ({
+  id: uuid(n),
+  label,
+  startDate,
+  endDate,
+  baseBeds: capacity,
+  extraBeds: 0,
+  capacity,
+  confirmed,
+  free: Math.max(capacity - confirmed, 0),
+  waitlisted,
+})
+
+/**
+ * Every state of a term card (#536): free places, a full term with people
+ * waiting, a term without beds, more confirmed than places, a long name.
+ */
+export const OCCUPANCY_STATES: RoomsOverview = roomsOverviewSchema.parse({
+  rooms: ROOMS_OVERVIEW.rooms,
+  terms: [
+    ...ROOMS_OVERVIEW.terms,
+    occupancy(
+      111,
+      "Prodloužený letní turnus pro starší účastníky s vodáckým výcvikem a výpravou na Šumavu",
+      "2027-08-16",
+      "2027-08-29",
+      18,
+      18,
+      3,
+    ),
+    occupancy(112, "Víkend", "2027-09-10", "2027-09-12", 0, 0, 2),
+    occupancy(113, "Podzim", "2027-10-01", "2027-10-05", 10, 12, 0),
+  ],
+})

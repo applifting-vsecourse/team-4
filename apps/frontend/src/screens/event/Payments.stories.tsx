@@ -609,7 +609,9 @@ export const OverviewLoadFailed: Story = {
         within(metric).queryByRole("button", { name: "Zobrazit" }),
       ).not.toBeInTheDocument()
     }
-    await expect(canvas.getByRole("region", { name: "Tabulka sald přihlášek" })).toBeVisible()
+    await expect(
+      await canvas.findByRole("region", { name: "Tabulka sald přihlášek" }, { timeout: 5000 }),
+    ).toBeVisible()
     await expect(
       canvas.queryByText("Zatím nejsou evidované žádné platební povinnosti"),
     ).not.toBeInTheDocument()
@@ -764,7 +766,9 @@ export const Paired: Story = {
     await userEvent.type(within(dialog).getByLabelText("Důvod přiřazení"), "Platila sestra")
     await submitDialog(dialog, "Přiřadit")
     await showsText("Transakce přiřazena k přihlášce Anna Nováková")
-    await expect(canvas.getByRole("tab", { name: "Nespárované transakce (2)" })).toBeVisible()
+    await expect(
+      await canvas.findByRole("tab", { name: "Nespárované transakce (2)" }, { timeout: 5000 }),
+    ).toBeVisible()
     const table = canvas.getByRole("region", { name: "Tabulka nespárovaných transakcí" })
     await waitFor(() => expect(within(table).queryByText("Petra Svobodová")).toBeNull())
     const summary = canvas.getByRole("region", { name: "Souhrn plateb celé akce" })

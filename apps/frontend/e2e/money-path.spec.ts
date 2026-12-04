@@ -96,7 +96,9 @@ test("an organizer opens an event, participants register and payments settle the
     await type(term.getByLabel("Přistýlky"), "0")
     await dialog.getByRole("button", { name: "Uložit" }).click()
     await page.getByRole("tab", { name: "Obsazenost" }).click()
-    await expect(page.getByRole("row", { name: /1\. turnus .* 1 0 1 0$/ })).toBeVisible()
+    const firstTerm = page.getByRole("region", { name: "Termín 1. turnus" })
+    await expect(firstTerm).toContainText("0 potvrzených z kapacity 1")
+    await expect(firstTerm).toContainText("Náhradníci mimo kapacitu: 0")
   })
 
   const publicUrl = await step(page, "6 · Otevře přihlašování a sdílí odkaz", async () => {
@@ -153,7 +155,9 @@ test("an organizer opens an event, participants register and payments settle the
     // any person. Aktualizovat is how the organizer reloads them.
     const occupancy = page.getByRole("region", { name: "Obsazenost po termínech" })
     await occupancy.getByRole("button", { name: "Aktualizovat" }).click()
-    await expect(occupancy.getByRole("row", { name: /1\. turnus .* 1 1 0 1$/ })).toBeVisible()
+    const termCard = occupancy.getByRole("region", { name: "Termín 1. turnus" })
+    await expect(termCard).toContainText("1 potvrzený z kapacity 1")
+    await expect(termCard).toContainText("Náhradníci mimo kapacitu: 1")
 
     await page.getByRole("link", { name: "Přihlášky" }).first().click()
     await expect(page.getByRole("link", { name: /^Přihláška/ })).toHaveCount(2)

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
 import { Slot } from "radix-ui"
 
@@ -21,8 +21,26 @@ type OrganizerBarProps = {
  * breadcrumb starts inside the event. Its rows share the width of `WorkspacePage`.
  */
 export function OrganizerBar({ switchers, actions, navigation }: OrganizerBarProps) {
+  const ref = useRef<HTMLElement>(null)
+  // Its height, which changes as its rows wrap, as `--organizer-bar-height` on the page: a
+  // sticky panel below it starts there and fits the rest of the viewport.
+  useLayoutEffect(() => {
+    const bar = ref.current
+    if (!bar || typeof ResizeObserver === "undefined") return
+    const root = document.documentElement
+    const publish = () => root.style.setProperty("--organizer-bar-height", `${bar.offsetHeight}px`)
+    publish()
+    const observer = new ResizeObserver(publish)
+    observer.observe(bar)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty("--organizer-bar-height")
+    }
+  }, [])
+
   return (
     <header
+      ref={ref}
       data-slot="organizer-bar"
       className="sticky top-0 z-40 bg-sidebar text-sidebar-foreground print:hidden"
     >

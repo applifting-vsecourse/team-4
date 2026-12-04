@@ -43,7 +43,7 @@ test("adds the first room and restores the selected tab and term from the URL", 
   await expect(page).toHaveURL(new RegExp(`tab=rooms.*term=${event.termIds[1]}`))
 
   await page.getByRole("tab", { name: "Obsazenost" }).click()
-  await expect(page.getByRole("row", { name: /2\. turnus/ })).toContainText("3")
+  await expect(page.getByRole("region", { name: "Termín 2. turnus" })).toContainText("z kapacity 3")
   await page.getByRole("tab", { name: "Rozdělení" }).click()
   await expect(page).toHaveURL(new RegExp(`tab=split.*term=${event.termIds[1]}`))
   await expect(page.getByRole("tab", { name: "2. turnus" })).toHaveAttribute(

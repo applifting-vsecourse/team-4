@@ -1,0 +1,27 @@
+/*
+ * "Bez pokoje" beside the rooms: pinned below the organizer bar (which
+ * publishes its height) and no taller than the rest of the viewport. Its
+ * heading and its drop outline stay whole; only the list scrolls inside, so
+ * the first and the last participant can always be reached.
+ */
+@container (min-width: 48rem) {
+  [data-unplaced-panel] {
+    position: sticky;
+    top: calc(var(--organizer-bar-height, 0px) + 0.75rem);
+  }
+
+  [data-unplaced-panel] [data-drop-zone] {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - var(--organizer-bar-height, 0px) - 1.5rem);
+  }
+
+  /* The inline padding keeps the focus rings of the participants' menus unclipped. */
+  [data-unplaced-panel] [data-drop-zone-list] {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-inline: -0.75rem;
+    padding: 0.25rem 0.75rem 0.5rem;
+  }
+}
