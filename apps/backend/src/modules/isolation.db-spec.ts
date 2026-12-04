@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { PrismaModule } from '@/core/prisma/prisma.module';
 import { PrismaService } from '@/core/prisma/prisma.service';
+import { AccommodationEvaluationRepository } from '@/modules/accommodation/repositories/accommodation-evaluation.repository';
+import {
+  HardAttributeAnswers,
+  RegistrationHardAttributeAnswers,
+} from '@/modules/accommodation/services/hard-attribute-answers';
+import { TermFeasibility } from '@/modules/accommodation/services/term-feasibility';
 import { EventPaymentSettingsController } from '@/modules/events/controllers/event-payment-settings.controller';
 import { EventTermsController } from '@/modules/events/controllers/event-terms.controller';
 import { EventsController } from '@/modules/events/controllers/events.controller';
@@ -73,6 +79,12 @@ beforeAll(async () => {
       EventsRepository,
       RoomsService,
       RoomsRepository,
+      TermFeasibility,
+      AccommodationEvaluationRepository,
+      {
+        provide: HardAttributeAnswers,
+        useClass: RegistrationHardAttributeAnswers,
+      },
     ],
   }).compile();
   app = moduleRef.createNestApplication();

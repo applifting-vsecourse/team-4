@@ -2,6 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { PrismaModule } from '@/core/prisma/prisma.module';
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { Prisma } from '@/generated/prisma/client';
+import { AccommodationEvaluationRepository } from '@/modules/accommodation/repositories/accommodation-evaluation.repository';
+import {
+  HardAttributeAnswers,
+  RegistrationHardAttributeAnswers,
+} from '@/modules/accommodation/services/hard-attribute-answers';
+import { TermFeasibility } from '@/modules/accommodation/services/term-feasibility';
 import { PublicRegistrationsController } from '@/modules/registrations/controllers/public-registrations.controller';
 import { SHARED_TRANSPORT } from '@/modules/registrations/domain/registration-needs';
 import { RegistrationsRepository } from '@/modules/registrations/repositories/registrations.repository';
@@ -66,6 +72,12 @@ beforeAll(async () => {
     providers: [
       RoomsService,
       RoomsRepository,
+      TermFeasibility,
+      AccommodationEvaluationRepository,
+      {
+        provide: HardAttributeAnswers,
+        useClass: RegistrationHardAttributeAnswers,
+      },
       RegistrationsService,
       RegistrationsRepository,
       ...confirmationProviders(new Mailbox()),

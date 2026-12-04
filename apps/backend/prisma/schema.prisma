@@ -536,9 +536,11 @@ model RegistrationChange {
   registrationId String                   @db.Uuid
   eventId        String                   @db.Uuid
   status         RegistrationChangeStatus
-  // What the participant proposed: names, phone, term moves and cancellations.
+  // What the participant proposed: names, phone, term moves and cancellations;
+  // never the health text, which is saved at once (#561).
   proposal       Json
   // Original and proposed values as shown to both sides; frozen once decided.
+  // Never the health text, only how it changed (#561).
   summary        Json
   createdAt      DateTime                 @default(now()) @db.Timestamptz(3)
   decidedAt      DateTime?                @db.Timestamptz(3)

@@ -149,9 +149,10 @@ Registration filters reflow above the table when the panel cannot fit a sidebar 
 Nested line tabs keep their existing
 `HorizontalOverflowViewport`. Each group owns its variant independently.
 
-Hover is green with a flat bottom and leaves the panel border visible. The selected tab
-joins the panel. Keyboard focus stays visible on both. Retain the existing URL tab state,
-Back/Forward behavior and scroll position when adopting the variant.
+Hover keeps its light-green fill through both side joins so it curves into the panel without
+an outline around the trigger. The selected tab keeps the classic bordered join. Keyboard focus
+stays visible on both. Retain the existing URL tab state, Back/Forward behavior and scroll
+position when adopting the variant.
 
 ### Shared app components
 
@@ -214,7 +215,7 @@ The visual direction is **G „Tábor v krocích“** (S5-T03): warm sand surfac
 | `destructive`                               | `#b91c1c`                                                | `oklch(0.69 0.19 23)`                              | Destructive actions, form errors                           |
 | `destructive-subtle` / `-subtle-foreground` | `#fef2f2` / `#b91c1c`                                    | `oklch(0.285 0.07 23)` / `oklch(0.81 0.11 23)`     | Failed, error status                                       |
 | `success` / `success-subtle`                | `#166534` / `#f0fdf4`                                    | `oklch(0.8 0.15 152)` / `oklch(0.28 0.055 155)`    | Confirmed, paid                                            |
-| `warning` / `warning-subtle`                | `#c2410c` / `#fff7ed`                                    | `oklch(0.82 0.14 72)` amber / `oklch(0.3 0.06 65)` | Waitlisted (náhradník), partially paid                     |
+| `warning` / `warning-subtle`                | `#c2410c` / `#fff7ed`                                    | `oklch(0.82 0.14 72)` amber / `oklch(0.3 0.06 65)` | Waitlisted (náhradník), overpaid                           |
 | `sidebar*`                                  | `oklch(0.3 0.05 155)` dark green, cream text             | green charcoal `oklch(0.205 0.012 155)`            | Organizer navigation bar                                   |
 | `chart-1` … `chart-5`                       | green, sage, ochre, orange, warm gray                    | the same hues, lighter                             | Charts only                                                |
 | `illustration-*`                            | ochre, three skin tones, hair (see Illustrations)        | dimmed                                             | Illustrations only, never UI                               |
@@ -222,12 +223,14 @@ The visual direction is **G „Tábor v krocích“** (S5-T03): warm sand surfac
 
 Status meaning, used consistently across the app:
 
-| Domain state                            | Badge variant            |
-| --------------------------------------- | ------------------------ |
-| Confirmed term, paid in full            | `success`                |
-| Waitlisted (náhradník), partial payment | `warning`                |
-| Failed, error                           | `destructive-subtle`     |
-| Neutral / informational                 | `secondary` or `outline` |
+| Domain state                    | Badge variant            |
+| ------------------------------- | ------------------------ |
+| Payment due (unpaid or partial) | `destructive-subtle`     |
+| Payment settled                 | `success`                |
+| Overpayment                     | `warning`                |
+| No payment required             | `muted`                  |
+| Failed, error                   | `destructive-subtle`     |
+| Neutral / informational         | `secondary` or `outline` |
 
 Filled in by shadcn convention: `popover-foreground`, `accent-foreground`, `destructive-foreground`, `sidebar-foreground`, `sidebar-accent-foreground`, `sidebar-border`, `sidebar-ring`, `overlay`.
 

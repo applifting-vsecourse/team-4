@@ -1,4 +1,5 @@
 import { PrismaModule } from '@/core/prisma/prisma.module';
+import { TermFeasibility } from '@/modules/accommodation/services/term-feasibility';
 import { ParticipantAccessModule } from '@/modules/participant-access/participant-access.module';
 import { AuthModule } from '@/shared/auth/auth.module';
 import { Module } from '@nestjs/common';
@@ -89,6 +90,7 @@ import { TermRoomProposalService } from './services/term-room-proposal.service';
     TermDecisionRepository,
     TermDecisionService,
     TermEvaluationRepository,
+    TermFeasibility,
     TermEvaluationService,
     TermRoomProposalService,
     {
@@ -99,5 +101,7 @@ import { TermRoomProposalService } from './services/term-room-proposal.service';
     { provide: RoomPlacements, useClass: StoredRoomPlacements },
     { provide: RoommateWishes, useClass: StoredRoommateWishes },
   ],
+  // Room changes check the confirmed participants with the same rule (#560).
+  exports: [TermFeasibility],
 })
 export class AccommodationModule {}

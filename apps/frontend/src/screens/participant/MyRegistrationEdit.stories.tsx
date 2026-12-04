@@ -1,7 +1,8 @@
 import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
+import { http, HttpResponse } from "msw"
 import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 
-import { failOn, neverAnswer } from "@/screens/msw"
+import { apiUrl, failOn, neverAnswer } from "@/screens/msw"
 import { screenMeta, showsHeading } from "@/screens/screenMeta"
 import { showsText } from "@/screens/steps"
 
@@ -22,7 +23,10 @@ import {
 import {
   ADD_TERM_PREVIEW,
   CANCEL_TERM_SUMMARY,
+  HEALTH_CLEARED_PREVIEW,
+  HEALTH_CLEARED_SUMMARY,
   makeChangePreview,
+  makeOwnChange,
   PENDING_ADD_PREVIEW,
   RELEASING_MOVE_PREVIEW,
   REPLACE_TERM_PREVIEW,
@@ -518,6 +522,71 @@ export const LockedByPendingRequest: Story = {
     await expect(canvas.getByRole("list", { name: "Vybraní spolubydlící" })).toHaveTextContent(
       "Eliška Novotná",
     )
+  },
+}
+
+/** While a request waits, the health note is cleared at once and the request keeps waiting (#561). */
+const sentHealth: unknown[] = []
+
+export const ClearHealthWhilePending: Story = {
+  beforeEach: ({ msw }) => {
+    sentHealth.length = 0
+    msw.use(
+      // Before the review handlers: MSW answers with the first match.
+      http.post(apiUrl(CHANGES), async ({ request }) => {
+        sentHealth.push(await request.json())
+        return HttpResponse.json({
+          outcome: "applied",
+          change: makeOwnChange({
+            status: "applied",
+            kinds: ["data"],
+            summary: HEALTH_CLEARED_SUMMARY,
+          }),
+        })
+      }),
+      ...registrationHandlers.ownRegistration({ ...OWN_REGISTRATION, canChange: false }),
+      ...registrationHandlers.ownChange(HEALTH_CLEARED_PREVIEW),
+    )
+  },
+  play: async ({ canvas }) => {
+    await showsText(/Dokud není vyřízená, lze měnit jen zdravotní omezení/)
+    await expect(canvas.queryByRole("textbox", { name: "Telefon" })).not.toBeInTheDocument()
+    const note = await canvas.findByRole("textbox", { name: "Zdravotní omezení" })
+    await expect(note).toHaveValue(OWN_REGISTRATION.needs.health)
+    await expect(canvas.getByText(/Uloží se hned, bez schválení organizátora/)).toBeVisible()
+    await userEvent.clear(note)
+    await userEvent.click(canvas.getByRole("button", { name: "Smazat zdravotní omezení" }))
+    await showsText("Zdravotní omezení jsou smazaná.")
+    const [body] = sentHealth as { needs: { health: string }; expectsApproval: boolean }[]
+    await expect(body).toMatchObject({ needs: { health: "" }, expectsApproval: false })
+    // The request still waits; the rest of the form stays locked.
+    await showsText(/Žádost o změnu čeká na schválení organizátora/)
+  },
+}
+
+/** The rest waits for approval, the health note does not (#561). */
+export const ReviewNeedsApprovalWithHealth: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...registrationHandlers.ownChange(
+        makeChangePreview({
+          requiresApproval: true,
+          summary: { ...makeChangePreview().summary, health: "changed" },
+        }),
+      ),
+    )
+  },
+  play: async (context) => {
+    await changePhone(context)
+    const dialog = await review()
+    await expect(
+      await dialog.findByText(
+        "Změnu musí schválit organizátor. Do té doby platí současná přihláška. Zdravotní omezení se uloží hned, bez schválení.",
+      ),
+    ).toBeVisible()
+    const row = dialog.getByText("Zdravotní omezení").closest("tr")!
+    await expect(row).toHaveTextContent("Uvedeno")
+    await expect(row).toHaveTextContent("Upraveno")
   },
 }
 

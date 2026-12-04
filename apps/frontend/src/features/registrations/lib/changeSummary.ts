@@ -3,20 +3,17 @@ import { formatCzk } from "@/lib/money"
 
 import {
   type ChangeKind,
+  type ChangeNeeds,
   type ChangeSummaryData,
+  type HealthChange,
   type RegistrationChange,
 } from "@/features/registrations/api/registrationChangeSchemas"
-import { type RegistrationNeeds } from "@/features/registrations/api/registrationSchemas"
 import {
   type ChangedValue,
   type ChangeSummaryProps,
 } from "@/features/registrations/components/ChangeSummary"
 import { genderText } from "@/features/registrations/lib/gender"
-import {
-  formatDiet,
-  formatHealth,
-  formatTransport,
-} from "@/features/registrations/lib/registrationNeeds"
+import { formatDiet, formatTransport } from "@/features/registrations/lib/registrationNeeds"
 
 const FIELD_LABELS = {
   firstName: "Jméno",
@@ -40,21 +37,30 @@ const balanceText = (balanceMinor: number) => {
 }
 
 const NEEDS_PARTS = [
-  { label: "Doprava tam", format: (needs: RegistrationNeeds) => formatTransport(needs, "there") },
-  { label: "Doprava zpět", format: (needs: RegistrationNeeds) => formatTransport(needs, "back") },
+  { label: "Doprava tam", format: (needs: ChangeNeeds) => formatTransport(needs, "there") },
+  { label: "Doprava zpět", format: (needs: ChangeNeeds) => formatTransport(needs, "back") },
   { label: "Strava", format: formatDiet },
-  { label: "Zdravotní omezení", format: formatHealth },
 ]
 
-/** A row per part of transport, diet and health that changes (F63). */
-const needsRows = (needs: ChangeSummaryData["needs"]): ChangedValue[] =>
-  needs
+// A change keeps only how the health note changed, never its text (#561).
+const HEALTH_ROWS: Record<HealthChange, Omit<ChangedValue, "label">> = {
+  added: { original: "Neuvedeno", proposed: "Uvedeno" },
+  changed: { original: "Uvedeno", proposed: "Upraveno" },
+  cleared: { original: "Uvedeno", proposed: "Smazáno" },
+}
+
+/** A row per part of transport and diet that changes (F63), and one for health. */
+const needsRows = (summary: Pick<ChangeSummaryData, "needs" | "health">): ChangedValue[] => {
+  const { needs, health } = summary
+  const rows = needs
     ? NEEDS_PARTS.map(({ label, format }) => ({
         label,
         original: format(needs.original),
         proposed: format(needs.proposed),
       })).filter((row) => row.original !== row.proposed)
     : []
+  return health ? [...rows, { label: "Zdravotní omezení", ...HEALTH_ROWS[health] }] : rows
+}
 
 /** A term the registration holds, as the participant's review needs it. */
 export type HeldTerm = Pick<
@@ -94,7 +100,7 @@ export function toSummaryProps(
         original: answer.original?.label ?? "Neuvedeno",
         proposed: answer.proposed?.label ?? "Neuvedeno",
       })),
-      ...needsRows(summary.needs),
+      ...needsRows(summary),
     ],
     terms: terms.map((term) => ({
       id: term.termId,
@@ -155,16 +161,33 @@ export function describeTerms(change: Pick<RegistrationChange, "kinds" | "summar
   return terms.map((term) => term.label).join(", ")
 }
 
-/** One history line, e.g. "Přesun termínu schválen". */
+/** A change of the health note alone, saved at once (#561). */
+const healthOnly = ({ summary }: Pick<RegistrationChange, "summary">) =>
+  summary.health !== null &&
+  summary.values.length === 0 &&
+  summary.answers.length === 0 &&
+  summary.needs === null &&
+  summary.terms.length === 0
+    ? summary.health
+    : null
+
+/** One history line, e.g. "Přesun termínu (Turnus 1 → Turnus 3) – schváleno". */
 export function describeHistoryEntry(change: RegistrationChange) {
-  const what = describeKinds(change.kinds)
+  const health = healthOnly(change)
+  const what =
+    health === null
+      ? describeKinds(change.kinds)
+      : health === "cleared"
+        ? "Smazání zdravotních omezení"
+        : "Úprava zdravotních omezení"
   const outcome = {
     pending: "odesláno k schválení",
     applied: "provedeno",
     approved: "schváleno",
     rejected: "zamítnuto",
   }[change.status]
-  return `${what} (${describeTerms(change)}) – ${outcome}`
+  const terms = describeTerms(change)
+  return terms ? `${what} (${terms}) – ${outcome}` : `${what} – ${outcome}`
 }
 
 export const formatChangeTime = (value: string) => formatPragueDateTime(value)

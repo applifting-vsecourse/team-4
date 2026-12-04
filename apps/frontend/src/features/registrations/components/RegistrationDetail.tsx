@@ -5,13 +5,13 @@ import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
 import { LoadError } from "@/components/LoadError"
 import { Money } from "@/components/Money"
 import { ParticipationBadge } from "@/components/ParticipationBadge"
+import { PaymentStateBadge } from "@/components/PaymentStateBadge"
 import { RefreshButton } from "@/components/RefreshButton"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatCalendarRange, formatPragueDate, formatPragueDateTime } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 
 import { type RegistrationDetail as Detail } from "@/features/registrations/api/eventRegistrationSchemas"
-import { PaymentStateBadge } from "@/features/registrations/components/PaymentStateBadge"
 import { QuestionAnswersList } from "@/features/registrations/components/QuestionAnswersList"
 import { ReceivedPaymentsTable } from "@/features/registrations/components/ReceivedPaymentsTable"
 
@@ -193,17 +193,17 @@ function Payment({ registration, action }: { registration: Detail; action: React
       aria-label="Platba"
       className="space-y-4"
     >
-      {hasObligation ? (
-        <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
+        {hasObligation ? (
           <dl>
             <dt className="text-sm text-muted-foreground">
               {isOverpaid ? "Přeplatek" : "Zbývá zaplatit"}
             </dt>
             <dd className="font-mono text-h2">{formatCzk(Math.abs(registration.balanceMinor))}</dd>
           </dl>
-          <PaymentStateBadge state={registration.paymentState} />
-        </div>
-      ) : null}
+        ) : null}
+        <PaymentStateBadge state={registration.paymentState} />
+      </div>
       <DefinitionList>
         {hasObligation ? (
           <DefinitionRow label="Celkem k úhradě">

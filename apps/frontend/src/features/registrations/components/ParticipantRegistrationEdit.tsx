@@ -17,6 +17,7 @@ import { formatCzk } from "@/lib/money"
 
 import { participantRegistrationQueryOptions } from "@/features/registrations/api/participantRegistrationQueryOptions"
 import { AccommodationCard } from "@/features/registrations/components/AccommodationCard"
+import { HealthNoteCard } from "@/features/registrations/components/HealthNoteCard"
 import { RegistrationEditor } from "@/features/registrations/components/RegistrationEditor"
 import { RegistrationTermStates } from "@/features/registrations/components/RegistrationTermStates"
 import { RoommateWishesCard } from "@/features/registrations/components/RoommateWishesCard"
@@ -35,7 +36,7 @@ type ParticipantRegistrationEditProps = {
 // Moje přihlášky → Detail přihlášky → Úprava přihlášky (F35-2a): personal and
 // contact data in the scope of the registration form (not the e-mail), one
 // list of the event's terms to add or cancel terms (F35-2c), and transport,
-// diet and health (F63).
+// diet and health (F63). While a request waits, only health can change (#561).
 export function ParticipantRegistrationEdit({
   registrationId,
   sessionEnded,
@@ -116,7 +117,11 @@ export function ParticipantRegistrationEdit({
             <div className="space-y-6">
               <Notice
                 tone="info"
-                title="Žádost o změnu čeká na schválení organizátora. Dokud není vyřízená, nelze přihlášku dál měnit."
+                title="Žádost o změnu čeká na schválení organizátora. Dokud není vyřízená, lze měnit jen zdravotní omezení."
+              />
+              <HealthNoteCard
+                registrationId={registrationId}
+                needs={data.needs}
               />
               <Card>
                 <CardHeader>

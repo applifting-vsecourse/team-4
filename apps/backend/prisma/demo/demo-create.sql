@@ -7,7 +7,8 @@
 -- database as it was. Dates are relative to D, the local date in
 -- Europe/Prague at the time of the run.
 --
--- Organizer: Marek Pořadatel, team4vse@seznam.cz / akcio-demo-2026
+-- Organizer: Marek Pořadatel, team4vse@seznam.cz (no password; set it through
+-- the password reset e-mail)
 -- Participant with a mailbox (magic link): Adam Král, team4vse@seznam.cz
 -- Everyone else is fictional (@example.com), cannot sign in and gets no e-mail.
 -- The Fio statement fio-vypis-tabor-dve-platby.csv pays Adam's camp balance
@@ -264,11 +265,8 @@ BEGIN
   -- ── Organizer and organization ──
   INSERT INTO "user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
     VALUES (v_owner, 'Marek Pořadatel', 'team4vse@seznam.cz', true, now_ts, now_ts);
-  -- BetterAuth credential account; password akcio-demo-2026 (scrypt).
-  INSERT INTO account (id, "accountId", "providerId", issuer, "userId", password, "createdAt", "updatedAt")
-    VALUES ('akcio-demo-s4-organizer-credential', v_owner, 'credential', 'local:credential', v_owner,
-      '30cd69e654286678fd6bf676d54ad723:79ff45534b1bc181e1b2399b4105719e77ac4e72930e2aedae210d913630f7a2e9892b4de3b2bbc14cc77cb6e5d0b64055e0b7219be2eb0f7a4ea26698351726',
-      now_ts, now_ts);
+  -- No credential account: the demo organizer has no password until someone
+  -- sets one through the password reset e-mail, so no known password is stored.
   INSERT INTO organization (id, name, "ownerId", "updatedAt")
     VALUES (v_org, 'Spolek Lípa', v_owner, now_ts);
   INSERT INTO organization_member ("organizationId", "userId", role)

@@ -19,12 +19,20 @@ import {
 } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 
+/** What a room change is refused for when the confirmed participants would not fit (#560). */
+const FIT_RULES =
+  '409 `capacity_below_confirmed` or `incompatible_rooms` when the confirmed ' +
+  'participants of a term would no longer fit its rooms as the accommodation ' +
+  'rules split them, with every such term in `conflicts` (`reason` ' +
+  '`capacity` or `incompatible_rooms`); nothing is saved then. 409 ' +
+  '`term_changed` when the terms kept changing during the check, 503 ' +
+  '`check_unavailable` when the check did not finish.';
+
 const CAPACITY_RULES =
   '409 `room_label_taken` for a label already used in the event (ignoring ' +
-  'case and outer spaces), 409 `capacity_below_confirmed` when a term would ' +
-  'drop below its confirmed participants, listing every such term in ' +
-  '`conflicts` (nothing is saved then), 400 ' +
-  '`term_unknown` for a term of another event. Returns the rooms overview.';
+  'case and outer spaces). ' +
+  FIT_RULES +
+  ' 400 `term_unknown` for a term of another event. Returns the rooms overview.';
 
 @ApiTags('rooms')
 @ApiCookieAuth('better-auth.session_token')
@@ -89,8 +97,7 @@ export class RoomsController {
   @ApiOperation({
     summary: 'Remove a room',
     description:
-      '409 `capacity_below_confirmed` when a term would drop below its ' +
-      'confirmed participants (the room is kept). Returns the rooms overview.',
+      FIT_RULES + ' The room is kept then. Returns the rooms overview.',
   })
   async remove(
     @User() user: Identity,

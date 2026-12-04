@@ -115,6 +115,25 @@ export class LockedRooms {
     return true;
   }
 
+  /**
+   * Whether the terms are still at the input versions a check read (#560).
+   * The term rows are locked, and every write of a term's input locks its row
+   * first, so the versions cannot move until this transaction ends.
+   */
+  async isAtVersions(versions: ReadonlyMap<string, number>): Promise<boolean> {
+    if (versions.size === 0) return true;
+    const states = await this.tx.accommodationTermState.findMany({
+      where: { termId: { in: [...versions.keys()] } },
+      select: { termId: true, inputVersion: true },
+    });
+    const now = new Map(
+      states.map((state) => [state.termId, state.inputVersion]),
+    );
+    return [...versions].every(
+      ([termId, version]) => (now.get(termId) ?? 0) === version,
+    );
+  }
+
   // Not a nested write: Prisma cannot fill the composite (roomId, eventId) key.
   private async setAvailability(
     roomId: string,
@@ -133,6 +152,19 @@ export class LockedRooms {
 @Injectable()
 export class RoomsRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * The input version of every term of the event that has one; a term
+   * without a state row is at 0. Read before a check, so whatever changes
+   * after it shows up under the lock (#560).
+   */
+  async termVersions(eventId: string): Promise<Map<string, number>> {
+    const states = await this.prisma.accommodationTermState.findMany({
+      where: { eventId },
+      select: { termId: true, inputVersion: true },
+    });
+    return new Map(states.map((state) => [state.termId, state.inputVersion]));
+  }
 
   /** Null when the event is not in an organization of the caller (S2-03). */
   async findOverview(scope: EventScope): Promise<RoomsOverviewModel | null> {

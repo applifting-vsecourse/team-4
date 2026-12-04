@@ -36,17 +36,19 @@ async function main(): Promise<void> {
   // Configure API prefix for all routes
   app.setGlobalPrefix('api');
 
-  // Setup Swagger API documentation at /api/docs
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle(config.name)
-    .setDescription(config.description)
-    .setVersion(config.version)
-    .addServer('/api')
-    .addCookieAuth('better-auth.session_token')
-    .build();
+  // Swagger UI and its JSON document at /api/docs, outside production only.
+  if (config.isDevelopmentLike) {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle(config.name)
+      .setDescription(config.description)
+      .setVersion(config.version)
+      .addServer('/api')
+      .addCookieAuth('better-auth.session_token')
+      .build();
 
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('api/docs', app, document);
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   // Print debug information for development purposes
   if (config.nodeEnv !== 'production') {
@@ -64,4 +66,7 @@ async function main(): Promise<void> {
 }
 
 // Execute the main function
-main().catch((error) => console.error('Application error:', error));
+main().catch((error) => {
+  console.error('Application error:', error);
+  process.exit(1);
+});

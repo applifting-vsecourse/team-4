@@ -85,3 +85,25 @@ export const findCapacityShortfalls = (
       term.capacity < (previous.get(term.id) ?? 0),
   );
 };
+
+/**
+ * The terms in which a room loses beds or its availability: the only terms
+ * whose confirmed participants a room change can stop fitting (#560). Added
+ * beds, a new room or a new label cannot.
+ */
+export const shrunkTerms = (
+  before: RoomTermSetting[],
+  after: RoomTermSetting[],
+): string[] =>
+  before
+    .filter((old) => {
+      if (!old.isAvailable) return false;
+      const next = after.find((term) => term.termId === old.termId);
+      return (
+        !next ||
+        !next.isAvailable ||
+        next.baseBeds < old.baseBeds ||
+        next.extraBeds < old.extraBeds
+      );
+    })
+    .map((term) => term.termId);

@@ -17,6 +17,7 @@ import {
 import { NO_QUESTIONS } from "@/features/registrations/fixtures/questions"
 import {
   CANCEL_ALL_SUMMARY,
+  HEALTH_CLEARED_SUMMARY,
   makeChangePreview,
   makeOwnChange,
 } from "@/features/registrations/fixtures/registrationChanges"
@@ -205,6 +206,38 @@ export const RequestApproved: Story = {
   },
 }
 
+/** A cleared health note: the history says so, never what it said (#561). */
+export const HealthClearedInHistory: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...registrationHandlers.ownRegistration({
+        ...OWN_REGISTRATION,
+        needs: { ...OWN_REGISTRATION.needs, health: "" },
+      }),
+      ...registrationHandlers.ownChanges([
+        makeOwnChange({
+          status: "applied",
+          kinds: ["data"],
+          summary: HEALTH_CLEARED_SUMMARY,
+          decidedAt: "2027-03-12T08:30:00.000Z",
+        }),
+      ]),
+    )
+  },
+  play: async ({ canvas }) => {
+    const history = within(
+      (await canvas.findByText("Historie změn")).closest<HTMLElement>('[data-slot="card"]')!,
+    )
+    await userEvent.click(history.getByRole("button", { name: "Původní a nové hodnoty" }))
+    const row = (await history.findByText("Zdravotní omezení")).closest("tr")!
+    await expect(row).toHaveTextContent("Uvedeno")
+    await expect(row).toHaveTextContent("Smazáno")
+    await expect(canvas.queryByText(/inhalátor/)).not.toBeInTheDocument()
+    // Closed again: the comparison table overflows the narrow aside.
+    await userEvent.click(history.getByRole("button", { name: "Původní a nové hodnoty" }))
+  },
+}
+
 export const RequestRejected: Story = {
   beforeEach: ({ msw }) => {
     msw.use(
@@ -389,7 +422,9 @@ export const Overpaid: Story = {
   play: async ({ canvas }) => {
     await showsText(/O naložení s přeplatkem se domluvte s organizátorem/)
     const status = canvas.getByRole("region", { name: "Stav platby" })
-    await expect(within(status).getByText("Přeplatek")).toBeVisible()
+    await expect(
+      within(status).getByText("Přeplatek", { selector: 'span[data-slot="badge"]' }),
+    ).toBeVisible()
     await expect(within(status).getByText("500 Kč")).toBeVisible()
     await expect(canvas.queryByText("Zbývá zaplatit")).not.toBeInTheDocument()
   },
@@ -437,9 +472,11 @@ export const RegistrationCancelled: Story = {
     await showsText("Odhlášená přihláška")
     await showsText("Účast zrušena")
     await showsText(/O naložení s přeplatkem se domluvte s organizátorem/)
-    // What was paid stays as an overpayment, so the red card shows even here.
+    // What was paid stays as an overpayment, so the amber card shows even here.
     const status = context.canvas.getByRole("region", { name: "Stav platby" })
-    await expect(within(status).getByText("Přeplatek")).toBeVisible()
+    await expect(
+      within(status).getByText("Přeplatek", { selector: 'span[data-slot="badge"]' }),
+    ).toBeVisible()
     await expect(within(status).getByText("2 000 Kč")).toBeVisible()
     await expect(context.canvas.queryByText(/Předběžná cena/)).not.toBeInTheDocument()
     await expect(

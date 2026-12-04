@@ -22,6 +22,10 @@ export const paymentStateSchema = z.enum(["none", "unpaid", "partial", "paid", "
 
 export type PaymentState = z.infer<typeof paymentStateSchema>
 
+/** Organizer-facing URL filters; `owing` groups the API's unpaid and partial states. */
+export const paymentFilterSchema = z.enum(["none", "owing", "paid", "overpaid"])
+export type PaymentFilter = z.infer<typeof paymentFilterSchema>
+
 const registrationTermSchema = z.object({
   termId: z.string().uuid(),
   label: z.string(),
@@ -150,7 +154,7 @@ export type EventToDo = z.infer<typeof eventToDoSchema>
 export const registrationFilterSchema = z.object({
   termId: z.string().uuid().optional().catch(undefined),
   status: activeParticipationStatusSchema.optional().catch(undefined),
-  payment: paymentStateSchema.optional().catch(undefined),
+  payment: paymentFilterSchema.optional().catch(undefined),
   q: z.string().max(120).optional().catch(undefined),
 })
 

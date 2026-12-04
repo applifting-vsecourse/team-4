@@ -283,6 +283,37 @@ export const RoomSaveFailed: Story = {
 }
 
 /** Fewer beds than confirmed participants: refused, with the terms affected. */
+/** The beds add up, but the confirmed participants cannot be split into the rooms (#560). */
+export const IncompatibleRooms: Story = {
+  args: { url: roomsUrl },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...failOn("put", `${ROOMS}/:roomId`, 409, {
+        code: "incompatible_rooms",
+        conflicts: [
+          {
+            termId: JULY!.id,
+            termLabel: JULY!.label,
+            proposedCapacity: 23,
+            confirmedParticipants: 23,
+            reason: "incompatible_rooms",
+          },
+        ],
+      }),
+    )
+  },
+  play: async ({ canvas }) => {
+    const dialog = await openDialog(canvas, "Upravit pokoj Chatka 1")
+    await userEvent.click(within(dialog).getByRole("button", { name: "Uložit" }))
+    await showsText("Změnu nelze uložit")
+    await showsText(
+      `Potvrzení účastníci by se po změně do pokojů nevešli: ${JULY!.label} (podle pravidel ubytování je nelze rozdělit do pokojů)`,
+    )
+    // The dialog stays open with the values entered.
+    await expect(within(dialog).getByRole("button", { name: "Uložit" })).toBeVisible()
+  },
+}
+
 export const BelowConfirmed: Story = {
   args: { url: roomsUrl },
   beforeEach: ({ msw }) => {
