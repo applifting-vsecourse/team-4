@@ -82,4 +82,13 @@ export class Config {
   @Env('SMTP_PASSWORD')
   @IsOptional()
   readonly smtpPassword?: string;
+
+  /**
+   * Development and tests only. Fails closed: an unset or unknown NODE_ENV
+   * counts as production, so API docs stay unregistered and the mailer
+   * refuses the console transport.
+   */
+  get isDevelopmentLike(): boolean {
+    return this.nodeEnv === 'development' || this.nodeEnv === 'test';
+  }
 }

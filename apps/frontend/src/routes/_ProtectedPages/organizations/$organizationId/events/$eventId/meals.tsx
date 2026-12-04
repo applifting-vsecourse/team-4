@@ -61,6 +61,7 @@ function MealsPage() {
                 organizationId={organizationId}
                 eventId={eventId}
                 termId={termId}
+                eventName={event.name}
               />
             </AccommodationTermTabs>
           </div>

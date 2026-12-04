@@ -9,7 +9,9 @@ import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { PageSection } from "@/components/PageSection"
 import { ParticipationBadge } from "@/components/ParticipationBadge"
+import { PaymentStateBadge } from "@/components/PaymentStateBadge"
 import { RefreshButton } from "@/components/RefreshButton"
+import { RegistrationCell, RegistrationNameCell } from "@/components/RegistrationRowLink"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -36,13 +38,8 @@ import {
   type RegistrationFilter,
   type RegistrationSummary,
 } from "@/features/registrations/api/eventRegistrationSchemas"
-import { PaymentStateBadge } from "@/features/registrations/components/PaymentStateBadge"
 import { RecordPaymentDialog } from "@/features/registrations/components/RecordPaymentDialog"
 import { RegistrationFilters } from "@/features/registrations/components/RegistrationFilters"
-import {
-  RegistrationCell,
-  RegistrationNameCell,
-} from "@/features/registrations/components/RegistrationRowLink"
 
 type ListTerm = { id: string; label: string; capacity?: number }
 
@@ -160,13 +157,19 @@ function RegistrationsResult({
   const [payment, setPayment] = useState<{ registrationId: string; trigger: HTMLElement | null }>()
   const [isPaying, setIsPaying] = useState(false)
   const normalizedQuery = normalizeSearch(filter.q)
-  const shown = normalizedQuery
-    ? registrations.filter((registration) =>
-        normalizeSearch(
-          `${registration.firstName} ${registration.lastName} ${registration.email}`,
-        ).includes(normalizedQuery),
-      )
-    : registrations
+  const shown = registrations.filter((registration) => {
+    const doesMatchQuery =
+      !normalizedQuery ||
+      normalizeSearch(
+        `${registration.firstName} ${registration.lastName} ${registration.email}`,
+      ).includes(normalizedQuery)
+    const doesMatchPayment =
+      !filter.payment ||
+      (filter.payment === "owing"
+        ? registration.balanceMinor > 0
+        : registration.paymentState === filter.payment)
+    return doesMatchQuery && doesMatchPayment
+  })
   const isFiltered = Boolean(filter.termId ?? filter.status ?? filter.payment ?? normalizedQuery)
 
   // One group per term; a registration appears in each of its terms. Under a

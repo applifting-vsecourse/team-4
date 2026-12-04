@@ -1,3 +1,4 @@
+import { PaymentStateBadge } from "@/components/PaymentStateBadge"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -94,9 +95,8 @@ const ROOMS = [
 ]
 
 const PAYMENTS = [
-  { label: "Zaplaceno", count: 19, variant: "success" },
-  { label: "Částečně", count: 8, variant: "warning" },
-  { label: "Nezaplaceno", count: 12, variant: "secondary" },
+  { state: "paid", count: 19 },
+  { state: "partial", count: 20 },
 ] as const
 
 /** Step 3: rooms filled bed by bed, and the money still to come. */
@@ -143,10 +143,12 @@ export function RoomsPaymentsDemo() {
           </div>
           <ul className="flex flex-wrap gap-1.5">
             {PAYMENTS.map((payment) => (
-              <li key={payment.label}>
-                <Badge variant={payment.variant}>
-                  {payment.label} {payment.count}
-                </Badge>
+              <li
+                key={payment.state}
+                className="flex items-center gap-1.5"
+              >
+                <PaymentStateBadge state={payment.state} />
+                <span className="font-mono text-sm tabular-nums">{payment.count}</span>
               </li>
             ))}
           </ul>

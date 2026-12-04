@@ -47,8 +47,11 @@ export type ChangeProposal = {
   firstName?: string;
   lastName?: string;
   phone?: string;
-  /** Transport, diet and health as a whole (F63); "" or empty clears a part. */
-  needs?: RegistrationNeeds;
+  /**
+   * Transport, diet and health as a whole (F63); "" or empty clears a part.
+   * Health left out stays as it is: a stored proposal never holds its text.
+   */
+  needs?: ProposedNeeds;
   /** Null clears the answer back to "not answered" (F64). */
   gender?: Gender | null;
   /**
@@ -112,18 +115,55 @@ export type Money = {
   balanceMinor: number;
 };
 
-/** The needs before and after; they change as one block (F63). */
+/** Transport and diet: the needs a change compares and keeps in its history. */
+export type ChangeNeeds = Omit<RegistrationNeeds, 'health'>;
+
+/** The needs a proposal sends; without `health` the health text stays. */
+export type ProposedNeeds = ChangeNeeds & { health?: string };
+
+/** The needs before and after, without health; they change as one block (F63). */
 export type NeedsChange = {
-  original: RegistrationNeeds;
-  proposed: RegistrationNeeds;
+  original: ChangeNeeds;
+  proposed: ChangeNeeds;
 };
+
+/**
+ * How the health text changed. The history keeps only this, never the text:
+ * a cleared note is gone from the registration and from every change (#561).
+ */
+export type HealthChange = 'added' | 'changed' | 'cleared';
+
+/** Transport and diet of the needs, field by field, so no health text can pass. */
+export const changeNeedsOf = (needs: ProposedNeeds): ChangeNeeds => ({
+  transportThere: needs.transportThere,
+  transportThereNote: needs.transportThereNote,
+  transportBack: needs.transportBack,
+  transportBackNote: needs.transportBackNote,
+  hasNoDietRestriction: needs.hasNoDietRestriction,
+  diet: [...needs.diet],
+  dietNote: needs.dietNote,
+});
+
+const healthChangeOf = (
+  original: string,
+  proposed: string,
+): HealthChange | null =>
+  original === proposed
+    ? null
+    : !original
+      ? 'added'
+      : !proposed
+        ? 'cleared'
+        : 'changed';
 
 export type ChangeSummary = {
   values: ChangedValue[];
   /** Absent in summaries stored before questions existed. */
   answers?: AnswerChange[];
-  /** Null when the needs stay as they are. */
+  /** Null when transport and diet stay as they are. */
   needs: NeedsChange | null;
+  /** Null when the health text stays; absent in summaries stored before #561. */
+  health?: HealthChange | null;
   terms: PlannedTerm[];
   original: Money;
   proposed: Money;
@@ -140,7 +180,13 @@ export type ChangePlan = {
   kinds: ChangeKind[];
   summary: ChangeSummary;
   moves: PlannedMove[];
+  /** Whether the rest of the change waits for the organizer; health never does. */
   requiresApproval: boolean;
+  /**
+   * The new health text, saved at once whether or not the rest waits for
+   * approval; null when it stays. Never stored with the change (#561).
+   */
+  health: string | null;
 };
 
 /**
@@ -388,17 +434,32 @@ export const planChange = (
     requiresComplete:
       checksAnswers && proposal.moves.length + addedIds.length > 0,
   });
+  // Health is compared on its own: it is saved at once and kept out of the
+  // history, while transport and diet follow the rest of the change (#561).
+  const current = changeNeedsOf(subject.needs);
+  const proposedNeeds =
+    proposal.needs === undefined
+      ? undefined
+      : changeNeedsOf(normalizeNeeds({ ...proposal.needs, health: '' }));
   const needs: NeedsChange | null =
-    proposal.needs !== undefined && !sameNeeds(subject.needs, proposal.needs)
-      ? { original: subject.needs, proposed: normalizeNeeds(proposal.needs) }
+    proposedNeeds !== undefined &&
+    !sameNeeds({ ...current, health: '' }, { ...proposedNeeds, health: '' })
+      ? { original: current, proposed: proposedNeeds }
       : null;
   if (needs && clearsTransport(needs.original, needs.proposed))
     throw new InvalidChangeError('transport_required');
-  // Names, phone, gender, answers and needs belong to the whole registration.
+  const proposedHealth = proposal.needs?.health?.trim();
+  const health =
+    proposedHealth === undefined
+      ? null
+      : healthChangeOf(subject.needs.health, proposedHealth);
+  // Names, phone, gender, answers, transport and diet belong to the whole
+  // registration and wait for approval like the terms do.
   const changesData =
     values.length > 0 || needs !== null || answerChanges.length > 0;
   if (
     !changesData &&
+    health === null &&
     cancelled.size + proposal.moves.length + addedIds.length === 0
   ) {
     throw new InvalidChangeError('no_change');
@@ -485,7 +546,7 @@ export const planChange = (
 
   const releasedAll = after.every((term) => term.status === 'cancelled');
   const kinds: ChangeKind[] = [];
-  if (changesData) kinds.push('data');
+  if (changesData || health !== null) kinds.push('data');
   if (moves.length > 0) kinds.push('move');
   if (addedIds.length > 0) kinds.push('add_terms');
   if (cancelled.size > 0)
@@ -496,10 +557,12 @@ export const planChange = (
     moves,
     requiresApproval:
       mode !== 'organizer' && requiresApproval(approvalDays, affected, now),
+    health: health === null ? null : (proposedHealth as string),
     summary: {
       values,
       answers: answerChanges,
       needs,
+      health,
       terms: [...planned.values()].sort(
         (a, b) =>
           a.startDate.localeCompare(b.startDate) ||

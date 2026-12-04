@@ -19,7 +19,7 @@ export function ThemeSwitcher() {
         <ActionTooltip label="Změnit motiv">
           <Button
             variant="ghost"
-            size="icon"
+            size="icon-round"
             aria-label="Toggle theme"
           >
             <IconSun className="size-4 dark:hidden" />

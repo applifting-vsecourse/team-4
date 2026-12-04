@@ -108,8 +108,8 @@ export const hasTransport = (needs: RegistrationNeeds): boolean =>
 
 /** A way that was chosen is changed, never cleared (S5-03). */
 export const clearsTransport = (
-  original: RegistrationNeeds,
-  proposed: RegistrationNeeds,
+  original: Pick<RegistrationNeeds, 'transportThere' | 'transportBack'>,
+  proposed: Pick<RegistrationNeeds, 'transportThere' | 'transportBack'>,
 ): boolean =>
   (original.transportThere !== null && proposed.transportThere === null) ||
   (original.transportBack !== null && proposed.transportBack === null);

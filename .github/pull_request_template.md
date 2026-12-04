@@ -12,4 +12,4 @@
 
 ## Screenshots
 
-<!-- If the UI changed -->
+<!-- If the UI changed: WebP images from the running app, see CLAUDE.md > PRs handling -->

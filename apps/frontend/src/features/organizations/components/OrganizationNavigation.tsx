@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge"
 export function OrganizationNavigation({ organizationId }: { organizationId?: string }) {
   return (
     <nav aria-label="Navigace organizace a akce">
-      <ul className="flex flex-wrap gap-1">
+      <ul className="flex flex-wrap gap-0.5">
         {organizationId ? (
           <>
             <li>

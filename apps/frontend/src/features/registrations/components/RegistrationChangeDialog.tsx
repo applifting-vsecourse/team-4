@@ -59,6 +59,8 @@ export type RegistrationChangeDialogProps = {
   isApprovalNewlyRequired?: boolean
   /** Terms or payments are affected, so the financial settlement is mentioned. */
   hasFinancialImpact?: boolean
+  /** The health note changes: it is saved at once, even when the rest waits (#561). */
+  isHealthChanged?: boolean
   release?: ReleaseConsent
   added?: AddedTerms
   errorMessage?: string
@@ -94,6 +96,7 @@ export function RegistrationChangeDialog({
   isApprovalRequired = false,
   isApprovalNewlyRequired = false,
   hasFinancialImpact = false,
+  isHealthChanged = false,
   release,
   added,
   errorMessage,
@@ -111,6 +114,7 @@ export function RegistrationChangeDialog({
   const [consent, setConsent] = useState({ key: releaseKey, isGiven: release?.isGiven ?? false })
   const isReleaseConsentGiven = consent.key === releaseKey && consent.isGiven
   const isRequest = isApprovalRequired || isApprovalNewlyRequired
+  const healthNow = isHealthChanged ? " Zdravotní omezení se uloží hned, bez schválení." : ""
   const confirmLabel = isRequest
     ? "Odeslat žádost o schválení"
     : isCancellation
@@ -151,12 +155,12 @@ export function RegistrationChangeDialog({
           {isApprovalNewlyRequired ? (
             <Notice
               tone="info"
-              title="Mezitím začalo platit schvalování změn. Změnu můžete odeslat jen jako žádost."
+              title={`Mezitím začalo platit schvalování změn. Změnu můžete odeslat jen jako žádost.${healthNow}`}
             />
           ) : isApprovalRequired ? (
             <Notice
               tone="info"
-              title="Změnu musí schválit organizátor. Do té doby platí současná přihláška."
+              title={`Změnu musí schválit organizátor. Do té doby platí současná přihláška.${healthNow}`}
             />
           ) : null}
 

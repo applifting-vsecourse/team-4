@@ -1,11 +1,12 @@
 import { formatDateRange, formatMoney } from '@/core/email/templates/format';
 import { ResultEventPayload } from '@/modules/accommodation/domain/term-decision';
 import { ParticipationStatus } from '@/modules/registrations/domain/registration';
-import { ChangeSummary } from '@/modules/registrations/domain/registration-change';
 import {
-  RegistrationNeeds,
-  TransportDirection,
-} from '@/modules/registrations/domain/registration-needs';
+  ChangeNeeds,
+  ChangeSummary,
+  HealthChange,
+} from '@/modules/registrations/domain/registration-change';
+import { TransportDirection } from '@/modules/registrations/domain/registration-needs';
 
 /** The saved event a participant e-mail reports (F45-1). */
 export type ParticipantUpdateReason =
@@ -118,7 +119,7 @@ const FIELD_LABELS: Record<string, string> = {
 
 const transportText =
   (direction: TransportDirection) =>
-  (needs: RegistrationNeeds): string => {
+  (needs: ChangeNeeds): string => {
     const choice =
       direction === 'there' ? needs.transportThere : needs.transportBack;
     const note =
@@ -132,7 +133,7 @@ const transportText =
     );
   };
 
-const dietText = (needs: RegistrationNeeds): string =>
+const dietText = (needs: ChangeNeeds): string =>
   [
     needs.hasNoDietRestriction
       ? 'Bez omezení'
@@ -148,18 +149,24 @@ const HEALTH_GIVEN = 'Uvedeno (text je jen v aplikaci)';
 const HEALTH_UPDATED =
   'Zdravotní údaje byly aktualizovány (text je jen v aplikaci)';
 
-const healthChange = (
-  original: string,
-  proposed: string,
-): UpdateChange | null => {
-  if (original === proposed) return null;
-  const given = (health: string): string =>
-    health ? HEALTH_GIVEN : NOT_PROVIDED;
-  return {
+// The history keeps only how the note changed (#561), so a cleared note is
+// reported as removed, without the text it had.
+const HEALTH_ROWS: Record<HealthChange, UpdateChange> = {
+  added: {
     label: 'Zdravotní omezení',
-    original: given(original),
-    proposed: original && proposed ? HEALTH_UPDATED : given(proposed),
-  };
+    original: NOT_PROVIDED,
+    proposed: HEALTH_GIVEN,
+  },
+  changed: {
+    label: 'Zdravotní omezení',
+    original: HEALTH_GIVEN,
+    proposed: HEALTH_UPDATED,
+  },
+  cleared: {
+    label: 'Zdravotní omezení',
+    original: 'Uvedeno',
+    proposed: 'Smazáno',
+  },
 };
 
 const TERM_STATUS_LABELS: Record<ParticipationStatus, string> = {
@@ -177,7 +184,10 @@ const TERM_STATUS_LABELS: Record<ParticipationStatus, string> = {
 export const changedValues = (
   summary: Pick<ChangeSummary, 'values'> &
     Partial<
-      Pick<ChangeSummary, 'answers' | 'terms' | 'original' | 'proposed'>
+      Pick<
+        ChangeSummary,
+        'answers' | 'health' | 'terms' | 'original' | 'proposed'
+      >
     > & {
       needs?: ChangeSummary['needs'];
     },
@@ -211,9 +221,8 @@ export const changedValues = (
       const proposed = format(needs.proposed);
       if (original !== proposed) rows.push({ label, original, proposed });
     }
-    const health = healthChange(needs.original.health, needs.proposed.health);
-    if (health) rows.push(health);
   }
+  if (summary.health) rows.push({ ...HEALTH_ROWS[summary.health] });
   for (const answer of summary.answers ?? []) {
     rows.push({
       label: answer.question,

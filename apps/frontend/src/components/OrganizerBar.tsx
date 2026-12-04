@@ -36,7 +36,8 @@ export function OrganizerBar({ switchers, actions, navigation }: OrganizerBarPro
         <div className="flex min-w-0 flex-1 items-center gap-1">{switchers}</div>
         <div className="flex shrink-0 items-center gap-1">{actions}</div>
       </div>
-      <div className="mx-auto w-full max-w-440 px-6 pb-3">{navigation}</div>
+      {/* Each navigation item adds px-3, aligning its icon with the brand's px-6 inset. */}
+      <div className="mx-auto w-full max-w-440 px-3 pb-3">{navigation}</div>
     </header>
   )
 }

@@ -46,13 +46,14 @@ test("an overpayment shows as Přeplatek in the detail and, without a reload, in
   const balance = page
     .getByRole("region", { name: "Tabulka sald přihlášek" })
     .getByRole("row", { name: new RegExp(anna.firstName) })
-  await expect(balance).toContainText("Nezaplaceno")
+  await expect(balance).toContainText("K doplacení")
+  await page.getByRole("tab", { name: "Přijaté platby" }).click()
   await expect(page.getByText("Zatím žádné přijaté platby")).toBeVisible()
 
   // The list and the overview are loaded before the payment, so they have to catch up afterwards.
   await page.goto(registrationsUrl(event))
   const row = page.getByRole("row", { name: new RegExp(anna.firstName) })
-  await expect(row).toContainText("Nezaplaceno")
+  await expect(row).toContainText("K doplacení")
   await page.getByRole("link", { name: annaLink }).click()
 
   await recordPayment(page, "1200")
@@ -66,6 +67,7 @@ test("an overpayment shows as Přeplatek in the detail and, without a reload, in
     .getByRole("link", { name: "Platby" })
     .click()
   await expect(balance).toHaveText(/[-−]\s*200\s*Kč$/)
+  await page.getByRole("tab", { name: "Přijaté platby" }).click()
   const payments = page.getByRole("region", { name: "Tabulka přijatých plateb" })
   await expect(payments.getByRole("row", { name: new RegExp(anna.firstName) })).toContainText(
     "1 200 Kč",
@@ -103,6 +105,18 @@ test("received payments of the event are sorted by the chosen column", async ({
   }
 
   await page.goto(`/organizations/${event.organizationId}/events/${event.eventId}/payments`)
+  await page.getByRole("tab", { name: "Přijaté platby" }).click()
+  await expect(page).toHaveURL(/tab=payments/)
+  await page.goBack()
+  await expect(page.getByRole("tab", { name: "Přihlášky" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  )
+  await page.goForward()
+  await expect(page.getByRole("tab", { name: "Přijaté platby" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  )
   const payments = page.getByRole("region", { name: "Tabulka přijatých plateb" })
   const names = () => payments.getByRole("row").filter({ has: page.getByRole("link") })
   const dateHeader = payments.getByRole("columnheader", { name: /Datum/ })

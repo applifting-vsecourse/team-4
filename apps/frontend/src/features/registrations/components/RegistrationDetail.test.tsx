@@ -172,7 +172,7 @@ describe("RegistrationDetail", () => {
       variableSymbol: null,
       payments: [],
     })
-    expect(screen.queryByText("Bez povinnosti")).not.toBeInTheDocument()
+    expect(screen.getByText("Nevyžadována")).toBeInTheDocument()
     expect(screen.queryByText("Celkem k úhradě")).not.toBeInTheDocument()
     expect(screen.queryByText("Zbývá zaplatit")).not.toBeInTheDocument()
     expect(screen.queryByText("Datum připomenutí platby")).not.toBeInTheDocument()

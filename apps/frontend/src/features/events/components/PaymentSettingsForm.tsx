@@ -1,6 +1,6 @@
-import { useEffect } from "react"
+import { useMemo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { useForm, type FieldErrors } from "react-hook-form"
 import { z } from "zod"
 
 import { FormError } from "@/components/FormError"
@@ -89,26 +89,24 @@ export function PaymentSettingsForm({
   fieldError,
   onSubmit,
 }: PaymentSettingsFormProps) {
+  // The parent keeps the refusal in state, so the object only changes with a new refusal.
+  const refused = useMemo<FieldErrors<PaymentSettingsFormValues> | undefined>(
+    () =>
+      fieldError
+        ? { [fieldError.field]: { type: "server", message: fieldError.message } }
+        : undefined,
+    [fieldError],
+  )
+  // `values` follows the persisted settings and resets only when their content
+  // changes, so a refetch with the same data never overwrites what is typed.
   const form = useForm<PaymentSettingsFormValues>({
     resolver: zodResolver(schema),
     defaultValues: initialValues,
+    values: initialValues,
+    errors: refused,
   })
-  const { setError, reset } = form
   // A failed save leaves the form dirty, so the organizer can retry it.
   const canSave = form.formState.isDirty
-
-  // Follow the persisted settings when they change. A refetch with the same
-  // data keeps the key, so it never overwrites what is being typed.
-  const savedKey = JSON.stringify(initialValues)
-  useEffect(() => {
-    reset(JSON.parse(savedKey) as PaymentSettingsFormValues)
-  }, [savedKey, reset])
-
-  useEffect(() => {
-    if (fieldError) {
-      setError(fieldError.field, { type: "server", message: fieldError.message })
-    }
-  }, [fieldError, setError])
 
   const submit = (values: PaymentSettingsFormValues) =>
     onSubmit({

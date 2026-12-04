@@ -1,3 +1,4 @@
+import { RegistrationCell, RegistrationNameCell } from "@/components/RegistrationRowLink"
 import {
   Table,
   TableBody,
@@ -15,6 +16,8 @@ type TravellersTableProps = {
   containerLabel?: string
   /** On paper: fixed columns, no scrolling. */
   isPrint?: boolean
+  /** On screen: the whole row opens the registration, as in the registration list (S5-T07-4). */
+  registrationOf?: { organizationId: string; eventId: string }
 }
 
 // Who travels by the shared transport: name, phone and the note for this
@@ -23,6 +26,7 @@ export function TravellersTable({
   travellers,
   containerLabel,
   isPrint = false,
+  registrationOf,
 }: TravellersTableProps) {
   return (
     <Table
@@ -31,21 +35,45 @@ export function TravellersTable({
     >
       <TableHeader>
         <TableRow>
-          <TableHead>Jméno</TableHead>
+          <TableHead>Cestující společnou dopravou</TableHead>
           <TableHead>Telefon</TableHead>
           <TableHead>Poznámka</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {travellers.map((traveller) => (
-          <TableRow key={traveller.registrationId}>
-            <TableCell>
-              {traveller.lastName} {traveller.firstName}
-            </TableCell>
-            <TableCell className="whitespace-nowrap">{formatPhone(traveller.phone)}</TableCell>
-            <TableCell className="whitespace-normal">{traveller.note}</TableCell>
-          </TableRow>
-        ))}
+        {travellers.map((traveller) => {
+          const phone = formatPhone(traveller.phone)
+          if (registrationOf) {
+            const link = { ...registrationOf, registrationId: traveller.registrationId }
+            return (
+              <TableRow key={traveller.registrationId}>
+                {/* A long name or note wraps instead of pushing the phone out of view. */}
+                <RegistrationNameCell
+                  link={link}
+                  firstName={traveller.firstName}
+                  lastName={traveller.lastName}
+                  canWrap
+                />
+                <RegistrationCell link={link}>{phone}</RegistrationCell>
+                <RegistrationCell
+                  link={link}
+                  canWrap
+                >
+                  <span className="wrap-break-word">{traveller.note}</span>
+                </RegistrationCell>
+              </TableRow>
+            )
+          }
+          return (
+            <TableRow key={traveller.registrationId}>
+              <TableCell className="whitespace-normal">
+                {traveller.lastName} {traveller.firstName}
+              </TableCell>
+              <TableCell className="whitespace-nowrap">{phone}</TableCell>
+              <TableCell className="wrap-break-word whitespace-normal">{traveller.note}</TableCell>
+            </TableRow>
+          )
+        })}
       </TableBody>
     </Table>
   )

@@ -8,8 +8,9 @@
 // application's own validation and limits apply. `upload` first
 // removes the event's current photos, so every run ends in the same state.
 //
-// Environment (optional): DEMO_URL (default: production), DEMO_EMAIL,
-// DEMO_PASSWORD (default: the demo organizer from README.md).
+// Environment: DEMO_URL (optional, default: production), DEMO_EMAIL (optional),
+// DEMO_PASSWORD (the demo organizer's password; set it first through
+// the password reset e-mail, see README.md).
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +19,7 @@ const BASE_URL = (
   process.env.DEMO_URL ?? 'https://team-4.vsepractical.applifting.dev'
 ).replace(/\/$/, '');
 const EMAIL = process.env.DEMO_EMAIL ?? 'team4vse@seznam.cz';
-const PASSWORD = process.env.DEMO_PASSWORD ?? 'akcio-demo-2026';
+const PASSWORD = process.env.DEMO_PASSWORD;
 const PHOTOS_DIR = join(dirname(fileURLToPath(import.meta.url)), 'photos');
 
 // Demo event name (demo-create.sql) → folder in ./photos. Files upload in
@@ -33,6 +34,10 @@ const EVENTS = {
 const command = process.argv[2];
 if (command !== 'upload' && command !== 'delete') {
   console.error('Usage: node demo-photos.mjs <upload|delete>');
+  process.exit(1);
+}
+if (!PASSWORD) {
+  console.error('DEMO_PASSWORD is required.');
   process.exit(1);
 }
 
