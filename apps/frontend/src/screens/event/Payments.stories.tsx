@@ -758,7 +758,10 @@ export const Paired: Story = {
     await userEvent.type(within(dialog).getByLabelText("Důvod přiřazení"), "Platila sestra")
     await submitDialog(dialog, "Přiřadit")
     await showsText("Transakce přiřazena k přihlášce Anna Nováková")
-    await expect(canvas.getByRole("tab", { name: "Nespárované transakce (2)" })).toBeVisible()
+    // The count follows the queue's reload, which can finish after the toast.
+    await expect(
+      await canvas.findByRole("tab", { name: "Nespárované transakce (2)" }, { timeout: 5000 }),
+    ).toBeVisible()
     const table = canvas.getByRole("region", { name: "Tabulka nespárovaných transakcí" })
     await waitFor(() => expect(within(table).queryByText("Petra Svobodová")).toBeNull())
     const summary = canvas.getByRole("region", { name: "Souhrn plateb celé akce" })
