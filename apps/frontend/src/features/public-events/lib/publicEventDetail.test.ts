@@ -41,7 +41,7 @@ describe("toPublicEventDetail", () => {
     )
   })
 
-  it("spans the event from the first start to the last end and prices it from the cheapest term", () => {
+  it("counts several terms instead of spanning them and prices it from the cheapest term", () => {
     const second = {
       id: "0190c0de-0000-7000-8000-000000000102",
       label: "Víkend",
@@ -50,7 +50,8 @@ describe("toPublicEventDetail", () => {
       priceMinor: 120_000,
     }
     const detail = toPublicEventDetail("abc", { ...EVENT, terms: [...EVENT.terms, second] })
-    expect(detail.dates).toBe("26. 6. – 17. 7. 2027")
+    // A range from the first to the last term would read as one continuous stay.
+    expect(detail.dates).toBe("2 termíny")
     expect(detail.priceFrom?.amount.replace(/\s/g, " ")).toBe("1 200 Kč")
     expect(detail.priceFrom?.isRange).toBe(true)
 

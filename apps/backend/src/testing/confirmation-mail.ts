@@ -2,6 +2,7 @@ import {
   InlineImage,
   SendResult,
 } from '@/core/email/interfaces/email-service.interface';
+import { RateLimiter } from '@/core/rate-limit/rate-limiter.service';
 import { ParticipantAccessRepository } from '@/modules/participant-access/repositories/participant-access.repository';
 import { ParticipantAccessService } from '@/modules/participant-access/services/participant-access.service';
 import { ParticipantUpdatesRepository } from '@/modules/registrations/repositories/participant-updates.repository';
@@ -59,6 +60,8 @@ export const updateProviders = (mailbox: Mailbox): Provider[] => [
   ParticipantUpdatesRepository,
   ParticipantAccessService,
   ParticipantAccessRepository,
+  // Off with this config, as in every test that doesn't check the limits.
+  RateLimiter,
   {
     provide: Config,
     useValue: { frontendUrl: 'http://app.test', nodeEnv: 'test' },

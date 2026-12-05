@@ -160,6 +160,8 @@ export function RegistrationEditor({
     return all.map((term) => ({
       id: term.termId,
       label: term.label,
+      startDate: term.startDate,
+      endDate: term.endDate,
       details: `${formatCalendarRange(term.startDate, term.endDate)} · ${formatCzk(held.get(term.termId)?.priceMinor ?? term.priceMinor)}`,
       status: held.get(term.termId)?.status ?? null,
     }))

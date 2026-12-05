@@ -1,4 +1,5 @@
 import { PrismaModule } from '@/core/prisma/prisma.module';
+import { RateLimitModule } from '@/core/rate-limit/rate-limit.module';
 import { ParticipantAccessModule } from '@/modules/participant-access/participant-access.module';
 import { AuthModule } from '@/shared/auth/auth.module';
 import { Module } from '@nestjs/common';
@@ -41,7 +42,7 @@ import { RoommateWishesService } from './services/roommate-wishes.service';
 import { TransportService } from './services/transport.service';
 
 @Module({
-  imports: [AuthModule, PrismaModule, ParticipantAccessModule],
+  imports: [AuthModule, PrismaModule, ParticipantAccessModule, RateLimitModule],
   controllers: [
     PublicRegistrationsController,
     EventRegistrationsController,

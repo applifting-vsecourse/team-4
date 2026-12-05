@@ -26,7 +26,10 @@ export function ParticipantProfile({ sessionEnded }: ParticipantProfileProps) {
   return (
     <section className="space-y-6">
       <BackLink to={ROUTES.myRegistrations}>Moje přihlášky</BackLink>
-      <PageHeader title="Můj profil" />
+      <PageHeader
+        title="Můj profil"
+        description="Předvyplní vaše další přihlášky. Už odeslané přihlášky nemění."
+      />
       {query.data ? (
         // Another account starts its own form, never with the previous values.
         <ParticipantProfileForm

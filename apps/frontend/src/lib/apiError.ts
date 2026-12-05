@@ -76,6 +76,7 @@ export type ApiErrorCode =
   | "question_in_use"
   | "answer_required"
   | "answer_invalid"
+  | "too_many_requests"
 
 export type ApiError = {
   status: number | null
@@ -119,6 +120,15 @@ const readConflicts = (value: unknown): CapacityConflict[] =>
         reason: conflict.reason === "incompatible_rooms" ? "incompatible_rooms" : "capacity",
       }))
     : []
+
+/** What a public form shows when the server refuses a request over its rate limit. */
+export const TOO_MANY_REQUESTS_MESSAGE = "Příliš mnoho požadavků. Zkuste to prosím později."
+
+/** The server's message for a request over the rate limit; undefined for any other error. */
+export function tooManyRequestsMessage(error: unknown): string | undefined {
+  const { status, message } = readApiError(error)
+  return status === 429 ? (message ?? TOO_MANY_REQUESTS_MESSAGE) : undefined
+}
 
 /**
  * Reads the `code` and `field` the API puts next to its message. ky reads the

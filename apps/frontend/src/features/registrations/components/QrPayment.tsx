@@ -6,7 +6,7 @@ import { BackLink } from "@/components/BackLink"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { RecordUnavailable } from "@/components/RecordUnavailable"
 import { Skeleton } from "@/components/ui/skeleton"
-import { readApiError } from "@/lib/apiError"
+import { readApiError, tooManyRequestsMessage } from "@/lib/apiError"
 import { formatCzk, minorToInput } from "@/lib/money"
 
 import { qrPaymentPageQueryOptions } from "@/features/registrations/api/qrPaymentQueryOptions"
@@ -140,7 +140,9 @@ function QrPaymentFlow({ token }: QrPaymentProps) {
       amount={amount}
       amountError={amountError ?? (isDebtReduced ? parseQrAmount(amount, debt).error : undefined)}
       isDebtReduced={isDebtReduced}
-      errorMessage={hasSaveFailed ? SAVE_FAILED : undefined}
+      errorMessage={
+        hasSaveFailed ? (tooManyRequestsMessage(payment.error) ?? SAVE_FAILED) : undefined
+      }
       isSaving={payment.isPending}
       onAmountChange={(next) => {
         setTypedAmount(next)

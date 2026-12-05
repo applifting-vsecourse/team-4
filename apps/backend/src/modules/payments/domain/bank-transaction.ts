@@ -1,6 +1,6 @@
 import { StatementTransaction } from '@/modules/payments/domain/bank-statement';
 
-/** A stored received transaction of the event (F23). */
+/** A stored received transaction of the event (F23), as the queue shows it. */
 export type BankTransactionModel = StatementTransaction & {
   id: string;
   importedAt: Date;
@@ -21,6 +21,11 @@ export type StatementImportModel = {
    * import, also ones that waited in the queue from an earlier import.
    */
   paired: number;
+  /**
+   * Movements of the file that stay unpaired in the event because a payment
+   * in another event of the organization credits them (#573).
+   */
+  creditedElsewhere: number;
 };
 
 /** The organizer's manual pairing of a queued transaction (F24). */

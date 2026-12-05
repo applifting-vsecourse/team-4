@@ -20,8 +20,9 @@ export const bankTransactionsSchema = z.object({
 
 /**
  * What one import did: incoming movements of the file, new, already known,
- * outgoing, and how many of the event's transactions were then paired by their
- * variable symbol.
+ * outgoing, how many of the event's transactions were then paired by their
+ * variable symbol, and how many of the file's movements a payment in another
+ * event of the organization credits already.
  */
 export const statementImportSchema = z.object({
   received: z.number().int().nonnegative(),
@@ -29,6 +30,7 @@ export const statementImportSchema = z.object({
   duplicates: z.number().int().nonnegative(),
   skippedOutgoing: z.number().int().nonnegative(),
   paired: z.number().int().nonnegative(),
+  creditedElsewhere: z.number().int().nonnegative(),
 })
 
 /** A registration of the event that a transaction can be paired with by hand. */

@@ -4,7 +4,9 @@ import { Notice } from "@/components/Notice"
 import type { StatementImport } from "@/features/payments/api/paymentSchemas"
 
 // The result of one import and of the pairing after it. An empty statement
-// still says how many transactions it brought: none.
+// still says how many transactions it brought: none. A movement credited in
+// another event of the organization is counted, because it appears in no queue
+// here.
 export function StatementImportResult({ result }: { result: StatementImport }) {
   const isEmpty = result.received === 0
   return (
@@ -23,6 +25,11 @@ export function StatementImportResult({ result }: { result: StatementImport }) {
         {result.duplicates > 0 ? (
           <DefinitionRow label="Již dříve naimportované">
             <span className="font-mono tabular-nums">{result.duplicates}</span>
+          </DefinitionRow>
+        ) : null}
+        {result.creditedElsewhere > 0 ? (
+          <DefinitionRow label="Už započtené v jiné akci">
+            <span className="font-mono tabular-nums">{result.creditedElsewhere}</span>
           </DefinitionRow>
         ) : null}
         {result.skippedOutgoing > 0 ? (

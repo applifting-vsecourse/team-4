@@ -1,8 +1,7 @@
 # ADR-NNNN: Short decision title
 
-- **Status:** Proposed <!-- Accepted YYYY-MM-DD in #PR · Superseded by ADR-NNNN · Deprecated -->
 - **Proposed:** YYYY-MM-DD
-- **Deciders:** who accepts it (the tech lead or the PM) and who else decided parts of it
+- **Deciders:** people involved in the decision; the approving reviewer is recorded in the PR
 - **Related:** #issue, #PR, ADR-NNNN
 
 ## Context

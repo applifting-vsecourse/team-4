@@ -48,4 +48,10 @@ export const SECTIONS = {
   payment: "platba",
   /** Přijaté platby of the participant's registration detail. */
   receivedPayments: "prijate-platby",
+  /** Parts of the participant's Správa přihlášky, reached from its links. */
+  changeContact: "osobni-udaje",
+  changeQuestions: "otazky",
+  changeTerms: "zmena-terminu",
+  changeAccommodation: "ubytovani",
+  changeNeeds: "doprava-strava-zdravi",
 } as const

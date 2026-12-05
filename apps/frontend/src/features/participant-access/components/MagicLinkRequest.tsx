@@ -15,6 +15,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { tooManyRequestsMessage } from "@/lib/apiError"
 
 import {
   magicLinkEmailSchema,
@@ -48,7 +49,13 @@ export function MagicLinkRequest({ notice, registrationId }: MagicLinkRequestPro
             onSubmit={form.handleSubmit((values) => request.mutate(values.email))}
             className="space-y-6"
           >
-            <h1 className="text-h2">Moje přihlášky</h1>
+            <div className="space-y-2">
+              <h1 className="text-h2">Moje přihlášky</h1>
+              {/* A participant has no password: the way in is the address of the registration. */}
+              <p className="text-muted-foreground">
+                Zadejte e-mail z přihlášky a pošleme vám na něj odkaz pro přihlášení.
+              </p>
+            </div>
             {notice ? (
               <Notice
                 tone="info"
@@ -56,7 +63,12 @@ export function MagicLinkRequest({ notice, registrationId }: MagicLinkRequestPro
               />
             ) : null}
             {request.isError ? (
-              <FormError message="Odkaz se nepodařilo vyžádat. Zkuste to prosím znovu." />
+              <FormError
+                message={
+                  tooManyRequestsMessage(request.error) ??
+                  "Odkaz se nepodařilo vyžádat. Zkuste to prosím znovu."
+                }
+              />
             ) : null}
 
             <FormField

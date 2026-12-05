@@ -126,12 +126,13 @@ model Organization {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
-  owner         User                 @relation("OrganizationOwner", fields: [ownerId], references: [id], onDelete: Restrict)
-  members       OrganizationMember[]
-  events        Event[]
-  registrations Registration[]
-  payments      Payment[]
-  transactions  BankTransaction[]
+  owner           User                 @relation("OrganizationOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  members         OrganizationMember[]
+  events          Event[]
+  registrations   Registration[]
+  payments        Payment[]
+  transactions    BankTransaction[]
+  movementCredits BankMovementCredit[]
 
   @@index([ownerId])
   @@map("organization")
@@ -584,25 +585,37 @@ model Payment {
   assignmentReason  String?       @db.VarChar(500)
   createdAt         DateTime      @default(now()) @db.Timestamptz(3)
 
-  organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  registration    Registration     @relation(fields: [registrationId, organizationId], references: [id, organizationId], onDelete: Restrict)
-  recordedBy      User?            @relation(fields: [recordedById], references: [id], onDelete: Restrict)
-  bankTransaction BankTransaction? @relation(fields: [bankTransactionId], references: [id], onDelete: Restrict)
+  organization      Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  registration      Registration           @relation(fields: [registrationId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  recordedBy        User?                  @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+  bankTransaction   BankTransaction?       @relation(fields: [bankTransactionId], references: [id], onDelete: Restrict)
+  movementCredit    BankMovementCredit?
+  // A payment found crediting a movement a second time when the credits were
+  // first recorded (#573), and the payments it was found beside.
+  movementConflict  BankMovementConflict?  @relation("ConflictingPayment")
+  movementConflicts BankMovementConflict[] @relation("CreditedPayment")
 
   @@index([registrationId])
   @@map("payment")
 }
 
 // A received transaction from an imported bank statement (F23). Only incoming
-// movements are stored; `bankTransactionId` is the bank's own id of the
-// movement, so importing the same statement again adds nothing. Pairing with
-// a registration of the same event (F24) creates its `payment`; until then
-// the transaction waits in the event's queue and changes no balance.
+// movements are stored; the statement's account and `bankTransactionId`, the
+// bank's own id of the movement, identify it, so importing the same statement
+// into the event again adds nothing. The same statement may be imported into
+// several events of the organization; each keeps its own row. Pairing with a
+// registration of the same event (F24) creates its `payment`, at most one per
+// movement in the organization (`BankMovementCredit`); until then the
+// transaction waits in the event's queue and changes no balance.
 model BankTransaction {
   id                  String   @id @default(uuid(7)) @db.Uuid
   organizationId      String   @db.Uuid
   eventId             String   @db.Uuid
   bankTransactionId   String   @db.VarChar(40)
+  // The statement's account, `prefix-number/bank` without leading zeros; null
+  // for a movement imported before the account was read (#573), which counts
+  // as the same movement as any other with its `bankTransactionId`.
+  sourceAccount       String?  @db.VarChar(30)
   bookedOn            DateTime @db.Date
   amountMinor         Int // > 0 (CHECK in the migration)
   variableSymbol      String?  @db.VarChar(10)
@@ -617,9 +630,46 @@ model BankTransaction {
   importedBy   User         @relation(fields: [importedById], references: [id], onDelete: Restrict)
   payment      Payment?
 
-  @@unique([eventId, bankTransactionId])
+  @@unique([eventId, sourceAccount, bankTransactionId])
   @@index([eventId, bookedOn])
+  @@index([organizationId, bankTransactionId])
   @@map("bank_transaction")
+}
+
+// The one payment that credits a bank movement in the organization (#573),
+// whichever event's copy of the movement it was paired from. Pairing takes a
+// transaction-scoped advisory lock on the organization and the bank's id, so
+// a movement with an unknown account (null) is checked against every other
+// with its id; the unique index backs the movements with a known account.
+model BankMovementCredit {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  organizationId    String   @db.Uuid
+  sourceAccount     String?  @db.VarChar(30)
+  bankTransactionId String   @db.VarChar(40)
+  paymentId         String   @unique @db.Uuid
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  payment      Payment      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, bankTransactionId, sourceAccount])
+  @@map("bank_movement_credit")
+}
+
+// A payment that already credited a movement a second time when the credits
+// were first recorded (#573). Both payments stay as they are; the operator
+// decides what to do with them. `creditPaymentId` is the one recorded as the
+// movement's credit.
+model BankMovementConflict {
+  paymentId       String   @id @db.Uuid
+  creditPaymentId String   @db.Uuid
+  detectedAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  payment       Payment @relation("ConflictingPayment", fields: [paymentId], references: [id], onDelete: Restrict)
+  creditPayment Payment @relation("CreditedPayment", fields: [creditPaymentId], references: [id], onDelete: Restrict)
+
+  @@index([creditPaymentId])
+  @@map("bank_movement_conflict")
 }
 
 // ─── Outbound e-mail log ────────────────────────────────────────────────────
@@ -1090,4 +1140,20 @@ model RegistrationAnswer {
   @@index([questionId])
   @@index([optionId, questionId])
   @@map("registration_answer")
+}
+
+// ─── Rate limits ────────────────────────────────────────────────────────────
+
+// One accepted public request (#559), kept while it counts towards a limit:
+// at most N in any window. `key` names the limit and an HMAC of its subject
+// (the client's IP, with the event for a registration), never the IP itself.
+// Old rows are deleted as new ones come in.
+model RateLimitHit {
+  id  String   @id @default(uuid(7)) @db.Uuid
+  key String   @db.VarChar(100)
+  at  DateTime @db.Timestamptz(3)
+
+  @@index([key, at])
+  @@index([at])
+  @@map("rate_limit_hit")
 }

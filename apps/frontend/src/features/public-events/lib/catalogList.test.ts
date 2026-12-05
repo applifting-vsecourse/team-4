@@ -20,14 +20,14 @@ const item = {
 describe("toCatalogEventItem", () => {
   it("labels each term when there are several", () => {
     expect(toCatalogEventItem(item).terms).toEqual([
-      "Turnus 1: 4. 7. – 17. 7. 2027",
-      "Turnus 2: 1. 8. – 14. 8. 2027",
+      { id: uuid(1), label: "Turnus 1", dates: "4. 7. – 17. 7. 2027" },
+      { id: uuid(2), label: "Turnus 2", dates: "1. 8. – 14. 8. 2027" },
     ])
   })
 
   it("leaves a single term unlabelled and an event without terms empty", () => {
     expect(toCatalogEventItem({ ...item, terms: item.terms.slice(0, 1) }).terms).toEqual([
-      "4. 7. – 17. 7. 2027",
+      { id: uuid(1), label: null, dates: "4. 7. – 17. 7. 2027" },
     ])
     expect(toCatalogEventItem({ ...item, terms: [] }).terms).toEqual([])
   })

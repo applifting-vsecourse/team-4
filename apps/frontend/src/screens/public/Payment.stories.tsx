@@ -124,6 +124,22 @@ export const SaveFailed: Story = {
   },
 }
 
+/** Too many payments from the visitor's network (#559): nothing saved, try later. */
+export const TooManyRequests: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...failOn("post", PAYMENT, 429, {
+        code: "too_many_requests",
+        message: "Příliš mnoho požadavků. Zkuste to prosím později.",
+      }),
+    )
+  },
+  play: async (context) => {
+    await pay(context)
+    await showsText("Příliš mnoho požadavků. Zkuste to prosím později.")
+  },
+}
+
 /** The organizer recorded a payment meanwhile: nothing saved, the form asks again. */
 export const DebtReduced: Story = {
   beforeEach: ({ msw }) => {

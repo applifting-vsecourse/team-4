@@ -24,10 +24,20 @@ async function main(): Promise<void> {
     credentials: true,
   });
 
+  // The client's IP behind the trusted proxies, for the rate limits (#559).
+  const appInstance = app.getHttpAdapter().getInstance();
+  appInstance.set('trust proxy', config.trustProxyHops);
+  if (config.rateLimitEnabled && config.trustProxyHops === 0) {
+    console.warn(
+      'TRUST_PROXY_HOPS is 0: rate limits key on the connection address. ' +
+        'Behind a proxy every client then shares one limit; set it to the ' +
+        'number of proxies in front of the backend.',
+    );
+  }
+
   // Setup cookie parser middleware
   app.use(cookieParser());
 
-  const appInstance = app.getHttpAdapter().getInstance();
   const betterAuth = app.get<BetterAuth>('BetterAuth');
   // Express 5 (via NestJS 11) requires named wildcards — a bare `*` throws.
   appInstance.all('/api/auth/*splat', toNodeHandler(betterAuth));

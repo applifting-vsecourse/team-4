@@ -5,6 +5,7 @@ import {
   registrationNeedsSchema,
   type DietChoice,
   type RegistrationNeeds,
+  type SelectableTerm,
   type TransportChoice,
   type TransportDirection,
 } from "@/features/registrations/api/registrationSchemas"
@@ -44,6 +45,19 @@ export const NOT_PROVIDED = "Neuvedeno"
 
 export const NO_DIET_RESTRICTION = "Bez omezení"
 
+/** Terms form one continuous stay when their inclusive date ranges touch on adjacent days. */
+export function hasAdjacentTerms(terms: Pick<SelectableTerm, "startDate" | "endDate">[]) {
+  const sorted = [...terms].sort((a, b) => a.startDate.localeCompare(b.startDate))
+  return sorted.some((term, index) => {
+    const next = sorted[index + 1]
+    return (
+      next !== undefined &&
+      Date.parse(`${term.endDate}T00:00:00.000Z`) + 86_400_000 ===
+        Date.parse(`${next.startDate}T00:00:00.000Z`)
+    )
+  })
+}
+
 export type RegistrationNeedsErrors = Partial<
   Record<
     | "transportThere"
@@ -67,7 +81,7 @@ export const registrationNeedsFormSchema = registrationNeedsSchema
       .string()
       .trim()
       .max(500, "Poznámka k dopravě zpět může mít nejvýše 500 znaků."),
-    dietNote: z.string().trim().max(500, "Vlastní text ke stravě může mít nejvýše 500 znaků."),
+    dietNote: z.string().trim().max(500, "Poznámka ke stravě může mít nejvýše 500 znaků."),
     health: z.string().trim().max(2000, "Zdravotní omezení mohou mít nejvýše 2000 znaků."),
   })
   .refine((needs) => !(needs.hasNoDietRestriction && needs.diet.length > 0), {

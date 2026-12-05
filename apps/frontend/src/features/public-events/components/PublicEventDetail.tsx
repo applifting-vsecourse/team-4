@@ -246,23 +246,9 @@ export function PublicEventDetail({
         registrationStatus={registrationStatus}
       />
 
-      {photos.length > 0 ? (
-        <PageSection title="Fotky">
-          <PhotoBoard photos={photos} />
-        </PageSection>
-      ) : null}
-
+      {/* The terms and prices decide first, then the description; the photos follow. */}
       <div className="grid gap-6 md:grid-cols-3">
         <div className="min-w-0 space-y-6 md:col-span-2">
-          <Card>
-            <CardContent>
-              <PageSection title="O akci">
-                <p className="max-w-prose leading-relaxed wrap-break-word whitespace-pre-line">
-                  {description}
-                </p>
-              </PageSection>
-            </CardContent>
-          </Card>
           {terms.length > 0 ? (
             <Card>
               <CardContent>
@@ -272,6 +258,15 @@ export function PublicEventDetail({
               </CardContent>
             </Card>
           ) : null}
+          <Card>
+            <CardContent>
+              <PageSection title="O akci">
+                <p className="max-w-prose leading-relaxed wrap-break-word whitespace-pre-line">
+                  {description}
+                </p>
+              </PageSection>
+            </CardContent>
+          </Card>
           {conditions.length > 0 ? (
             <Card>
               <CardContent>
@@ -300,6 +295,12 @@ export function PublicEventDetail({
           </aside>
         ) : null}
       </div>
+
+      {photos.length > 0 ? (
+        <PageSection title="Fotky">
+          <PhotoBoard photos={photos} />
+        </PageSection>
+      ) : null}
 
       <OrganizerInvite
         headingId="poradatele-nadpis"

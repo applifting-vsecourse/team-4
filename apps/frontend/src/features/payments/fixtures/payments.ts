@@ -55,6 +55,17 @@ export const STATEMENT_IMPORTED: StatementImport = statementImportSchema.parse({
   duplicates: 1,
   skippedOutgoing: 1,
   paired: 1,
+  creditedElsewhere: 0,
+})
+
+/** The statement imported into a second event: one movement is credited in the first. */
+export const STATEMENT_CREDITED_ELSEWHERE: StatementImport = statementImportSchema.parse({
+  received: 3,
+  imported: 3,
+  duplicates: 0,
+  skippedOutgoing: 0,
+  paired: 1,
+  creditedElsewhere: 1,
 })
 
 export const EMPTY_STATEMENT: StatementImport = statementImportSchema.parse({
@@ -63,4 +74,5 @@ export const EMPTY_STATEMENT: StatementImport = statementImportSchema.parse({
   duplicates: 0,
   skippedOutgoing: 0,
   paired: 0,
+  creditedElsewhere: 0,
 })

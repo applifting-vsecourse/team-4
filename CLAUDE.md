@@ -29,8 +29,8 @@ Reuse the relevant existing page. Report conflicts or proposed structural change
 Significant architectural decisions are recorded as ADRs in [`docs/adr/`](docs/adr/README.md); its README says when one is needed and how it is accepted.
 
 - Before designing a change, check the accepted ADRs for its area and follow them. A conflict with an accepted ADR is a structural change: report it to the tech lead (architecture) instead of working around it.
-- When your work makes a decision that meets the README's criteria, propose an ADR with status `Proposed` from [`docs/adr/template.md`](docs/adr/template.md), in the PR that introduces the decision or before it, and point the tech lead to it.
-- Set an ADR to `Accepted` only when its text is final and ready for an approving PR review from someone eligible under GitHub's review rules. Never approve it or claim acceptance yourself. Any later change to the file needs a fresh approval. Do not rewrite an accepted ADR: supersede it with a new one.
+- When your work makes a decision that meets the README's criteria, propose an ADR from [`docs/adr/template.md`](docs/adr/template.md), in the PR that introduces the decision or before it, and point the tech lead to it.
+- An ADR is proposed while its PR is open and accepted when that PR is approved and merged into `main`. The PR records the reviewer, final text and acceptance date; do not maintain `Proposed` or `Accepted` fields in new records or their index entries. Never approve it or claim acceptance yourself. Do not rewrite an accepted decision: supersede it with a new ADR. See [ADR-0013](docs/adr/0013-accept-adrs-by-pr-merge.md).
 
 ## Commands
 

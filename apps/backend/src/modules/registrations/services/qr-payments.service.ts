@@ -1,3 +1,4 @@
+import { RateLimiter } from '@/core/rate-limit/rate-limiter.service';
 import { PAYMENT_TOKEN_PATTERN } from '@/modules/registrations/domain/qr-payment';
 import {
   QrPaymentPage,
@@ -34,6 +35,7 @@ export class QrPaymentsService {
   constructor(
     private readonly repository: QrPaymentsRepository,
     private readonly updates: ParticipantUpdateService,
+    private readonly limiter: RateLimiter,
   ) {}
 
   async getPage(token: string): Promise<QrPaymentPage> {
@@ -47,8 +49,13 @@ export class QrPaymentsService {
     token: string,
     submissionKey: string,
     amountMinor: number,
+    clientIp = 'unknown',
   ): Promise<QrPaymentResult> {
     if (!PAYMENT_TOKEN_PATTERN.test(token)) throw unavailable();
+    // A repeat of a saved payment answers as before and saves nothing (#559).
+    if (!(await this.repository.isSubmitted(submissionKey))) {
+      await this.limiter.qrPayment(clientIp);
+    }
     const outcome = await this.repository.pay(
       token,
       submissionKey,

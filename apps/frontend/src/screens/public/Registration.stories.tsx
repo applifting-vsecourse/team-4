@@ -96,6 +96,55 @@ async function toSummary({ canvas }: Pick<StoryContext, "canvas">) {
   await stepOpens(canvas, STEP.summary)
 }
 
+/** All four desktop rail items share a height and center their icon/label pair. */
+async function expectCenteredSteps(canvas: Canvas, current: number) {
+  const rail = within(canvas.getByRole("navigation", { name: "Kroky přihlášky" }))
+  const items = rail.getAllByRole("listitem")
+  await expect(items).toHaveLength(4)
+  await expect(items[current]).toHaveAttribute("aria-current", "step")
+
+  const measurements = items.map((item) => {
+    const itemRect = item.getBoundingClientRect()
+    const content =
+      item.querySelector<HTMLElement>(":scope > button") ??
+      item.querySelector<HTMLElement>(":scope > span")
+    if (!content) throw new Error("Step rail item has no content")
+    const indicator = content.querySelector<HTMLElement>(":scope > span[aria-hidden]")
+    const label = content.querySelector<HTMLElement>(":scope > span.whitespace-nowrap")
+    if (!indicator || !label) throw new Error("Step rail item is missing its indicator or label")
+    const indicatorRect = indicator.getBoundingClientRect()
+    const labelRect = label.getBoundingClientRect()
+    const centerX = (itemRect.left + itemRect.right) / 2
+    const centerY = (itemRect.top + itemRect.bottom) / 2
+    return {
+      height: item.clientHeight,
+      contentHeight: content.getBoundingClientRect().height,
+      radius: parseFloat(getComputedStyle(content).borderTopLeftRadius),
+      horizontalOffset: Math.abs((indicatorRect.left + labelRect.right) / 2 - centerX),
+      verticalOffset: Math.max(
+        Math.abs((indicatorRect.top + indicatorRect.bottom) / 2 - centerY),
+        Math.abs((labelRect.top + labelRect.bottom) / 2 - centerY),
+      ),
+    }
+  })
+
+  for (const { radius, height, contentHeight } of measurements) {
+    await expect(contentHeight).toBe(height)
+    await expect(radius).toBeGreaterThanOrEqual(height / 2)
+  }
+
+  await expect(
+    Math.max(...measurements.map(({ height }) => height)) -
+      Math.min(...measurements.map(({ height }) => height)),
+  ).toBe(0)
+  await expect(
+    Math.max(...measurements.map(({ horizontalOffset }) => horizontalOffset)),
+  ).toBeLessThan(2)
+  await expect(Math.max(...measurements.map(({ verticalOffset }) => verticalOffset))).toBeLessThan(
+    1,
+  )
+}
+
 /** Fills the form for Turnus 1 the way a visitor would, then sends it. */
 async function register(context: Pick<StoryContext, "canvas">, isConfirming = true) {
   await toSummary(context)
@@ -142,17 +191,101 @@ export const UnpublishedEventNavigation: Story = {
 /** Back to a done step and on again: every value stays (S5-T03). */
 export const StepsKeepValues: Story = {
   play: async ({ canvas }) => {
+    await stepOpens(canvas, STEP.terms)
+    await expectCenteredSteps(canvas, 0)
     await toContact(canvas)
+    await expectCenteredSteps(canvas, 1)
     await fillContact(canvas)
     await next(canvas)
     await stepOpens(canvas, STEP.extras)
-    await expect(canvas.getByRole("region", { name: "Doprava, strava a zdraví" })).toBeVisible()
+    await expectCenteredSteps(canvas, 2)
+    await expect(canvas.queryByRole("region", { name: "Otázky k účasti" })).not.toBeInTheDocument()
+    await expect(canvas.getByRole("group", { name: "Doprava" })).toBeVisible()
+    await expect(canvas.getByRole("group", { name: "Strava" })).toBeVisible()
+    await expect(canvas.getByRole("group", { name: "Zdravotní omezení" })).toBeVisible()
+    await expect(
+      canvas.queryByText("Navazující termíny jsou jeden pobyt, mezi nimi se necestuje."),
+    ).not.toBeInTheDocument()
+    await userEvent.type(canvas.getByLabelText("Poznámka k dopravě tam"), "Nastoupím v Brně")
+    await userEvent.type(canvas.getByLabelText("Poznámka k dopravě zpět"), "Vyzvedne mě rodič")
+    await userEvent.type(canvas.getByLabelText("Poznámka ke stravě"), "Bez ořechů")
+    const steps = within(canvas.getByRole("navigation", { name: "Kroky přihlášky" }))
+    const items = steps.getAllByRole("listitem")
+    await expect(items).toHaveLength(4)
+    await expect(items[2]).toHaveAttribute("aria-current", "step")
+    await expect(items[3]!.querySelector("button")).toBeNull()
+    const heights = items.map((item) => item.clientHeight)
+    await expect(new Set(heights).size).toBe(1)
+    const completed = steps.getByRole("button", { name: /Účastník a kontakt/ })
+    await userEvent.hover(completed)
+    await userEvent.tab()
+    completed.focus()
+    await expect(completed).toHaveFocus()
     await userEvent.click(canvas.getByRole("button", { name: "Změnit účastník a kontakt" }))
     await stepOpens(canvas, STEP.contact)
     await expect(canvas.getByLabelText(/^Jméno/)).toHaveValue("Tereza")
     await userEvent.click(canvas.getByRole("button", { name: "Zpět" }))
     await stepOpens(canvas, STEP.terms)
     await expect(canvas.getByRole("checkbox", { name: /Turnus 1/ })).toBeChecked()
+    await next(canvas)
+    await stepOpens(canvas, STEP.contact)
+    await next(canvas)
+    await stepOpens(canvas, STEP.extras)
+    await expect(canvas.getByLabelText("Poznámka k dopravě tam")).toHaveValue("Nastoupím v Brně")
+    await expect(canvas.getByLabelText("Poznámka k dopravě zpět")).toHaveValue("Vyzvedne mě rodič")
+    await expect(canvas.getByLabelText("Poznámka ke stravě")).toHaveValue("Bez ořechů")
+    await chooseTransport(canvas)
+    await next(canvas)
+    await stepOpens(canvas, STEP.summary)
+    await expectCenteredSteps(canvas, 3)
+  },
+}
+
+/** Adjacent selected term ranges describe one stay; separate choices do not (S5-T08). */
+export const AdjacentSelectedTerms: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...publicEventHandlers.detail({
+        ...PUBLIC_EVENT_WITHOUT_CONDITIONS,
+        terms: [
+          { ...PUBLIC_EVENT.terms[0]!, endDate: "2027-07-17" },
+          { ...PUBLIC_EVENT.terms[1]!, startDate: "2027-07-18" },
+        ],
+      }),
+    )
+  },
+  play: async ({ canvas }) => {
+    await stepOpens(canvas, STEP.terms)
+    await userEvent.click(
+      await canvas.findByRole("checkbox", { name: /Turnus 1/ }, { timeout: 5000 }),
+    )
+    await userEvent.click(
+      await canvas.findByRole("checkbox", { name: /Turnus 2/ }, { timeout: 5000 }),
+    )
+    await next(canvas)
+    await stepOpens(canvas, STEP.contact)
+    await fillContact(canvas)
+    await next(canvas)
+    await stepOpens(canvas, STEP.extras)
+    await expect(
+      canvas.getByText("Navazující termíny jsou jeden pobyt, mezi nimi se necestuje."),
+    ).toBeVisible()
+  },
+}
+
+/** Dark mode keeps the needs groups and both transport notes readable. */
+export const NeedsDark: Story = {
+  globals: { theme: "dark" },
+  play: async ({ canvas }) => {
+    await toContact(canvas)
+    await fillContact(canvas)
+    await next(canvas)
+    await stepOpens(canvas, STEP.extras)
+    await expect(canvas.getByRole("group", { name: "Doprava" })).toBeVisible()
+    await expect(canvas.getByLabelText("Poznámka k dopravě tam")).toBeVisible()
+    await expect(canvas.getByLabelText("Poznámka k dopravě zpět")).toBeVisible()
+    await expect(canvas.getByRole("group", { name: "Strava" })).toBeVisible()
+    await expect(canvas.getByRole("group", { name: "Zdravotní omezení" })).toBeVisible()
   },
 }
 
@@ -164,6 +297,42 @@ export const Mobile: Story = {
     await showsText("Krok 2 ze 4")
     await expect(canvas.getByRole("button", { name: "Pokračovat" })).toBeVisible()
     const page = canvasElement.ownerDocument.documentElement
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
+  },
+}
+
+/** The last step recaps every value, each part with „Změnit“; health stays folded (S5-T08). */
+export const Summary: Story = {
+  play: async ({ canvas }) => {
+    await toContact(canvas)
+    await fillContact(canvas)
+    await next(canvas)
+    await stepOpens(canvas, STEP.extras)
+    await chooseTransport(canvas)
+    await userEvent.type(canvas.getByLabelText("Zdravotní omezení"), "Alergie na pyl")
+    await next(canvas)
+    await stepOpens(canvas, STEP.summary)
+    for (const part of [STEP.terms, STEP.contact, STEP.extras]) {
+      await expect(
+        canvas.getByRole("button", { name: `Změnit ${part.toLowerCase()}` }),
+      ).toBeVisible()
+    }
+    await showsText("tereza.novakova@example.cz")
+    await showsText("+420 777 123 456")
+    await expect(canvas.queryByText("Alergie na pyl")).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole("button", { name: "Zobrazit zdravotní omezení" }))
+    await showsText("Alergie na pyl")
+    await expect(canvas.getByRole("checkbox", CONFIRMATION)).toBeVisible()
+  },
+}
+
+/** The summary at 360 px: long values wrap inside the page. */
+export const SummaryMobile: Story = {
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  play: async (context) => {
+    await toSummary(context)
+    await showsText("tereza.novakova@example.cz")
+    const page = context.canvasElement.ownerDocument.documentElement
     await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
   },
 }
@@ -204,7 +373,7 @@ export const ConditionsCollapsed: Story = {
   play: async (context) => {
     await toSummary(context)
     const { canvas } = context
-    await expect(canvas.getByRole("button", { name: "Zobrazit podmínky" })).toHaveAttribute(
+    await expect(canvas.getByRole("button", { name: "podmínky účasti" })).toHaveAttribute(
       "aria-expanded",
       "false",
     )
@@ -218,7 +387,7 @@ export const ConditionsExpanded: Story = {
   play: async (context) => {
     await toSummary(context)
     const { canvas } = context
-    await userEvent.click(canvas.getByRole("button", { name: "Zobrazit podmínky" }))
+    await userEvent.click(canvas.getByRole("button", { name: "podmínky účasti" }))
     const conditions = within(canvas.getByRole("region", { name: "Podmínky účasti" }))
     await expect(conditions.getAllByRole("listitem")).toHaveLength(4)
     await expect(conditions.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
@@ -228,6 +397,10 @@ export const ConditionsExpanded: Story = {
       "Při odhlášení do 30 dnů před začátkem turnusu vracíme celou zálohu, později 50 %.",
     ])
     await expect(canvas.getByRole("checkbox", CONFIRMATION)).not.toBeChecked()
+    await userEvent.click(canvas.getByRole("button", { name: "podmínky účasti" }))
+    await expect(canvas.getByRole("checkbox", CONFIRMATION)).not.toBeChecked()
+    await userEvent.click(canvas.getByText("Potvrzuji, že jsem si přečetl/a", { exact: false }))
+    await expect(canvas.getByRole("checkbox", CONFIRMATION)).toBeChecked()
   },
 }
 
@@ -239,7 +412,7 @@ export const ConditionsConfirmed: Story = {
     const confirmation = canvas.getByRole("checkbox", CONFIRMATION)
     await userEvent.click(confirmation)
     await expect(confirmation).toBeChecked()
-    await expect(canvas.getByRole("button", { name: "Zobrazit podmínky" })).toHaveAttribute(
+    await expect(canvas.getByRole("button", { name: "podmínky účasti" })).toHaveAttribute(
       "aria-expanded",
       "false",
     )
@@ -255,7 +428,7 @@ export const NoConditions: Story = {
     const { canvas } = context
     await toSummary(context)
     await expect(canvas.queryByRole("checkbox", CONFIRMATION)).not.toBeInTheDocument()
-    await expect(canvas.queryByRole("button", { name: "Zobrazit podmínky" })).toBeNull()
+    await expect(canvas.queryByRole("button", { name: "podmínky účasti" })).toBeNull()
     await send(canvas)
     await expect(await canvas.findByRole("heading", SAVED)).toBeVisible()
   },
@@ -431,6 +604,22 @@ export const SubmitFailed: Story = {
   },
 }
 
+/** Too many registrations from the visitor's network or for the event (#559): the values stay. */
+export const TooManyRequests: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...failOn("post", SUBMIT, 429, {
+        code: "too_many_requests",
+        message: "Příliš mnoho požadavků. Zkuste to prosím později.",
+      }),
+    )
+  },
+  play: async (context) => {
+    await register(context)
+    await showsText("Příliš mnoho požadavků. Zkuste to prosím později.")
+  },
+}
+
 /** The event has no term yet: nothing to register for. */
 export const NoTerms: Story = {
   beforeEach: ({ msw }) => {
@@ -546,7 +735,7 @@ export const GenderRequired: Story = {
   },
   play: async ({ canvas }) => {
     await toContact(canvas)
-    await expect(canvas.getByText("Pro rozdělení do pokojů.")).toBeVisible()
+    await expect(canvas.queryByText("Pro rozdělení do pokojů.")).not.toBeInTheDocument()
     await expect(canvas.getByRole("radiogroup")).toHaveAttribute("aria-required", "true")
     await fillContact(canvas)
     await next(canvas)

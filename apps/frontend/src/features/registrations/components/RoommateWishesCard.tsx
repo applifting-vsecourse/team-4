@@ -62,6 +62,8 @@ function normalizeSearch(value: string): string {
 type RoommateWishesCardProps = {
   registrationId: string
   isReadOnly?: boolean
+  /** Inside the change of the registration, say that the wish has its own save. */
+  isInsideChange?: boolean
 }
 
 // The confirmed participant's wish to share a room with other confirmed
@@ -70,6 +72,7 @@ type RoommateWishesCardProps = {
 export function RoommateWishesCard({
   registrationId,
   isReadOnly = false,
+  isInsideChange = false,
 }: RoommateWishesCardProps) {
   const query = useQuery(roommateWishesQueryOptions(registrationId))
   const [draft, setDraft] = useState<string[] | null>(null)
@@ -98,7 +101,14 @@ export function RoommateWishesCard({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">Přání na spolubydlící</h2>
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-sm font-semibold">Přání na spolubydlící</h2>
+          {isInsideChange && !isReadOnly ? (
+            <p className="text-sm text-muted-foreground">
+              Ukládá se samostatně, ne přes Zkontrolovat změny.
+            </p>
+          ) : null}
+        </div>
         {!isEditing ? action : null}
       </div>
       {isUnavailable ? (

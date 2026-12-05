@@ -186,7 +186,8 @@ test("the organizer edits a term's programme and the confirmed participant reads
   const participantContext = await browser.newContext()
   const participant = await participantContext.newPage()
   await signIn(participant, event, jana.email)
-  await expect(participant.getByRole("heading", { name: "Program – Turnus 1" })).toBeVisible()
+  // One Program card, a row per term (S5-T08).
+  await expect(participant.getByRole("button", { name: /^Program – Turnus 1/ })).toBeVisible()
   await openProgramme(participant)
   await participant.getByRole("button", { name: /Pondělí 2\. 8\. 2027/ }).click()
   await expect(participant.getByText("Slavnostní večeře")).toBeVisible()

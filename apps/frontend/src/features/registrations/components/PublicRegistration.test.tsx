@@ -86,6 +86,12 @@ const valueOf = (label: string) =>
     .getByText(label, { selector: "dt" })
     .nextElementSibling?.textContent?.replace(/\u00a0/g, " ")
 
+/** The summary still shows the typed contact (the recap shows each value on its own row). */
+const expectContactKept = () => {
+  expect(screen.getByText("Jana Nováková")).toBeInTheDocument()
+  expect(screen.getByText("jana@example.com")).toBeInTheDocument()
+}
+
 const respondWith = (body: unknown) => ({ json: () => Promise.resolve(body) })
 const failWith = (status: number, body: unknown) => ({
   json: () => Promise.reject(new FakeHTTPError({ status }, body)),
@@ -206,7 +212,16 @@ describe("selecting terms", () => {
     expect(total()).toHaveTextContent("4 500,50 Kč")
     await user.click(screen.getByLabelText(/1\. turnus/))
     expect(total()).toHaveTextContent("0 Kč")
-    expect(screen.getByText(/Nejde o částku k úhradě/)).toBeInTheDocument()
+    expect(
+      screen.getByText("Účast a platební údaje uvidíte po odeslání přihlášky."),
+    ).toBeInTheDocument()
+  })
+
+  it("shows only the amount in the price bar, its name left to assistive tech (S5-T08)", () => {
+    renderForm()
+
+    expect(total()).toBeVisible()
+    expect(screen.getByText("Cena vybraných termínů")).toHaveClass("sr-only")
   })
 
   it("explains that nothing can be submitted without terms", () => {
@@ -376,6 +391,33 @@ describe("usability (S4-C03)", () => {
     expect(screen.getByLabelText(/^Jméno/)).toHaveValue("Jana")
     await user.click(screen.getByRole("button", { name: "Zpět" }))
     expect(currentStep()).toBe("Termíny")
+  })
+
+  it("recaps every value before sending and changes one part without losing the rest (S5-T08)", async () => {
+    renderForm()
+    await user.click(screen.getByLabelText(/1\. turnus/))
+    await fillContact()
+    await chooseTransport("Doprava zpět", "Vlastní doprava")
+    await user.click(screen.getByRole("checkbox", { name: "Vegetariánská" }))
+    await user.type(screen.getByLabelText("Zdravotní omezení"), "Astma")
+    expect(await goToStep("Souhrn a odeslání")).toBe(true)
+
+    expectContactKept()
+    expect(valueOf("Telefon")).toBe("+420 777 123 456")
+    expect(valueOf("Doprava tam")).toBe("Společná doprava")
+    expect(valueOf("Doprava zpět")).toBe("Vlastní doprava")
+    expect(screen.getByText("Vegetariánská")).toBeInTheDocument()
+    expect(screen.queryByText("Doplněno")).not.toBeInTheDocument()
+    // Health stays folded until asked for.
+    expect(screen.queryByText("Astma")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Zobrazit zdravotní omezení" }))
+    expect(screen.getByText("Astma")).toBeVisible()
+
+    await user.click(screen.getByRole("button", { name: "Změnit účastník a kontakt" }))
+    expect(currentStep()).toBe("Účastník a kontakt")
+    expect(screen.getByLabelText(/^Jméno/)).toHaveValue("Jana")
+    expect(await goToStep("Souhrn a odeslání")).toBe(true)
+    expect(valueOf("Doprava zpět")).toBe("Vlastní doprava")
   })
 })
 
@@ -628,7 +670,7 @@ describe("submitting", () => {
     await send()
     expect(await screen.findByText(/Přihlášku se nepodařilo odeslat/)).toBeInTheDocument()
     expect(screen.queryByText("Přihláška je uložená")).not.toBeInTheDocument()
-    expect(screen.getByText("Jana Nováková, jana@example.com")).toBeInTheDocument()
+    expectContactKept()
     expect(screen.getAllByText("1. turnus").length).toBeGreaterThan(0)
 
     await send()
@@ -658,7 +700,7 @@ describe("submitting", () => {
       "href",
       "/my-registrations",
     )
-    expect(screen.getByText("Jana Nováková, jana@example.com")).toBeInTheDocument()
+    expectContactKept()
   })
 
   it("explains a refused submit to an event that is not open", async () => {
@@ -725,7 +767,7 @@ describe("participation terms (F07)", () => {
     renderForm(TERMS, "  \n ")
     await fillValid()
     expect(screen.queryByRole("checkbox", CHECKBOX)).not.toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Zobrazit podmínky" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "podmínky účasti" })).not.toBeInTheDocument()
 
     await send()
 
@@ -737,7 +779,7 @@ describe("participation terms (F07)", () => {
     await fillValid()
 
     expect(screen.getByRole("checkbox", CHECKBOX)).not.toBeChecked()
-    expect(screen.getByRole("button", { name: "Zobrazit podmínky" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "podmínky účasti" })).toHaveAttribute(
       "aria-expanded",
       "false",
     )
@@ -748,13 +790,13 @@ describe("participation terms (F07)", () => {
     renderForm(TERMS, CONDITIONS)
     await fillValid()
 
-    await user.click(screen.getByRole("button", { name: "Zobrazit podmínky" }))
+    await user.click(screen.getByRole("button", { name: "podmínky účasti" }))
     expect(screen.getByText(/Záloha je splatná/)).toBeVisible()
     expect(screen.getByRole("checkbox", CHECKBOX)).not.toBeChecked()
 
-    await user.click(screen.getByRole("button", { name: "Skrýt podmínky" }))
+    await user.click(screen.getByRole("button", { name: "podmínky účasti" }))
     expect(screen.queryByText(/Záloha je splatná/)).not.toBeInTheDocument()
-    expect(screen.getByText("Jana Nováková, jana@example.com")).toBeInTheDocument()
+    expectContactKept()
   })
 
   it("does not send without the confirmation and explains what to do", async () => {
@@ -765,7 +807,7 @@ describe("participation terms (F07)", () => {
 
     expect(await screen.findByText("Potvrďte, že jste si přečetli podmínky účasti.")).toBeVisible()
     expect(post).not.toHaveBeenCalled()
-    expect(screen.getByText("Jana Nováková, jana@example.com")).toBeInTheDocument()
+    expectContactKept()
   })
 
   it("sends the confirmation once ticked, without opening the text", async () => {
@@ -810,7 +852,7 @@ describe("participation terms (F07)", () => {
     await send()
 
     expect(await screen.findByText(/Akce má nově podmínky účasti/)).toBeVisible()
-    expect(screen.getByText("Jana Nováková, jana@example.com")).toBeInTheDocument()
+    expectContactKept()
   })
 
   it("never brings the confirmation back from the draft", async () => {

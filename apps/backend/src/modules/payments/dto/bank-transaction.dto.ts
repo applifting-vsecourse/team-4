@@ -82,6 +82,13 @@ export class StatementImportDto {
   })
   paired!: number;
 
+  @ApiProperty({
+    description:
+      'Movements of the file credited by a payment in another event of the ' +
+      'organization: stored, but neither paired nor offered in the queue.',
+  })
+  creditedElsewhere!: number;
+
   static from(model: StatementImportModel): StatementImportDto {
     return { ...model };
   }
