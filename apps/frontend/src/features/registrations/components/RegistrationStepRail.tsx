@@ -50,7 +50,7 @@ export function RegistrationStepRail({
                 className={cn(
                   "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
                   isCurrent && "bg-primary text-primary-foreground",
-                  isDone && "bg-accent text-accent-foreground ",
+                  isDone && "bg-accent text-accent-foreground",
                   !isCurrent && !isDone && "border border-input",
                 )}
               >
