@@ -44,7 +44,8 @@ export class BankTransactionsController {
     summary: 'Unpaired transactions of the event, newest first',
     description:
       'The queue for manual pairing (F24): transactions not credited to any ' +
-      'registration. 404 for a foreign or missing event.',
+      'registration, nor credited in another event of the organization. ' +
+      '404 for a foreign or missing event.',
   })
   async list(
     @User() user: Identity,
@@ -75,7 +76,8 @@ export class BankTransactionsController {
       'Credits the transaction to a registration of the same event as a ' +
       'received payment and records the reason. 400 `registration_unavailable` ' +
       'for a registration of another event or a missing one, 409 ' +
-      '`transaction_already_paired` when it is credited already, 404 for a ' +
+      '`transaction_already_paired` when it, or the same movement in ' +
+      'another event of the organization, is credited already, 404 for a ' +
       'foreign or missing event or transaction.',
   })
   async pair(
@@ -114,8 +116,11 @@ export class BankTransactionsController {
       'Stores the incoming movements new to the event; outgoing ones and ' +
       'movements imported before are skipped and counted. Then pairs the ' +
       "event's unpaired transactions whose variable symbol names exactly one " +
-      'registration of the event; the rest stay in the queue. 400 ' +
-      '`statement_format` for a file that is not a supported statement, ' +
+      'registration of the event; the rest stay in the queue. A movement is ' +
+      "identified by the statement's account and the bank's id, and is " +
+      'credited at most once in the organization, even when the statement is ' +
+      'imported into several of its events. 400 `statement_format` for a ' +
+      'file that is not a supported statement or names no account, ' +
       '`statement_invalid` for an invalid movement (nothing is stored then), ' +
       '`statement_too_large` over 2 MB. 404 for a foreign or missing event.',
   })
