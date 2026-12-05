@@ -24,15 +24,12 @@ import {
 import { ChangeRequestsSection } from "@/features/registrations/components/ChangeRequestsSection"
 import { RegistrationsSection } from "@/features/registrations/components/RegistrationsSection"
 
-// Správa akce → Přihlášky → Seznam přihlášených (S2-11), Ke schválení
-// (F35-2a) and Vyhodnocení (S3-01). The filters, the term and the queue are in
-// the URL, so a refresh, "Aktualizovat" and the way back keep them.
 export const Route = createFileRoute(
   "/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/",
 )({
   validateSearch: registrationFilterSchema.extend({
     view: z.enum(["list", "approvals", "evaluation"]).optional().catch(undefined),
-    // The evaluated term and queue tab (S3-01); the first term otherwise.
+    // The evaluated term and queue tab; the first term otherwise.
     evaluationTerm: z.string().uuid().optional().catch(undefined),
     queue: z.string().max(100).optional().catch(undefined),
   }),
@@ -56,7 +53,7 @@ function RegistrationsPage() {
     event.terms.find((term) => term.id === evaluationTerm)?.id ?? event.terms[0]?.id ?? ""
   // Switching a view, filter, term or queue stays on the page: the organizer
   // keeps the place they were working at instead of jumping to the top, and
-  // Back/Forward return to the previous selection (S4-01).
+  // Back/Forward return to the previous selection.
   const inPage = { resetScroll: false } as const
   const setFilter = (next: RegistrationFilter) =>
     void navigate({
@@ -155,7 +152,7 @@ function RegistrationsPage() {
   )
 }
 
-// A foreign and a missing event look the same (S2-03).
+// A foreign and a missing event look the same.
 function Unavailable() {
   const { organizationId } = Route.useParams()
   return (

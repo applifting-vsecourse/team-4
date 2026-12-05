@@ -1,7 +1,7 @@
 import { z } from "zod"
 
-// Správa akce → Doprava (S5-03): the journeys of an event per term and
-// direction, as the server works them out from the confirmed terms.
+// The journeys of an event per term and direction, as the server works them out
+// from the confirmed terms.
 
 /** The two journeys of a stay. */
 export const tripDirectionSchema = z.enum(["there", "back"])

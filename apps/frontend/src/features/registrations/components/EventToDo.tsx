@@ -23,10 +23,9 @@ type ToDoItem =
 /** More lines than this fold the section away; its badge keeps their count in view. */
 const MAX_UNFOLDED_ITEMS = 3
 
-// Správa akce → Přehled → K vyřízení (F36): what waits for the organizer, each
-// line opening the screen where it is handled. While loading or after a
-// failure it never shows "Vše vyřízeno". A long list folds into a collapsible
-// section whose badge counts all lines.
+// What waits for the organizer, each line opening the screen where it is
+// handled. While loading or after a failure it never shows "Vše vyřízeno". A
+// long list folds into a collapsible section whose badge counts all lines.
 export function EventToDo(params: EventParams) {
   const query = useQuery(eventToDoQueryOptions(params.organizationId, params.eventId))
   const items = query.data ? itemsOf(query.data.pendingRequestCount, query.data.terms) : []
@@ -87,7 +86,7 @@ export function EventToDo(params: EventParams) {
 
 // The whole section, its heading and toggle included, at a readable width in every state
 // (loading, error, loaded), so its counts stay next to their labels and the section does
-// not change width (S5-T07).
+// not change width.
 const TODO_WIDTH = "max-w-3xl"
 
 const itemsOf = (pendingRequestCount: number, terms: TermToDo[]): ToDoItem[] => [

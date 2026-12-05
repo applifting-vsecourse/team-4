@@ -5,8 +5,6 @@ import { ROUTES } from "@/app/routes"
 import { EmptyState } from "@/components/EmptyState"
 import { Button } from "@/components/ui/button"
 
-// Veřejný katalog akcí → stavy bez výpisu (F54-2).
-
 /** No event is published at all; different from a filter with no match. */
 export function EventCatalogEmpty() {
   return (

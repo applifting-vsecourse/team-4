@@ -26,14 +26,14 @@ const contactOf = (profile: ParticipantProfile): RegistrationContact => ({
   phone: profile.phone ? formatPhone(profile.phone) : "",
 })
 
-// The registration form (S2-06, S2-07): public, no sign-in, governed by the
-// registration alone, so the organizer's link works also for an unpublished event.
+// The registration form: public, no sign-in, governed by the registration alone,
+// so the organizer's link works also for an unpublished event.
 export const Route = createFileRoute("/e/$publicId/registration")({
   loader: async ({ context, params }) => {
     const [, profile] = await Promise.all([
       context.queryClient.ensureQueryData(publicEventQueryOptions(params.publicId)),
-      // A signed-in participant's profile prefills the form (S4-08). It is only
-      // a convenience: without a session or when it fails, the form starts empty.
+      // A signed-in participant's profile prefills the form. It is only a
+      // convenience: without a session or when it fails, the form starts empty.
       context.queryClient.fetchQuery(participantProfileQueryOptions()).catch(() => null),
     ])
     return { contact: profile ? contactOf(profile) : null }

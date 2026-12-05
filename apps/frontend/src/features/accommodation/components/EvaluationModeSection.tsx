@@ -11,7 +11,7 @@ import { AutomationSettings } from "@/features/accommodation/components/Automati
 import { useSaveEvaluationMode } from "@/features/accommodation/hooks/useSaveEvaluationMode"
 import { useSaveRoomProposalMode } from "@/features/accommodation/hooks/useSaveRoomProposalMode"
 
-// Nastavení → Automatizace: the two independently saved modes share one form.
+// The two independently saved modes share one form.
 export function EvaluationModeSection({
   organizationId,
   eventId,

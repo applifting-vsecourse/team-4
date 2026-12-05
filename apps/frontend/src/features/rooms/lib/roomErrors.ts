@@ -16,7 +16,7 @@ export function describeRoomError(error: unknown, fallback: string): RoomSaveErr
   if (apiError.code === "room_label_taken" && apiError.message) {
     return { ...none, fieldError: { field: "label", message: apiError.message } }
   }
-  // The saved room stays as it was; the terms and why they refuse are shown (#560).
+  // The saved room stays as it was; the terms and why they refuse are shown.
   if (
     (apiError.code === "capacity_below_confirmed" || apiError.code === "incompatible_rooms") &&
     apiError.conflicts.length > 0

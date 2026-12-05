@@ -62,14 +62,13 @@ function normalizeSearch(value: string): string {
 type RoommateWishesCardProps = {
   registrationId: string
   isReadOnly?: boolean
-  /** Inside the change of the registration, say that the wish has its own save (S5-T08). */
+  /** Inside the change of the registration, say that the wish has its own save. */
   isInsideChange?: boolean
 }
 
-// Moje přihlášky → Detail přihlášky → Ubytování (S4-05): the confirmed
-// participant's wish to share a room with other confirmed participants of the
-// event. It is saved at once, apart from the change of the registration, and
-// needs no approval.
+// The confirmed participant's wish to share a room with other confirmed
+// participants of the event. It is saved at once, apart from the change of the
+// registration, and needs no approval.
 export function RoommateWishesCard({
   registrationId,
   isReadOnly = false,

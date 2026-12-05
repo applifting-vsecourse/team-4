@@ -10,7 +10,7 @@ type DefinitionListProps = {
   /**
    * `inline`: label left, value right (amounts, dates). `stacked`: label above a longer value.
    * `grid`: stacked pairs side by side in as many columns as the list's width allows, for
-   * several short values of one record (S5-T07).
+   * several short values of one record.
    */
   layout?: Layout
   children: ReactNode

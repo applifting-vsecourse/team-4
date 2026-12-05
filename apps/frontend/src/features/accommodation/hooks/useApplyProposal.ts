@@ -8,11 +8,11 @@ import { roomProposalKeys } from "@/features/accommodation/api/roomProposalQuery
 import { appliedProposalSchema } from "@/features/accommodation/api/roomProposalSchemas"
 
 /**
- * Použít návrh (#390, phase-2 spec §7.2): saves the placements of every
- * unlocked person of the proposal the organizer reviewed, or nothing. The
- * key is one per attempt, so a double click or a retry after a lost
- * response saves nothing twice. The term's proposal reloads either way: the
- * placements changed, or the proposal turned out to be stale.
+ * Použít návrh: saves the placements of every unlocked person of the proposal
+ * the organizer reviewed, or nothing. The key is one per attempt, so a double
+ * click or a retry after a lost response saves nothing twice. The term's
+ * proposal reloads either way: the placements changed, or the proposal turned
+ * out to be stale.
  */
 export function useApplyProposal(organizationId: string, eventId: string, termId: string) {
   const queryClient = useQueryClient()

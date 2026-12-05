@@ -17,10 +17,9 @@ export type RoomProposalModeSettingsProps = {
   isSaving?: boolean
 }
 
-// Správa akce → Nastavení → Automatizace (#385, phase-2 spec §7): whether a
-// term's room proposal is made on its own 10 s after a layout change, or only
-// from "Navrhnout pokoje". Independent of the evaluation mode; neither mode
-// changes a saved placement. Design only: every value is passed in.
+// Whether a term's room proposal is made on its own 10 s after a layout change,
+// or only from "Navrhnout pokoje". Independent of the evaluation mode; neither
+// mode changes a saved placement. Design only: every value is passed in.
 export function RoomProposalModeSettings({
   mode,
   saveError,

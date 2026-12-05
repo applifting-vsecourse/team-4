@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-// Account and reminder days applied to registrations received from now on (S2-09).
+// Account and reminder days applied to registrations received from now on.
 export const paymentSettingsSchema = z.object({
   bankAccountPrefix: z.string().nullable(),
   bankAccountNumber: z.string(),

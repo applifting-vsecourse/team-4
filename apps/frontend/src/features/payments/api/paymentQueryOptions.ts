@@ -18,7 +18,7 @@ export const paymentKeys = {
 export const bankTransactionsPath = (organizationId: string, eventId: string) =>
   `organizations/${organizationId}/events/${eventId}/bank-transactions`
 
-/** The event's unpaired transactions, newest first (F24). */
+/** The event's unpaired transactions, newest first. */
 export const bankTransactionsQueryOptions = (organizationId: string, eventId: string) =>
   queryOptions({
     queryKey: paymentKeys.transactions(organizationId, eventId),

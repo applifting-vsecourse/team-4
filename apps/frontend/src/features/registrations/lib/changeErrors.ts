@@ -12,9 +12,9 @@ export type ChangeError =
   /** The refusal carries a fresh review: approval or a consent now applies. */
   | { kind: "approval_changed"; preview: ChangePreview }
   | { kind: "release_consent_required"; preview: ChangePreview }
-  /** The organizer changed the questions meanwhile (#485): read them again. */
+  /** The organizer changed the questions meanwhile: read them again. */
   | { kind: "questions_changed" }
-  /** A participant's request waits for the organizer's decision (F10-1). */
+  /** A participant's request waits for the organizer's decision. */
   | { kind: "pending" }
   /** Shown as it is; retrying helps only when the server gave no reason. */
   | { kind: "message"; message: string; isRetryable: boolean }

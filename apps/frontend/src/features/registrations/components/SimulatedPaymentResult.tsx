@@ -19,7 +19,7 @@ export type SimulatedPaymentResultProps = {
   onPayMore?: () => void
 }
 
-// Outcome of the public payment page (F21-1).
+// Outcome of the public payment page.
 export function SimulatedPaymentResult({
   kind,
   paidAmount,

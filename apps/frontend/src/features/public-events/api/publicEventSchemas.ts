@@ -8,8 +8,8 @@ const publicTermSchema = z.object({
   priceMinor: z.number().int(),
 })
 
-// Public content of an event with open registration (S2-06). No capacity,
-// no payment settings, nothing of the organization.
+// Public content of an event with open registration. No capacity, no payment
+// settings, nothing of the organization.
 export const publicEventSchema = z.object({
   name: z.string(),
   description: z.string(),
@@ -17,10 +17,10 @@ export const publicEventSchema = z.object({
   terms: z.array(publicTermSchema),
   // Listed in the catalog, so the form can link to the public detail.
   isPublished: z.boolean(),
-  // Participation terms (F07), possibly with cancellation information; empty
-  // means there is nothing to read and confirm.
+  // Participation terms, possibly with cancellation information; empty means
+  // there is nothing to read and confirm.
   conditions: z.string(),
-  // The organizer's categorical questions of the form (#485), in form order.
+  // The organizer's categorical questions of the form, in form order.
   questions: z.array(
     z.object({
       id: z.string().uuid(),
@@ -39,8 +39,8 @@ export type PublicEvent = z.infer<typeof publicEventSchema>
 
 const registrationStatusSchema = z.enum(["open", "not-open", "closed"])
 
-// Catalog detail of a published event (F55): whatever the registration status,
-// still without capacity, registrations or internal data.
+// Catalog detail of a published event: whatever the registration status, still
+// without capacity, registrations or internal data.
 export const catalogEventSchema = z.object({
   name: z.string(),
   organizationName: z.string(),
@@ -61,8 +61,8 @@ export const catalogEventSchema = z.object({
 
 export type CatalogEvent = z.infer<typeof catalogEventSchema>
 
-// One published event in the public catalog list (F54-2a): enough for a card,
-// nothing of capacity, registrations or the organization's account.
+// One published event in the public catalog list: enough for a card, nothing of
+// capacity, registrations or the organization's account.
 export const catalogItemSchema = z.object({
   publicId: z.string(),
   name: z.string(),
@@ -86,9 +86,9 @@ export type CatalogItem = z.infer<typeof catalogItemSchema>
 
 const calendarDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 
-// Search and filters of the catalog (F54-2b), kept in the URL so a refresh,
-// a retry and the way back keep them. An invalid value is dropped, not an error;
-// so is an end before the start, which the date pickers do not offer.
+// Search and filters of the catalog, kept in the URL so a refresh, a retry and
+// the way back keep them. An invalid value is dropped, not an error; so is an
+// end before the start, which the date pickers do not offer.
 export const catalogFilterSchema = z
   .object({
     q: z.string().max(120).optional().catch(undefined),

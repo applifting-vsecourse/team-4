@@ -4,9 +4,9 @@ import {
   type TermPlacementsResponse,
 } from "@/features/accommodation/api/placementSchemas"
 
-// Preview data of the room placements of one term (F14-2), in the shape the
-// backend (#337) answers, parsed with the API schema so it can't drift from
-// the contract. The `*_STORE` states are what the MSW handlers keep and change.
+// Preview data of the room placements of one term, in the shape the backend
+// answers, parsed with the API schema so it can't drift from the contract. The
+// `*_STORE` states are what the MSW handlers keep and change.
 
 const uuid = (n: number) => `0190c0de-0000-7000-8000-${String(n).padStart(12, "0")}`
 

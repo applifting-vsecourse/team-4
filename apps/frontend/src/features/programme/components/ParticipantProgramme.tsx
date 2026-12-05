@@ -27,10 +27,9 @@ export type ParticipantProgrammeTerm = {
   isLoading?: boolean
 }
 
-// Moje přihlášky → Detail přihlášky → Program termínu (F65), participant.
-// One card with a folded row per term of the registration (S5-T08), so several
-// terms do not repeat a large block each. An unconfirmed term shows only an
-// explanation, never its content. Every value is passed in.
+// One card with a folded row per term of the registration, so several terms do
+// not repeat a large block each. An unconfirmed term shows only an explanation,
+// never its content. Every value is passed in.
 type ParticipantProgrammeProps = {
   terms: ParticipantProgrammeTerm[]
   onRetry?: (termId: string) => void

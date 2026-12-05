@@ -8,10 +8,10 @@ import {
   registrationNeedsSchema,
 } from "@/features/registrations/api/registrationSchemas"
 
-// What a visitor typed into the registration form, kept for the browser tab
-// (F55): leaving for the event detail and coming back keeps the values.
-// Storage may be unavailable (private mode, blocked site data); the form then
-// simply starts empty.
+// What a visitor typed into the registration form, kept for the browser tab:
+// leaving for the event detail and coming back keeps the values. Storage may be
+// unavailable (private mode, blocked site data); the form then simply starts
+// empty.
 
 const draftSchema = z.object({
   firstName: z.string(),

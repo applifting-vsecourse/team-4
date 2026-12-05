@@ -17,12 +17,12 @@ type RegistrationDeterminationPanelProps = {
   registrationId: string
   /** E.g. "Alex Šimek". */
   person: string
-  /** Reloaded after a determination, e.g. the detail with its F64 notice. */
+  /** Reloaded after a determination, e.g. the detail with its accommodation notice. */
   invalidate: readonly unknown[]
 }
 
-// Detail přihlášky → Ubytování (spec v4 §4): the organizer's determination of
-// the accommodation, valid for every term, and the way to make or change it.
+// The organizer's determination of the accommodation (spec v4 §4), valid for
+// every term, and the way to make or change it.
 // Without a hard attribute nobody needs one, so nothing is shown.
 export function RegistrationDeterminationPanel({
   organizationId,

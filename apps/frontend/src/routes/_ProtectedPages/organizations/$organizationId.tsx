@@ -13,8 +13,8 @@ export const Route = createFileRoute("/_ProtectedPages/organizations/$organizati
       context.queryClient.ensureQueryData(organizationsQueryOptions()),
       context.queryClient.ensureQueryData(authSessionQueryOptions()),
     ])
-    // The fallback of "Zpět na přehled akcí" (S2-03). A link preloaded on
-    // hover is not a visit, and a foreign organization is never remembered.
+    // The fallback of "Zpět na přehled akcí". A link preloaded on hover is not
+    // a visit, and a foreign organization is never remembered.
     const isOwn = organizations.some((organization) => organization.id === params.organizationId)
     if (!isPreload && session && isOwn) rememberOrganization(session.user.id, params.organizationId)
   },

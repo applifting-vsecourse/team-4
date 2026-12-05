@@ -20,8 +20,6 @@ type ParticipantTermProgrammesProps = {
   }[]
 }
 
-// Moje přihlášky → Detail přihlášky → Program termínu (F65). Only a confirmed
-// term is requested; an unconfirmed one gets an explanation and no request.
 export function ParticipantTermProgrammes({
   registrationId,
   terms,

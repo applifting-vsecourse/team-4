@@ -1,16 +1,16 @@
 import { z } from "zod"
 
-// The term evaluation API of S3-01 (Přihlášky → Vyhodnocení, Nastavení →
-// Automatizace). Answers and values of the hard attribute are the API's
-// codes: gender's `female`, or the option id of a question (#485); their
-// labels come with the event's attributes (`eventAttributeSchema`).
+// The term evaluation API (Přihlášky → Vyhodnocení, Nastavení →
+// Automatizace). Answers and values of the hard attribute are the API's codes:
+// gender's `female`, or the option id of a question; their labels come with the
+// event's attributes (`eventAttributeSchema`).
 
 export const evaluationModeSchema = z.enum(["automatic", "manual"])
 export type EvaluationMode = z.infer<typeof evaluationModeSchema>
 
 export const evaluationModeResponseSchema = z.object({ mode: evaluationModeSchema })
 
-/** A categorical question of the event: gender or one of its own (#485), with labels. */
+/** A categorical question of the event: gender or one of its own, with labels. */
 export const eventAttributeSchema = z.object({
   /** `gender`, or the id of a question. */
   attribute: z.string(),
@@ -24,7 +24,7 @@ export const eventAttributeSchema = z.object({
 })
 export type EventAttribute = z.infer<typeof eventAttributeSchema>
 
-/** Nastavení → Pravidla ubytování (#384, #485): none or one hard attribute of the event. */
+/** None or one hard attribute of the event. */
 export const hardAttributeSettingSchema = z.object({
   /** The question that splits rooms, e.g. `gender`; null when none does. */
   hardAttribute: z.string().nullable(),
@@ -119,7 +119,7 @@ export const termEvaluationSchema = z.object({
       answer: z.string().nullable(),
       determinedValue: z.string().nullable(),
       effectiveValue: z.string().nullable(),
-      /** An organizer moved the person in this term's order (F39-1). */
+      /** An organizer moved the person in this term's order. */
       isMovedByHand: z.boolean(),
       result: resultSchema.optional(),
       reason: reasonSchema.optional(),
@@ -204,7 +204,7 @@ const movePersonSchema = z.object({
   lastName: z.string(),
 })
 
-/** One manual change of a term's order (S3-03, F39-1), immutable. */
+/** One manual change of a term's order, immutable. */
 export const moveRecordSchema = z.object({
   id: z.string().uuid(),
   createdAt: z.string(),
@@ -227,7 +227,7 @@ export type MoveRecord = z.infer<typeof moveRecordSchema>
 
 const participationSchema = z.enum(["pending", "confirmed", "waitlisted", "cancelled"])
 
-/** One saved change of a person's participation in a term (S3-02, F39-1). */
+/** One saved change of a person's participation in a term. */
 export const decisionRecordSchema = z.object({
   id: z.string().uuid(),
   createdAt: z.string(),
@@ -245,7 +245,7 @@ export const decisionRecordSchema = z.object({
 
 export type DecisionRecord = z.infer<typeof decisionRecordSchema>
 
-/** Potvrdit všechny vhodné (S3-02). */
+/** Potvrdit všechny vhodné. */
 export const confirmedProposalSchema = z.object({
   confirmed: z.array(
     z.object({
@@ -257,7 +257,7 @@ export const confirmedProposalSchema = z.object({
   isReplay: z.boolean(),
 })
 
-/** One person's decision in one term (S3-02). */
+/** One person's decision in one term. */
 export const participationDecidedSchema = z.object({
   status: z.enum(["confirmed", "waitlisted"]),
 })

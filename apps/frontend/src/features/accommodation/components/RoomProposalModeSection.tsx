@@ -14,9 +14,8 @@ const STILL_APPLIES = {
   manual: "Pokoje se dál navrhují jen ručně.",
 }
 
-// Nastavení → Automatizace (#385): the saved room proposal mode of the event,
-// beside the evaluation mode. Saving proposes nothing by itself; a failed save
-// says which mode applies.
+// The saved room proposal mode of the event, beside the evaluation mode. Saving
+// proposes nothing by itself; a failed save says which mode applies.
 export function RoomProposalModeSection({
   organizationId,
   eventId,

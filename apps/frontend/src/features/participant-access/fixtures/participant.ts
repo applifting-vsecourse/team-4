@@ -11,7 +11,7 @@ export const PARTICIPANT: Participant = participantSchema.parse({
   email: "anna.novakova@example.cz",
 })
 
-/** Her filled-in profile (S4-08). */
+/** Her filled-in profile. */
 export const PROFILE: ParticipantProfile = participantProfileSchema.parse({
   email: PARTICIPANT.email,
   firstName: "Anna",

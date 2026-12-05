@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-/** A received transaction of an imported bank statement (F23). */
+/** A received transaction of an imported bank statement. */
 export const bankTransactionSchema = z.object({
   id: z.string().uuid(),
   bankTransactionId: z.string(),
@@ -13,7 +13,7 @@ export const bankTransactionSchema = z.object({
   importedAt: z.string(),
 })
 
-/** The event's queue: transactions not paired with any registration (F24). */
+/** The event's queue: transactions not paired with any registration. */
 export const bankTransactionsSchema = z.object({
   transactions: z.array(bankTransactionSchema),
 })
@@ -21,8 +21,8 @@ export const bankTransactionsSchema = z.object({
 /**
  * What one import did: incoming movements of the file, new, already known,
  * outgoing, how many of the event's transactions were then paired by their
- * variable symbol (F24), and how many of the file's movements a payment in
- * another event of the organization credits already (#573).
+ * variable symbol, and how many of the file's movements a payment in another
+ * event of the organization credits already.
  */
 export const statementImportSchema = z.object({
   received: z.number().int().nonnegative(),
@@ -46,7 +46,7 @@ export const registrationOptionsSchema = z.object({
   registrations: z.array(registrationOptionSchema),
 })
 
-/** The organizer's manual pairing; the reason is required (F24). */
+/** The organizer's manual pairing; the reason is required. */
 export type ManualPairing = { registrationId: string; reason: string }
 
 export type BankTransaction = z.infer<typeof bankTransactionSchema>

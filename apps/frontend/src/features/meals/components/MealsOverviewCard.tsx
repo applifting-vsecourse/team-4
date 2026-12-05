@@ -21,7 +21,7 @@ const nearestTerm = (terms: MealTerm[]) => {
     .sort((a, b) => a.startDate.localeCompare(b.startDate))[0]
 }
 
-// Přehled → Stravování: how many people the kitchen cooks for in the nearest term.
+// How many people the kitchen cooks for in the nearest term.
 export function MealsOverviewCard({ organizationId, eventId, terms }: MealsOverviewCardProps) {
   const term = nearestTerm(terms)
   const query = useQuery({

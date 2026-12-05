@@ -7,7 +7,7 @@ import { type EvaluationMode } from "@/features/accommodation/api/evaluationSche
 import { roomProposalKeys } from "@/features/accommodation/api/roomProposalQueryOptions"
 import { roomProposalModeResponseSchema } from "@/features/accommodation/api/roomProposalSchemas"
 
-/** Nastavení → Automatizace (#385): saving the mode proposes nothing by itself. */
+/** Saving the mode proposes nothing by itself. */
 export function useSaveRoomProposalMode(organizationId: string, eventId: string) {
   const queryClient = useQueryClient()
   return useMutation({

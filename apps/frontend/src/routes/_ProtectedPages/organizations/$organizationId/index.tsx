@@ -63,7 +63,7 @@ function OrganizationEventsPage() {
   )
 }
 
-// A foreign and a missing organization look the same (S2-03).
+// A foreign and a missing organization look the same.
 function OrganizationUnavailable() {
   const { organizationId } = Route.useParams()
   const { user } = useSession()

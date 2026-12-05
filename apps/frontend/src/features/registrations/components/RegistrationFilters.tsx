@@ -28,7 +28,7 @@ type RegistrationFiltersProps = {
 }
 
 // The filters of the registrations list as a card beside the table (G): one
-// value per dimension, as before (S2-11), so a facet is a radio group.
+// value per dimension, as before, so a facet is a radio group.
 export function RegistrationFilters({ terms, filter, onChange }: RegistrationFiltersProps) {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const isFiltered = Boolean(filter.termId ?? filter.status ?? filter.payment ?? filter.q?.trim())

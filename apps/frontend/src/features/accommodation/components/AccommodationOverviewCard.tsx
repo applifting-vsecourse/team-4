@@ -13,7 +13,7 @@ type AccommodationOverviewCardProps = {
   terms: { id: string }[]
 }
 
-// Přehled → Ubytování: how many confirmed participants still have no room.
+// How many confirmed participants still have no room.
 export function AccommodationOverviewCard({
   organizationId,
   eventId,

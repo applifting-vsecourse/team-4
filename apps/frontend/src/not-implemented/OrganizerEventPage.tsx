@@ -33,9 +33,9 @@ import {
   SidebarProvider,
 } from "@/components/ui/sidebar"
 
-// The static organization shell around the accommodation evaluation designs
-// (F13-1, F14-1, F16-1, F17-1, F39-1): sidebar with the event sections and the
-// page header. No router, queries or API.
+// The static organization shell around the accommodation evaluation designs:
+// sidebar with the event sections and the page header. No router, queries or
+// API.
 
 export const EVENT_NAME = "Letní tábor Lipnice 2027"
 

@@ -9,11 +9,11 @@ import {
 import { confirmedProposalSchema } from "@/features/accommodation/api/evaluationSchemas"
 
 /**
- * Potvrdit všechny vhodné (S3-02): confirms the suitable people of the proposal
- * the organizer saw, or nobody. The key is one per confirmation attempt, so a
- * double click or a retry after a lost response saves nothing twice; the
- * caller renews it for a new attempt. The event's evaluation reloads either
- * way: the states changed, or the proposal turned out to be old.
+ * Potvrdit všechny vhodné: confirms the suitable people of the proposal the
+ * organizer saw, or nobody. The key is one per confirmation attempt, so a
+ * double click or a retry after a lost response saves nothing twice; the caller
+ * renews it for a new attempt. The event's evaluation reloads either way: the
+ * states changed, or the proposal turned out to be old.
  */
 export function useConfirmProposal(organizationId: string, eventId: string, termId: string) {
   const queryClient = useQueryClient()

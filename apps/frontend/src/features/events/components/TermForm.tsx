@@ -64,8 +64,8 @@ type TermFormProps = {
 // Names every reason a day is marked, e.g. "Červeně: obsazené jiným termínem, před začátkem termínu".
 const legend = (reasons: (string | null)[]) => `Červeně: ${reasons.filter(Boolean).join(", ")}`
 
-// Adding and editing a term share this form. It has no capacity input:
-// capacity comes from rooms and beds (S2-05).
+// Adding and editing a term share this form. It has no capacity input: capacity
+// comes from rooms and beds.
 export function TermForm({
   initialValues,
   isLoading,

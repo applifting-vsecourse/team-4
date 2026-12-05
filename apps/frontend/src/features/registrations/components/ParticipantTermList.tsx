@@ -5,7 +5,7 @@ import { formatCalendarRange } from "@/lib/date"
 import { type ParticipantTerm } from "@/features/registrations/api/participantRegistrationSchemas"
 
 // Every selected term with its own status, so a mixed registration reads the
-// same as any other (S2-14).
+// same as any other.
 export function ParticipantTermList({ terms }: { terms: ParticipantTerm[] }) {
   return (
     <ul className="divide-y divide-border text-sm">

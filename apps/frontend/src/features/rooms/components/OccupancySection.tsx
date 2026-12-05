@@ -25,11 +25,11 @@ type OccupancySectionProps = {
   onRefresh: () => unknown
 }
 
-// One card per term (S2-10, #536): free places first, the confirmed
-// participants against the capacity, the waiting ones apart (they hold no
-// place) and links to the term's Rozdělení and Pokoje a kapacity. The counts
-// are read on demand only: "Aktualizovat" reloads them, and a failed reload
-// keeps the last good ones, labelled as such.
+// One card per term: free places first, the confirmed participants against the
+// capacity, the waiting ones apart (they hold no place) and links to the term's
+// Rozdělení and Pokoje a kapacity. The counts are read on demand only:
+// "Aktualizovat" reloads them, and a failed reload keeps the last good ones,
+// labelled as such.
 export function OccupancySection({
   organizationId,
   eventId,

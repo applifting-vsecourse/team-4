@@ -29,8 +29,8 @@ type NotificationCardProps = {
   onDismiss: () => void
 }
 
-// One notification (S4-06). The whole card opens the registration, a payment
-// its received payments; the cross hides the notification.
+// One notification. The whole card opens the registration, a payment its
+// received payments; the cross hides the notification.
 export function NotificationCard({ notification, onOpen, onDismiss }: NotificationCardProps) {
   const title = NOTIFICATION_TITLES[notification.kind]
 

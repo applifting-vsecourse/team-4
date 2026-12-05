@@ -1,6 +1,6 @@
-// Illustrations of the public pages (S5-T03). They carry the akc.io identity and fit every kind of
-// event (a camp, a training weekend, a workshop, a course), so they show what every event has: its
-// things (a calendar, a name badge, a ticket, a place), its people, its rooms, a phone with the
+// Illustrations of the public pages. They carry the akc.io identity and fit every kind of event (a
+// camp, a training weekend, a workshop, a course), so they show what every event has: its things
+// (a calendar, a name badge, a ticket, a place), its people, its rooms, a phone with the
 // registration, and a board the organizer's photos are pinned to. Colours come from the theme
 // tokens plus the `illustration-*` tokens, which exist only for illustrations and are dimmed in
 // dark mode. All of them are decorative (DESIGN.md, Illustrations).

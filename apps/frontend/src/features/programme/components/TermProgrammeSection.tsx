@@ -50,10 +50,9 @@ type TermProgrammeSectionProps = {
   onChanged?: () => unknown
 }
 
-// Správa akce → Program (F65-1): the calendar of the selected term's days. The
-// programme stays editable in a locked event: it is none of the locked fields.
-// The parent keys this component by term, so every term starts with its own
-// open days and dialogs.
+// The calendar of the selected term's days. The programme stays editable in a
+// locked event: it is none of the locked fields. The parent keys this component
+// by term, so every term starts with its own open days and dialogs.
 export function TermProgrammeSection({
   organizationId,
   eventId,

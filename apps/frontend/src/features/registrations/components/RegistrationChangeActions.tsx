@@ -10,7 +10,7 @@ type RegistrationChangeActionsProps = {
   onCancelRegistration?: () => void
 }
 
-// Moje přihlášky → Detail přihlášky: manage an own registration. A pending
+// Manage an own registration. A pending
 // change still allows access to management for independently saved wishes.
 export function RegistrationChangeActions({
   registrationId,

@@ -7,8 +7,8 @@ import {
   type RegistrationResult,
 } from "@/features/registrations/api/registrationSchemas"
 
-// Story and test data for the public side of a registration: the result of
-// the form (S2-08) and the payment page opened from the QR link (F21-1).
+// Story and test data for the public side of a registration: the result of the
+// form and the payment page opened from the QR link.
 
 const uuid = (n: number) => `0190c0de-0000-7000-8000-${String(n).padStart(12, "0")}`
 

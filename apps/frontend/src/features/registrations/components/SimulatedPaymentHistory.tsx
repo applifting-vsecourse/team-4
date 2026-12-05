@@ -10,8 +10,8 @@ export type HistoryPayment = {
   isSimulated: boolean
 }
 
-// Přijaté platby (F21-1): a simulated payment is marked as a QR payment, the
-// others are not. The word "simulace" never reaches the participant.
+// Přijaté platby: a simulated payment is marked as a QR payment, the others are
+// not. The word "simulace" never reaches the participant.
 export function SimulatedPaymentHistory({ payments }: { payments: HistoryPayment[] }) {
   if (payments.length === 0) {
     return <p className="text-sm text-muted-foreground">Zatím nebyla zaznamenána žádná platba.</p>

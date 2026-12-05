@@ -16,12 +16,12 @@ type TravellersTableProps = {
   containerLabel?: string
   /** On paper: fixed columns, no scrolling. */
   isPrint?: boolean
-  /** On screen: the whole row opens the registration, as in the registration list (S5-T07-4). */
+  /** On screen: the whole row opens the registration, as in the registration list. */
   registrationOf?: { organizationId: string; eventId: string }
 }
 
 // Who travels by the shared transport: name, phone and the note for this
-// direction. Never payments or health data (S5-03).
+// direction. Never payments or health data.
 export function TravellersTable({
   travellers,
   containerLabel,

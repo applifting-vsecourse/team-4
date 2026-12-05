@@ -6,7 +6,7 @@ import {
   type ManagedQuestion,
 } from "@/features/registrations/api/questionSchemas"
 
-// The organizer's categorical questions (#485), parsed with the API schemas.
+// The organizer's categorical questions, parsed with the API schemas.
 
 const uuid = (n: number) => `0190c0de-0000-7000-8000-${String(n).padStart(12, "0")}`
 

@@ -18,10 +18,10 @@ export type MoveInput = {
 }
 
 /**
- * Změnit pořadí (S3-03, F39-1): places an unconfirmed person right before or
- * after another one of the queue. The answer is the term after the move, its
- * proposal stale; the history of the term and of the person reload. Sending
- * the same move again changes nothing more.
+ * Změnit pořadí: places an unconfirmed person right before or after another one
+ * of the queue. The answer is the term after the move, its proposal stale; the
+ * history of the term and of the person reload. Sending the same move again
+ * changes nothing more.
  */
 export function useMoveInQueue(organizationId: string, eventId: string, termId: string) {
   const queryClient = useQueryClient()

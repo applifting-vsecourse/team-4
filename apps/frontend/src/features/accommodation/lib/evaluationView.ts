@@ -20,8 +20,8 @@ import {
 } from "@/features/accommodation/components/TermEvaluation"
 import { type TermQueue } from "@/features/accommodation/components/TermQueues"
 
-// The term evaluation API (S3-01) worded for the design components: labels of
-// the hard attribute and its values, the order, the queues and the history.
+// The term evaluation API worded for the design components: labels of the hard
+// attribute and its values, the order, the queues and the history.
 
 /** The queue of everyone when the event has no hard attribute. */
 export const EVERYONE = "everyone"
@@ -29,7 +29,7 @@ export const EVERYONE = "everyone"
 /** The queue tab of the people waiting for a manual determination. */
 export const MANUAL = "manual"
 
-/** The built-in gender question (F64), worded as the registration form words it. */
+/** The built-in gender question, worded as the registration form words it. */
 const GENDER: Pick<EventAttribute, "attribute" | "label" | "values"> = {
   attribute: "gender",
   label: "Pohlaví",
@@ -41,10 +41,10 @@ const GENDER: Pick<EventAttribute, "attribute" | "label" | "values"> = {
   ],
 }
 
-/** Labels of an event's categorical questions and their answers (#485). */
+/** Labels of an event's categorical questions and their answers. */
 export type AttributeLabels = {
   attribute: (attribute: string) => string
-  /** No answer reads "Neuvedeno" (F64). */
+  /** No answer reads "Neuvedeno". */
   value: (attribute: string, value: string | null) => string
 }
 
@@ -170,7 +170,7 @@ export function queueLabel(
   }`
 }
 
-/** A manual change of the order (F39-1); the attribute of the term's rules, if any. */
+/** A manual change of the order; the attribute of the term's rules, if any. */
 export const toHistoryMove = (
   move: MoveRecord,
   attribute: string | null,

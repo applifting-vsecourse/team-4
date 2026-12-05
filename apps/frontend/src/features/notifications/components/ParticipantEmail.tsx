@@ -5,11 +5,11 @@ import {
 } from "@/features/notifications/components/EmailPaymentSummary"
 import { EmailTermList, type EmailTerm } from "@/features/notifications/components/EmailTermList"
 
-// Změna v přihlášce / žádosti / účasti / platbě → e-mail → Moje přihlášky (F45-1).
-// Design only: every value is passed in. One template for every participant e-mail:
-// a fixed reason, then a snapshot of the saved state. Only the reason picks the text;
-// terms and the payment block come from the current registration, never from a diff,
-// so one saved event always gives exactly one message.
+// Změna v přihlášce / žádosti / účasti / platbě → e-mail → Moje přihlášky. Design
+// only: every value is passed in. One template for every participant e-mail: a fixed
+// reason, then a snapshot of the saved state. Only the reason picks the text; terms
+// and the payment block come from the current registration, never from a diff, so one
+// saved event always gives exactly one message.
 
 export type ParticipantEmailReason =
   | "evaluation"

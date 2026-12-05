@@ -14,14 +14,12 @@ import { HTTPError } from "@/lib/api-client"
 
 import { roomProposalPreferencesQueryOptions } from "@/features/accommodation/api/roomProposalQueryOptions"
 import type { RoomProposalPreferences as Preferences } from "@/features/accommodation/api/roomProposalSchemas"
-import {
-  preferenceLabel,
-  RoomProposalPreferences,
-} from "@/features/accommodation/components/RoomProposalPreferences"
+import { RoomProposalPreferences } from "@/features/accommodation/components/RoomProposalPreferences"
 import { useSaveRoomProposalPreferences } from "@/features/accommodation/hooks/useSaveRoomProposalPreferences"
 import { attributeLabels } from "@/features/accommodation/lib/evaluationView"
+import { preferenceLabel } from "@/features/accommodation/lib/preferences"
 
-/** Where the Nastavení button of Ubytování leads (#389). */
+/** Where the Nastavení button of Ubytování leads. */
 export const ROOM_PROPOSAL_SETTINGS_HEADING = "room-proposal-settings-heading"
 
 const stillApplies = ({ preferences, wishes, attributes }: Preferences) =>
@@ -41,9 +39,9 @@ const formKey = ({ preferences }: Preferences) => JSON.stringify(preferences)
 const isHardAttributeConflict = (error: unknown) =>
   error instanceof HTTPError && error.response.status === 409
 
-// Nastavení → Návrh pokojů (#389): the saved soft preferences of the event's
-// room proposal. A save makes the room proposals stale; a failed one keeps
-// the unsent list in the form and says which list still applies.
+// The saved soft preferences of the event's room proposal. A save makes the
+// room proposals stale; a failed one keeps the unsent list in the form and says
+// which list still applies.
 export function RoomProposalPreferencesSection({
   organizationId,
   eventId,
@@ -54,7 +52,7 @@ export function RoomProposalPreferencesSection({
   organizationId: string
   eventId: string
   presentation?: "section" | "dialog"
-  /** Reloaded after a save: the questions show which of them the rules use (#485). */
+  /** Reloaded after a save: the questions show which of them the rules use. */
   invalidate?: readonly (readonly unknown[])[]
   /** Override for isolated tests or embeddings without event navigation. */
   manageQuestionsAction?: ReactNode
@@ -113,7 +111,7 @@ export function RoomProposalPreferencesSection({
       }
       onSave={(next) =>
         save.mutate(next, {
-          // The neutral toast: the green one fails the contrast check (#400).
+          // The neutral toast: the green one fails the contrast check.
           onSuccess: () => toast.success("Preference návrhu pokojů byly uloženy."),
         })
       }

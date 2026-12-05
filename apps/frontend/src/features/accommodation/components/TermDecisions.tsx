@@ -13,20 +13,19 @@ export type DecisionTerm = {
   /** Already formatted, e.g. "4.–11. 7. 2027 · 4 800 Kč". */
   details: string
   state: TermParticipation
-  /** The person in the term's current proposal (F13-1); missing when confirmed or without one. */
+  /** The person in the term's current proposal; missing when confirmed or without one. */
   proposal?: { result: ProposalResult; reason?: string }
 }
 
-/** F14-1, a later slice: without them no decision is offered. */
+/** Without them no decision is offered. */
 export type TermDecisionHandlers = {
   onConfirm?: (term: DecisionTerm) => void
   onWaitlist?: (term: DecisionTerm) => void
 }
 
-// Správa akce → Přihlášky → detail přihlášky → Termíny (F14-1): each term with
-// its own state and the decision still open for it. A confirmed term offers
-// no decision, confirmed people are not moved. Design only: every value is
-// passed in.
+// Each term with its own state and the decision still open for it. A confirmed
+// term offers no decision, confirmed people are not moved. Design only: every
+// value is passed in.
 export function TermDecisions({
   terms,
   onConfirm,

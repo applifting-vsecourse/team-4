@@ -51,9 +51,8 @@ type TermCapacityOverviewProps = {
   onDeleteRoom?: (roomId: string) => void
 }
 
-// Správa akce → Ubytování → Pokoje (F11-1): base beds, extra beds and their
-// sum per room in the selected term. Every number is passed in; the actions
-// only report what was asked for.
+// Base beds, extra beds and their sum per room in the selected term. Every
+// number is passed in; the actions only report what was asked for.
 export function TermCapacityOverview({
   terms,
   organizationId,

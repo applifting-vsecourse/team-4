@@ -14,16 +14,15 @@ export type HistoryEntry = {
   at: string
   /** E.g. "Odhlášení z termínů Turnus 1 a Turnus 2 schváleno". */
   text: string
-  /** Who made it (F10-1), e.g. "Účastník" or "Organizátor Petr Svoboda". */
+  /** Who made it, e.g. "Účastník" or "Organizátor Petr Svoboda". */
   author: string
   /** The original and new values, shown on request. */
   summary: ChangeSummaryProps
 }
 
-// Detail přihlášky → Historie změn (F35-2a, F10-1), for the participant and
-// the organizer: the executed, approved and rejected changes of the
-// registration, newest first, each with its author and, on request, the
-// original and new values. Design only: every value is passed in.
+// The executed, approved and rejected changes of the registration, newest
+// first, each with its author and, on request, the original and new values.
+// Design only: every value is passed in.
 export function RegistrationHistory({ entries }: { entries: HistoryEntry[] }) {
   return (
     <ul className="divide-y divide-border text-sm">

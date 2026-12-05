@@ -48,9 +48,9 @@ type ParticipationDecisionDialogProps = {
   invalidate?: readonly unknown[]
 }
 
-// Confirm or waitlist one person in one term (F14-1), from a row of the order
-// or the registration detail. The key is one per dialog, so a double click or
-// a retry after a lost response saves nothing twice.
+// Confirm or waitlist one person in one term, from a row of the order or the
+// registration detail. The key is one per dialog, so a double click or a retry
+// after a lost response saves nothing twice.
 export function ParticipationDecisionDialog({
   organizationId,
   eventId,

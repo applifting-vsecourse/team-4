@@ -114,8 +114,8 @@ const LONG_TRAVELLERS = [
 }))
 
 /**
- * Long names and notes for the wide desktop (S5-T07-4): eight by the shared
- * transport there; back, everybody goes by themselves.
+ * Long names and notes for the wide desktop: eight by the shared transport
+ * there; back, everybody goes by themselves.
  */
 export const LONG_TRANSPORT: EventTransport = eventTransportSchema.parse({
   terms: [

@@ -21,9 +21,9 @@ type HealthNoteCardProps = {
   needs: RegistrationNeeds
 }
 
-// Úprava přihlášky while a request waits (#561): the health note is the one
-// thing still editable. It is saved at once, without the organizer's approval,
-// and a cleared note leaves no copy in the history. The request keeps waiting.
+// Úprava přihlášky while a request waits: the health note is the one thing
+// still editable. It is saved at once, without the organizer's approval, and a
+// cleared note leaves no copy in the history. The request keeps waiting.
 export function HealthNoteCard({ registrationId, needs }: HealthNoteCardProps) {
   const target = { kind: "own", registrationId } as const
   const preview = usePreviewChange(target)

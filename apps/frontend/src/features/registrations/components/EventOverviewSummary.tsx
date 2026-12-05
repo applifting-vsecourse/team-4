@@ -23,7 +23,7 @@ import {
 } from "@/features/registrations/lib/overviewCharts"
 import { summarizeEvent, type OverviewTerm } from "@/features/registrations/lib/overviewSummary"
 
-/** The tabs of the event overview, in the URL as `?tab=` (S5-T07-6). */
+/** The tabs of the event overview, in the URL as `?tab=`. */
 export const OVERVIEW_TABS = ["summary", "statistics"] as const
 export type OverviewTab = (typeof OVERVIEW_TABS)[number]
 
@@ -44,8 +44,8 @@ type EventOverviewSummaryProps = {
   settingsCard: ReactNode
 }
 
-// One card per section of the event in Souhrn, the charts in Statistiky (S5-06, S5-T07-6).
-// The tabs stay while the data load; neither tab ever shows the missing values as zeros.
+// One card per section of the event in Souhrn, the charts in Statistiky. The tabs stay
+// while the data load; neither tab ever shows the missing values as zeros.
 export function EventOverviewSummary({
   organizationId,
   eventId,
@@ -178,7 +178,7 @@ export function EventOverviewSummary({
     /*
      * Four in a row on a wide desktop. Narrower, two fixed columns (registrations, then
      * money and terms), so a short chart leaves no hole beside a tall one and no chart
-     * moves when another changes height. Each chart keeps its own height (S5-T07).
+     * moves when another changes height. Each chart keeps its own height.
      */
     charts = (
       <div className={CHARTS_GRID}>

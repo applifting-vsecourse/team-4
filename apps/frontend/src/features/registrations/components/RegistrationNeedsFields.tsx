@@ -40,10 +40,10 @@ export type RegistrationNeedsFieldsProps = {
   hasAdjacentTerms: boolean
 }
 
-// Přihláška na akci / Úprava přihlášky (F63): transport each way, required
-// (S5-03), and optional diet and health data, entered once for the whole
-// registration. "Bez omezení" and the predefined diet choices are mutually
-// exclusive: picking one clears the other.
+// Přihláška na akci / Úprava přihlášky: transport each way, required, and
+// optional diet and health data, entered once for the whole registration. "Bez
+// omezení" and the predefined diet choices are mutually exclusive: picking one
+// clears the other.
 export function RegistrationNeedsFields({
   defaultValue,
   onChange,
@@ -174,7 +174,7 @@ const NOTE_PLACEHOLDER: Record<TransportDirection, string> = {
   back: "Např. vyzvedne mě rodič",
 }
 
-// One way of the journey: own or shared, never cleared once chosen (S5-03).
+// One way of the journey: own or shared, never cleared once chosen.
 function TransportDirectionField({
   direction,
   needs,

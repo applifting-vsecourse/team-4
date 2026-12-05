@@ -26,9 +26,9 @@ type DeleteRoomCapacityDialogProps = {
   onConfirm?: () => void
 }
 
-// Deleting a room (F11-1). When a term would drop below its confirmed
-// participants, there is nothing to confirm: the dialog only says why the
-// room can't be deleted.
+// Deleting a room. When a term would drop below its confirmed participants,
+// there is nothing to confirm: the dialog only says why the room can't be
+// deleted.
 export function DeleteRoomCapacityDialog({
   isOpen,
   label,

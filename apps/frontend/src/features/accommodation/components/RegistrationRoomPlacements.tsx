@@ -18,9 +18,8 @@ type RegistrationRoomPlacementsProps = {
   confirmedTerms: PlacedTerm[]
 }
 
-// Detail přihlášky → Ubytování (F38-1): the room of the registration in each of
-// its confirmed terms, as saved on the room board. A failed read is an error,
-// never "no room".
+// The room of the registration in each of its confirmed terms, as saved on the
+// room board. A failed read is an error, never "no room".
 export function RegistrationRoomPlacements({
   organizationId,
   eventId,

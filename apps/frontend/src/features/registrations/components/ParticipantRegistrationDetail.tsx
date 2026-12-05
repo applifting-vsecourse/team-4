@@ -51,15 +51,15 @@ import {
 
 const BackToList = () => <BackLink to={ROUTES.myRegistrations}>Moje přihlášky</BackLink>
 
-// One own registration (S2-14): terms, payment summary with the
-// stored instructions, and the history of received payments.
+// One own registration: terms, payment summary with the stored instructions,
+// and the history of received payments.
 type ParticipantRegistrationDetailProps = {
   registrationId: string
-  /** What replaces the detail when the session has ended (S2-13). */
+  /** What replaces the detail when the session has ended. */
   sessionEnded: ReactNode
-  /** The programme of the confirmed terms (F65), owned by another feature. */
+  /** The programme of the confirmed terms, owned by another feature. */
   renderProgramme?: (registration: ParticipantRegistration) => ReactNode
-  /** The own rooms of the confirmed terms (S4-02), owned by another feature. */
+  /** The own rooms of the confirmed terms, owned by another feature. */
   renderRooms?: (registration: ParticipantRegistration) => ReactNode
 }
 

@@ -9,9 +9,9 @@ export type TermStateRow = {
   state: TermParticipation
 }
 
-// Moje přihlášky → Detail přihlášky → Termíny (F35-2a): every term of the
-// registration with its participation, released terms included, so history
-// stays visible after a cancellation. Design only: every value is passed in.
+// Every term of the registration with its participation, released terms
+// included, so history stays visible after a cancellation. Design only: every
+// value is passed in.
 export function RegistrationTermStates({ terms }: { terms: TermStateRow[] }) {
   return (
     <ul className="divide-y divide-border text-sm">

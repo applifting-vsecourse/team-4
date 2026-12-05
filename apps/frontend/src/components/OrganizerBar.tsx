@@ -16,8 +16,8 @@ type OrganizerBarProps = {
 }
 
 /**
- * The dark green bar of every organizer page (S5-T03): the brand, the switchers and the account,
- * then the navigation below. The organization and the event are always on it, so the page's own
+ * The dark green bar of every organizer page: the brand, the switchers and the account, then the
+ * navigation below. The organization and the event are always on it, so the page's own
  * breadcrumb starts inside the event. Its rows share the width of `WorkspacePage`.
  */
 export function OrganizerBar({ switchers, actions, navigation }: OrganizerBarProps) {

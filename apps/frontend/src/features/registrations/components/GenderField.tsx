@@ -18,18 +18,15 @@ type GenderFieldProps = {
   value: GenderAnswer
   onChange: (value: GenderAnswer) => void
   isDisabled?: boolean
-  /**
-   * Rooms are split by gender, so an answer is needed; "Nechci uvést" counts
-   * as one (PO feedback on #485).
-   */
+  /** Rooms are split by gender, so an answer is needed; "Nechci uvést" counts as one. */
   isRequired?: boolean
   /** E.g. a required answer still missing. */
   error?: string
 }
 
-// F64: the voluntary answer for accommodation, one option at most. "Jiná
-// odpověď" opens a field for the participant's own words; another option drops
-// them. "Zrušit výběr" returns to no answer, which differs from "Nechci uvést".
+// The voluntary answer for accommodation, one option at most. "Jiná odpověď"
+// opens a field for the participant's own words; another option drops them.
+// "Zrušit výběr" returns to no answer, which differs from "Nechci uvést".
 export function GenderField({
   id,
   value,

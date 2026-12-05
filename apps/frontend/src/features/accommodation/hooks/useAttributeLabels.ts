@@ -4,8 +4,8 @@ import { hardAttributeQueryOptions } from "@/features/accommodation/api/evaluati
 import { attributeLabels, type AttributeLabels } from "@/features/accommodation/lib/evaluationView"
 
 /**
- * The labels of the event's categorical questions and answers (#485): gender
- * at once, a question once Pravidla ubytování (cached) are read.
+ * The labels of the event's categorical questions and answers: gender at once,
+ * a question once Pravidla ubytování (cached) are read.
  */
 export function useAttributeLabels(organizationId: string, eventId: string): AttributeLabels {
   const { data } = useQuery(hardAttributeQueryOptions(organizationId, eventId))

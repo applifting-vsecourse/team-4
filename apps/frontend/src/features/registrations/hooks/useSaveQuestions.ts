@@ -9,8 +9,8 @@ import {
 } from "@/features/registrations/api/questionSchemas"
 
 /**
- * Saves the questions of the form, all of them or nothing (#485). What lists
- * them elsewhere (the attributes of the accommodation rules) is reloaded too.
+ * Saves the questions of the form, all of them or nothing. What lists them
+ * elsewhere (the attributes of the accommodation rules) is reloaded too.
  */
 export function useSaveQuestions(
   organizationId: string,

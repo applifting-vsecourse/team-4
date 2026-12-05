@@ -35,8 +35,8 @@ type PresentationSectionProps = {
   event: EventDetail
 }
 
-// Card "Veřejná prezentace" of the event settings (F55): what the catalog
-// detail shows. Its description, conditions and contact stay editable after opening.
+// Card "Veřejná prezentace" of the event settings: what the catalog detail shows.
+// Its description, conditions and contact stay editable after opening.
 export function PresentationSection({ organizationId, event }: PresentationSectionProps) {
   const update = useUpdatePresentation(organizationId, event.id)
   const addPhoto = useAddPhoto(organizationId, event.id)

@@ -33,9 +33,9 @@ type RegistrationChangeDecisionProps = {
 
 const DECISION_FAILED = "Rozhodnutí se nepodařilo uložit. Zkuste to prosím znovu."
 
-// Správa akce → Přihlášky → Detail přihlášky (F35-2a): the unresolved request that
-// needed the organizer with its original and proposed values, the decision, and
-// the history of changes. The valid registration stays below until approval.
+// The unresolved request that needed the organizer with its original and proposed
+// values, the decision, and the history of changes. The valid registration stays
+// below until approval.
 export function RegistrationChangeDecision({
   organizationId,
   eventId,

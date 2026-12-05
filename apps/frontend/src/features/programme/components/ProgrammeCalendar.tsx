@@ -26,8 +26,6 @@ type ProgrammeCalendarProps = {
   onRetry?: () => void
 }
 
-// Správa akce → Program (F65-1), organizer. Each day is a compact section with
-// its own add action. Every value and action is passed in.
 export function ProgrammeCalendar({
   days,
   openOverrides = {},

@@ -22,9 +22,9 @@ const stillApplies = (questions: ManagedQuestion[]) =>
     ? `Platí dál otázky: ${questions.map((q) => q.label).join(", ")}.`
     : "Formulář dál nemá vlastní otázky."
 
-// Nastavení → Otázky v přihlášce (#485): the saved questions of the form. A
-// failed save keeps the edits and says which questions still apply; the
-// server's reason comes first (an answered question, one the rules use).
+// The saved questions of the form. A failed save keeps the edits and says which
+// questions still apply; the server's reason comes first (an answered question,
+// one the rules use).
 export function RegistrationQuestionsSection({
   organizationId,
   eventId,

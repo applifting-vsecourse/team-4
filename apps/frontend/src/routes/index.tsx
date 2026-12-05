@@ -7,7 +7,7 @@ import { ParticipantAwareHeader } from "@/features/participant-access/components
 import { CatalogPreview } from "@/features/public-events/components/CatalogPreview"
 
 // No loader: the catalog preview loads inside the page, so an empty or failing
-// catalog never holds up the landing page (F58).
+// catalog never holds up the landing page.
 export const Route = createFileRoute("/")({ component: HomePage })
 
 function HomePage() {

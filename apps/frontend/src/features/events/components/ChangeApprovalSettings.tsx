@@ -23,7 +23,7 @@ export type ChangeApprovalSettingsProps = {
   onSubmit?: (days: string) => void
 }
 
-// Správa akce → Nastavení: the number of days before each term's start
+// The number of days before each term's start
 // from which the organizer approves registration changes.
 export function ChangeApprovalSettings({
   savedSetting,
