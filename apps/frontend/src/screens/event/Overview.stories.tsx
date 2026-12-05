@@ -17,6 +17,12 @@ import {
 } from "@/screens/screenMeta"
 import { showsText } from "@/screens/steps"
 
+import { PLACEMENTS } from "@/features/accommodation/fixtures/placementHandlers"
+import {
+  placementResponse,
+  PLACEMENTS_STORE,
+  WITHOUT_PLACEMENTS_STORE,
+} from "@/features/accommodation/fixtures/placements"
 import { eventDetailSchema, eventTermSchema } from "@/features/events/api/eventSchemas"
 import { DRAFT_EVENT, OPEN_EVENT } from "@/features/events/fixtures/events"
 import { eventHandlers } from "@/features/events/fixtures/handlers"
@@ -89,6 +95,7 @@ export const OverviewCharts: StoryObj<typeof meta> = {
     for (const [title, link, path] of [
       ["Přihlášky", "Zobrazit přihlášky", "/registrations"],
       ["Platby", "Zobrazit k doplacení", "/registrations?payment=owing"],
+      ["Platby", "Platby a salda", "/payments"],
       ["Ubytování", "Zobrazit ubytování", "/rooms"],
       ["Stravování", "Zobrazit stravování", "/meals"],
       ["Program", "Zobrazit program", "/programme"],
@@ -654,5 +661,85 @@ export const OverviewWithLargeAmounts: StoryObj<typeof meta> = {
       await cardContentFits(title.closest<HTMLElement>("[data-slot=card]")!)
     }
     await fitsTheWindow()
+  },
+}
+
+/**
+ * Received payments include a cancelled registration's, which no longer counts as a person
+ * or a debt. Rooms are counted per term: everyone placed in Turnus 1 is still without a room
+ * in Turnus 2.
+ */
+export const OverviewTotals: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    const [first] = OPEN_EVENT.terms
+    msw.use(
+      http.get(`${env.VITE_API_URL}${eventUrl()}/registrations`, () =>
+        HttpResponse.json(
+          makeRegistrationList([
+            makeRegistrationSummary({
+              amountDueMinor: 450_000,
+              paidMinor: 100_000,
+              balanceMinor: 350_000,
+              paymentState: "partial",
+            }),
+            makeRegistrationSummary({
+              id: "0190c0de-0000-7000-8000-000000000960",
+              terms: [
+                {
+                  termId: first!.id,
+                  label: first!.label,
+                  startDate: first!.startDate,
+                  endDate: first!.endDate,
+                  priceMinor: first!.priceMinor,
+                  status: "cancelled",
+                },
+              ],
+              amountDueMinor: 0,
+              paidMinor: 200_000,
+              balanceMinor: -200_000,
+              paymentState: "overpaid",
+            }),
+          ]),
+        ),
+      ),
+      http.get(`${env.VITE_API_URL}${PLACEMENTS}`, ({ params }) =>
+        HttpResponse.json(
+          placementResponse(
+            params.termId === first!.id ? PLACEMENTS_STORE : WITHOUT_PLACEMENTS_STORE,
+          ),
+        ),
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    const summary = within(await canvas.findByRole("tabpanel", { name: "Souhrn" }))
+    const spaces = (text: string) => text.replace(/\s/g, " ")
+    await expect(
+      await summary.findByText(/přijato celkem 3 000 Kč/, { normalizer: spaces }),
+    ).toBeVisible()
+    const card = (title: string) =>
+      within(
+        summary
+          .getByText(title, { selector: '[data-slot="card-title"]' })
+          .closest<HTMLElement>("[data-slot=card]")!,
+      )
+    await expect(card("Přihlášky").getByText("1")).toBeVisible()
+    await expect(card("Platby").getByRole("link", { name: "Platby a salda" })).toHaveAttribute(
+      "href",
+      `${eventUrl()}/payments`,
+    )
+
+    const terms = await card("Ubytování").findByRole("list", { name: "Ubytování po termínech" })
+    await expect(card("Ubytování").getByText("12")).toBeVisible()
+    const rows = within(terms).getAllByRole("listitem")
+    const values = (row: HTMLElement) =>
+      within(row)
+        .getAllByRole("definition")
+        .map((value) => value.textContent)
+    // Beds with extra beds, confirmed, with a room, without one.
+    await expect(rows[0]).toHaveTextContent("Turnus 1")
+    await expect(values(rows[0]!)).toEqual(["15", "10", "8", "2"])
+    await expect(rows[1]).toHaveTextContent("Turnus 2")
+    await expect(values(rows[1]!)).toEqual(["15", "10", "0", "10"])
   },
 }

@@ -134,7 +134,7 @@ describe("EventOverviewSummary", () => {
     })
     renderSummary()
     expect(
-      await screen.findByText("Přijato 4 500 Kč z 9 000 Kč k úhradě.", { exact: false }),
+      await screen.findByText("K úhradě 9 000 Kč, přijato celkem 4 500 Kč", { exact: false }),
     ).toBeInTheDocument()
     expect(screen.getByText("4 500 Kč")).toBeInTheDocument()
   })

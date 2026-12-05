@@ -23,6 +23,7 @@ export type OverviewSummary = {
   capacityTotal: number
   waitlistedTotal: number
   amountDueMinor: number
+  /** Every payment recorded for the event, also of registrations cancelled since. */
   paidMinor: number
   /** What participants still owe; overpayments do not reduce it. */
   debtMinor: number
@@ -66,7 +67,7 @@ export function summarizeEvent(
       (sum, registration) => sum + registration.amountDueMinor,
       0,
     ),
-    paidMinor: registrations.reduce((sum, registration) => sum + registration.paidMinor, 0),
+    paidMinor: allRegistrations.reduce((sum, registration) => sum + registration.paidMinor, 0),
     debtMinor: registrations.reduce(
       (sum, registration) => sum + Math.max(0, registration.balanceMinor),
       0,
