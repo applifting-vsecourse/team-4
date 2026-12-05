@@ -47,8 +47,7 @@ export function QuestionOptionsEditor({
       <div className="space-y-2">
         <ul className="space-y-1.5">
           {draft.options.map((option, index) => {
-            const isChosen =
-              saved?.options.find((item) => item.id === option.id)?.isChosen ?? false
+            const isChosen = saved?.options.find((item) => item.id === option.id)?.isChosen ?? false
             const canRemove = !saved?.usedBy && !isChosen && draft.options.length > MIN_OPTIONS
             const isInvalid = invalidOption?.optionKey === option.key
             return (
