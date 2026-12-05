@@ -86,7 +86,7 @@ const valueOf = (label: string) =>
     .getByText(label, { selector: "dt" })
     .nextElementSibling?.textContent?.replace(/\u00a0/g, " ")
 
-/** The summary still shows the typed contact (S5-T08 recaps each value on its own row). */
+/** The summary still shows the typed contact (the recap shows each value on its own row). */
 const expectContactKept = () => {
   expect(screen.getByText("Jana Nováková")).toBeInTheDocument()
   expect(screen.getByText("jana@example.com")).toBeInTheDocument()
@@ -113,7 +113,7 @@ function renderForm(terms: SelectableTerm[] = TERMS, conditions = "", isGenderRe
 
 const user = userEvent.setup()
 
-// The form runs in four steps (S5-T03); its current one is the only h2 of the form.
+// The form runs in four steps; its current one is the only h2 of the form.
 const currentStep = () => screen.getByRole("heading", { level: 2 }).textContent
 
 /** „Pokračovat“; waits until the next step opens or the form shows why it cannot. */
@@ -144,7 +144,7 @@ async function send() {
   }
 }
 
-/** The contact, then the transport each way that „Doplňující údaje“ requires (S5-03). */
+/** The contact, then the transport each way that „Doplňující údaje“ requires. */
 async function fillContact(phone = "+420 777 123 456") {
   await goToStep("Účastník a kontakt")
   await user.type(screen.getByLabelText(/^Jméno/), "Jana")
@@ -566,7 +566,7 @@ describe("submitting", () => {
     expect(valueOf("Číslo účtu")).toBe("2501234567/2010")
     expect(valueOf("Variabilní symbol")).toBe("2027094")
     expect(screen.queryByText(/splatnost/i)).not.toBeInTheDocument()
-    // The QR and link to pay this registration are offered right away (F21-1).
+    // The QR and link to pay this registration are offered right away.
     expect(screen.getByRole("img", { name: "QR kód s odkazem na platbu" })).toBeInTheDocument()
     expect(
       screen.getByText(`${window.location.origin}/platba/${"d".repeat(64)}`),

@@ -3,8 +3,8 @@ import { z } from "zod"
 import { TERM_PARTICIPATIONS } from "@/lib/participation"
 
 /**
- * What the notification is about (S4-06): the organizer's decision on terms,
- * a decided change request, or a received payment.
+ * What the notification is about: the organizer's decision on terms, a decided
+ * change request, or a received payment.
  */
 export const NOTIFICATION_KINDS = [
   "decision",

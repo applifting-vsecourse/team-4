@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import { paymentSettingsSchema } from "@/features/events/api/paymentSettingsSchemas"
 
-// What is still missing before registration can be opened (S2-06).
+// What is still missing before registration can be opened.
 export const openingBlockerSchema = z.enum([
   "name",
   "description",
@@ -20,7 +20,7 @@ export const eventTermSchema = z.object({
   endDate: z.string(),
   priceMinor: z.number().int(),
   capacity: z.number().int(),
-  /** Items in the term's programme (F65). */
+  /** Items in the term's programme. */
   programmeItemCount: z.number().int(),
 })
 
@@ -36,7 +36,7 @@ export const eventSummarySchema = z.object({
 
 export const eventSummariesSchema = z.array(eventSummarySchema)
 
-// Public contact on the catalog detail (F55); never the account's own contact.
+// Public contact on the catalog detail; never the account's own contact.
 export const publicContactSchema = z.object({
   name: z.string().nullable(),
   email: z.string().nullable(),

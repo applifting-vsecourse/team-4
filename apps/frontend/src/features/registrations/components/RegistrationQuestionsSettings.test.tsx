@@ -11,7 +11,7 @@ const [SCHOOL, TROOP] = MANAGED_QUESTIONS
 
 describe("RegistrationQuestionsSettings", () => {
   // A reload after a refused save or on focus refreshes what protects a
-  // question; the organizer's unsaved edits stay (#485).
+  // question; the organizer's unsaved edits stay.
   it("keeps the edits when the questions are read again", async () => {
     const { rerender } = render(
       <TooltipProvider>

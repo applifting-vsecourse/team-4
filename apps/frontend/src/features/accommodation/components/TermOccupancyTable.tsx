@@ -33,10 +33,9 @@ export type TermOccupancyTableProps = {
   isLoadFailed?: boolean
 }
 
-// Správa akce → Ubytování → Obsazenost (F17-1): the S2-10 table of terms with
-// pending participants and the proposal added; beds and extra beds per room
-// stay in the F11-1 "Pokoje" section below. Design only: every value is
-// passed in.
+// The table of terms with pending participants and the proposal added; beds and
+// extra beds per room stay in the "Pokoje" section below. Design only: every
+// value is passed in.
 export function TermOccupancyTable({
   terms,
   updatedAt,

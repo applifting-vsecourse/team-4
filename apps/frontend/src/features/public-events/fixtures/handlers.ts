@@ -29,7 +29,7 @@ const catalogListOf = (count: number) => [
 ]
 
 export const publicEventHandlers = {
-  /** The public catalog (F54-2a) and the photos of its cards. */
+  /** The public catalog and the photos of its cards. */
   catalogList: () => catalogListOf(CATALOG_LIST.length),
   /** Only the first `count` events of the catalog, for the landing preview. */
   catalogListOf,
@@ -45,7 +45,7 @@ export const publicEventHandlers = {
     ...catalogListOf(CATALOG_LIST.length),
   ],
   detail: (event: PublicEvent = PUBLIC_EVENT) => [http.get(DETAIL, () => HttpResponse.json(event))],
-  /** The catalog detail (F55) and its photos. */
+  /** The catalog detail and its photos. */
   catalogDetail: (event: CatalogEvent = CATALOG_EVENT) => [
     http.get(CATALOG_DETAIL, () => HttpResponse.json(event)),
     http.get(`${CATALOG_DETAIL}/photos/:photoId`, async () => {

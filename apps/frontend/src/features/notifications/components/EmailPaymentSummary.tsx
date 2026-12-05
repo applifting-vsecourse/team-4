@@ -4,9 +4,9 @@ import { PAYMENT_STATE_LABELS } from "@/components/PaymentStateBadge"
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 
-// Participant e-mails (F45-1). Design only: amounts arrive formatted in CZK.
-// The block depends on the balance alone: a debt shows the bank details and the
-// payment QR, zero debt says it is paid, an overpayment asks for no payment.
+// Participant e-mails. Design only: amounts arrive formatted in CZK. The block
+// depends on the balance alone: a debt shows the bank details and the payment
+// QR, zero debt says it is paid, an overpayment asks for no payment.
 
 export type EmailPaymentSummaryProps = {
   /** The payment this e-mail is about; omitted for changes that record none. */

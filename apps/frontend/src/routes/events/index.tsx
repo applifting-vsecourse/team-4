@@ -21,9 +21,9 @@ import {
 import { filterCatalog } from "@/features/public-events/lib/catalogFilter"
 import { toCatalogEventItem } from "@/features/public-events/lib/catalogList"
 
-// Veřejný katalog akcí (F54-2a): published events of all organizations, no
-// sign-in. Each card leads to the event detail (F55). Search and filters
-// (F54-2b) are in the URL, so a refresh, a retry and the way back keep them.
+// Veřejný katalog akcí: published events of all organizations, no sign-in. Each
+// card leads to the event detail. Search and filters are in the URL, so a
+// refresh, a retry and the way back keep them.
 export const Route = createFileRoute("/events/")({
   validateSearch: catalogFilterSchema,
   loader: ({ context }) => context.queryClient.ensureQueryData(catalogListQueryOptions()),

@@ -15,8 +15,8 @@ import {
   registrationNeedsSchema,
 } from "@/features/registrations/api/registrationSchemas"
 
-// The organizer's view of an event's registrations (S2-11). Amounts are
-// derived by the server (data-model.md §3.9); the client only shows them.
+// The organizer's view of an event's registrations. Amounts are derived by the
+// server (data-model.md §3.9); the client only shows them.
 
 export const paymentStateSchema = z.enum(["none", "unpaid", "partial", "paid", "overpaid"])
 
@@ -62,7 +62,7 @@ export const registrationDetailSchema = registrationSummarySchema.extend({
   reminderAt: z.string().nullable(),
   variableSymbol: z.string().nullable(),
   payments: z.array(receivedPaymentSchema),
-  /** Transport, diet and health (F63). */
+  /** Transport, diet and health. */
   needs: registrationNeedsSchema,
   /** Sent back as `expectedVersion` when correcting the needs. */
   version: z.number().int(),
@@ -71,15 +71,15 @@ export const registrationDetailSchema = registrationSummarySchema.extend({
   genderOther: genderOtherSchema,
   /** "Jiná odpověď", "Nechci uvést" or no answer: the organizer decides the accommodation. */
   requiresManualAccommodation: z.boolean(),
-  /** Every question of the organizer (#485) with the answer given or none. */
+  /** Every question of the organizer with the answer given or none. */
   answers: z.array(answerViewSchema),
 })
 
-/** What the organizer's edit form offers beside the detail (F10-1). */
+/** What the organizer's edit form offers beside the detail. */
 export const changeFormSchema = z.object({
   /** Every term of the event, by start, with today's price. */
   availableTerms: z.array(availableTermSchema),
-  /** The categorical questions of the form, in form order (#485). */
+  /** The categorical questions of the form, in form order. */
   questions: z.array(formQuestionSchema),
   /** Sent back with a change; another one is refused. */
   questionsVersion: z.string(),
@@ -97,7 +97,7 @@ export type RegistrationSummary = z.infer<typeof registrationSummarySchema>
 export type RegistrationList = z.infer<typeof registrationListSchema>
 export type RegistrationDetail = z.infer<typeof registrationDetailSchema>
 
-/** Who a payment or a balance belongs to (S4-09). */
+/** Who a payment or a balance belongs to. */
 const paymentRegistrationSchema = z.object({
   id: z.string().uuid(),
   firstName: z.string(),
@@ -121,7 +121,7 @@ export const registrationBalanceSchema = z.object({
   paymentState: paymentStateSchema,
 })
 
-/** Správa akce → Platby: payments newest first, balances by the oldest registration. */
+/** Payments newest first, balances by the oldest registration. */
 export const eventPaymentsSchema = z.object({
   payments: z.array(eventPaymentSchema),
   balances: z.array(registrationBalanceSchema),
@@ -131,7 +131,7 @@ export type EventPayment = z.infer<typeof eventPaymentSchema>
 export type RegistrationBalance = z.infer<typeof registrationBalanceSchema>
 export type EventPayments = z.infer<typeof eventPaymentsSchema>
 
-/** One term in K vyřízení (F36): what waits in it. */
+/** One term in K vyřízení: what waits in it. */
 export const termToDoSchema = z.object({
   termId: z.string().uuid(),
   label: z.string(),
@@ -141,7 +141,6 @@ export const termToDoSchema = z.object({
   unplaced: z.number().int().nonnegative(),
 })
 
-/** Správa akce → Přehled → K vyřízení (F36). */
 export const eventToDoSchema = z.object({
   pendingRequestCount: z.number().int().nonnegative(),
   terms: z.array(termToDoSchema),

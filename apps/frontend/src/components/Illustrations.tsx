@@ -1,6 +1,6 @@
-// Illustrations of the public pages (S5-T03). They carry the akc.io identity and fit every kind of
-// event (a camp, a training weekend, a workshop, a course), so they show what every event has: its
-// things (a calendar, a name badge, a ticket, a place), its people, its rooms, a phone with the
+// Illustrations of the public pages. They carry the akc.io identity and fit every kind of event (a
+// camp, a training weekend, a workshop, a course), so they show what every event has: its things
+// (a calendar, a name badge, a ticket, a place), its people, its rooms, a phone with the
 // registration, and a board the organizer's photos are pinned to. Colours come from the theme
 // tokens plus the `illustration-*` tokens, which exist only for illustrations and are dimmed in
 // dark mode. All of them are decorative (DESIGN.md, Illustrations).
@@ -664,6 +664,550 @@ export function RoomsIllustration({ className }: { className?: string }) {
           rx="3"
           className="fill-card"
         />
+      </g>
+    </svg>
+  )
+}
+
+/** The organizer's toolkit: a list of registrations being accepted, a room plan filling up, a
+ *  ticket, a payment card and a coin, so the whole event is in one place. */
+export function OrganizerToolkitIllustration({ className }: { className?: string }) {
+  const registrations = [
+    { y: 92, skin: "fill-illustration-skin-light", isAccepted: true },
+    { y: 140, skin: "fill-illustration-skin-deep", isAccepted: true },
+    { y: 188, skin: "fill-illustration-skin-mid", isAccepted: false },
+  ]
+  const beds = [
+    { x: 36, y: 182, isTaken: true },
+    { x: 80, y: 182, isTaken: true },
+    { x: 36, y: 222, isTaken: true },
+    { x: 80, y: 222, isTaken: false },
+  ]
+  return (
+    <svg
+      viewBox="0 0 400 300"
+      aria-hidden
+      className={cn("block h-auto w-full", className)}
+    >
+      <circle
+        cx="214"
+        cy="150"
+        r="128"
+        className="fill-accent"
+      />
+      <circle
+        cx="56"
+        cy="64"
+        r="9"
+        className="fill-illustration-ochre"
+      />
+      <circle
+        cx="370"
+        cy="150"
+        r="7"
+        className="fill-secondary"
+      />
+
+      {/* The list of registrations: two accepted, one waiting. */}
+      <rect
+        x="130"
+        y="40"
+        width="170"
+        height="200"
+        rx="20"
+        className="fill-card"
+      />
+      <path
+        d="M150 40h130a20 20 0 0 1 20 20v14H130V60a20 20 0 0 1 20-20z"
+        className="fill-primary"
+      />
+      {[150, 162, 174].map((cx) => (
+        <circle
+          key={cx}
+          cx={cx}
+          cy="57"
+          r="3.5"
+          className="fill-primary-foreground"
+        />
+      ))}
+      {registrations.map(({ y, skin, isAccepted }) => (
+        <g key={y}>
+          <rect
+            x="144"
+            y={y}
+            width="142"
+            height="36"
+            rx="10"
+            className="fill-secondary"
+          />
+          <circle
+            cx="162"
+            cy={y + 18}
+            r="10"
+            className={skin}
+          />
+          <rect
+            x="180"
+            y={y + 10}
+            width="58"
+            height="6"
+            rx="3"
+            className="fill-muted-foreground"
+          />
+          <rect
+            x="180"
+            y={y + 21}
+            width="38"
+            height="5"
+            rx="2.5"
+            className="fill-card"
+          />
+          <rect
+            x="256"
+            y={y + 8}
+            width="20"
+            height="20"
+            rx="6"
+            className={isAccepted ? "fill-primary" : "fill-card"}
+          />
+          {isAccepted ? (
+            <path
+              d={`M261 ${y + 18}l4 4l7-8`}
+              fill="none"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="stroke-primary-foreground"
+            />
+          ) : null}
+        </g>
+      ))}
+
+      {/* A ticket pinned to the corner of the list. */}
+      <g transform="rotate(12 330 70)">
+        <path
+          d="M290 54h80a8 8 0 0 0 0 16a8 8 0 0 0 0 16h-80a8 8 0 0 0 0-16a8 8 0 0 0 0-16z"
+          className="fill-illustration-ochre"
+        />
+        <path
+          d="M346 58v24"
+          strokeWidth="3"
+          strokeDasharray="4 4"
+          className="stroke-card"
+        />
+      </g>
+
+      {/* The plan of a room, three beds taken, one free. */}
+      <g transform="rotate(-6 78 211)">
+        <rect
+          x="26"
+          y="158"
+          width="104"
+          height="106"
+          rx="16"
+          className="fill-card"
+        />
+        <rect
+          x="26"
+          y="158"
+          width="104"
+          height="14"
+          rx="7"
+          className="fill-secondary"
+        />
+        {beds.map(({ x, y, isTaken }) => (
+          <g key={`${x}-${y}`}>
+            <rect
+              x={x}
+              y={y}
+              width="38"
+              height="32"
+              rx="8"
+              className={isTaken ? "fill-accent" : "fill-muted"}
+            />
+            <rect
+              x={x + 6}
+              y={y + 5}
+              width="26"
+              height="8"
+              rx="4"
+              className="fill-card"
+            />
+            {isTaken ? (
+              <rect
+                x={x + 5}
+                y={y + 16}
+                width="28"
+                height="12"
+                rx="5"
+                className="fill-primary"
+              />
+            ) : null}
+          </g>
+        ))}
+      </g>
+
+      {/* Payments: a card and a coin. */}
+      <g transform="rotate(8 317 231)">
+        <rect
+          x="262"
+          y="196"
+          width="110"
+          height="70"
+          rx="12"
+          className="fill-primary"
+        />
+        <rect
+          x="262"
+          y="210"
+          width="110"
+          height="12"
+          className="fill-sidebar"
+        />
+        <rect
+          x="276"
+          y="234"
+          width="20"
+          height="14"
+          rx="3"
+          className="fill-illustration-ochre"
+        />
+        <rect
+          x="304"
+          y="240"
+          width="50"
+          height="5"
+          rx="2.5"
+          className="fill-primary-foreground"
+        />
+      </g>
+      <circle
+        cx="252"
+        cy="268"
+        r="18"
+        className="fill-illustration-ochre"
+      />
+      <circle
+        cx="252"
+        cy="268"
+        r="11"
+        strokeWidth="3"
+        className="fill-none stroke-card"
+      />
+    </svg>
+  )
+}
+
+/** Kinds of events around one calendar: a workshop, a sports weekend, a course and a trip. None of
+ *  them is a camp scene, so every organizer finds their event in it. */
+export function EventKindsIllustration({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 400 300"
+      aria-hidden
+      className={cn("block h-auto w-full", className)}
+    >
+      {/* The path that joins the events. */}
+      <rect
+        x="90"
+        y="80"
+        width="220"
+        height="140"
+        rx="44"
+        strokeWidth="8"
+        strokeLinecap="round"
+        strokeDasharray="1 16"
+        className="fill-none stroke-primary"
+      />
+      <circle
+        cx="200"
+        cy="22"
+        r="7"
+        className="fill-illustration-ochre"
+      />
+      <circle
+        cx="200"
+        cy="280"
+        r="9"
+        className="fill-accent"
+      />
+
+      {/* Workshop: a flip chart with a growing chart. */}
+      <circle
+        cx="90"
+        cy="80"
+        r="60"
+        className="fill-secondary"
+      />
+      <path
+        d="M78 104l-10 26M102 104l10 26"
+        strokeWidth="5"
+        strokeLinecap="round"
+        className="fill-none stroke-muted-foreground"
+      />
+      <rect
+        x="58"
+        y="46"
+        width="64"
+        height="58"
+        rx="8"
+        className="fill-card"
+      />
+      <rect
+        x="82"
+        y="40"
+        width="16"
+        height="9"
+        rx="4"
+        className="fill-sidebar"
+      />
+      <rect
+        x="69"
+        y="80"
+        width="10"
+        height="16"
+        rx="3"
+        className="fill-primary"
+      />
+      <rect
+        x="85"
+        y="70"
+        width="10"
+        height="26"
+        rx="3"
+        className="fill-illustration-ochre"
+      />
+      <rect
+        x="101"
+        y="60"
+        width="10"
+        height="36"
+        rx="3"
+        className="fill-primary"
+      />
+
+      {/* Sports weekend: a medal and a cone. */}
+      <circle
+        cx="310"
+        cy="80"
+        r="60"
+        className="fill-accent"
+      />
+      <path
+        d="M312 44h-14l-12 38h14z"
+        className="fill-muted-foreground"
+      />
+      <path
+        d="M276 44h14l12 38h-14z"
+        className="fill-primary"
+      />
+      <circle
+        cx="294"
+        cy="100"
+        r="22"
+        className="fill-illustration-ochre"
+      />
+      <circle
+        cx="294"
+        cy="100"
+        r="14"
+        strokeWidth="3"
+        className="fill-none stroke-card"
+      />
+      <path
+        d="M344 70l13 42h-26z"
+        strokeWidth="4"
+        strokeLinejoin="round"
+        className="fill-illustration-ochre stroke-illustration-ochre"
+      />
+      <path
+        d="M338.5 90h11l2 6h-15z"
+        className="fill-card"
+      />
+      <rect
+        x="326"
+        y="110"
+        width="36"
+        height="7"
+        rx="3.5"
+        className="fill-illustration-ochre"
+      />
+
+      {/* Course: an open book and a pencil. */}
+      <circle
+        cx="90"
+        cy="220"
+        r="60"
+        className="fill-accent"
+      />
+      <path
+        d="M90 212c-12-8-28-10-42-8v44c14-2 30 0 42 8z"
+        className="fill-card"
+      />
+      <path
+        d="M90 212c12-8 28-10 42-8v44c-14-2-30 0-42 8z"
+        className="fill-card"
+      />
+      <path
+        d="M90 214v40"
+        strokeWidth="3"
+        strokeLinecap="round"
+        className="fill-none stroke-secondary"
+      />
+      {[218, 228, 238].map((y) => (
+        <g key={y}>
+          <rect
+            x="56"
+            y={y}
+            width="26"
+            height="4"
+            rx="2"
+            className="fill-muted-foreground"
+          />
+          <rect
+            x="98"
+            y={y}
+            width="26"
+            height="4"
+            rx="2"
+            className="fill-secondary"
+          />
+        </g>
+      ))}
+      <g transform="rotate(-30 104 184)">
+        <rect
+          x="76"
+          y="179"
+          width="6"
+          height="10"
+          rx="2"
+          className="fill-primary"
+        />
+        <rect
+          x="82"
+          y="179"
+          width="40"
+          height="10"
+          className="fill-illustration-ochre"
+        />
+        <path
+          d="M122 179l11 5l-11 5z"
+          className="fill-illustration-skin-light"
+        />
+      </g>
+
+      {/* Trip: a suitcase with a key tag. */}
+      <circle
+        cx="310"
+        cy="220"
+        r="60"
+        className="fill-secondary"
+      />
+      <path
+        d="M292 192v-8a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6v8"
+        strokeWidth="5"
+        className="fill-none stroke-muted-foreground"
+      />
+      <rect
+        x="276"
+        y="192"
+        width="56"
+        height="56"
+        rx="10"
+        className="fill-primary"
+      />
+      <rect
+        x="288"
+        y="192"
+        width="6"
+        height="56"
+        className="fill-sidebar"
+      />
+      <rect
+        x="314"
+        y="192"
+        width="6"
+        height="56"
+        className="fill-sidebar"
+      />
+      {[290, 318].map((cx) => (
+        <circle
+          key={cx}
+          cx={cx}
+          cy="252"
+          r="4.5"
+          className="fill-muted-foreground"
+        />
+      ))}
+      <path
+        d="M316 182c12 4 20 14 24 26"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        className="fill-none stroke-illustration-ochre"
+      />
+      <g transform="rotate(12 348 226)">
+        <rect
+          x="334"
+          y="206"
+          width="28"
+          height="38"
+          rx="7"
+          className="fill-illustration-ochre"
+        />
+        <circle
+          cx="348"
+          cy="215"
+          r="3.5"
+          className="fill-secondary"
+        />
+        <rect
+          x="340"
+          y="226"
+          width="16"
+          height="5"
+          rx="2.5"
+          className="fill-card"
+        />
+      </g>
+
+      {/* The calendar in the middle, one day picked. */}
+      <g transform="rotate(-4 200 150)">
+        <rect
+          x="156"
+          y="106"
+          width="88"
+          height="88"
+          rx="16"
+          className="fill-card"
+        />
+        <path
+          d="M172 106h56a16 16 0 0 1 16 16v8h-88v-8a16 16 0 0 1 16-16z"
+          className="fill-primary"
+        />
+        {[176, 216].map((x) => (
+          <rect
+            key={x}
+            x={x}
+            y="96"
+            width="8"
+            height="20"
+            rx="4"
+            className="fill-sidebar"
+          />
+        ))}
+        {[142, 166].map((y) =>
+          [168, 192, 216].map((x) => (
+            <rect
+              key={`${x}-${y}`}
+              x={x}
+              y={y}
+              width="18"
+              height="16"
+              rx="5"
+              className={x === 192 && y === 166 ? "fill-primary" : "fill-secondary"}
+            />
+          )),
+        )}
       </g>
     </svg>
   )

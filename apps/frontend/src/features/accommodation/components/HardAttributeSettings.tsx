@@ -26,7 +26,7 @@ export type HardAttributeChoice = {
 }
 
 export type HardAttributeSettingsProps = HardAttributeChoice & {
-  /** The categorical questions to choose from: gender and the event's own (#485). */
+  /** The categorical questions to choose from: gender and the event's own. */
   options: EventAttribute[]
   /** A failed save: which choice still applies, already worded. */
   saveError?: string
@@ -37,9 +37,8 @@ export type HardAttributeSettingsProps = HardAttributeChoice & {
 const sameSet = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((value) => b.includes(value))
 
-// Správa akce → Nastavení → Pravidla ubytování (#384, #485): one compact
-// choice decides whether rooms are split. Missing answers always go to manual
-// placement; selected exceptions do too.
+// One compact choice decides whether rooms are split. Missing answers always go
+// to manual placement; selected exceptions do too.
 export function HardAttributeSettings({
   hardAttribute,
   nonDeterminingValues,
@@ -50,7 +49,7 @@ export function HardAttributeSettings({
 }: HardAttributeSettingsProps) {
   const [chosen, setChosen] = useState(hardAttribute ?? NONE)
   const [chosenNonDetermining, setNonDetermining] = useState(nonDeterminingValues)
-  // A question removed before this choice was saved (#485): the saved rule applies.
+  // A question removed before this choice was saved: the saved rule applies.
   const isGone = chosen !== NONE && !options.some((candidate) => candidate.attribute === chosen)
   const selected = isGone ? (hardAttribute ?? NONE) : chosen
   const nonDetermining = isGone ? nonDeterminingValues : chosenNonDetermining

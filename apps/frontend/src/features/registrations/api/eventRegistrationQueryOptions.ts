@@ -12,8 +12,8 @@ import {
 } from "@/features/registrations/api/eventRegistrationSchemas"
 import { registrationChangeListSchema } from "@/features/registrations/api/registrationChangeSchemas"
 
-// Everything under `event(...)` belongs to one event. A payment recorded in
-// the detail (S2-12) invalidates that key, which reloads the list and detail.
+// Everything under `event(...)` belongs to one event. A payment recorded in the
+// detail invalidates that key, which reloads the list and detail.
 export const eventRegistrationKeys = {
   event: (organizationId: string, eventId: string) =>
     ["event-registrations", organizationId, eventId] as const,
@@ -69,7 +69,7 @@ export const eventRegistrationQueryOptions = (
       ),
   })
 
-/** The organizer's edit form of one registration (F10-1); reloaded with the detail. */
+/** The organizer's edit form of one registration; reloaded with the detail. */
 export const changeFormQueryOptions = (
   organizationId: string,
   eventId: string,
@@ -91,7 +91,7 @@ export const changeFormQueryOptions = (
 const eventPath = (organizationId: string, eventId: string) =>
   `organizations/${organizationId}/events/${eventId}`
 
-/** Requests waiting for approval, oldest first (F35-2a). */
+/** Requests waiting for approval, oldest first. */
 export const pendingChangesQueryOptions = (organizationId: string, eventId: string) =>
   queryOptions({
     queryKey: [...eventRegistrationKeys.event(organizationId, eventId), "pending-changes"] as const,
@@ -122,8 +122,8 @@ export const registrationChangesQueryOptions = (
   })
 
 /**
- * Received payments and balances of the event (S4-09). Under `event(...)`, so
- * a payment recorded in the detail refreshes the overview too.
+ * Received payments and balances of the event. Under `event(...)`, so a payment
+ * recorded in the detail refreshes the overview too.
  */
 export const eventPaymentsQueryOptions = (organizationId: string, eventId: string) =>
   queryOptions({
@@ -134,10 +134,6 @@ export const eventPaymentsQueryOptions = (organizationId: string, eventId: strin
       ),
   })
 
-/**
- * Správa akce → Přehled → K vyřízení (F36). Under the event's key, so a
- * decision or a change of a registration refreshes it.
- */
 export const eventToDoQueryOptions = (organizationId: string, eventId: string) =>
   queryOptions({
     queryKey: eventRegistrationKeys.toDo(organizationId, eventId),

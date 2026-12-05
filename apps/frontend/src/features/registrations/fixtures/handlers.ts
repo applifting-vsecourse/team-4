@@ -74,15 +74,14 @@ export const registrationHandlers = {
       })
     }),
   ],
-  /** Správa akce → Přehled → K vyřízení (F36). */
   eventToDo: (toDo: EventToDo = makeEventToDo()) => [
     http.get(`${EVENT_CHANGES}/to-do`, () => HttpResponse.json(toDo)),
   ],
-  /** Správa akce → Platby: received payments and balances (S4-09). */
+  /** Received payments and balances. */
   eventPayments: (overview: EventPayments = makeEventPayments()) => [
     http.get(`${EVENT_CHANGES}/payments`, () => HttpResponse.json(overview)),
   ],
-  /** Nastavení → Otázky v přihlášce (#485): the saved list, kept in memory. */
+  /** The saved list, kept in memory. */
   questions: (initial: ManagedQuestion[] = []) => {
     let questions = initial
     return [
@@ -123,11 +122,11 @@ export const registrationHandlers = {
     ),
     http.get(`${EVENT_CHANGES}/change-requests`, () => HttpResponse.json({ changes: [] })),
     http.get(`${EVENT_LIST}/:registrationId/changes`, () => HttpResponse.json({ changes: [] })),
-    // The participant's roommate wishes, read-only for the organizer (S4-05).
+    // The participant's roommate wishes, read-only for the organizer.
     http.get(`${EVENT_LIST}/:registrationId/roommate-wishes`, () =>
       HttpResponse.json(ORGANIZER_WISHES),
     ),
-    // What the organizer's edit form offers (F10-1).
+    // What the organizer's edit form offers.
     http.get(`${EVENT_LIST}/:registrationId/change-form`, () =>
       HttpResponse.json(makeChangeForm()),
     ),
@@ -181,7 +180,7 @@ export const registrationHandlers = {
   ownChanges: (changes: RegistrationChange[]) => [
     http.get(`${OWN_LIST}/:registrationId/changes`, () => HttpResponse.json({ changes })),
   ],
-  /** Roommate wishes of the own registration (S4-05); a save replaces them. */
+  /** Roommate wishes of the own registration; a save replaces them. */
   roommateWishes: (initial: RoommateWishes = STORED_WISHES) => {
     let stored = initial
     return [
@@ -199,7 +198,7 @@ export const registrationHandlers = {
       }),
     ]
   },
-  /** What the server shows before the organizer's change (F10-1), and how it stores it. */
+  /** What the server shows before the organizer's change, and how it stores it. */
   managedChange: (preview: ChangePreview = makeChangePreview({ requiresApproval: false })) => [
     http.post(`${EVENT_LIST}/:registrationId/changes/preview`, () => HttpResponse.json(preview)),
     http.post(`${EVENT_LIST}/:registrationId/changes`, () =>

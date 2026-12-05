@@ -7,7 +7,7 @@ export type PaymentSaveError = {
   field: "receivedOn" | null
 }
 
-/** Maps a refused or failed save; none of them is shown as success (S2-12). */
+/** Maps a refused or failed save; none of them is shown as success. */
 export function describePaymentError(error: unknown): PaymentSaveError {
   const apiError = readApiError(error)
   if (apiError.code === "received_on_future") {

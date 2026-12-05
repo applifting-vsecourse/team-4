@@ -9,9 +9,9 @@ import { EventCatalogCard } from "@/features/public-events/components/EventCatal
 import { useCatalogPreview } from "@/features/public-events/hooks/useCatalogPreview"
 import { CATALOG_PREVIEW_SIZE } from "@/features/public-events/lib/catalogList"
 
-// Úvod → sekce Katalog akcí: the soonest published events (F54-2a, F58). The
-// section around it, with its way into the whole catalog, renders in every
-// state, so an empty or failing catalog never blocks the landing page.
+// The soonest published events. The section around it, with its way into the
+// whole catalog, renders in every state, so an empty or failing catalog never
+// blocks the landing page.
 export function CatalogPreview() {
   const { data: events, isPending, isError, isFetching, refetch } = useCatalogPreview()
 

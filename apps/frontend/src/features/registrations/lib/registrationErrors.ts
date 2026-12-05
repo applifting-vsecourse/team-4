@@ -7,7 +7,7 @@ export type RegistrationSubmitError =
   | { kind: "unavailable" }
   | { kind: "terms"; message: string }
   | { kind: "conditions"; message: string }
-  /** The organizer changed the questions after the form opened (#485). */
+  /** The organizer changed the questions after the form opened. */
   | { kind: "questions"; message: string }
   | { kind: "message"; message: string }
 

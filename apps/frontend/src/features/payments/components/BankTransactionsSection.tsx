@@ -42,9 +42,9 @@ type BankTransactionsSectionProps = {
   onSortChange: (sort: BankTransactionSort, direction: SortDirection) => void
 }
 
-// Správa akce → Platby: the import of a bank statement (F23) and the queue of
-// transactions it could not pair by variable symbol, each to be paired with a
-// registration by hand (F24). Paired transactions are received payments.
+// The import of a bank statement and the queue of transactions it could not
+// pair by variable symbol, each to be paired with a registration by hand.
+// Paired transactions are received payments.
 export function BankTransactionsSection({
   organizationId,
   eventId,

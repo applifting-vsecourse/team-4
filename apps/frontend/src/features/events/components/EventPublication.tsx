@@ -13,8 +13,8 @@ type EventPublicationProps = {
   event: EventDetail
 }
 
-// Connects the publication card to the API (F54-1). Independent of the
-// registration status, so it stays available after registration was opened.
+// Connects the publication card to the API. Independent of the registration
+// status, so it stays available after registration was opened.
 export function EventPublication({ organizationId, event }: EventPublicationProps) {
   const setPublication = useSetPublication(organizationId, event.id)
   const refreshEvent = useRefreshEvent(organizationId, event.id)

@@ -94,7 +94,7 @@ export type CapacityConflict = {
   confirmedParticipants: number
   /**
    * Too few beds, or rooms the accommodation rules cannot fill with the
-   * confirmed participants (#560); absent is too few beds.
+   * confirmed participants; absent is too few beds.
    */
   reason?: "capacity" | "incompatible_rooms"
 }
@@ -121,7 +121,7 @@ const readConflicts = (value: unknown): CapacityConflict[] =>
       }))
     : []
 
-/** What a public form shows when the server refuses a request over its rate limit (#559). */
+/** What a public form shows when the server refuses a request over its rate limit. */
 export const TOO_MANY_REQUESTS_MESSAGE = "Příliš mnoho požadavků. Zkuste to prosím později."
 
 /** The server's message for a request over the rate limit; undefined for any other error. */

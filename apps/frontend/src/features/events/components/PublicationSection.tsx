@@ -13,8 +13,8 @@ type PublicationSectionProps = {
   onChange: (isPublished: boolean) => void
 }
 
-// Subsection "Veřejný katalog" of public event access (F54-1). The switch shows the saved
-// state only, so a failed change leaves it where it was and a second click retries.
+// Subsection "Veřejný katalog" of public event access. The switch shows the saved state
+// only, so a failed change leaves it where it was and a second click retries.
 export function PublicationSection({
   publicId,
   isPublished,

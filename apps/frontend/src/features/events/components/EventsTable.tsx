@@ -59,7 +59,7 @@ export function EventsTable({ organizationId, events }: EventsTableProps) {
           return (
             <TableRow key={event.id}>
               <TableCell className="relative py-3 whitespace-normal">
-                {/* A long name wraps; only the description is cut to one line (S5-T07).
+                {/* A long name wraps; only the description is cut to one line.
                       A table cell ignores max-width, so the block inside carries it. */}
                 <div className="max-w-xs min-w-60 xl:max-w-md">
                   <Link

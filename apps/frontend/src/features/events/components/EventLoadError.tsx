@@ -13,8 +13,8 @@ type EventLoadErrorProps = {
   backAction: ReactNode
 }
 
-// A foreign and a missing event look the same (S2-03). Any other
-// failure is a failed load that can be retried, never an event without terms (S2-17).
+// A foreign and a missing event look the same. Any other failure is a failed load
+// that can be retried, never an event without terms.
 export function EventLoadError({ error, onRetry, backAction }: EventLoadErrorProps) {
   const isGone = error instanceof HTTPError && [403, 404].includes(error.response.status)
 

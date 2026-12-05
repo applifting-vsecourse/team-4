@@ -9,9 +9,9 @@ import { ParticipantLayout } from "@/features/participant-access/components/Part
 import { ParticipantSessionEnded } from "@/features/participant-access/components/ParticipantSessionEnded"
 import { ParticipantRegistrationList } from "@/features/registrations/components/ParticipantRegistrationList"
 
-// Participant access without a password (S2-13): the e-mail link opens the
-// registrations of its own account (list: S2-14); without a session the visitor can ask for
-// a new link. The organizer sign-in is separate.
+// Participant access without a password: the e-mail link opens the registrations of its own
+// account; without a session the visitor can ask for a new link. The
+// organizer sign-in is separate.
 export const Route = createFileRoute("/my-registrations/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(participantSessionQueryOptions()),
   component: MyRegistrationsPage,

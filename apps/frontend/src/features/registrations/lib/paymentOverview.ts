@@ -1,8 +1,8 @@
 import { type ParticipantTerm } from "@/features/registrations/api/participantRegistrationSchemas"
 
-// What a participant is told about money (S5-02). Only confirmed terms create
-// a payment obligation; the price of waiting or waitlisted terms is never
-// presented as something to pay. The e-mails apply the same rule.
+// What a participant is told about money. Only confirmed terms create a payment
+// obligation; the price of waiting or waitlisted terms is never presented as
+// something to pay. The e-mails apply the same rule.
 export type PaymentOverview =
   /** Every term released; money already paid is an overpayment. */
   | { kind: "cancelled"; overpaidMinor: number }

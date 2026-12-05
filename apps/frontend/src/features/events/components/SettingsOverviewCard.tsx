@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { type EventDetail } from "@/features/events/api/eventSchemas"
 import { EventStatusBadge } from "@/features/events/components/EventStatusBadge"
 
-// Přehled → Nastavení: the state of the event and whether the catalog shows it.
+// The state of the event and whether the catalog shows it.
 export function SettingsOverviewCard({
   organizationId,
   event,

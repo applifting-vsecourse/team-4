@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-// Přání na spolubydlící (S4-05): a confirmed participant picks other confirmed
+// Přání na spolubydlící: a confirmed participant picks other confirmed
 // participants of the same event. One wish list per registration, i.e. for the
 // whole event, not per term; only its author and the organizers see it.
 

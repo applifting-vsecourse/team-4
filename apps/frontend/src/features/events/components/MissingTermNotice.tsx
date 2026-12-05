@@ -8,8 +8,8 @@ type MissingTermNoticeProps = {
   event: EventDetail
 }
 
-// Keep the explanation for the exceptional locked event without terms (S2-17).
-// Draft events show their missing-term action in the opening-readiness checklist.
+// Keep the explanation for the exceptional locked event without terms. Draft
+// events show their missing-term action in the opening-readiness checklist.
 export function MissingTermNotice({ event }: MissingTermNoticeProps) {
   if (event.terms.length > 0 || !event.isLocked) return null
 

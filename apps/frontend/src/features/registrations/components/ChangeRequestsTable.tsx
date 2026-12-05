@@ -23,9 +23,8 @@ export type PendingChangeRequest = {
   submittedAt: string
 }
 
-// Správa akce → Přihlášky → Ke schválení (F35-2a): the participants' change
-// requests of this event, oldest first, each opening the registration detail.
-// Design only: every value is passed in.
+// The participants' change requests of this event, oldest first, each opening
+// the registration detail. Design only: every value is passed in.
 type ChangeRequestsTableProps = {
   requests: PendingChangeRequest[]
   /** One accessible link stretched across the row, e.g. to the registration detail. */

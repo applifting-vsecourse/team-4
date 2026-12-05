@@ -32,9 +32,9 @@ export type SimulatedPaymentFormProps = {
   onRetry?: () => void
 }
 
-// Public payment page opened from the QR (F21-1). Opening it creates nothing;
-// only "Zaplatit" records a payment. The page never tells the participant that
-// the payment is simulated.
+// Public payment page opened from the QR. Opening it creates nothing; only
+// "Zaplatit" records a payment. The page never tells the participant that the
+// payment is simulated.
 export function SimulatedPaymentForm({
   eventName,
   debt,

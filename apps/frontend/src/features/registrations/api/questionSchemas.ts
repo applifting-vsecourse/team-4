@@ -1,8 +1,8 @@
 import { z } from "zod"
 
-// Categorical questions of an event's registration form (#485): up to five,
-// each with 2–10 options and one answer per registration. A question can be
-// the hard attribute or a soft preference of the accommodation rules.
+// Categorical questions of an event's registration form: up to five, each with
+// 2–10 options and one answer per registration. A question can be the hard
+// attribute or a soft preference of the accommodation rules.
 
 export const MAX_QUESTIONS = 5
 export const MIN_OPTIONS = 2

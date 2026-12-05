@@ -11,8 +11,8 @@ import { ParticipantSessionEnded } from "@/features/participant-access/component
 import { ParticipantTermProgrammes } from "@/features/programme/components/ParticipantTermProgrammes"
 import { ParticipantRegistrationDetail } from "@/features/registrations/components/ParticipantRegistrationDetail"
 
-// Detail of one own registration (S2-14). Reading is bound to the verified
-// session on the server; without one the visitor can ask for a new link.
+// Detail of one own registration. Reading is bound to the verified session on
+// the server; without one the visitor can ask for a new link.
 export const Route = createFileRoute("/my-registrations/$registrationId")({
   loader: ({ context }) => context.queryClient.ensureQueryData(participantSessionQueryOptions()),
   component: MyRegistrationPage,
@@ -46,13 +46,13 @@ function MyRegistrationPage() {
           renderProgramme={(registration) => (
             <ParticipantTermProgrammes
               registrationId={registration.id}
-              // A released term has no programme for the participant (F35-2a).
+              // A released term has no programme for the participant.
               terms={registration.terms.flatMap((term) =>
                 term.status === "cancelled" ? [] : [{ ...term, status: term.status }],
               )}
             />
           )}
-          // Rooms are only for confirmed terms (S4-02).
+          // Rooms are only for confirmed terms.
           renderRooms={(registration) => {
             const confirmedTermIds = registration.terms.flatMap((term) =>
               term.status === "confirmed" ? [term.termId] : [],

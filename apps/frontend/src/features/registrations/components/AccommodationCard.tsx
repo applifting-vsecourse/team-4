@@ -15,11 +15,11 @@ type AccommodationCardProps = {
   isSection?: boolean
   /** Beside the answer when the card is wide enough, e.g. the organizer's roommate wishes. */
   beside?: ReactNode
-  /** Below the answer, e.g. the organizer's determination of the accommodation (S3-01). */
+  /** Below the answer, e.g. the organizer's determination of the accommodation. */
   extra?: ReactNode
 }
 
-// F64, Detail přihlášky (participant and organizer): the stored gender answer
+// Detail přihlášky (participant and organizer): the stored gender answer
 // for accommodation and the own words for "Jiná odpověď". No answer reads
 // "Neuvedeno", apart from "Nechci uvést".
 export function AccommodationCard({
@@ -40,7 +40,7 @@ export function AccommodationCard({
   const content = (
     <div className="space-y-4">
       {beside ? (
-        // Short values side by side on a wide card, as `DefinitionList layout="grid"` (S5-T07).
+        // Short values side by side on a wide card, as `DefinitionList layout="grid"`.
         <div className="@container">
           <div className="grid gap-x-8 gap-y-4 @lg:grid-cols-2">
             {answerList}

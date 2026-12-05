@@ -43,10 +43,9 @@ export function checkEntry(value: string, reason: string) {
   }
 }
 
-// Správa akce → Přihlášky → Vyhodnocení or detail přihlášky → Určit ubytování
-// (F13-1, F14-1; spec v4 §4): the effective value of a person whose answer
-// determines no room. It holds for every term of the registration until the
-// answer changes. Design only: every value is passed in.
+// The effective value of a person whose answer determines no room. It holds for
+// every term of the registration until the answer changes. Design only: every
+// value is passed in.
 export function ManualDeterminationDialog({
   isOpen,
   person,

@@ -33,7 +33,7 @@ export const organizerRoommateWishesPath = (
 ) =>
   `organizations/${organizationId}/events/${eventId}/registrations/${registrationId}/roommate-wishes`
 
-/** The wishes of a registration in the organizer's detail (S4-05). */
+/** The wishes of a registration in the organizer's detail. */
 export const organizerRoommateWishesQueryOptions = (
   organizationId: string,
   eventId: string,

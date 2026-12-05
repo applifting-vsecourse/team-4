@@ -5,7 +5,7 @@ import {
   type BalanceAmountProps,
 } from "@/features/registrations/components/BalanceAmount"
 
-// „Zbývá zaplatit“ as the emphasised total of a payment overview (F21-1).
+// „Zbývá zaplatit“ as the emphasised total of a payment overview.
 export function BalanceRow(props: BalanceAmountProps) {
   return (
     <DefinitionRow

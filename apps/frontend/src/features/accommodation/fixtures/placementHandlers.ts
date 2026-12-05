@@ -10,11 +10,11 @@ import {
   type PlacementStore,
 } from "@/features/accommodation/fixtures/placements"
 
-// MSW handlers for the saved room placements of a term (F14-2), with the
-// backend's rules (#337): a placement whose room would warn is refused with
-// 409 `placement_warnings` until the organizer confirms every warning, a
-// locked placement is neither moved nor removed, an unavailable room takes
-// nobody new. Install with `msw.use(...)` in a story's `beforeEach`.
+// MSW handlers for the saved room placements of a term, with the backend's
+// rules: a placement whose room would warn is refused with 409
+// `placement_warnings` until the organizer confirms every warning, a locked
+// placement is neither moved nor removed, an unavailable room takes nobody new.
+// Install with `msw.use(...)` in a story's `beforeEach`.
 
 export const PLACEMENTS =
   "/organizations/:organizationId/events/:eventId/accommodation/terms/:termId/placements"

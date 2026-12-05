@@ -53,8 +53,8 @@ function compare(a: BankTransaction, b: BankTransaction, sort: BankTransactionSo
   }
 }
 
-// The event's unpaired transactions as the statement lists them, newest
-// first; each can be paired with a registration by hand (F24).
+// The event's unpaired transactions as the statement lists them, newest first;
+// each can be paired with a registration by hand.
 export function BankTransactionsTable({
   organizationId,
   eventId,

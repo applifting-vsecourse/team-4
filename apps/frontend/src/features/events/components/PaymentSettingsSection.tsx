@@ -28,8 +28,8 @@ type PaymentSettingsSectionProps = {
   event: EventDetail
 }
 
-// Payment card of the event settings (S2-09). Unlike the terms it stays
-// editable after registration has been opened.
+// Payment card of the event settings. Unlike the terms it stays editable after
+// registration has been opened.
 export function PaymentSettingsSection({ organizationId, event }: PaymentSettingsSectionProps) {
   const update = useUpdatePaymentSettings(organizationId, event.id)
   const refreshEvent = useRefreshEvent(organizationId, event.id)

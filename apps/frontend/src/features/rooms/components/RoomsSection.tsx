@@ -29,10 +29,10 @@ type Target = { kind: "add" } | { kind: "edit"; room: Room } | { kind: "delete";
 
 const toConflicts = (error: RoomSaveError | null): CapacityConflict[] => error?.conflicts ?? []
 
-// Base beds, extra beds and availability of the rooms in each term (F11-1).
-// Rooms stay editable after registration opens; the server protects the
-// confirmed participants and names the terms a change would drop below them.
-// A closed dialog discards its values; after a refused save it stays open.
+// Base beds, extra beds and availability of the rooms in each term. Rooms stay
+// editable after registration opens; the server protects the confirmed
+// participants and names the terms a change would drop below them. A closed
+// dialog discards its values; after a refused save it stays open.
 export function RoomsSection({
   organizationId,
   eventId,

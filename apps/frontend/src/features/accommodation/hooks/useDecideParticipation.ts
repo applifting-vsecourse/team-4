@@ -17,10 +17,10 @@ export type ParticipationDecision = {
 }
 
 /**
- * Confirms or waitlists one person in one term (S3-02). Evaluation data
- * reload after a success and after a refusal, so a rejected decision shows
- * the term as it is now. `invalidate` is also reloaded on success, e.g. the
- * registration detail with its term states.
+ * Confirms or waitlists one person in one term. Evaluation data reload after a
+ * success and after a refusal, so a rejected decision shows the term as it is
+ * now. `invalidate` is also reloaded on success, e.g. the registration detail
+ * with its term states.
  */
 export function useDecideParticipation(
   organizationId: string,

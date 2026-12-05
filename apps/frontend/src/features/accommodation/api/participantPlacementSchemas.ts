@@ -1,8 +1,8 @@
 import { z } from "zod"
 
-// The own room and roommate wishes of each confirmed term of a registration
-// (S4-02, #316), as the backend (#341) answers the participant. A term whose
-// rooms are not published carries neither.
+// The own room and roommate wishes of each confirmed term of a registration, as
+// the backend answers the participant. A term whose rooms are not published
+// carries neither.
 
 export const participantWishStateSchema = z.enum(["satisfied", "unsatisfied", "unplaced"])
 

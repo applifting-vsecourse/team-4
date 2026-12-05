@@ -19,9 +19,9 @@ import { normalizeNeeds } from "@/features/registrations/lib/registrationNeeds"
 type PublicRegistrationProps = {
   publicId: string
   terms: SelectableTerm[]
-  /** Participation terms of the event (F07); empty when it has none. */
+  /** Participation terms of the event; empty when it has none. */
   conditions: string
-  /** The organizer's categorical questions (#485), in form order. */
+  /** The organizer's categorical questions, in form order. */
   questions?: FormQuestion[]
   /** The version of those questions, sent back with the registration. */
   questionsVersion?: string
@@ -30,8 +30,8 @@ type PublicRegistrationProps = {
   /** A refusal said the questions changed since the form opened: read them again. */
   onQuestionsChanged?: () => void
   /**
-   * Contact details of the signed-in participant's profile (S4-08). They only
-   * prefill the form: it stays editable and saving it never changes the profile.
+   * Contact details of the signed-in participant's profile. They only prefill
+   * the form: it stays editable and saving it never changes the profile.
    */
   contact?: RegistrationContact | null
 }
@@ -41,10 +41,10 @@ export type RegistrationContact = Pick<
   "firstName" | "lastName" | "email" | "phone"
 >
 
-// The form until the server confirms the save, then its stored result.
-// One submission key per opened form: a retry after a lost response repeats
-// the same submission and gets the saved result back instead of a duplicate.
-// The typed values are kept for the tab until the registration is saved (F55).
+// The form until the server confirms the save, then its stored result. One
+// submission key per opened form: a retry after a lost response repeats the
+// same submission and gets the saved result back instead of a duplicate. The
+// typed values are kept for the tab until the registration is saved.
 export function PublicRegistration({
   publicId,
   terms,

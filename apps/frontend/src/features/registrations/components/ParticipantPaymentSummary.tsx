@@ -23,7 +23,7 @@ type ParticipantPaymentSummaryProps = {
 
 // Before any confirmation the selected price is only preliminary; afterwards
 // the summary counts the confirmed terms alone. Waiting and waitlisted terms
-// create no payment obligation until they are confirmed (S5-02).
+// create no payment obligation until they are confirmed.
 export function ParticipantPaymentSummary({
   terms,
   selectedPriceMinor,

@@ -3,8 +3,8 @@ import { todayInPrague } from "@/lib/date"
 import { type RegistrationSummary } from "@/features/registrations/api/eventRegistrationSchemas"
 import { type OverviewTerm } from "@/features/registrations/lib/overviewSummary"
 
-// Data of the charts on Přehled akce (S5-06), derived from the registrations
-// the server already sends.
+// Data of the charts on Přehled akce, derived from the registrations the server
+// already sends.
 
 const DAY_MS = 24 * 60 * 60 * 1000
 /** The projection needs a pace; a shorter history says too little. */

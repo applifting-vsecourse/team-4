@@ -3,9 +3,9 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 
-// Product demos of the landing page tour (S5-T03): the real kit with sample data, so a visitor sees
-// what the app looks like. They repeat the step's text in pictures, so they are decorative
-// (`aria-hidden` by the tour) and hold nothing focusable.
+// Product demos of the landing page tour: the real kit with sample data, so a visitor sees what the
+// app looks like. They repeat the step's text in pictures, so they are decorative (`aria-hidden` by
+// the tour) and hold nothing focusable.
 
 const TERMS = [
   { label: "Turnus 1", dates: "5.–18. 7.", taken: 24, capacity: 36 },

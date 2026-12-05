@@ -15,10 +15,9 @@ export type RoommateWishStatesSectionProps = {
   attribute?: string | null
 }
 
-// Ubytování → Přání na spolubydlící (#317) of the selected term: the saved
-// state is read live, so it follows a placement change or an applied
-// proposal; the proposal's state comes from the term's room proposal, the
-// same query the proposal section reads, so both always agree.
+// The saved state is read live, so it follows a placement change or an applied
+// proposal; the proposal's state comes from the term's room proposal, the same
+// query the proposal section reads, so both always agree.
 export function RoommateWishStatesSection({
   organizationId,
   eventId,

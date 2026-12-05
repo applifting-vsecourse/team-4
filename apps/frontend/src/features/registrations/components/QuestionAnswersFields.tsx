@@ -20,8 +20,8 @@ export type QuestionAnswersFieldsProps = {
   idPrefix: string
 }
 
-// The organizer's categorical questions (#485): one option each. A required
-// question is marked; an optional one can be left unanswered ("Neuvádím").
+// The organizer's categorical questions: one option each. A required question
+// is marked; an optional one can be left unanswered ("Neuvádím").
 export function QuestionAnswersFields({
   questions,
   value,

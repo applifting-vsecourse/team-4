@@ -29,8 +29,8 @@ export type RegistrationNeedsSummaryProps = {
   layout?: "stacked" | "grid"
 }
 
-// Detail přihlášky, participant and organizer (F63): the stored transport,
-// diet and health data. Empty values read "Neuvedeno", never "Bez omezení".
+// Detail přihlášky, participant and organizer: the stored transport, diet and
+// health data. Empty values read "Neuvedeno", never "Bez omezení".
 export function RegistrationNeedsSummary({
   values,
   action,
@@ -60,7 +60,7 @@ type RegistrationNeedsListProps = {
   layout?: "stacked" | "grid"
   /** Only where a link points at the diet (`#strava`). */
   dietId?: string
-  /** The health text stays behind „Zobrazit“ until asked for, e.g. in the form's summary (S5-T08). */
+  /** The health text stays behind „Zobrazit“ until asked for, e.g. in the form's summary. */
   isHealthFolded?: boolean
 }
 
@@ -117,7 +117,7 @@ export function RegistrationNeedsList({
           id={dietId}
         >
           {hasDiet ? (
-            // Plain text like the other values; the note on its own line (S5-T08).
+            // Plain text like the other values; the note on its own line.
             <div className="space-y-1">
               {dietChoices ? <p>{dietChoices}</p> : null}
               {values.dietNote ? <p className="wrap-break-word">{values.dietNote}</p> : null}

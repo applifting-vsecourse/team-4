@@ -225,7 +225,7 @@ function RoomsPage() {
   )
 }
 
-// A foreign and a missing event look the same (S2-03).
+// A foreign and a missing event look the same.
 function Unavailable() {
   const { user } = useSession()
   const { organizationId } = Route.useParams()

@@ -10,8 +10,8 @@ import {
   registrationNeedsSchema,
 } from "@/features/registrations/api/registrationSchemas"
 
-// The signed-in participant's own registrations (S2-14). Amounts are derived
-// by the server; the client only shows them.
+// The signed-in participant's own registrations. Amounts are derived by the
+// server; the client only shows them.
 
 export const participantTermSchema = z.object({
   termId: z.string().uuid(),
@@ -50,7 +50,7 @@ export const participantRegistrationSchema = z.object({
   }),
   /** Sent back as `expectedVersion` when changing the registration. */
   version: z.number().int(),
-  /** Transport, diet and health (F63). */
+  /** Transport, diet and health. */
   needs: registrationNeedsSchema,
   /** Every term released. */
   isCancelled: z.boolean(),
@@ -69,9 +69,9 @@ export const availableTermSchema = z.object({
 
 export const participantRegistrationDetailSchema = participantRegistrationSchema.extend({
   availableTerms: z.array(availableTermSchema),
-  /** The organizer's categorical questions (#485), in form order. */
+  /** The organizer's categorical questions, in form order. */
   questions: z.array(formQuestionSchema),
-  /** The version of those questions; a change sends it back (#485). */
+  /** The version of those questions; a change sends it back. */
   questionsVersion: z.string(),
   /** Rooms are split by gender: a change answers it first while it has none. */
   isGenderRequired: z.boolean(),

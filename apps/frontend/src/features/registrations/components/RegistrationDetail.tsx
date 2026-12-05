@@ -27,19 +27,19 @@ type RegistrationDetailProps = {
   notice?: ReactNode
   /** Records a payment; sits in the Platba card. */
   paymentAction?: ReactNode
-  /** Transport, diet and health (F63). */
+  /** Transport, diet and health. */
   needs?: ReactNode
-  /** The gender answer, its correction, the wishes and the rooms (F64, S4-05). */
+  /** The gender answer, its correction, the wishes and the rooms. */
   accommodation?: ReactNode
-  /** Replaces the list of terms, e.g. with each term's proposal (S3-01). */
+  /** Replaces the list of terms, e.g. with each term's proposal. */
   terms?: ReactNode
-  /** The histories of the changes and of the evaluation (S3-01). */
+  /** The histories of the changes and of the evaluation. */
   history?: ReactNode
 }
 
-// The organizer's view of one registration in brand G (S5-T03-2): one page,
-// what the registration is about in the main column, money and contact in the
-// aside. Recording a payment (S2-12) refreshes it through the shared query key.
+// The organizer's view of one registration in brand G: one page, what the
+// registration is about in the main column, money and contact in the aside.
+// Recording a payment refreshes it through the shared query key.
 export function RegistrationDetail({
   registration,
   updatedAt,

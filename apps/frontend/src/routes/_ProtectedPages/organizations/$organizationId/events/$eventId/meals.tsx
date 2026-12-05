@@ -19,7 +19,7 @@ import { MealsSection } from "@/features/meals/components/MealsSection"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
 
-// Správa akce → Stravování (S5-04): one page with the term in the URL.
+// One page with the term in the URL.
 export const Route = createFileRoute(
   "/_ProtectedPages/organizations/$organizationId/events/$eventId/meals",
 )({
@@ -99,7 +99,7 @@ function MealsPage() {
   )
 }
 
-// A foreign and a missing event look the same (S2-03).
+// A foreign and a missing event look the same.
 function Unavailable() {
   const { user } = useSession()
   const { organizationId } = Route.useParams()

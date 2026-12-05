@@ -96,11 +96,10 @@ function OrderList({
   )
 }
 
-// Správa akce → Přihlášky → Vyhodnocení → fronta → Změnit pořadí (F39-1; spec
-// v4 §6): place an unconfirmed person right before or after another one of
-// the same queue, with a reason, then review the original and the new order.
-// The move changes priority only; it confirms nobody. Every value is passed
-// in; with the handlers the fields are controlled.
+// Place an unconfirmed person right before or after another one of the same
+// queue, with a reason, then review the original and the new order. The move
+// changes priority only; it confirms nobody. Every value is passed in; with the
+// handlers the fields are controlled.
 export function QueueMoveDialog({
   isOpen,
   step,

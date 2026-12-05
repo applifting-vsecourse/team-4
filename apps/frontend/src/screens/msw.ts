@@ -14,9 +14,9 @@ type ApiErrorBody = {
   message?: string
   field?: string
   conflicts?: unknown[]
-  /** A refused registration change sends the current preview back (F35-2a). */
+  /** A refused registration change sends the current preview back. */
   preview?: unknown
-  /** A refused room placement lists the room's warnings (F14-2). */
+  /** A refused room placement lists the room's warnings. */
   warnings?: string[]
 }
 

@@ -14,8 +14,8 @@ import { organizationQueryOptions } from "@/features/organizations/api/organizat
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
 import { EventProgramme } from "@/features/programme/components/EventProgramme"
 
-// Správa akce → Program (F65-1): a section of its own beside Ubytování. The
-// selected term stays in the URL, so a refresh and the way back keep it.
+// A section of its own beside Ubytování. The selected term stays in the URL, so
+// a refresh and the way back keep it.
 export const Route = createFileRoute(
   "/_ProtectedPages/organizations/$organizationId/events/$eventId/programme",
 )({
@@ -55,7 +55,7 @@ function ProgrammePage() {
   )
 }
 
-// A foreign and a missing event look the same (S2-03).
+// A foreign and a missing event look the same.
 function Unavailable() {
   const { user } = useSession()
   const { organizationId } = Route.useParams()

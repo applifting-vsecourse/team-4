@@ -15,7 +15,7 @@ export type DeterminationInput = {
 /**
  * Určit ubytování (spec v4 §4): the effective value for every term of the
  * registration. The terms' proposals turn stale, so the event's evaluation
- * reloads, as does the organizer's registration detail (its F64 notice).
+ * reloads, as does the organizer's registration detail (its accommodation notice).
  */
 export function useDetermine(
   organizationId: string,

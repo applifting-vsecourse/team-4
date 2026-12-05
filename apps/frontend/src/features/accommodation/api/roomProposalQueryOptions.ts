@@ -42,7 +42,7 @@ export const roomProposalModeQueryOptions = (organizationId: string, eventId: st
       ).mode,
   })
 
-/** The ranked soft preferences (#389); reloaded when the hard attribute changes. */
+/** The ranked soft preferences; reloaded when the hard attribute changes. */
 export const roomProposalPreferencesQueryOptions = (organizationId: string, eventId: string) =>
   queryOptions({
     queryKey: roomProposalKeys.preferences(organizationId, eventId),
@@ -76,7 +76,7 @@ export const termRoomProposalQueryOptions = (
     },
   })
 
-/** The usable roommate wishes of a term with their saved state (#317). */
+/** The usable roommate wishes of a term with their saved state. */
 export const termWishesQueryOptions = (organizationId: string, eventId: string, termId: string) =>
   queryOptions({
     queryKey: roomProposalKeys.wishes(organizationId, eventId, termId),

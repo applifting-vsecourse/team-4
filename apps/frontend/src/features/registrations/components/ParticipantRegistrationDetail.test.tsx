@@ -139,7 +139,7 @@ describe("ParticipantRegistrationDetail", () => {
 
     const value = (label: string) =>
       plain(screen.getByText(label, { selector: "dt" }).nextElementSibling?.textContent)
-    // Only the confirmed term counts; the waitlisted 4 500 Kč is not owed (S5-02).
+    // Only the confirmed term counts; the waitlisted 4 500 Kč is not owed.
     expect(screen.queryByText("Cena celkem", { selector: "dt" })).not.toBeInTheDocument()
     expect(value("Cena potvrzených termínů")).toBe("4 500 Kč")
     expect(value("Zaplaceno")).toBe("2 000 Kč")

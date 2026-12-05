@@ -34,21 +34,21 @@ export const ROUTES = {
 
 /** Sections a link can land on with the router's `hash`; the page gives the section this `id`. */
 export const SECTIONS = {
-  /** Participant's term states in their registration detail (S4-06). */
+  /** Participant's term states in their registration detail. */
   registrationTerms: "terminy",
   /** Resolved change requests heading in the participant registration detail. */
   changeRequests: "zadosti-o-zmenu",
   /** Organizer's questions in the event registration form. */
   registrationQuestions: "registration-questions-heading",
-  /** Strava row of the organizer's registration detail, Potřeby (S5-04). */
+  /** Strava row of the organizer's registration detail, Potřeby. */
   registrationDiet: "strava",
-  /** Platba card of the organizer's registration detail (S4-09). */
+  /** Platba card of the organizer's registration detail. */
   registrationPayments: "platby",
-  /** Platba card of the participant's registration detail (S5-02). */
+  /** Platba card of the participant's registration detail. */
   payment: "platba",
-  /** Přijaté platby of the participant's registration detail (S4-06). */
+  /** Přijaté platby of the participant's registration detail. */
   receivedPayments: "prijate-platby",
-  /** Parts of the participant's Správa přihlášky, reached from its links (S5-T08). */
+  /** Parts of the participant's Správa přihlášky, reached from its links. */
   changeContact: "osobni-udaje",
   changeQuestions: "otazky",
   changeTerms: "zmena-terminu",
