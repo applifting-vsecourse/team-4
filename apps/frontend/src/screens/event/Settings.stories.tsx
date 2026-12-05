@@ -78,7 +78,10 @@ export const Draft: StoryObj<typeof meta> = {
 
     await userEvent.click(canvas.getByRole("tab", { name: "Automatizace" }))
     const automation = within(await canvas.findByRole("region", { name: "Automatizace" }))
-    await expect(automation.getByRole("button", { name: "Uložit automatizaci" })).toBeVisible()
+    // The form renders once the automation settings have loaded.
+    await expect(
+      await automation.findByRole("button", { name: "Uložit automatizaci" }, { timeout: 5000 }),
+    ).toBeVisible()
   },
 }
 

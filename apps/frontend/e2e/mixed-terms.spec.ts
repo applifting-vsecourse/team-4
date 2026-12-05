@@ -63,9 +63,15 @@ test("occupancy and K vyřízení count each term by its own status", async ({ p
 
   await page.goto(`/organizations/${event.organizationId}/events/${event.eventId}/rooms`)
   const occupancy = page.getByRole("region", { name: "Obsazenost po termínech" })
-  // Capacity, confirmed, free, waitlisted.
-  await expect(occupancy.getByRole("row", { name: /1\. turnus .* 1 1 0 0$/ })).toBeVisible()
-  await expect(occupancy.getByRole("row", { name: /2\. turnus .* 0 0 0 1$/ })).toBeVisible()
+  // A card per term: confirmed against capacity, the waiting ones apart.
+  const first = occupancy.getByRole("region", { name: "Termín 1. turnus" })
+  await expect(first).toContainText("Termín je plně obsazený")
+  await expect(first).toContainText("1 potvrzený z kapacity 1")
+  await expect(first).toContainText("Náhradníci mimo kapacitu: 0")
+  const second = occupancy.getByRole("region", { name: "Termín 2. turnus" })
+  await expect(second).toContainText("Termín nemá dostupná lůžka")
+  await expect(second).toContainText("0 potvrzených z kapacity 0")
+  await expect(second).toContainText("Náhradníci mimo kapacitu: 1")
 
   // K vyřízení (F36): the confirmed participation has no saved room yet.
   await page.goto(`/organizations/${event.organizationId}/events/${event.eventId}`)

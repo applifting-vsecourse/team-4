@@ -34,7 +34,8 @@ export function EventNavigation({ organizationId, eventId }: Props) {
 
   return (
     <nav aria-label="Navigace organizace a akce">
-      <HorizontalOverflowViewport>
+      {/* The bar insets the row by px-3, and the row's own -m-1 reaches 4px further. */}
+      <HorizontalOverflowViewport className="-mr-2">
         <ul className="flex gap-0.5">
           {sections.map(({ label, icon: Icon, to }) => {
             // A section stays active on its sub-pages: Nastavení on editing the event,

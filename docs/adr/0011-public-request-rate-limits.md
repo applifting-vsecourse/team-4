@@ -1,6 +1,5 @@
 # ADR-0011: Limit public requests per IP and event in the database
 
-- **Status:** Proposed
 - **Proposed:** 2026-12-04
 - **Deciders:** tech lead (`rmnskb`)
 - **Related:** #559, #533

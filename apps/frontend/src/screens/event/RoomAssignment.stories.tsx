@@ -3,11 +3,20 @@ import { http, HttpResponse } from "msw"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { apiUrl, failOn, neverAnswer } from "@/screens/msw"
-import { eventUrl, organizerBackend, screenMeta } from "@/screens/screenMeta"
+import {
+  AT_1024,
+  AT_1440,
+  AT_1920,
+  eventUrl,
+  organizerBackend,
+  screenMeta,
+} from "@/screens/screenMeta"
 import { openRowMenu, showsText } from "@/screens/steps"
 
 import { placementHandlers, PLACEMENTS } from "@/features/accommodation/fixtures/placementHandlers"
 import {
+  CROWDED_STORE,
+  LONG_CONTENT_STORE,
   NOT_SPLIT_STORE,
   TURNED_MIXED_STORE,
   UNAVAILABLE_ROOM_STORE,
@@ -76,8 +85,17 @@ const zoneOf = async (canvas: Canvas, name: string | RegExp) => {
   return region
 }
 
+/** Unfolds a long "Bez pokoje" list. */
+const showAllUnplaced = async (canvas: Canvas) => {
+  const unplaced = within(await zone(canvas, /^Bez pokoje/))
+  const toggle = unplaced.queryByRole("button", { name: /^Zobrazit všechny/ })
+  if (toggle) await userEvent.click(toggle)
+}
+
 const revealPerson = async (canvas: Canvas, person: string) => {
   const board = await section(canvas)
+  if (board.queryByText(person)?.checkVisibility()) return
+  await showAllUnplaced(canvas)
   if (board.queryByText(person)?.checkVisibility()) return
   for (const roomName of ["Chatka 1", "Chatka 2", "Chatka 3", "Srub u lesa"]) {
     const element = await zone(canvas, roomName)
@@ -148,6 +166,246 @@ export const Placements: Story = {
       (await zoneOf(canvas, "Bez pokoje (2)")).getByText("Matěj Procházka"),
     ).toBeVisible()
   },
+}
+
+/** Beside each other on a wide desktop: the unplaced participants and the rooms. */
+const besideTheRooms = async (canvas: Canvas) => {
+  const unplaced = await zone(canvas, /^Bez pokoje/)
+  const rooms = [
+    await zone(canvas, "Chatka 1"),
+    await zone(canvas, "Chatka 2"),
+    await zone(canvas, "Chatka 3"),
+  ].map((room) => room.getBoundingClientRect())
+  const left = unplaced.getBoundingClientRect()
+  await expect(left.right).toBeLessThanOrEqual(rooms[0]!.left)
+  await expect(rooms[0]!.top).toBeLessThan(left.bottom)
+  return rooms
+}
+
+/** 1440 px: the unplaced participants beside two columns of rooms; long names wrap. */
+export const PlacementsAt1440: Story = {
+  globals: AT_1440,
+  parameters: { placements: LONG_CONTENT_STORE },
+  play: async ({ canvas }) => {
+    await expect(window.innerWidth).toBe(1440)
+    const [first, second, third] = await besideTheRooms(canvas)
+    await expect(second!.top).toBe(first!.top)
+    await expect(third!.top).toBeGreaterThan(first!.top)
+    const unplaced = within(await zone(canvas, /^Bez pokoje/))
+    await expect(unplaced.getByText("Maximilián Kristián Procházka-Dvořáček")).toBeVisible()
+    await expect(
+      unplaced.getByRole("button", { name: "Akce: Maximilián Kristián Procházka-Dvořáček" }),
+    ).toBeVisible()
+    const srub = await zone(canvas, /Srub u lesa – horní patro/)
+    await expect(srub.scrollWidth).toBeLessThanOrEqual(srub.clientWidth)
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+  },
+}
+
+/** 1920 px: three columns of rooms, the dark theme. */
+export const PlacementsAt1920Dark: Story = {
+  globals: { ...AT_1920, theme: "dark" },
+  parameters: { placements: LONG_CONTENT_STORE },
+  play: async ({ canvas }) => {
+    await expect(window.innerWidth).toBe(1920)
+    const [first, second, third] = await besideTheRooms(canvas)
+    await expect(second!.top).toBe(first!.top)
+    await expect(third!.top).toBe(first!.top)
+    await expect(document.documentElement).toHaveClass("dark")
+  },
+}
+
+/** The scrolling list of "Bez pokoje" beside the rooms. */
+const unplacedList = async (canvas: Canvas) => {
+  const element = await zone(canvas, /^Bez pokoje/)
+  const list = element.querySelector<HTMLElement>("[data-drop-zone-list]")
+  if (!list) throw new Error("No list in Bez pokoje")
+  return { element, list, items: () => within(list).getAllByRole("listitem") }
+}
+
+/** Picks a room from a participant's menu with the keyboard only. */
+const moveWithKeyboard = async (canvas: Canvas, person: string, room: string) => {
+  const trigger = await (await section(canvas)).findByRole("button", { name: `Akce: ${person}` })
+  trigger.focus()
+  await userEvent.keyboard("{Enter}")
+  await within(document.body).findByRole("menu")
+  await userEvent.keyboard("{ArrowDown}")
+  await expect(document.activeElement).toHaveTextContent(/do pokoje$/)
+  await userEvent.keyboard("{ArrowRight}")
+  const target = await within(document.body).findByRole("menuitem", {
+    name: new RegExp(`^${room} `),
+  })
+  for (let step = 0; step < 20 && document.activeElement !== target; step++) {
+    await userEvent.keyboard("{ArrowDown}")
+  }
+  await expect(target).toHaveFocus()
+  await userEvent.keyboard("{Enter}")
+}
+
+/**
+ * Work on a big term: open rooms, a page scrolled to its last room, the long
+ * "Bez pokoje" list scrolled to both ends, then moves to a distant room, between
+ * rooms, back, and with the keyboard.
+ */
+const workOnCrowdedBoard =
+  (width: number) =>
+  async ({ canvas }: { canvas: Canvas }) => {
+    await expect(window.innerWidth).toBe(width)
+    const board = await section(canvas)
+    await expect(await board.findByRole("heading", { name: "Bez pokoje (30)" })).toBeVisible()
+    for (const name of ["Pokoj 01", "Pokoj 02", "Pokoj 05", "Pokoj 08", "Pokoj 11", "Pokoj 12"]) {
+      await zoneOf(canvas, name)
+    }
+    const bar = document.querySelector('[data-slot="organizer-bar"]')!
+    await showAllUnplaced(canvas)
+    const unplaced = await unplacedList(canvas)
+    await expect(unplaced.items()).toHaveLength(30)
+
+    // Scrolled to the end of the board, "Bez pokoje" stays whole between the bar and the bottom.
+    unplaced.element.closest("[data-unplaced-panel]")!.parentElement!.scrollIntoView({
+      block: "end",
+      behavior: "instant",
+    })
+    try {
+      await waitFor(() => expect(window.scrollY).toBeGreaterThan(0))
+      const barBottom = bar.getBoundingClientRect().bottom
+      const card = unplaced.element.getBoundingClientRect()
+      await expect(card.top).toBeGreaterThanOrEqual(barBottom)
+      await expect(card.bottom).toBeLessThanOrEqual(window.innerHeight)
+      await expect(unplaced.list.scrollHeight).toBeGreaterThan(unplaced.list.clientHeight)
+
+      // Neither end of the list is out of reach.
+      const shown = () => unplaced.list.getBoundingClientRect()
+      unplaced.list.scrollTop = 0
+      const first = unplaced.items()[0]!.getBoundingClientRect()
+      await expect(first.top).toBeGreaterThanOrEqual(Math.max(barBottom, shown().top))
+      unplaced.list.scrollTop = unplaced.list.scrollHeight
+      const last = unplaced.items().at(-1)!.getBoundingClientRect()
+      await expect(last.bottom).toBeLessThanOrEqual(Math.min(window.innerHeight, shown().bottom))
+      // Folding back stays at hand below the scrolling list.
+      const fold = within(unplaced.element).getByRole("button", { name: "Zobrazit méně" })
+      await expect(fold.getBoundingClientRect().top).toBeGreaterThanOrEqual(shown().bottom)
+      await expect(fold.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight)
+
+      // The drop outline goes round the whole card: nothing around it clips.
+      unplaced.element.dispatchEvent(
+        new DragEvent("dragover", {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer: new DataTransfer(),
+        }),
+      )
+      await waitFor(() => expect(getComputedStyle(unplaced.element).outlineStyle).toBe("solid"))
+      for (let parent = unplaced.element.parentElement; parent; parent = parent.parentElement) {
+        await expect(getComputedStyle(parent).overflowY).toBe("visible")
+        if (
+          parent === board.getByRole("heading", { name: "Uložené rozdělení" }).closest("section")
+        ) {
+          break
+        }
+      }
+      unplaced.element.dispatchEvent(new DragEvent("dragleave", { bubbles: true }))
+    } finally {
+      window.scrollTo({ top: 0, behavior: "instant" })
+    }
+
+    // From the panel to the most distant room, on to another one and back.
+    const mover = within(unplaced.list).getAllByRole("listitem")[0]!.textContent.trim()
+    await drag(canvas, mover, "Pokoj 12")
+    await expect(await (await zoneOf(canvas, "Pokoj 12")).findByText(mover)).toBeVisible()
+    await expect(await board.findByRole("heading", { name: "Bez pokoje (29)" })).toBeVisible()
+    await drag(canvas, mover, "Pokoj 01")
+    const first = await zoneOf(canvas, "Pokoj 01")
+    await expect(await first.findByText(mover)).toBeVisible()
+    await expect(first.getByText("4 / 4")).toBeVisible()
+    await expect((await zoneOf(canvas, "Pokoj 12")).getByText("Volný")).toBeVisible()
+    await drag(canvas, mover, /^Bez pokoje/)
+    await expect(await board.findByRole("heading", { name: "Bez pokoje (30)" })).toBeVisible()
+
+    // The same with the keyboard: from the panel to a distant room.
+    await moveWithKeyboard(canvas, mover, "Pokoj 11")
+    await expect(await (await zoneOf(canvas, "Pokoj 11")).findByText(mover)).toBeVisible()
+    await expect(await board.findByRole("heading", { name: "Bez pokoje (29)" })).toBeVisible()
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+  }
+
+/**
+ * Many participants without a room: the list shows five and folds the rest, so
+ * it no longer pushes the sections below the board down; it unfolds and folds again on request.
+ */
+export const ManyUnplacedFolded: Story = {
+  globals: AT_1440,
+  parameters: { placements: CROWDED_STORE },
+  play: async ({ canvas }) => {
+    const board = await section(canvas)
+    await expect(await board.findByRole("heading", { name: "Bez pokoje (30)" })).toBeVisible()
+    const unplaced = await unplacedList(canvas)
+    await expect(unplaced.items()).toHaveLength(5)
+    await expect(unplaced.list.scrollHeight).toBeLessThanOrEqual(unplaced.list.clientHeight)
+    // The rooms, not the list, set the board's height.
+    const lastRoom = await zone(canvas, "Pokoj 12")
+    await expect(unplaced.element.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      lastRoom.getBoundingClientRect().bottom,
+    )
+
+    const toggle = within(unplaced.element).getByRole("button", {
+      name: "Zobrazit všechny (30)",
+    })
+    await expect(toggle).toHaveAttribute("aria-expanded", "false")
+    await userEvent.click(toggle)
+    await expect(unplaced.items()).toHaveLength(30)
+    await expect(toggle).toHaveAttribute("aria-expanded", "true")
+    await expect(toggle).toHaveAccessibleName("Zobrazit méně")
+    await userEvent.click(toggle)
+    await expect(unplaced.items()).toHaveLength(5)
+    await expect(toggle).toHaveFocus()
+
+    // A room still takes a participant straight from the folded list.
+    const mover = unplaced.items()[0]!.textContent.trim()
+    await drag(canvas, mover, "Pokoj 12")
+    await expect(await (await zoneOf(canvas, "Pokoj 12")).findByText(mover)).toBeVisible()
+    await expect(await board.findByRole("heading", { name: "Bez pokoje (29)" })).toBeVisible()
+    await expect(unplaced.items()).toHaveLength(5)
+  },
+}
+
+/** A big term at 1024 px: one column of rooms beside the long "Bez pokoje". */
+export const CrowdedAt1024: Story = {
+  globals: AT_1024,
+  parameters: { placements: CROWDED_STORE },
+  play: workOnCrowdedBoard(1024),
+}
+
+export const CrowdedAt1024Dark: Story = {
+  globals: { ...AT_1024, theme: "dark" },
+  parameters: { placements: CROWDED_STORE },
+  play: workOnCrowdedBoard(1024),
+}
+
+/** A big term at 1440 px: two columns of rooms. */
+export const CrowdedAt1440: Story = {
+  globals: AT_1440,
+  parameters: { placements: CROWDED_STORE },
+  play: workOnCrowdedBoard(1440),
+}
+
+export const CrowdedAt1440Dark: Story = {
+  globals: { ...AT_1440, theme: "dark" },
+  parameters: { placements: CROWDED_STORE },
+  play: workOnCrowdedBoard(1440),
+}
+
+/** A big term at 1920 px: three columns of rooms. */
+export const CrowdedAt1920: Story = {
+  globals: AT_1920,
+  parameters: { placements: CROWDED_STORE },
+  play: workOnCrowdedBoard(1920),
+}
+
+export const CrowdedAt1920Dark: Story = {
+  globals: { ...AT_1920, theme: "dark" },
+  parameters: { placements: CROWDED_STORE },
+  play: workOnCrowdedBoard(1920),
 }
 
 /** The hard rule includes attendees with no usable value at organizer width. */
