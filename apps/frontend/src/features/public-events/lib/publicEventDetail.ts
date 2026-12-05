@@ -24,15 +24,14 @@ export const getPublicEventRegistrationStatus = (
   return status
 }
 
-/** From the earliest start to the latest end of the terms, or nothing without terms. */
-function eventDates(terms: CatalogEvent["terms"]) {
+/**
+ * The dates of a single term, or how many terms there are (S5-T08): a range from the first to the
+ * last of several terms would read as one continuous stay. Nothing without terms.
+ */
+export function eventDates(terms: { startDate: string; endDate: string }[]) {
   if (terms.length === 0) return null
-  const start = terms.map((term) => term.startDate).sort()[0]!
-  const end = terms
-    .map((term) => term.endDate)
-    .sort()
-    .at(-1)!
-  return formatCalendarRange(start, end)
+  if (terms.length === 1) return formatCalendarRange(terms[0]!.startDate, terms[0]!.endDate)
+  return terms.length <= 4 ? `${terms.length} termíny` : `${terms.length} termínů`
 }
 
 /** The lowest price, and whether the terms differ in price („od 1 200 Kč“). */

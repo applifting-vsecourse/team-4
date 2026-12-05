@@ -94,7 +94,7 @@ test("the organizer's presentation is shown on the public detail, which leads to
   await toRegistrationStep(visitor, "Účastník a kontakt", "Doplňující údaje")
   await chooseTransport(visitor)
   await toRegistrationStep(visitor, "Doplňující údaje", "Souhrn a odeslání")
-  await visitor.getByRole("button", { name: "Zobrazit podmínky" }).click()
+  await visitor.getByRole("button", { name: "podmínky účasti" }).click()
   await expect(visitor.getByText("Vlastní spacák.")).toBeVisible()
   await expect(
     visitor.getByRole("checkbox", { name: /Potvrzuji, že jsem si přečetl\/a podmínky účasti/ }),

@@ -68,17 +68,18 @@ applies or changes an accepted decision mentions the ADR in its description.
 
 ## Index
 
-| ADR                                                           | Title                                                  |
-| ------------------------------------------------------------- | ------------------------------------------------------ |
-| [0001](0001-feature-integration-branches.md)                  | Integrate FE/BE slices on integration branches         |
-| [0002](0002-room-proposal-local-search.md)                    | Lay out room proposals by deterministic local search   |
-| [0003](0003-pause-copilot-review.md)                          | Pause Copilot review during outages                    |
-| [0004](0004-pause-copilot-review-for-integration-children.md) | Pause Copilot review for integration child PRs         |
-| [0005](0005-native-github-delivery.md)                        | Deliver through native GitHub rules                    |
-| [0006](0006-role-based-code-ownership.md)                     | Assign code ownership by team role                     |
-| [0007](0007-codeowners-guide-review-routing.md)               | Use code ownership to guide reviewer routing           |
-| [0008](0008-per-term-waitlist-order.md)                       | Order each term's waitlist by when it was added        |
-| [0009](0009-author-based-review-routing.md)                   | Route review requests by PR author                     |
-| [0011](0011-public-request-rate-limits.md)                    | Limit public requests per IP and event in the database |
-| [0012](0012-one-merge-rule.md)                                | Merge to main by one ruleset without code owners       |
-| [0013](0013-accept-adrs-by-pr-merge.md)                       | Accept ADRs by approving and merging their PR          |
+| ADR                                                           | Title                                                   |
+| ------------------------------------------------------------- | ------------------------------------------------------- |
+| [0001](0001-feature-integration-branches.md)                  | Integrate FE/BE slices on integration branches          |
+| [0002](0002-room-proposal-local-search.md)                    | Lay out room proposals by deterministic local search    |
+| [0003](0003-pause-copilot-review.md)                          | Pause Copilot review during outages                     |
+| [0004](0004-pause-copilot-review-for-integration-children.md) | Pause Copilot review for integration child PRs          |
+| [0005](0005-native-github-delivery.md)                        | Deliver through native GitHub rules                     |
+| [0006](0006-role-based-code-ownership.md)                     | Assign code ownership by team role                      |
+| [0007](0007-codeowners-guide-review-routing.md)               | Use code ownership to guide reviewer routing            |
+| [0008](0008-per-term-waitlist-order.md)                       | Order each term's waitlist by when it was added         |
+| [0009](0009-author-based-review-routing.md)                   | Route review requests by PR author                      |
+| [0010](0010-bank-movement-credited-once.md)                   | Credit a bank movement at most once in the organization |
+| [0011](0011-public-request-rate-limits.md)                    | Limit public requests per IP and event in the database  |
+| [0012](0012-one-merge-rule.md)                                | Merge to main by one ruleset without code owners        |
+| [0013](0013-accept-adrs-by-pr-merge.md)                       | Accept ADRs by approving and merging their PR           |

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { PrismaModule } from '@/core/prisma/prisma.module';
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { Payment, Registration } from '@/generated/prisma/client';
@@ -111,14 +112,19 @@ const bankId = (): string => String((nextId += 1));
 const movement = (id: string, date: string, amount: string, vs = ''): string =>
   `"${id}";"${date}";"${amount}";"CZK";"123456789";"Jan Novák";"0100";"KB";"";"${vs}";"";"Platba";"Tábor";"Bezhotovostní příjem"`;
 
-const statement = (...movements: string[]): string =>
+const ACCOUNT = '2001234567/2010';
+
+const statementOf = (account: string, ...movements: string[]): string =>
   [
-    '"Výpis č. 3/2027 z účtu ""2001234567/2010""";',
+    `"Výpis č. 3/2027 z účtu ""${account}""";`,
     '"Období: 01.03.2027 - 31.03.2027";',
     '"";',
     HEADER,
     ...movements,
   ].join('\r\n');
+
+const statement = (...movements: string[]): string =>
+  statementOf(ACCOUNT, ...movements);
 
 type OwnEvent = {
   ownerId: string;
@@ -183,6 +189,7 @@ describe('Import výpisu (F23)', () => {
         duplicates: 0,
         skippedOutgoing: 0,
         paired: 0,
+        creditedElsewhere: 0,
       },
     });
   });
@@ -238,6 +245,7 @@ describe('Import výpisu (F23)', () => {
       duplicates: 2,
       skippedOutgoing: 0,
       paired: 0,
+      creditedElsewhere: 0,
     });
     expect(await storedCount(eventId)).toBe(2);
     expect(await paymentsOf(registration.id)).toEqual(payments);
@@ -255,6 +263,7 @@ describe('Import výpisu (F23)', () => {
         duplicates: 0,
         skippedOutgoing: 0,
         paired: 0,
+        creditedElsewhere: 0,
       },
     });
     expect(await storedCount(eventId)).toBe(0);
@@ -576,5 +585,273 @@ describe('Párování plateb (F24)', () => {
     });
     expect(mixed.status).toBe(404);
     expect(await paymentsOf(registration.id)).toEqual([]);
+  });
+});
+
+/** Another event of the same organization. */
+const anotherEventOf = async (own: OwnEvent): Promise<OwnEvent> => {
+  const { event } = await createEvent(prisma, {
+    organizationId: own.organizationId,
+    terms: [{ startDate: '2027-08-01', endDate: '2027-08-07' }],
+  });
+  return {
+    ...own,
+    eventId: event.id,
+    path: `organizations/${own.organizationId}/events/${event.id}`,
+  };
+};
+
+/** The stored copy of a movement in the event. */
+const copyIn = async (own: OwnEvent, id: string): Promise<string> =>
+  (
+    await prisma.bankTransaction.findFirstOrThrow({
+      where: { eventId: own.eventId, bankTransactionId: id },
+    })
+  ).id;
+
+/** The payments of the organization crediting a movement, in any event. */
+const creditsOf = (organizationId: string, id: string): Promise<number> =>
+  prisma.payment.count({
+    where: { organizationId, bankTransaction: { bankTransactionId: id } },
+  });
+
+describe('Jeden pohyb ve více akcích (#573)', () => {
+  it('credits a statement imported into two events once, and offers it in neither queue again', async () => {
+    const first = await ownEvent();
+    const second = await anotherEventOf(first);
+    const registration = await registrationOf(first.eventId);
+    const id = bankId();
+    const file = statement(
+      movement(id, '05.03.2027', '500,00', registration.variableSymbol),
+    );
+    expect((await upload(first.ownerId, first.path, file)).body).toMatchObject({
+      imported: 1,
+      paired: 1,
+      creditedElsewhere: 0,
+    });
+    // The second event stores its copy, but neither pairs nor offers it.
+    expect(
+      (await upload(second.ownerId, second.path, file)).body,
+    ).toMatchObject({ imported: 1, paired: 0, creditedElsewhere: 1 });
+    expect(await storedCount(second.eventId)).toBe(1);
+    expect((await list(second.ownerId, second.path)).body.transactions).toEqual(
+      [],
+    );
+    expect(await creditsOf(first.organizationId, id)).toBe(1);
+  });
+
+  it('credits the movement once when one event pairs it by its symbol while another pairs it by hand', async () => {
+    const first = await ownEvent();
+    const second = await anotherEventOf(first);
+    const here = await registrationOf(first.eventId);
+    const there = await registrationOf(second.eventId);
+    const id = bankId();
+    const file = statement(
+      movement(id, '05.03.2027', '500,00', here.variableSymbol),
+    );
+    await upload(second.ownerId, second.path, file);
+    const [imported, byHand] = await Promise.all([
+      upload(first.ownerId, first.path, file),
+      pair(second.ownerId, second.path, await copyIn(second, id), {
+        registrationId: there.id,
+        reason: 'Podle jména',
+      }),
+    ]);
+    expect(imported.status).toBe(200);
+    // Whichever came first credits it; the other leaves it unpaired.
+    expect(
+      [imported.body.paired, byHand.status === 204 ? 1 : 0].sort(),
+    ).toEqual([0, 1]);
+    if (byHand.status !== 204) {
+      expect(byHand.body.code).toBe('transaction_already_paired');
+    } else {
+      expect(imported.body.creditedElsewhere).toBe(1);
+    }
+    expect(await creditsOf(first.organizationId, id)).toBe(1);
+    expect(
+      (await paymentsOf(here.id)).length + (await paymentsOf(there.id)).length,
+    ).toBe(1);
+  });
+
+  it('refuses a stale pairing by hand of a movement credited in another event, balance unchanged', async () => {
+    const first = await ownEvent();
+    const second = await anotherEventOf(first);
+    const here = await registrationOf(first.eventId);
+    const there = await registrationOf(second.eventId);
+    const id = bankId();
+    const file = statement(movement(id, '05.03.2027', '500,00'));
+    await upload(first.ownerId, first.path, file);
+    await upload(second.ownerId, second.path, file);
+    const [copyHere, copyThere] = [
+      await copyIn(first, id),
+      await copyIn(second, id),
+    ];
+    // Both queues offer it until one event pairs it.
+    expect((await list(second.ownerId, second.path)).body.transactions).toEqual(
+      [expect.objectContaining({ id: copyThere })],
+    );
+    expect(
+      (
+        await pair(first.ownerId, first.path, copyHere, {
+          registrationId: here.id,
+          reason: 'Podle zprávy',
+        })
+      ).status,
+    ).toBe(204);
+    const stale = await pair(second.ownerId, second.path, copyThere, {
+      registrationId: there.id,
+      reason: 'Podle jména',
+    });
+    expect(stale).toMatchObject({
+      status: 409,
+      body: {
+        code: 'transaction_already_paired',
+        message: expect.stringContaining('v jiné akci'),
+      },
+    });
+    expect(await paymentsOf(there.id)).toEqual([]);
+    expect(await paymentEventsOf(there.id)).toBe(0);
+    expect((await list(second.ownerId, second.path)).body.transactions).toEqual(
+      [],
+    );
+  });
+
+  it('credits the movement once when two events pair it by hand at once', async () => {
+    const first = await ownEvent();
+    const second = await anotherEventOf(first);
+    const here = await registrationOf(first.eventId);
+    const there = await registrationOf(second.eventId);
+    const id = bankId();
+    const file = statement(movement(id, '05.03.2027', '500,00'));
+    await upload(first.ownerId, first.path, file);
+    await upload(second.ownerId, second.path, file);
+    const results = await Promise.all([
+      pair(first.ownerId, first.path, await copyIn(first, id), {
+        registrationId: here.id,
+        reason: 'Podle zprávy',
+      }),
+      pair(second.ownerId, second.path, await copyIn(second, id), {
+        registrationId: there.id,
+        reason: 'Podle jména',
+      }),
+    ]);
+    expect(results.map((result) => result.status).sort()).toEqual([204, 409]);
+    expect(await creditsOf(first.organizationId, id)).toBe(1);
+    expect(
+      (await paymentEventsOf(here.id)) + (await paymentEventsOf(there.id)),
+    ).toBe(1);
+  });
+
+  it('keeps the same bank id of two accounts, or of two organizations, apart', async () => {
+    const first = await ownEvent();
+    const second = await anotherEventOf(first);
+    const stranger = await ownEvent();
+    const [here, there, theirs] = [
+      await registrationOf(first.eventId),
+      await registrationOf(second.eventId),
+      await registrationOf(stranger.eventId),
+    ];
+    const id = bankId();
+    await upload(
+      first.ownerId,
+      first.path,
+      statement(movement(id, '05.03.2027', '500,00', here.variableSymbol)),
+    );
+    // The same bank id from another account of the organization.
+    expect(
+      (
+        await upload(
+          second.ownerId,
+          second.path,
+          statementOf(
+            '19-2000145399/0800',
+            movement(id, '06.03.2027', '700,00', there.variableSymbol),
+          ),
+        )
+      ).body,
+    ).toMatchObject({ imported: 1, paired: 1, creditedElsewhere: 0 });
+    // The same account and id in another organization.
+    expect(
+      (
+        await upload(
+          stranger.ownerId,
+          stranger.path,
+          statement(
+            movement(id, '05.03.2027', '500,00', theirs.variableSymbol),
+          ),
+        )
+      ).body,
+    ).toMatchObject({ imported: 1, paired: 1, creditedElsewhere: 0 });
+    expect(await paymentsOf(here.id)).toHaveLength(1);
+    expect(await paymentsOf(there.id)).toHaveLength(1);
+    expect(await paymentsOf(theirs.id)).toHaveLength(1);
+  });
+
+  it('takes a movement stored before the account was read as the same as its later copies', async () => {
+    const first = await ownEvent();
+    const second = await anotherEventOf(first);
+    const registration = await registrationOf(first.eventId);
+    const id = bankId();
+    // Stored and credited before the change: no account on either row.
+    const legacy = await prisma.bankTransaction.create({
+      data: {
+        organizationId: first.organizationId,
+        eventId: first.eventId,
+        importedById: first.ownerId,
+        bankTransactionId: id,
+        bookedOn: new Date('2027-03-05T00:00:00.000Z'),
+        amountMinor: 50000,
+      },
+    });
+    const payment = await prisma.payment.create({
+      data: {
+        organizationId: first.organizationId,
+        registrationId: registration.id,
+        submissionKey: randomUUID(),
+        amountMinor: 50000,
+        receivedOn: legacy.bookedOn,
+        source: 'bank_transfer',
+        bankTransactionId: legacy.id,
+      },
+    });
+    await prisma.bankMovementCredit.create({
+      data: {
+        organizationId: first.organizationId,
+        sourceAccount: null,
+        bankTransactionId: id,
+        paymentId: payment.id,
+      },
+    });
+    const file = statement(
+      movement(id, '05.03.2027', '500,00', registration.variableSymbol),
+    );
+    // Imported into the same event again: the stored copy is the movement.
+    expect((await upload(first.ownerId, first.path, file)).body).toMatchObject({
+      imported: 0,
+      duplicates: 1,
+      paired: 0,
+    });
+    // Into another event: stored, but credited already.
+    expect(
+      (await upload(second.ownerId, second.path, file)).body,
+    ).toMatchObject({ imported: 1, creditedElsewhere: 1 });
+    expect((await list(second.ownerId, second.path)).body.transactions).toEqual(
+      [],
+    );
+    expect(await creditsOf(first.organizationId, id)).toBe(1);
+  });
+
+  it('refuses a statement that names no account and stores nothing', async () => {
+    const own = await ownEvent();
+    const result = await upload(
+      own.ownerId,
+      own.path,
+      [HEADER, movement(bankId(), '05.03.2027', '500,00')].join('\r\n'),
+    );
+    expect(result).toMatchObject({
+      status: 400,
+      body: { code: 'statement_format' },
+    });
+    expect(await storedCount(own.eventId)).toBe(0);
   });
 });

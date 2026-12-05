@@ -1,12 +1,5 @@
 import { Button } from "@/components/ui/button"
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field"
+import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 
@@ -46,7 +39,6 @@ export function GenderField({
   error,
 }: GenderFieldProps) {
   const otherId = `${id}-other-words`
-  const descriptionId = `${id}-description`
   const errorId = `${id}-error`
   return (
     <FieldSet data-invalid={error ? true : undefined}>
@@ -75,9 +67,6 @@ export function GenderField({
           Zrušit výběr
         </Button>
       ) : null}
-      {isRequired ? (
-        <FieldDescription id={descriptionId}>Pro rozdělení do pokojů.</FieldDescription>
-      ) : null}
       <RadioGroup
         value={value.gender ?? ""}
         onValueChange={(next) => {
@@ -87,10 +76,7 @@ export function GenderField({
         disabled={isDisabled}
         aria-required={isRequired || undefined}
         aria-invalid={error ? true : undefined}
-        aria-describedby={
-          [isRequired ? descriptionId : null, error ? errorId : null].filter(Boolean).join(" ") ||
-          undefined
-        }
+        aria-describedby={error ? errorId : undefined}
       >
         {GENDERS.map((gender) => (
           <Field

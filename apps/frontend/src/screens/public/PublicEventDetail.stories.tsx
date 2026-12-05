@@ -28,6 +28,23 @@ export const PublicEventDetail: Story = {
     await expect(
       header.getByRole("link", { name: "Katalog akcí", current: "page" }),
     ).toHaveAttribute("data-variant", "secondary")
+    // Two separate terms, not one stay from the first to the last date (S5-T08).
+    await showsText("2 termíny")
+    await expect(context.canvas.queryByText("4. 7. – 14. 8. 2027")).not.toBeInTheDocument()
+  },
+}
+
+/** On a phone the terms and prices come right after the name, before the description and photos. */
+export const PublicEventDetailMobile: Story = {
+  ...PublicEventDetail,
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  play: async (context) => {
+    await showsHeading("Letní tábor Modrá Hora 2027")(context)
+    const terms = context.canvas.getByRole("heading", { name: "Termíny a ceny" })
+    const about = context.canvas.getByRole("heading", { name: "O akci" })
+    await expect(terms.compareDocumentPosition(about)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    const page = context.canvasElement.ownerDocument.documentElement
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
   },
 }
 

@@ -5,6 +5,7 @@ import { useForm, useWatch, type FieldPath } from "react-hook-form"
 import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
+import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
 import { EmptyState } from "@/components/EmptyState"
 import { FormError } from "@/components/FormError"
 import { Notice } from "@/components/Notice"
@@ -25,7 +26,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { formatCalendarRange } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
-import { toE164 } from "@/lib/phone"
+import { formatPhone, toE164 } from "@/lib/phone"
 import { PHONE_FIELD_MESSAGE } from "@/lib/phoneCountries"
 
 import type { FormQuestion } from "@/features/registrations/api/questionSchemas"
@@ -39,16 +40,22 @@ import {
 import { GenderField } from "@/features/registrations/components/GenderField"
 import { ParticipationConditionsField } from "@/features/registrations/components/ParticipationConditionsField"
 import { QuestionAnswersFields } from "@/features/registrations/components/QuestionAnswersFields"
+import {
+  QuestionAnswersList,
+  type AnsweredQuestion,
+} from "@/features/registrations/components/QuestionAnswersList"
 import { RegistrationNeedsFields } from "@/features/registrations/components/RegistrationNeedsFields"
+import { RegistrationNeedsList } from "@/features/registrations/components/RegistrationNeedsSummary"
 import { RegistrationStepRail } from "@/features/registrations/components/RegistrationStepRail"
 import { RequiredMark } from "@/features/registrations/components/RequiredMark"
+import { genderText } from "@/features/registrations/lib/gender"
 import {
   CONDITIONS_MESSAGE,
   type RegistrationSubmitError,
 } from "@/features/registrations/lib/registrationErrors"
 import {
+  hasAdjacentTerms,
   newRegistrationNeedsSchema,
-  sameNeeds,
 } from "@/features/registrations/lib/registrationNeeds"
 
 const baseSchema = z.object({
@@ -316,16 +323,20 @@ export function RegistrationForm({
     )
   }
 
-  const hasExtras =
-    Object.values(values.answers ?? {}).some(Boolean) ||
-    !sameNeeds(form.getValues("needs"), NO_NEEDS)
+  const fullName = `${values.firstName ?? ""} ${values.lastName ?? ""}`.trim()
+  // The last step recaps every value itself (S5-T08), so the done steps fold into a line only before it.
   const doneSummaries = [
     selected.map((term) => term.label).join(", "),
-    [`${values.firstName ?? ""} ${values.lastName ?? ""}`.trim(), values.email]
-      .filter(Boolean)
-      .join(", "),
-    hasExtras ? "Doplněno" : "Nic nedoplněno",
+    [fullName, values.email].filter(Boolean).join(", "),
   ]
+  const doneSteps = step < LAST_STEP ? STEPS.slice(0, step) : []
+  const answered: AnsweredQuestion[] = questions.map((question) => ({
+    questionId: question.id,
+    question: question.label,
+    option:
+      question.options.find((option) => option.id === values.answers?.[question.id])?.label ?? null,
+  }))
+  const phone = toE164(values.phone ?? "")
 
   return (
     <Form {...form}>
@@ -343,7 +354,7 @@ export function RegistrationForm({
           onSelect={goTo}
         />
 
-        {STEPS.slice(0, step).map((done, index) => (
+        {doneSteps.map((done, index) => (
           <Card key={done.title}>
             <CardContent>
               <div className="flex items-center gap-3">
@@ -403,7 +414,7 @@ export function RegistrationForm({
                               return (
                                 <div
                                   key={term.id}
-                                  className="relative rounded-xl border border-input bg-card p-4 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-accent"
+                                  className="relative rounded-xl bg-muted px-4 py-3 has-data-[state=checked]:bg-accent"
                                 >
                                   <Field
                                     orientation="horizontal"
@@ -411,6 +422,7 @@ export function RegistrationForm({
                                   >
                                     <Checkbox
                                       id={id}
+                                      className="relative z-10"
                                       aria-invalid={fieldState.error ? true : undefined}
                                       checked={field.value.includes(term.id)}
                                       onCheckedChange={(checked) =>
@@ -423,12 +435,12 @@ export function RegistrationForm({
                                     />
                                     <FieldLabel
                                       htmlFor={id}
-                                      className="relative min-w-0 flex-1 after:absolute after:inset-0"
+                                      className="min-w-0 flex-1 after:absolute after:inset-0"
                                     >
                                       <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
                                         <span className="min-w-0 break-words">
                                           {term.label}
-                                          <span className="mt-2 block font-normal text-muted-foreground">
+                                          <span className="mt-1 block font-normal text-muted-foreground">
                                             {formatCalendarRange(term.startDate, term.endDate)}
                                           </span>
                                         </span>
@@ -462,7 +474,8 @@ export function RegistrationForm({
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>
-                              Jméno <RequiredMark />
+                              <span>Jméno</span>
+                              <RequiredMark spacing="compact" />
                             </FormLabel>
                             <FormControl>
                               <Input
@@ -482,7 +495,8 @@ export function RegistrationForm({
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>
-                              Příjmení <RequiredMark />
+                              <span>Příjmení</span>
+                              <RequiredMark spacing="compact" />
                             </FormLabel>
                             <FormControl>
                               <Input
@@ -504,7 +518,8 @@ export function RegistrationForm({
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>
-                              E-mail <RequiredMark />
+                              <span>E-mail</span>
+                              <RequiredMark spacing="compact" />
                             </FormLabel>
                             <FormControl>
                               <Input
@@ -525,7 +540,8 @@ export function RegistrationForm({
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>
-                              Telefon <RequiredMark />
+                              <span>Telefon</span>
+                              <RequiredMark spacing="compact" />
                             </FormLabel>
                             <FormControl>
                               <PhoneField {...field} />
@@ -591,57 +607,97 @@ export function RegistrationForm({
                       />
                     </StepPart>
                   ) : null}
-                  <StepPart title="Doprava, strava a zdraví">
-                    <FieldSet>
-                      <FieldLegend className="sr-only">Doprava, strava a zdraví</FieldLegend>
-                      <FormField
-                        control={form.control}
-                        name="needs"
-                        render={({ field, fieldState }) => {
-                          const errors = fieldState.error as
-                            | Partial<Record<keyof RegistrationNeeds, { message?: string }>>
-                            | undefined
-                          return (
-                            <RegistrationNeedsFields
-                              defaultValue={field.value}
-                              onChange={field.onChange}
-                              errors={{
-                                transportThere: errors?.transportThere?.message,
-                                transportThereNote: errors?.transportThereNote?.message,
-                                transportBack: errors?.transportBack?.message,
-                                transportBackNote: errors?.transportBackNote?.message,
-                                diet: errors?.diet?.message,
-                                dietNote: errors?.dietNote?.message,
-                                health: errors?.health?.message,
-                              }}
-                            />
-                          )
-                        }}
-                      />
-                    </FieldSet>
-                  </StepPart>
+                  <FormField
+                    control={form.control}
+                    name="needs"
+                    render={({ field, fieldState }) => {
+                      const errors = fieldState.error as
+                        Partial<Record<keyof RegistrationNeeds, { message?: string }>> | undefined
+                      return (
+                        <RegistrationNeedsFields
+                          defaultValue={field.value}
+                          onChange={field.onChange}
+                          hasAdjacentTerms={hasAdjacentTerms(selected)}
+                          errors={{
+                            transportThere: errors?.transportThere?.message,
+                            transportThereNote: errors?.transportThereNote?.message,
+                            transportBack: errors?.transportBack?.message,
+                            transportBackNote: errors?.transportBackNote?.message,
+                            diet: errors?.diet?.message,
+                            dietNote: errors?.dietNote?.message,
+                            health: errors?.health?.message,
+                          }}
+                        />
+                      )
+                    }}
+                  />
                 </>
               ) : null}
 
               {step === LAST_STEP ? (
                 <>
-                  <ul className="divide-y">
-                    {selected.map((term) => (
-                      <li
-                        key={term.id}
-                        className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0"
-                      >
-                        <span className="min-w-0">
-                          <span className="block font-semibold wrap-break-word">{term.label}</span>
-                          <span className="block text-sm text-muted-foreground">
-                            {formatCalendarRange(term.startDate, term.endDate)}
+                  <SummaryPart
+                    title={STEPS[0]!.title}
+                    onChange={() => goTo(0)}
+                  >
+                    <ul>
+                      {selected.map((term) => (
+                        <li
+                          key={term.id}
+                          className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0"
+                        >
+                          <span className="min-w-0">
+                            <span className="block font-semibold wrap-break-word">
+                              {term.label}
+                            </span>
+                            <span className="block text-sm text-muted-foreground">
+                              {formatCalendarRange(term.startDate, term.endDate)}
+                            </span>
                           </span>
-                        </span>
-                        <span className="font-mono">{formatCzk(term.priceMinor)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <PaymentNote />
+                          <span className="font-mono tabular-nums">
+                            {formatCzk(term.priceMinor)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <PaymentNote />
+                  </SummaryPart>
+                  <SummaryPart
+                    title={STEPS[1]!.title}
+                    onChange={() => goTo(1)}
+                  >
+                    <DefinitionList layout="grid">
+                      <DefinitionRow label="Jméno a příjmení">{fullName}</DefinitionRow>
+                      <DefinitionRow label="E-mail">{values.email}</DefinitionRow>
+                      <DefinitionRow label="Telefon">
+                        {phone ? formatPhone(phone) : values.phone}
+                      </DefinitionRow>
+                      {isGenderRequired ? (
+                        <DefinitionRow label="Pohlaví pro ubytování">
+                          {genderText(values.gender ?? null)}
+                          {values.gender === "other" && values.genderOther
+                            ? `: ${values.genderOther}`
+                            : null}
+                        </DefinitionRow>
+                      ) : null}
+                    </DefinitionList>
+                  </SummaryPart>
+                  <SummaryPart
+                    title={STEPS[QUESTIONS_STEP]!.title}
+                    onChange={() => goTo(QUESTIONS_STEP)}
+                  >
+                    {answered.length > 0 ? (
+                      <QuestionAnswersList
+                        answers={answered}
+                        layout="grid"
+                      />
+                    ) : null}
+                    <RegistrationNeedsList
+                      values={form.getValues("needs")}
+                      layout="grid"
+                      isHealthFolded
+                    />
+                  </SummaryPart>
                   {hasConditions ? (
                     <ParticipationConditionsField
                       control={form.control}
@@ -669,9 +725,10 @@ export function RegistrationForm({
             aria-live="polite"
             className="min-w-0 flex-1"
           >
+            {/* Only the amount shows; the name stays for assistive tech (S5-T08). */}
             <p
               id="registration-total-heading"
-              className="text-xs"
+              className="sr-only"
             >
               Cena vybraných termínů
             </p>
@@ -712,9 +769,40 @@ export function RegistrationForm({
 function PaymentNote() {
   return (
     <p className="text-sm text-muted-foreground">
-      Nejde o částku k úhradě. Potvrzení účasti v jednotlivých termínech a částku k úhradě uvidíte
-      po odeslání.
+      Účast a platební údaje uvidíte po odeslání přihlášky.
     </p>
+  )
+}
+
+// One done step in the summary (S5-T08): its values and „Změnit“, which opens the step again.
+function SummaryPart({
+  title,
+  onChange,
+  children,
+}: {
+  title: string
+  onChange: () => void
+  children: ReactNode
+}) {
+  return (
+    <section
+      aria-label={title}
+      className="space-y-3 pt-6 first:pt-0"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-h4">{title}</h3>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label={`Změnit ${title.toLowerCase()}`}
+          onClick={onChange}
+        >
+          Změnit
+        </Button>
+      </div>
+      {children}
+    </section>
   )
 }
 
@@ -723,9 +811,9 @@ function StepPart({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section
       aria-label={title}
-      className="space-y-4 border-t pt-6 first:border-t-0 first:pt-0"
+      className="space-y-6"
     >
-      <h3 className="text-h4">{title}</h3>
+      <h3 className="text-base font-medium">{title}</h3>
       {children}
     </section>
   )

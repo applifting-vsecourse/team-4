@@ -1,6 +1,7 @@
 import {
   parseCsv,
   parseStatement,
+  parseStatementAccount,
   parseStatementAmount,
   parseStatementDate,
 } from '@/modules/payments/domain/bank-statement';
@@ -60,6 +61,7 @@ describe('parseStatement', () => {
     expect(result).toEqual({
       ok: true,
       statement: {
+        sourceAccount: '2001234567/2010',
         skippedOutgoing: 0,
         transactions: [
           {
@@ -99,7 +101,11 @@ describe('parseStatement', () => {
   it('reads an empty statement as zero movements', () => {
     expect(parseStatement(statement())).toEqual({
       ok: true,
-      statement: { transactions: [], skippedOutgoing: 0 },
+      statement: {
+        sourceAccount: '2001234567/2010',
+        transactions: [],
+        skippedOutgoing: 0,
+      },
     });
   });
 
@@ -115,7 +121,7 @@ describe('parseStatement', () => {
 
   it('reads the Windows code page', () => {
     // "Měna" and "Název protiúčtu" in windows-1250: ě = 0xEC, ú = 0xFA.
-    const text = `"ID pohybu";"Datum";"Objem";"Měna";"Název protiúčtu"\r\n"1";"1.3.2027";"10";"CZK";"Příjemce"`;
+    const text = `"Výpis č. 1/2027 z účtu ""2001234567/2010""";\r\n"ID pohybu";"Datum";"Objem";"Měna";"Název protiúčtu"\r\n"1";"1.3.2027";"10";"CZK";"Příjemce"`;
     const bytes = Uint8Array.from(
       [...text].map(
         (char) =>
@@ -124,10 +130,22 @@ describe('parseStatement', () => {
       ),
     );
     const result = parseStatement(bytes);
+    expect(result.ok && result.statement.sourceAccount).toBe('2001234567/2010');
     expect(result.ok && result.statement.transactions[0]).toMatchObject({
       bookedOn: '2027-03-01',
       amountMinor: 1000,
       counterpartyName: 'Příjemce',
+    });
+  });
+
+  it('rejects a statement that names no account above its movements', () => {
+    const text = [HEADER, row('26001', '02.03.2027', '100,00')].join('\r\n');
+    expect(parseStatement(new TextEncoder().encode(text))).toEqual({
+      ok: false,
+      error: {
+        code: 'statement_format',
+        message: expect.stringContaining('chybí číslo účtu'),
+      },
     });
   });
 
@@ -215,4 +233,23 @@ describe('parseStatementAmount', () => {
       expect(parseStatementAmount(value)).toBeNull();
     },
   );
+});
+
+describe('parseStatementAccount', () => {
+  it.each([
+    ['Výpis č. 3/2027 z účtu "2001234567/2010"', '2001234567/2010'],
+    ['Výpis č. 3/2027 z účtu "19-2000145399/0800"', '19-2000145399/0800'],
+    ['Výpis z účtu 000019-0002000145/0800', '19-2000145/0800'],
+    ['výpis Z ÚČTU "000000-2001234567/2010"', '2001234567/2010'],
+  ])('reads %s as %s', (line, account) => {
+    expect(parseStatementAccount(line)).toBe(account);
+  });
+
+  it.each([
+    'Období: 01.03.2027 - 31.03.2027',
+    'Počáteční stav účtu k 01.03.2027: 10 000,00 CZK',
+    'Výpis z účtu "0/2010"',
+  ])('finds no account in %s', (line) => {
+    expect(parseStatementAccount(line)).toBeNull();
+  });
 });

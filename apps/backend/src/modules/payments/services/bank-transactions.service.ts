@@ -41,7 +41,8 @@ export class BankTransactionsService {
    * Imports a statement into the event: all its incoming movements or, when
    * any movement is invalid, none of them. Importing the same statement again
    * adds nothing. The event's unpaired transactions are then paired by their
-   * variable symbol (F24); the rest stay in the queue.
+   * variable symbol (F24); the rest stay in the queue, except movements a
+   * payment in another event of the organization credits already (#573).
    */
   async import(
     scope: EventScope,
@@ -59,14 +60,24 @@ export class BankTransactionsService {
     if (!result.ok) {
       throw new BadRequestException({ statusCode: 400, ...result.error });
     }
-    const { transactions, skippedOutgoing } = result.statement;
-    const imported = await this.repository.insertNew(scope, transactions);
+    const { sourceAccount, transactions, skippedOutgoing } = result.statement;
+    const imported = await this.repository.insertNew(
+      scope,
+      sourceAccount,
+      transactions,
+    );
+    const paired = await this.pairQueue(scope);
     return {
       received: transactions.length,
       imported,
       duplicates: transactions.length - imported,
       skippedOutgoing,
-      paired: await this.pairQueue(scope),
+      paired,
+      creditedElsewhere: await this.repository.countCreditedElsewhere(
+        scope,
+        sourceAccount,
+        transactions,
+      ),
     };
   }
 
@@ -74,7 +85,8 @@ export class BankTransactionsService {
    * Credits a queued transaction to a registration of the same event, with
    * the organizer's reason (F24). 404 for a foreign or missing event or
    * transaction; a registration of another event is refused even when asked
-   * for directly; a transaction is credited at most once.
+   * for directly; a transaction is credited at most once, and so is its
+   * movement in the organization (#573).
    */
   async pairManually(
     scope: EventScope,
@@ -94,6 +106,14 @@ export class BankTransactionsService {
         code: 'registration_unavailable',
         field: 'registrationId',
         message: 'Vyberte přihlášku této akce.',
+      });
+    }
+    if (outcome === 'credited_elsewhere') {
+      throw new ConflictException({
+        statusCode: 409,
+        code: 'transaction_already_paired',
+        message:
+          'Platba je už započtená v jiné akci organizace. Načtěte frontu znovu.',
       });
     }
     if (outcome === 'already_paired') {
