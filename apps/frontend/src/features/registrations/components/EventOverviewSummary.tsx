@@ -237,10 +237,10 @@ export function EventOverviewSummary({
 }
 
 // Three in a row on a desktop, all six in one row on a wide one.
-const CARDS_GRID = "grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6"
-const CHARTS_GRID = "grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-4"
+const CARDS_GRID = "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6"
+const CHARTS_GRID = "grid grid-cols-1 items-start gap-4 md:grid-cols-2 2xl:grid-cols-4"
 // One column of charts; on a wide desktop its charts join the row of four.
-const CHART_COLUMN = "grid items-start gap-4 2xl:contents"
+const CHART_COLUMN = "grid grid-cols-1 items-start gap-4 2xl:contents"
 const SECTION_CARD_SLOTS = [
   "registrations",
   "payments",
