@@ -1,5 +1,6 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, useRouter, type ErrorComponentProps } from "@tanstack/react-router"
+import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
 import { PageHeader } from "@/components/PageHeader"
@@ -21,13 +22,23 @@ import { MealsOverviewCard } from "@/features/meals/components/MealsOverviewCard
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
 import { ProgrammeOverviewCard } from "@/features/programme/components/ProgrammeOverviewCard"
-import { EventOverviewSummary } from "@/features/registrations/components/EventOverviewSummary"
+import {
+  EventOverviewSummary,
+  OVERVIEW_TABS,
+  type OverviewTab,
+} from "@/features/registrations/components/EventOverviewSummary"
 import { EventToDo } from "@/features/registrations/components/EventToDo"
+
+// The selected tab of the overview; an unknown value falls back to Souhrn (S5-T07-6).
+const searchSchema = z.object({
+  tab: z.enum(OVERVIEW_TABS).optional().catch(undefined),
+})
 
 // Management of one event: its details, terms (S2-04), rooms (S2-05) and payments (S2-09).
 export const Route = createFileRoute(
   "/_ProtectedPages/organizations/$organizationId/events/$eventId/",
 )({
+  validateSearch: searchSchema,
   loader: ({ context, params }) =>
     Promise.all([
       context.queryClient.ensureQueryData(organizationQueryOptions(params.organizationId)),
@@ -40,6 +51,14 @@ export const Route = createFileRoute(
 function EventPage() {
   const { organizationId, eventId } = Route.useParams()
   const navigate = Route.useNavigate()
+  const search = Route.useSearch()
+  // Like the tabs of Platby: each switch is a history entry, so Back returns to the last tab.
+  const selectTab = (tab: OverviewTab) => {
+    void navigate({
+      search: (previous) => ({ ...previous, tab }),
+      resetScroll: false,
+    })
+  }
   const showTerms = () => {
     void navigate({
       to: ROUTES.eventSettings,
@@ -56,6 +75,13 @@ function EventPage() {
   })
 
   const placed = usePlacedRegistrations(organizationId, eventId, event.terms)
+  const tips = (
+    <EventTips
+      organizationId={organizationId}
+      event={event}
+      evaluationMode={canUseAutomaticEvaluation ? evaluationMode.data : undefined}
+    />
+  )
 
   return (
     <WorkspacePage>
@@ -80,12 +106,16 @@ function EventPage() {
             eventId={eventId}
           />
         ) : null}
+        {/* Without a term there is nothing to sum up or chart: no tabs, only the tips (S5-T07-6). */}
         {event.terms.length > 0 ? (
           <EventOverviewSummary
             organizationId={organizationId}
             eventId={eventId}
             terms={event.terms}
             placed={placed}
+            tab={search.tab ?? "summary"}
+            onTabChange={selectTab}
+            tips={tips}
             accommodationCard={
               <AccommodationOverviewCard
                 organizationId={organizationId}
@@ -114,12 +144,9 @@ function EventPage() {
               />
             }
           />
-        ) : null}
-        <EventTips
-          organizationId={organizationId}
-          event={event}
-          evaluationMode={canUseAutomaticEvaluation ? evaluationMode.data : undefined}
-        />
+        ) : (
+          tips
+        )}
       </div>
     </WorkspacePage>
   )

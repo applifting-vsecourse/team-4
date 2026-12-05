@@ -28,36 +28,38 @@ requirements (they belong in the issue), or rules already in `CLAUDE.md` or
 ## Propose, review and accept
 
 1. Copy [`template.md`](template.md) to `NNNN-short-title.md`, using the next
-   free number, fill it in with status `Proposed` and add its row to the
-   [index](#index). Keep it short: a reader should understand the decision in a
-   few minutes.
+   free number, fill it in and add its row to the [index](#index).
 2. Open a PR with the ADR, either on its own before implementation or together
    with the first PR that applies it. Link the related issue in the PR as usual.
-3. The team discusses the ADR in the PR. Changes to the proposal are commits to
-   the same file.
-4. Once the discussion has settled, the author sets the status to
-   `Accepted YYYY-MM-DD in #PR`, here and in the index, and pushes the final text.
-5. An eligible user accepts the final text with an approving PR review. A later
-   commit, even a typo fix, dismisses the approval. It also counts as the PR's
-   one approval.
-6. If the decision is rejected, close the PR without merging.
+3. Discuss and revise the decision in the PR. An eligible reviewer approves
+   the final text through GitHub's normal PR review.
+4. Merge through the normal merge queue. The merged, approved PR accepts the
+   ADR; GitHub records the reviewer, accepted text and merge date.
 
-Approve only a final status: an approved `Proposed` ADR would merge as
-`Proposed`. The rules are in the [delivery workflow](../delivery-workflow.md).
+There is no separate acceptance command or status update. An open PR is a
+proposal; approval alone does not put the decision into force. Close the PR
+without merging to reject it. The normal [delivery rules](../delivery-workflow.md)
+apply, including fresh approval after a new commit. See
+[ADR-0013](0013-accept-adrs-by-pr-merge.md).
 
-## Numbering and status
+## Numbering and lifecycle
 
 - Numbers are four digits, sequential and never reused. If two open PRs take the
   same number, the one that merges second renumbers.
-- `Proposed`: under discussion in a PR, not yet on `main`.
-- `Accepted`: in force. Follow it, or propose a new ADR to change it.
-- `Superseded by ADR-NNNN`: replaced by a newer decision.
-- `Deprecated`: no longer applies and has no replacement.
+- New ADRs have no `Proposed` or `Accepted` status field. Their PR records
+  proposal and acceptance; the index lists records without duplicating status.
+- Existing records keep their explicit status until migrated in a reviewed PR.
+  For an open proposal using the old template, remove its `Proposed` status
+  field before merging under this process. This does not automatically accept
+  historical `Proposed` records already on `main`.
+- `Superseded by ADR-NNNN` and `Deprecated` remain explicit status fields when
+  a decision is replaced or no longer applies.
 
-An accepted ADR is not rewritten. To change a decision, write a new ADR that
-references the old one and, in the same PR, change only the old ADR's status
-line and its index row; one approval accepts both files. Fixing
-typos and broken links is fine, with a fresh approval.
+An accepted decision is not rewritten. To change it, write a new ADR that
+references the old one and, in the same PR, update only the old ADR's status
+line to link the replacement. For a partial replacement, name the affected
+part; the rest of the old decision remains in force. Fixing typos and broken
+links is fine through a normal reviewed PR.
 
 ## Links
 
@@ -66,16 +68,17 @@ applies or changes an accepted decision mentions the ADR in its description.
 
 ## Index
 
-| ADR                                                           | Title                                                   | Status     |
-| ------------------------------------------------------------- | ------------------------------------------------------- | ---------- |
-| [0001](0001-feature-integration-branches.md)                  | Integrate FE/BE slices on integration branches          | Superseded |
-| [0002](0002-room-proposal-local-search.md)                    | Lay out room proposals by deterministic local search    | Accepted   |
-| [0003](0003-pause-copilot-review.md)                          | Pause Copilot review during outages                     | Superseded |
-| [0004](0004-pause-copilot-review-for-integration-children.md) | Pause Copilot review for integration child PRs          | Superseded |
-| [0005](0005-native-github-delivery.md)                        | Deliver through native GitHub rules                     | Superseded |
-| [0006](0006-role-based-code-ownership.md)                     | Assign code ownership by team role                      | Superseded |
-| [0007](0007-codeowners-guide-review-routing.md)               | Use code ownership to guide reviewer routing            | Superseded |
-| [0008](0008-per-term-waitlist-order.md)                       | Order each term's waitlist by when it was added         | Proposed   |
-| [0009](0009-author-based-review-routing.md)                   | Route review requests by PR author                      | Accepted   |
-| [0010](0010-bank-movement-credited-once.md)                   | Credit a bank movement at most once in the organization | Proposed   |
-| [0012](0012-one-merge-rule.md)                                | Merge to main by one ruleset without code owners        | Accepted   |
+| ADR                                                           | Title                                                   |
+| ------------------------------------------------------------- | ------------------------------------------------------- |
+| [0001](0001-feature-integration-branches.md)                  | Integrate FE/BE slices on integration branches          |
+| [0002](0002-room-proposal-local-search.md)                    | Lay out room proposals by deterministic local search    |
+| [0003](0003-pause-copilot-review.md)                          | Pause Copilot review during outages                     |
+| [0004](0004-pause-copilot-review-for-integration-children.md) | Pause Copilot review for integration child PRs          |
+| [0005](0005-native-github-delivery.md)                        | Deliver through native GitHub rules                     |
+| [0006](0006-role-based-code-ownership.md)                     | Assign code ownership by team role                      |
+| [0007](0007-codeowners-guide-review-routing.md)               | Use code ownership to guide reviewer routing            |
+| [0008](0008-per-term-waitlist-order.md)                       | Order each term's waitlist by when it was added         |
+| [0009](0009-author-based-review-routing.md)                   | Route review requests by PR author                      |
+| [0010](0010-bank-movement-credited-once.md)                   | Credit a bank movement at most once in the organization |
+| [0012](0012-one-merge-rule.md)                                | Merge to main by one ruleset without code owners        |
+| [0013](0013-accept-adrs-by-pr-merge.md)                       | Accept ADRs by approving and merging their PR           |

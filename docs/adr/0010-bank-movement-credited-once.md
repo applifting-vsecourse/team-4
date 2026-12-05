@@ -1,6 +1,5 @@
 # ADR-0010: Credit a bank movement at most once in the organization
 
-- **Status:** Proposed
 - **Proposed:** 2026-12-04
 - **Deciders:** tech lead (`rmnskb`)
 - **Related:** #573, #533
