@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react"
 
+import { SECTIONS } from "@/app/routes"
 import { FormError } from "@/components/FormError"
+import { HorizontalOverflowViewport } from "@/components/HorizontalOverflowViewport"
 import { Notice } from "@/components/Notice"
 import { ParticipationBadge } from "@/components/ParticipationBadge"
 import { PhoneField } from "@/components/PhoneField"
@@ -26,7 +28,10 @@ import {
 import { RegistrationNeedsFields } from "@/features/registrations/components/RegistrationNeedsFields"
 import { RequiredMark } from "@/features/registrations/components/RequiredMark"
 import { CHANGE_COPY, type ChangeAudience } from "@/features/registrations/lib/changeCopy"
-import { type RegistrationNeedsErrors } from "@/features/registrations/lib/registrationNeeds"
+import {
+  hasAdjacentTerms,
+  type RegistrationNeedsErrors,
+} from "@/features/registrations/lib/registrationNeeds"
 
 export type ContactValues = {
   firstName: string
@@ -47,6 +52,8 @@ export type ContactValues = {
 export type FormTerm = {
   id: string
   label: string
+  startDate: string
+  endDate: string
   /** Already formatted, e.g. "20. 11. – 22. 11. 2026 · 2 400 Kč". */
   details: string
   /** The participation in a held term; null for a term the registration does not hold. */
@@ -167,7 +174,12 @@ export function RegistrationChangeForm({
         })
       }}
     >
-      <Card>
+      {audience === "participant" ? <PartLinks hasQuestions={questions.length > 0} /> : null}
+
+      <Card
+        id={SECTIONS.changeContact}
+        className={PART_CLASS}
+      >
         <CardHeader>
           <CardTitle>Osobní a kontaktní údaje</CardTitle>
         </CardHeader>
@@ -252,7 +264,10 @@ export function RegistrationChangeForm({
       </Card>
 
       {questions.length > 0 ? (
-        <Card>
+        <Card
+          id={SECTIONS.changeQuestions}
+          className={PART_CLASS}
+        >
           <CardHeader>
             <CardTitle>Otázky pořadatele</CardTitle>
           </CardHeader>
@@ -268,7 +283,10 @@ export function RegistrationChangeForm({
         </Card>
       ) : null}
 
-      <Card>
+      <Card
+        id={SECTIONS.changeTerms}
+        className={PART_CLASS}
+      >
         <CardHeader>
           <CardTitle>Termíny</CardTitle>
         </CardHeader>
@@ -340,7 +358,10 @@ export function RegistrationChangeForm({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card
+        id={SECTIONS.changeAccommodation}
+        className={PART_CLASS}
+      >
         <CardHeader>
           <CardTitle>Ubytování</CardTitle>
         </CardHeader>
@@ -358,7 +379,10 @@ export function RegistrationChangeForm({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card
+        id={SECTIONS.changeNeeds}
+        className={PART_CLASS}
+      >
         <CardHeader>
           <CardTitle>Doprava, strava a zdraví</CardTitle>
         </CardHeader>
@@ -367,6 +391,7 @@ export function RegistrationChangeForm({
             defaultValue={needs}
             onChange={onNeedsChange}
             errors={needsErrors}
+            hasAdjacentTerms={hasAdjacentTerms(terms.filter((term) => selected.includes(term.id)))}
           />
         </CardContent>
       </Card>
@@ -384,5 +409,44 @@ export function RegistrationChangeForm({
         <Button type="submit">Zkontrolovat změny</Button>
       </div>
     </form>
+  )
+}
+
+/** A part a link lands on: its title clears the sticky header. */
+const PART_CLASS = "scroll-mt-24"
+
+// The parts of a long form at a glance (S5-T08): a participant jumps to the one to change instead of
+// scrolling through the others.
+function PartLinks({ hasQuestions }: { hasQuestions: boolean }) {
+  const parts = [
+    { hash: SECTIONS.changeContact, label: "Osobní údaje" },
+    ...(hasQuestions ? [{ hash: SECTIONS.changeQuestions, label: "Otázky" }] : []),
+    { hash: SECTIONS.changeTerms, label: "Termíny" },
+    // Names the roommate wishes too, so the card's „Ubytování“ title stays the one such text.
+    { hash: SECTIONS.changeAccommodation, label: "Ubytování a spolubydlící" },
+    { hash: SECTIONS.changeNeeds, label: "Doprava, strava a zdraví" },
+  ]
+  return (
+    <nav aria-label="Části přihlášky">
+      <HorizontalOverflowViewport>
+        <ul className="flex gap-2">
+          {parts.map((part) => (
+            <li
+              key={part.hash}
+              className="shrink-0"
+            >
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+              >
+                {/* A jump within the page: a router link would mark every part as the current page. */}
+                <a href={`#${part.hash}`}>{part.label}</a>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </HorizontalOverflowViewport>
+    </nav>
   )
 }

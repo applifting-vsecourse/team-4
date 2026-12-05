@@ -41,12 +41,15 @@ async function registerWithNeeds(page: Page, event: OpenEvent) {
   await page.getByLabel("E-mail").fill(jana.email)
   await page.getByLabel("Telefon").fill("+420 777 123 456")
   await toRegistrationStep(page, "Účastník a kontakt", "Doplňující údaje")
+  await expect(
+    page.getByText("Navazující termíny jsou jeden pobyt, mezi nimi se necestuje."),
+  ).toHaveCount(0)
   await chooseTransport(page, { back: "Vlastní doprava" })
-  await page.getByRole("button", { name: "Přidat poznámku k dopravě tam" }).click()
   await page.getByLabel("Poznámka k dopravě tam").fill("Nastupujeme v Pardubicích.")
+  await page.getByLabel("Poznámka k dopravě zpět").fill("Vyzvedne mě rodič.")
   await page.getByRole("checkbox", { name: "Vegetariánská" }).check()
   await page.getByRole("checkbox", { name: "Bezlaktózová" }).check()
-  await page.getByLabel("Vlastní text ke stravě").fill("Bez ořechů.")
+  await page.getByLabel("Poznámka ke stravě").fill("Bez ořechů.")
   await page.getByLabel("Zdravotní omezení").fill(HEALTH)
   await sendRegistration(page, "Doplňující údaje")
   await expect(page.getByRole("heading", { name: "Přihláška je uložená" })).toBeVisible()
@@ -90,9 +93,10 @@ test("the needs entered in the form reach the participant and the organizer, who
   const own = needsCard(participant)
   await expect(definition(own, "Doprava tam")).toContainText("Společná doprava")
   await expect(definition(own, "Doprava tam")).toContainText("Nastupujeme v Pardubicích.")
-  await expect(definition(own, "Doprava zpět")).toHaveText("Vlastní doprava")
-  await expect(own.getByText("Vegetariánská")).toBeVisible()
-  await expect(own.getByText("Bezlaktózová")).toBeVisible()
+  await expect(definition(own, "Doprava zpět")).toContainText("Vlastní doprava")
+  await expect(definition(own, "Doprava zpět")).toContainText("Vyzvedne mě rodič.")
+  // The diets read as one line of text, the note below them (S5-T08).
+  await expect(own.getByText("Vegetariánská, Bezlaktózová")).toBeVisible()
   await expect(own.getByText("Bez ořechů.")).toBeVisible()
   await expect(own.getByText(HEALTH)).toBeVisible()
 
@@ -108,7 +112,7 @@ test("the needs entered in the form reach the participant and the organizer, who
 
   await expect(managed.getByText("Astma, inhalátor má u sebe vedoucí.")).toBeVisible()
   await expect(definition(managed, "Doprava tam")).toHaveText("Vlastní doprava")
-  await expect(managed.getByText("Vegetariánská")).toBeVisible()
+  await expect(managed.getByText("Vegetariánská, Bezlaktózová")).toBeVisible()
   await page.reload()
   await expect(needsCard(page).getByText("Astma, inhalátor má u sebe vedoucí.")).toBeVisible()
 
@@ -135,7 +139,12 @@ test("the participant changes the needs through the registration change", async 
   await participant.getByRole("link", { name: "Spravovat přihlášku" }).click()
   await participant.getByRole("checkbox", { name: "Bez omezení" }).check()
   await expect(participant.getByRole("checkbox", { name: "Vegetariánská" })).not.toBeChecked()
-  await participant.getByLabel("Vlastní text ke stravě").fill("")
+  await expect(participant.getByLabel("Poznámka k dopravě tam")).toHaveValue(
+    "Nastupujeme v Pardubicích.",
+  )
+  await expect(participant.getByLabel("Poznámka k dopravě zpět")).toHaveValue("Vyzvedne mě rodič.")
+  await expect(participant.getByLabel("Poznámka ke stravě")).toHaveValue("Bez ořechů.")
+  await participant.getByLabel("Poznámka ke stravě").fill("")
   await participant.getByLabel("Zdravotní omezení").fill("")
   await participant.getByRole("button", { name: "Zkontrolovat změny" }).click()
 
@@ -149,8 +158,7 @@ test("the participant changes the needs through the registration change", async 
 
   await expect(participant.getByRole("heading", { name: event.name, level: 1 })).toBeVisible()
   const own = needsCard(participant)
-  await expect(own.getByText("Bez omezení")).toBeVisible()
-  await expect(own.getByText("Vegetariánská")).toBeHidden()
+  await expect(definition(own, "Strava")).toHaveText("Bez omezení")
   // An emptied health field is "Neuvedeno", not a confirmation of no limits.
   await expect(own.getByText("Neuvedeno")).toBeVisible()
   const history = participant.getByRole("button", { name: "Původní a nové hodnoty" })

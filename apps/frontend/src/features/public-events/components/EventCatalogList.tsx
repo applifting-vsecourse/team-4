@@ -1,3 +1,4 @@
+import { type ReactNode } from "react"
 import { IconCalendar, IconMapPin } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 
@@ -14,8 +15,8 @@ export type CatalogEventItem = {
   organizationName: string
   location: string
   registrationStatus: PublicEventRegistrationStatus
-  /** Already formatted, one entry per term. */
-  terms: string[]
+  /** Already formatted, one entry per term; the label only when there are several. */
+  terms: { id: string; label: string | null; dates: string }[]
   /** Image uploaded by the organizer; `null` shows the default image. */
   imageUrl: string | null
 }
@@ -67,11 +68,21 @@ export function EventCatalogCard({
       padding="none"
       className="relative flex-1"
     >
-      <EventImage imageUrl={event.imageUrl} />
+      {/* The status sits over the image, leaving the title and dates their full width (S5-T08). */}
+      <EventImage
+        imageUrl={event.imageUrl}
+        overlay={
+          isRegistrationStatusVisible ? (
+            <Badge variant={event.registrationStatus === "open" ? "success" : "secondary"}>
+              {REGISTRATION_STATUS_LABEL[event.registrationStatus]}
+            </Badge>
+          ) : null
+        }
+      />
       <div className="flex flex-1 flex-col gap-3 px-6 pb-6">
         <div className="flex flex-col gap-1">
-          <Heading className="text-h4 break-words">
-            {/* The link covers the whole card, so the image is clickable too. */}
+          <Heading className="min-w-0 text-h4 break-words">
+            {/* The link covers the whole card, so the image and its status are clickable too. */}
             <Link
               to={ROUTES.publicEvent}
               params={{ publicId: event.publicId }}
@@ -89,31 +100,24 @@ export function EventCatalogCard({
           />
           <span className="min-w-0 break-words">{event.location}</span>
         </p>
-        {event.terms.length > 0 || isRegistrationStatusVisible ? (
+        {event.terms.length > 0 ? (
           <div className="flex items-start gap-1.5 text-sm">
             <IconCalendar
               aria-hidden
               className="mt-0.5 size-4 shrink-0 text-muted-foreground"
             />
-            {/* One term per line, so several terms stay easy to tell apart. */}
+            {/* One term per line, so several terms stay easy to tell apart; a date range never breaks. */}
             <ul className="min-w-0 flex-1">
               {event.terms.map((term) => (
                 <li
-                  key={term}
+                  key={term.id}
                   className="break-words"
                 >
-                  {term}
+                  {term.label ? `${term.label}: ` : null}
+                  <span className="whitespace-nowrap">{term.dates}</span>
                 </li>
               ))}
             </ul>
-            {isRegistrationStatusVisible ? (
-              <Badge
-                variant={event.registrationStatus === "open" ? "success" : "secondary"}
-                className="mt-0.5"
-              >
-                {REGISTRATION_STATUS_LABEL[event.registrationStatus]}
-              </Badge>
-            ) : null}
           </div>
         ) : null}
       </div>
@@ -122,9 +126,10 @@ export function EventCatalogCard({
 }
 
 // Decorative: the event name in the heading is the card's accessible name.
-function EventImage({ imageUrl }: { imageUrl: string | null }) {
+// The overlay sits in the top-right corner, under the card link that takes its clicks.
+function EventImage({ imageUrl, overlay }: { imageUrl: string | null; overlay?: ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-t-xl">
+    <div className="relative overflow-hidden rounded-t-xl">
       <AspectRatio ratio={16 / 9}>
         {imageUrl ? (
           <img
@@ -142,6 +147,7 @@ function EventImage({ imageUrl }: { imageUrl: string | null }) {
           </div>
         )}
       </AspectRatio>
+      {overlay ? <div className="pointer-events-none absolute top-3 right-3">{overlay}</div> : null}
     </div>
   )
 }
