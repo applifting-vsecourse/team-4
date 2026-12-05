@@ -1,4 +1,8 @@
 import {
+  ClientIp,
+  RateLimitedFilter,
+} from '@/core/rate-limit/rate-limited.filter';
+import {
   QrPaymentInputDto,
   QrPaymentPageDto,
   QrPaymentResultDto,
@@ -12,6 +16,7 @@ import {
   Param,
   Post,
   Res,
+  UseFilters,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
@@ -21,6 +26,7 @@ import type { Response } from 'express';
 // Public: the unguessable token in the path is the only credential (F21-1).
 @ApiTags('qr payments')
 @Controller('public/payments/:token')
+@UseFilters(RateLimitedFilter)
 @UsePipes(
   new ValidationPipe({
     whitelist: true,
@@ -51,19 +57,23 @@ export class QrPaymentsController {
       'return the saved payment (200) without a second record. 409 ' +
       '`nothing_to_pay` or `debt_reduced` (with the current `balanceMinor`) ' +
       'when the amount no longer fits the debt, 409 `submission_key_reused` ' +
-      'for a key sent before with another amount.',
+      'for a key sent before with another amount. 429 `too_many_requests` ' +
+      'with `Retry-After` over the rate limit per IP (#559); a repeat of a ' +
+      'saved payment is not limited.',
   })
   @ApiResponse({ status: 201, type: QrPaymentResultDto })
   @ApiResponse({ status: 200, type: QrPaymentResultDto })
   async pay(
     @Param('token') token: string,
     @Body() dto: QrPaymentInputDto,
+    @ClientIp() clientIp: string,
     @Res({ passthrough: true }) response: Response,
   ): Promise<QrPaymentResultDto> {
     const result = await this.payments.pay(
       token,
       dto.submissionKey,
       dto.amountMinor,
+      clientIp,
     );
     response.status(result.created ? HttpStatus.CREATED : HttpStatus.OK);
     return { paidMinor: result.paidMinor, balanceMinor: result.balanceMinor };

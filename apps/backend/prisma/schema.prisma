@@ -1141,3 +1141,19 @@ model RegistrationAnswer {
   @@index([optionId, questionId])
   @@map("registration_answer")
 }
+
+// ─── Rate limits ────────────────────────────────────────────────────────────
+
+// One accepted public request (#559), kept while it counts towards a limit:
+// at most N in any window. `key` names the limit and an HMAC of its subject
+// (the client's IP, with the event for a registration), never the IP itself.
+// Old rows are deleted as new ones come in.
+model RateLimitHit {
+  id  String   @id @default(uuid(7)) @db.Uuid
+  key String   @db.VarChar(100)
+  at  DateTime @db.Timestamptz(3)
+
+  @@index([key, at])
+  @@index([at])
+  @@map("rate_limit_hit")
+}

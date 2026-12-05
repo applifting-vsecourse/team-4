@@ -604,6 +604,22 @@ export const SubmitFailed: Story = {
   },
 }
 
+/** Too many registrations from the visitor's network or for the event (#559): the values stay. */
+export const TooManyRequests: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...failOn("post", SUBMIT, 429, {
+        code: "too_many_requests",
+        message: "Příliš mnoho požadavků. Zkuste to prosím později.",
+      }),
+    )
+  },
+  play: async (context) => {
+    await register(context)
+    await showsText("Příliš mnoho požadavků. Zkuste to prosím později.")
+  },
+}
+
 /** The event has no term yet: nothing to register for. */
 export const NoTerms: Story = {
   beforeEach: ({ msw }) => {

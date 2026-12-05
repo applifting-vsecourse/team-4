@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { PrismaModule } from '@/core/prisma/prisma.module';
 import { PrismaService } from '@/core/prisma/prisma.service';
+import { RateLimiter } from '@/core/rate-limit/rate-limiter.service';
 import {
   Event,
   EventTerm,
@@ -78,6 +79,7 @@ beforeAll(async () => {
       RoommateWishesRepository,
       ParticipantAccessService,
       ParticipantAccessRepository,
+      RateLimiter,
       ParticipantSessionGuard,
       {
         provide: Config,

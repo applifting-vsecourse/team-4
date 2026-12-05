@@ -80,5 +80,6 @@ applies or changes an accepted decision mentions the ADR in its description.
 | [0008](0008-per-term-waitlist-order.md)                       | Order each term's waitlist by when it was added         |
 | [0009](0009-author-based-review-routing.md)                   | Route review requests by PR author                      |
 | [0010](0010-bank-movement-credited-once.md)                   | Credit a bank movement at most once in the organization |
+| [0011](0011-public-request-rate-limits.md)                    | Limit public requests per IP and event in the database  |
 | [0012](0012-one-merge-rule.md)                                | Merge to main by one ruleset without code owners        |
 | [0013](0013-accept-adrs-by-pr-merge.md)                       | Accept ADRs by approving and merging their PR           |

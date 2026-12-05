@@ -1,4 +1,4 @@
-import { readApiError } from "@/lib/apiError"
+import { readApiError, tooManyRequestsMessage } from "@/lib/apiError"
 
 export const CONDITIONS_MESSAGE = "Potvrďte, že jste si přečetli podmínky účasti."
 
@@ -14,6 +14,8 @@ export type RegistrationSubmitError =
 /** Maps a refused or failed submit; none of them is shown as success. */
 export function describeRegistrationError(error: unknown): RegistrationSubmitError {
   const apiError = readApiError(error)
+  const overLimit = tooManyRequestsMessage(error)
+  if (overLimit) return { kind: "message", message: overLimit }
   if (apiError.code === "already_registered") return { kind: "already_registered" }
   if (apiError.status === 404) return { kind: "unavailable" }
   if (apiError.code === "term_unknown") {
