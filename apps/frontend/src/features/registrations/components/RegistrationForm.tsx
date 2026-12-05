@@ -414,7 +414,7 @@ export function RegistrationForm({
                               return (
                                 <div
                                   key={term.id}
-                                  className="relative rounded-xl border border-input bg-card p-4 has-data-[state=checked]:border-transparent has-data-[state=checked]:bg-accent"
+                                  className="relative rounded-xl bg-muted px-4 py-3 has-data-[state=checked]:bg-accent"
                                 >
                                   <Field
                                     orientation="horizontal"
@@ -422,6 +422,7 @@ export function RegistrationForm({
                                   >
                                     <Checkbox
                                       id={id}
+                                      className="relative z-10"
                                       aria-invalid={fieldState.error ? true : undefined}
                                       checked={field.value.includes(term.id)}
                                       onCheckedChange={(checked) =>
@@ -434,12 +435,12 @@ export function RegistrationForm({
                                     />
                                     <FieldLabel
                                       htmlFor={id}
-                                      className="relative min-w-0 flex-1 after:absolute after:inset-0"
+                                      className="min-w-0 flex-1 after:absolute after:inset-0"
                                     >
                                       <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
                                         <span className="min-w-0 break-words">
                                           {term.label}
-                                          <span className="mt-2 block font-normal text-muted-foreground">
+                                          <span className="mt-1 block font-normal text-muted-foreground">
                                             {formatCalendarRange(term.startDate, term.endDate)}
                                           </span>
                                         </span>
@@ -768,8 +769,7 @@ export function RegistrationForm({
 function PaymentNote() {
   return (
     <p className="text-sm text-muted-foreground">
-      Nejde o částku k úhradě. Potvrzení účasti v jednotlivých termínech a částku k úhradě uvidíte
-      po odeslání.
+      Účast a platební údaje uvidíte po odeslání přihlášky.
     </p>
   )
 }

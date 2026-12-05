@@ -212,7 +212,9 @@ describe("selecting terms", () => {
     expect(total()).toHaveTextContent("4 500,50 Kč")
     await user.click(screen.getByLabelText(/1\. turnus/))
     expect(total()).toHaveTextContent("0 Kč")
-    expect(screen.getByText(/Nejde o částku k úhradě/)).toBeInTheDocument()
+    expect(
+      screen.getByText("Účast a platební údaje uvidíte po odeslání přihlášky."),
+    ).toBeInTheDocument()
   })
 
   it("shows only the amount in the price bar, its name left to assistive tech (S5-T08)", () => {
