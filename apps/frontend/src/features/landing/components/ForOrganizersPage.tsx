@@ -11,6 +11,7 @@ import {
 import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
+import { OrganizerToolkitIllustration } from "@/components/Illustrations"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -23,8 +24,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-
-import organizersImage from "@/features/landing/images/core-toolkit.webp"
 
 import { AudiencePage, type AudienceBenefit } from "./AudiencePage"
 
@@ -131,8 +130,7 @@ export function ForOrganizersPage({ header }: { header: ReactNode }) {
       header={header}
       title="Pro organizátory"
       lead="Přihlášky, termíny, ubytování i platby vaší akce v jedné aplikaci místo tabulek a e-mailů."
-      imageSrc={organizersImage}
-      imageAlt="Ilustrace správy přihlášek, ubytování a plateb"
+      illustration={<OrganizerToolkitIllustration />}
       actions={
         <>
           <Button
