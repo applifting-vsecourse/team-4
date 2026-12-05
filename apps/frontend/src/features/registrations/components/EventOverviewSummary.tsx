@@ -142,11 +142,16 @@ export function EventOverviewSummary({
         <OverviewCard
           title="Platby"
           headline={formatCzk(summary.debtMinor)}
-          action={link("Zobrazit k doplacení", ROUTES.eventRegistrations, { payment: "owing" })}
+          action={
+            <div className="flex flex-wrap gap-2">
+              {link("Zobrazit k doplacení", ROUTES.eventRegistrations, { payment: "owing" })}
+              {link("Platby a salda", ROUTES.eventPayments)}
+            </div>
+          }
         >
           <p className="text-muted-foreground">
-            Zbývá doplatit. Přijato {formatCzk(summary.paidMinor)} z{" "}
-            {formatCzk(summary.amountDueMinor)} k úhradě.
+            Zbývá doplatit. K úhradě {formatCzk(summary.amountDueMinor)}, přijato celkem{" "}
+            {formatCzk(summary.paidMinor)} včetně zrušených přihlášek.
           </p>
           <dl className="space-y-1">
             <div className="flex justify-between gap-2">

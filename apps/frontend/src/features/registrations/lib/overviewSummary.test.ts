@@ -1,6 +1,35 @@
 import { describe, expect, it } from "vitest"
 
-import { byUrgency, type TermOccupancy } from "@/features/registrations/lib/overviewSummary"
+import { makeRegistrationSummary, TERM_JULY } from "@/features/registrations/fixtures/registrations"
+import {
+  byUrgency,
+  summarizeEvent,
+  type TermOccupancy,
+} from "@/features/registrations/lib/overviewSummary"
+
+describe("summarizeEvent", () => {
+  it("counts the payments of a cancelled registration as received, not its person or debt", () => {
+    const active = makeRegistrationSummary({
+      amountDueMinor: 450_000,
+      paidMinor: 100_000,
+      balanceMinor: 350_000,
+      paymentState: "partial",
+    })
+    const cancelled = makeRegistrationSummary({
+      id: "0190c0de-0000-7000-8000-000000000002",
+      terms: [{ ...TERM_JULY, status: "cancelled" }],
+      amountDueMinor: 0,
+      paidMinor: 200_000,
+      balanceMinor: -200_000,
+      paymentState: "overpaid",
+    })
+    const summary = summarizeEvent([active, cancelled], [])
+    expect(summary.paidMinor).toBe(300_000)
+    expect(summary.registrationCount).toBe(1)
+    expect(summary.debtMinor).toBe(350_000)
+    expect(summary.overpaidCount).toBe(0)
+  })
+})
 
 describe("byUrgency", () => {
   const entry = (id: string, pending: number, waitlisted: number): TermOccupancy => ({
