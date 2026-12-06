@@ -245,7 +245,7 @@ export const decisionRecordSchema = z.object({
 
 export type DecisionRecord = z.infer<typeof decisionRecordSchema>
 
-/** Potvrdit všechny vhodné (S3-02). */
+/** Potvrdit navržené (S3-02). */
 export const confirmedProposalSchema = z.object({
   confirmed: z.array(
     z.object({

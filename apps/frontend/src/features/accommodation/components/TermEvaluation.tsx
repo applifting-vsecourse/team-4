@@ -8,12 +8,10 @@ import { HorizontalOverflowViewport } from "@/components/HorizontalOverflowViewp
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { Notice } from "@/components/Notice"
-import { PageSection } from "@/components/PageSection"
 import { ParticipationBadge } from "@/components/ParticipationBadge"
 import { PendingButton } from "@/components/PendingButton"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -91,6 +89,8 @@ export type TermEvaluationProps = {
   status: EvaluationStatus
   /** When the shown proposal was evaluated, e.g. "dnes 14:32". */
   evaluatedAt?: string
+  /** Whether the last stored run still matches the term's current inputs. */
+  proposalIsCurrent?: boolean
   conflict?: EvaluationConflict
   /** The hard attribute, e.g. "Pohlaví"; null when the event has none. */
   attribute: string | null
@@ -116,7 +116,7 @@ export type TermEvaluationProps = {
   /** With it the queue tabs follow `selectedQueue`, e.g. kept in the URL. */
   onSelectQueue?: (queue: string) => void
   onRecalculate?: () => void
-  /** "Přepočítat" was refused or failed, already worded; the shown data stay. */
+  /** Creating or recalculating the proposal was refused; the shown data stay. */
   recalculateError?: string
   onRetryLoad?: () => void
   /** The bulk confirmation (F14-1); without it the button is not offered. */
@@ -203,11 +203,12 @@ function DecisionMenu({ person, decisions }: { person: OrderPerson; decisions: P
 type OrderTableProps = {
   people: OrderPerson[]
   attribute: string | null
+  hasProposal: boolean
   decisions: PersonDecisions
   renderName?: (person: OrderPerson) => ReactNode
 }
 
-function OrderTable({ people, attribute, decisions, renderName }: OrderTableProps) {
+function OrderTable({ people, attribute, hasProposal, decisions, renderName }: OrderTableProps) {
   const hasActions = hasDecisions(decisions)
   return (
     <div className="@container">
@@ -218,7 +219,7 @@ function OrderTable({ people, attribute, decisions, renderName }: OrderTableProp
             <TableHead>Účastník</TableHead>
             {attribute ? <TableHead>{attribute}</TableHead> : null}
             <TableHead className="hidden @2xl:table-cell">Stav</TableHead>
-            <TableHead>Návrh</TableHead>
+            {hasProposal ? <TableHead>Návrh</TableHead> : null}
             {hasActions ? (
               <TableHead>
                 <span className="sr-only">Akce</span>
@@ -253,22 +254,24 @@ function OrderTable({ people, attribute, decisions, renderName }: OrderTableProp
               <TableCell className="hidden @2xl:table-cell">
                 <ParticipationBadge status={person.state} />
               </TableCell>
-              <TableCell className="whitespace-normal">
-                {person.result ? (
-                  <>
-                    <Badge variant={RESULT_BADGE[person.result].variant}>
-                      {RESULT_BADGE[person.result].label}
-                    </Badge>
-                    {person.reason ? (
-                      <p className="mt-1 text-muted-foreground">
-                        {reasonText(person.reason, attribute ?? "")}
-                      </p>
-                    ) : null}
-                  </>
-                ) : (
-                  "—"
-                )}
-              </TableCell>
+              {hasProposal ? (
+                <TableCell className="whitespace-normal">
+                  {person.result ? (
+                    <>
+                      <Badge variant={RESULT_BADGE[person.result].variant}>
+                        {RESULT_BADGE[person.result].label}
+                      </Badge>
+                      {person.reason ? (
+                        <p className="mt-1 text-muted-foreground">
+                          {reasonText(person.reason, attribute ?? "")}
+                        </p>
+                      ) : null}
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </TableCell>
+              ) : null}
               {hasActions ? (
                 <TableCell className="text-right">
                   <DecisionMenu
@@ -288,17 +291,17 @@ function OrderTable({ people, attribute, decisions, renderName }: OrderTableProp
 function StatusAlert({
   status,
   conflict,
-  mode,
-  onRecalculate,
-}: Pick<TermEvaluationProps, "status" | "conflict" | "mode" | "onRecalculate">) {
+  proposalIsCurrent: isProposalCurrent,
+  capacity,
+}: Pick<TermEvaluationProps, "status" | "conflict" | "proposalIsCurrent" | "capacity">) {
   switch (status) {
     case "stale":
       return (
         <Notice
           tone="warning"
-          title="Podklady se od výpočtu změnily"
+          title="Neaktuální návrh"
         >
-          Návrh nelze hromadně potvrdit, dokud se nepřepočítá.
+          Podklady se od výpočtu změnily. Návrh nelze hromadně potvrdit, dokud se nepřepočítá.
         </Notice>
       )
     case "failed":
@@ -306,9 +309,22 @@ function StatusAlert({
       return (
         <LoadError
           title={status === "failed" ? "Výpočet se nezdařil" : "Výpočet nedoběhl v časovém limitu"}
-          onRetry={onRecalculate}
+          description={
+            capacity.proposal && isProposalCurrent === false
+              ? "Zobrazený návrh je neaktuální."
+              : undefined
+          }
         />
       )
+    case "running":
+      return capacity.proposal && isProposalCurrent === false ? (
+        <Notice
+          tone="warning"
+          title="Neaktuální návrh"
+        >
+          Podklady se od výpočtu změnily.
+        </Notice>
+      ) : null
     case "infeasible":
       return (
         <Notice
@@ -323,13 +339,9 @@ function StatusAlert({
       return (
         <Notice
           tone="info"
-          title="Termín zatím nebyl vyhodnocen"
+          title="Návrh zatím není vytvořen"
         >
-          <p id="evaluation-not-ready-reason">
-            {mode === "automatic"
-              ? "Návrh vznikne automaticky; můžete ho vytvořit hned tlačítkem Přepočítat. Hromadné potvrzení bude dostupné po výpočtu."
-              : "V ručním režimu vytvořte návrh tlačítkem Přepočítat. Hromadné potvrzení bude dostupné po výpočtu."}
-          </p>
+          Návrh doporučí, koho přijmout podle kapacity a pravidel. Účast potvrdíte vy.
         </Notice>
       )
     default:
@@ -347,6 +359,7 @@ export function TermEvaluation({
   mode,
   status,
   evaluatedAt,
+  proposalIsCurrent: isProposalCurrent,
   conflict,
   attribute,
   capacity,
@@ -373,6 +386,16 @@ export function TermEvaluation({
   const canConfirm = isConfirmable(status) && suitable > 0
   const isRunning = status === "running"
   const badge = STATUS_BADGE[status]
+  const hasProposal = capacity.proposal !== undefined
+  const everyoneQueue = queues.length === 1 && queues[0]?.id === "everyone" ? queues[0] : undefined
+  const canShowBulkConfirmation = canConfirm && onConfirmAll !== undefined
+  const recalculateLabel = isRunning
+    ? evaluatedAt
+      ? "Přepočítává se…"
+      : "Vytváří se návrh…"
+    : status === "none"
+      ? "Vytvořit návrh"
+      : "Přepočítat"
 
   return (
     <TermEvaluationFrame>
@@ -414,59 +437,49 @@ export function TermEvaluation({
             </LoadingBlock>
           ) : (
             <div
-              className="mt-2 space-y-6"
+              className="mt-2 space-y-4"
               inert={isSwitching}
               aria-busy={isSwitching}
             >
-              <Card>
-                <CardContent>
-                  <div className="flex flex-wrap items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-medium">
-                          {selectedTerm?.label}, {selectedTerm?.dates}
-                        </p>
-                        {status === "none" ? null : (
-                          <Badge variant={badge.variant}>{badge.label}</Badge>
-                        )}
-                      </div>
-                      {status === "none" ? null : (
-                        <p className="text-sm text-muted-foreground">
-                          {evaluatedAt
-                            ? `Návrh z ${evaluatedAt}${isConfirmable(status) ? "" : " (neaktuální)"} · `
-                            : ""}
-                          {mode === "automatic"
-                            ? "Aktualizuje se automaticky"
-                            : "Aktualizuje se ručně"}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium">{selectedTerm?.dates}</p>
+                    {status === "current" ? (
+                      <Badge variant={badge.variant}>{badge.label}</Badge>
+                    ) : null}
+                  </div>
+                  {status === "current" && evaluatedAt ? (
+                    <p className="text-sm text-muted-foreground">
+                      Návrh z {evaluatedAt} · Aktualizuje se{" "}
+                      {mode === "automatic" ? "automaticky" : "ručně"}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {canShowBulkConfirmation ? (
+                    <>
+                      <Button onClick={onConfirmAll}>Potvrdit navržené ({suitable})</Button>
                       <PendingButton
                         variant="outline"
                         isPending={isRunning}
                         icon={<IconRefresh />}
                         onClick={onRecalculate}
                       >
-                        {isRunning ? "Přepočítává se…" : "Přepočítat"}
+                        Přepočítat
                       </PendingButton>
-                      {onConfirmAll ? (
-                        <Button
-                          disabled={!canConfirm}
-                          aria-describedby={
-                            !canConfirm && status === "none"
-                              ? "evaluation-not-ready-reason"
-                              : undefined
-                          }
-                          onClick={onConfirmAll}
-                        >
-                          Potvrdit všechny vhodné{canConfirm ? ` (${suitable})` : ""}
-                        </Button>
-                      ) : null}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+                    </>
+                  ) : onRecalculate ? (
+                    <PendingButton
+                      isPending={isRunning}
+                      icon={isRunning ? undefined : <IconRefresh />}
+                      onClick={onRecalculate}
+                    >
+                      {recalculateLabel}
+                    </PendingButton>
+                  ) : null}
+                </div>
+              </div>
 
               {recalculateError ? (
                 <FormError
@@ -478,8 +491,8 @@ export function TermEvaluation({
               <StatusAlert
                 status={status}
                 conflict={conflict}
-                mode={mode}
-                onRecalculate={onRecalculate}
+                proposalIsCurrent={isProposalCurrent}
+                capacity={capacity}
               />
 
               {confirmedResult ? (
@@ -489,11 +502,17 @@ export function TermEvaluation({
                 />
               ) : null}
 
-              <Card>
-                <CardContent>
-                  <TermCapacitySummary term={capacity} />
-                </CardContent>
-              </Card>
+              {people.length > 0 && isConfirmable(status) && suitable === 0 && !confirmedResult ? (
+                <Notice
+                  tone="warning"
+                  title="Zatím není nikdo navržen k přijetí"
+                />
+              ) : null}
+
+              <TermCapacitySummary
+                term={capacity}
+                proposalIsCurrent={isProposalCurrent === true}
+              />
 
               {people.length === 0 ? (
                 <EmptyState
@@ -502,104 +521,129 @@ export function TermEvaluation({
                 />
               ) : (
                 <>
-                  {isConfirmable(status) && suitable === 0 && !confirmedResult ? (
-                    <Notice
-                      tone="warning"
-                      title="Nikdo z čekajících se nyní nevejde"
-                    />
-                  ) : null}
-
-                  <section
-                    aria-labelledby="term-queues-heading"
-                    className="space-y-3"
-                  >
-                    <h3
-                      id="term-queues-heading"
-                      className="text-h4"
+                  {!everyoneQueue ? (
+                    <section
+                      aria-labelledby="term-queues-heading"
+                      className="space-y-3"
                     >
-                      Fronty
-                    </h3>
-                    <TermQueues
-                      queues={queues}
-                      manualCount={manual.length}
-                    />
-                  </section>
+                      <h2
+                        id="term-queues-heading"
+                        className="text-h4"
+                      >
+                        Fronty
+                      </h2>
+                      <TermQueues
+                        queues={queues}
+                        manualCount={manual.length}
+                        hasProposal={hasProposal}
+                      />
+                    </section>
+                  ) : null}
 
                   <section
                     aria-labelledby="term-order-heading"
                     className="space-y-3"
                   >
-                    <h3
-                      id="term-order-heading"
-                      className="text-h4"
-                    >
-                      Pořadí
-                    </h3>
-                    <Tabs
-                      {...(onSelectQueue
-                        ? { value: selectedQueue, onValueChange: onSelectQueue }
-                        : { defaultValue: selectedQueue })}
-                    >
-                      <HorizontalOverflowViewport>
-                        <TabsList
-                          aria-label="Fronta"
-                          className="w-max min-w-full"
-                        >
-                          <TabsTrigger value="all">Celý termín ({people.length})</TabsTrigger>
-                          {attribute
-                            ? queues.map((queue) => (
-                                <TabsTrigger
-                                  key={queue.id}
-                                  value={queue.id}
-                                >
-                                  {queue.label} ({queue.pending + queue.waitlisted})
-                                </TabsTrigger>
-                              ))
-                            : null}
-                          {manual.length > 0 ? (
-                            <TabsTrigger value="manual">Ruční určení ({manual.length})</TabsTrigger>
-                          ) : null}
-                        </TabsList>
-                      </HorizontalOverflowViewport>
-                      <TabsContent value="all">
-                        <OrderTable
-                          people={people}
-                          attribute={attribute}
-                          decisions={decisions}
-                          renderName={renderName}
-                        />
-                      </TabsContent>
-                      {queues.map((queue) => {
-                        const inQueue = people.filter((person) => person.queueId === queue.id)
-                        return (
-                          <TabsContent
-                            key={queue.id}
-                            value={queue.id}
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+                      <h2
+                        id="term-order-heading"
+                        className="text-h4"
+                      >
+                        Pořadí
+                      </h2>
+                      {everyoneQueue ? (
+                        <p className="text-sm text-muted-foreground">
+                          {everyoneQueue.label} · Čekají {everyoneQueue.pending} · Náhradníci{" "}
+                          {everyoneQueue.waitlisted}
+                          {manual.length > 0 ? ` · Ruční určení ${manual.length}` : ""}
+                          {hasProposal &&
+                          everyoneQueue.suitable !== undefined &&
+                          everyoneQueue.unsuitable !== undefined
+                            ? ` · Navržení k přijetí ${everyoneQueue.suitable} · Neubytovatelní ${everyoneQueue.unsuitable}`
+                            : ""}
+                        </p>
+                      ) : null}
+                    </div>
+                    {attribute || manual.length > 0 ? (
+                      <Tabs
+                        {...(onSelectQueue
+                          ? { value: selectedQueue, onValueChange: onSelectQueue }
+                          : { defaultValue: selectedQueue })}
+                      >
+                        <HorizontalOverflowViewport>
+                          <TabsList
+                            aria-label="Fronta"
+                            className="w-max min-w-full"
                           >
-                            <div className="space-y-2">
-                              <p className="text-sm text-muted-foreground">
-                                {selectedTerm?.label} · fronta {queue.label} ·{" "}
-                                {persons(inQueue.length)}
-                              </p>
-                              <OrderTable
-                                people={inQueue}
-                                attribute={attribute}
-                                decisions={decisions}
-                                renderName={renderName}
-                              />
-                            </div>
-                          </TabsContent>
-                        )
-                      })}
-                      <TabsContent value="manual">
-                        <OrderTable
-                          people={manual}
-                          attribute={attribute}
-                          decisions={decisions}
-                          renderName={renderName}
-                        />
-                      </TabsContent>
-                    </Tabs>
+                            <TabsTrigger value="all">Celý termín ({people.length})</TabsTrigger>
+                            {attribute
+                              ? queues.map((queue) => (
+                                  <TabsTrigger
+                                    key={queue.id}
+                                    value={queue.id}
+                                  >
+                                    {queue.label} ({queue.pending + queue.waitlisted})
+                                  </TabsTrigger>
+                                ))
+                              : null}
+                            {manual.length > 0 ? (
+                              <TabsTrigger value="manual">
+                                Ruční určení ({manual.length})
+                              </TabsTrigger>
+                            ) : null}
+                          </TabsList>
+                        </HorizontalOverflowViewport>
+                        <TabsContent value="all">
+                          <OrderTable
+                            people={people}
+                            attribute={attribute}
+                            hasProposal={hasProposal}
+                            decisions={decisions}
+                            renderName={renderName}
+                          />
+                        </TabsContent>
+                        {queues.map((queue) => {
+                          const inQueue = people.filter((person) => person.queueId === queue.id)
+                          return (
+                            <TabsContent
+                              key={queue.id}
+                              value={queue.id}
+                            >
+                              <div className="space-y-2">
+                                <p className="text-sm text-muted-foreground">
+                                  {selectedTerm?.label} · fronta {queue.label} ·{" "}
+                                  {persons(inQueue.length)}
+                                </p>
+                                <OrderTable
+                                  people={inQueue}
+                                  attribute={attribute}
+                                  hasProposal={hasProposal}
+                                  decisions={decisions}
+                                  renderName={renderName}
+                                />
+                              </div>
+                            </TabsContent>
+                          )
+                        })}
+                        <TabsContent value="manual">
+                          <OrderTable
+                            people={manual}
+                            attribute={attribute}
+                            hasProposal={hasProposal}
+                            decisions={decisions}
+                            renderName={renderName}
+                          />
+                        </TabsContent>
+                      </Tabs>
+                    ) : (
+                      <OrderTable
+                        people={people}
+                        attribute={attribute}
+                        hasProposal={hasProposal}
+                        decisions={decisions}
+                        renderName={renderName}
+                      />
+                    )}
                   </section>
                 </>
               )}
@@ -613,11 +657,14 @@ export function TermEvaluation({
   )
 }
 
-/**
- * The view's section with the heading row of the other Přihlášky views, also
- * around its loading and empty states, so neither switching views nor loading
- * moves the heading.
- */
+/** A named region without a repeated "Vyhodnocení termínu" heading. */
 export function TermEvaluationFrame({ children }: { children: ReactNode }) {
-  return <PageSection title="Vyhodnocení termínu">{children}</PageSection>
+  return (
+    <section
+      aria-label="Vyhodnocení"
+      className="space-y-4"
+    >
+      {children}
+    </section>
+  )
 }

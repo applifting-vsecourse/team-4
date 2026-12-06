@@ -13,13 +13,21 @@ const WITHOUT_ROOMS = {
 }
 
 describe("TermCapacitySummary", () => {
-  it("omits the proposal section until a proposal exists", () => {
-    render(<TermCapacitySummary term={WITHOUT_ROOMS} />)
+  it("shows one compact summary and keeps an untracked capacity explicit", () => {
+    render(
+      <TermCapacitySummary
+        term={WITHOUT_ROOMS}
+        proposalIsCurrent={false}
+      />,
+    )
 
-    const untracked = screen.getByText("Ubytovací kapacita není evidovaná")
+    const untracked = screen.getByText("není evidovaná")
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
-    expect(screen.queryByRole("heading", { name: "Podle návrhu" })).not.toBeInTheDocument()
+    expect(screen.getByText("Potvrzení")).toBeInTheDocument()
+    expect(screen.getByText("Čekají")).toBeInTheDocument()
+    expect(screen.getByText("Náhradníci")).toBeInTheDocument()
+    expect(screen.getByText("Kapacita")).toBeInTheDocument()
     expect(untracked).toBeInTheDocument()
   })
 })

@@ -145,25 +145,31 @@ function TermCard({
             </p>
           </div>
 
-          <div>
-            <p className="text-sm text-muted-foreground">Volná místa</p>
-            <p
-              className={cn(
-                "font-mono text-2xl font-semibold tabular-nums",
-                state === "free" && "text-success",
-                state === "short" && "text-destructive",
-              )}
-            >
-              {term.free}
-            </p>
+          <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+            <div className="shrink-0">
+              <p className="text-sm text-muted-foreground">Volná místa</p>
+              <p
+                className={cn(
+                  "font-mono text-2xl font-semibold tabular-nums",
+                  state === "free" && "text-success",
+                  state === "short" && "text-destructive",
+                )}
+              >
+                {term.free}
+              </p>
+            </div>
             {state === "short" ? (
-              <p className="text-sm text-destructive">
+              <p className="ml-auto max-w-full text-right text-sm text-destructive">
                 Chybí {shortage} {countLabel(shortage, "místo", "místa", "míst")}
               </p>
             ) : state === "full" ? (
-              <p className="text-sm text-muted-foreground">Termín je plně obsazený</p>
+              <p className="ml-auto max-w-full text-right text-sm text-muted-foreground">
+                Termín je plně obsazený
+              </p>
             ) : state === "noBeds" ? (
-              <p className="text-sm text-muted-foreground">Termín nemá dostupná lůžka</p>
+              <p className="ml-auto max-w-full text-right text-sm text-muted-foreground">
+                Termín nemá dostupná lůžka
+              </p>
             ) : null}
           </div>
 

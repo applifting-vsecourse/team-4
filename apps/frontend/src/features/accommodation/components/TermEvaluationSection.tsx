@@ -77,8 +77,8 @@ type BulkAttempt = { runId: string; submissionKey: string; people: string[]; rem
 // determination of the accommodation of whoever needs one, the decisions on
 // participation (S3-02): confirming the suitable of the current proposal at
 // once, or one person at a time, and the manual order of a queue (S3-03).
-// Reading never evaluates; "Přepočítat" queues a run and the term is read
-// again until it is stored.
+// Reading never evaluates; "Vytvořit návrh" or "Přepočítat" queues a run and
+// the term is read again until it is stored.
 export function TermEvaluationSection({
   organizationId,
   eventId,
@@ -236,6 +236,8 @@ export function TermEvaluationSection({
     bulkError?.code === "proposal_stale" ||
     bulkError?.code === "proposal_unavailable" ||
     bulkError?.code === "nothing_to_confirm"
+  const confirmableRunId =
+    data.status === "current" && data.proposalRun?.isCurrent ? data.proposalRun.id : undefined
   const closeBulk = () => {
     confirmProposal.reset()
     setBulk(null)
@@ -269,6 +271,7 @@ export function TermEvaluationSection({
         evaluatedAt={
           data.proposalRun ? formatPragueDateTime(data.proposalRun.finishedAt) : undefined
         }
+        proposalIsCurrent={data.proposalRun?.isCurrent}
         conflict={toConflict(data, labels)}
         attribute={data.hardAttribute ? labels.attribute(data.hardAttribute.attribute) : null}
         capacity={toCapacity(data)}
@@ -279,16 +282,19 @@ export function TermEvaluationSection({
         renderName={renderName}
         selectedQueue={shownQueue}
         confirmedResult={confirmedResult}
-        onConfirmAll={() => {
-          if (!data.proposalRun) return
-          // The list is frozen with the run it belongs to.
-          setBulk({
-            runId: data.proposalRun.id,
-            submissionKey: crypto.randomUUID(),
-            people: suitableNames,
-            remaining: remaining || undefined,
-          })
-        }}
+        onConfirmAll={
+          confirmableRunId
+            ? () => {
+                // The list is frozen with the run it belongs to.
+                setBulk({
+                  runId: confirmableRunId,
+                  submissionKey: crypto.randomUUID(),
+                  people: suitableNames,
+                  remaining: remaining || undefined,
+                })
+              }
+            : undefined
+        }
         decisions={{
           onConfirm: (person) => openDecision(person, "confirm"),
           onWaitlist: (person) => openDecision(person, "waitlist"),

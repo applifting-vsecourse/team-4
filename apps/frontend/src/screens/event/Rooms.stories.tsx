@@ -3,6 +3,7 @@ import { http, HttpResponse } from "msw"
 import { toast } from "sonner"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
+import { formatCalendarRange } from "@/lib/date"
 import { apiUrl, failOn, failsOnRefresh, neverAnswer } from "@/screens/msw"
 import {
   AT_1024,
@@ -180,10 +181,18 @@ export const OccupancyLinks: Story = {
     await expect(
       await canvas.findByRole(
         "region",
-        { name: `Souhrn termínu ${august.label}` },
+        { name: "Souhrn kapacity vybraného termínu" },
         { timeout: 5000 },
       ),
     ).toBeVisible()
+    const summary = within(
+      canvas.getByRole("region", { name: "Souhrn kapacity vybraného termínu" }),
+    )
+    await expect(canvas.getByRole("tab", { name: august.label })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await expect(summary.getByRole("article", { name: "Kapacita termínu" })).toHaveTextContent("17")
 
     await userEvent.click(await canvas.findByRole("tab", { name: "Obsazenost" }))
     await userEvent.click(
@@ -206,17 +215,45 @@ export const RoomsAt1440Dark: Story = {
   args: { url: roomsUrl },
   play: async ({ canvas }) => {
     await expect(window.innerWidth).toBe(1440)
-    const rooms = await canvas.findByRole("region", { name: "Pokoje" })
-    const summary = within(rooms).getByRole("region", { name: `Souhrn termínu ${JULY!.label}` })
+    const rooms = await canvas.findByRole("region", { name: /^Pokoje/ })
+    const summary = within(rooms).getByRole("region", {
+      name: "Souhrn kapacity vybraného termínu",
+    })
     const stats = within(summary)
       .getAllByRole("definition")
       .map((value) => value.getBoundingClientRect().top)
     await expect(new Set(stats).size).toBe(1)
-    const table = rooms.querySelector('[data-slot="table"]')!.getBoundingClientRect()
-    await expect(summary.getBoundingClientRect().bottom).toBeLessThanOrEqual(table.top)
-    await expect(Math.abs(table.width - summary.getBoundingClientRect().width)).toBeLessThan(2)
-    // The term and its dates once, at the summary.
-    await expect(within(rooms).getAllByText(JULY!.label)).toHaveLength(1)
+    const tableContainer = rooms.querySelector<HTMLElement>('[data-slot="table-container"]')!
+    const table = tableContainer.querySelector<HTMLTableElement>('[data-slot="table"]')!
+    const summaryBounds = summary.getBoundingClientRect()
+    const tableContainerBounds = tableContainer.getBoundingClientRect()
+    const tableBounds = table.getBoundingClientRect()
+    await expect(summaryBounds.bottom).toBeLessThanOrEqual(tableContainerBounds.top)
+    await expect(tableContainerBounds.left).toBeGreaterThanOrEqual(summaryBounds.left)
+    await expect(tableContainerBounds.right).toBeLessThanOrEqual(summaryBounds.right)
+    await expect(tableBounds.left).toBeGreaterThanOrEqual(tableContainerBounds.left)
+    await expect(tableBounds.right).toBeLessThanOrEqual(tableContainerBounds.right)
+    // At 1440 px, the designated table scroll container fits its table without clipping.
+    await expect(tableContainer.scrollWidth).toBeLessThanOrEqual(tableContainer.clientWidth)
+    const firstRoom = within(tableContainer).getByRole("row", { name: /Chatka 1/ })
+    for (const action of [
+      within(firstRoom).getByRole("button", { name: "Upravit pokoj Chatka 1" }),
+      within(firstRoom).getByRole("button", { name: "Odstranit pokoj Chatka 1" }),
+    ]) {
+      await expect(action).toBeVisible()
+      const bounds = action.getBoundingClientRect()
+      await expect(bounds.left).toBeGreaterThanOrEqual(tableContainerBounds.left)
+      await expect(bounds.right).toBeLessThanOrEqual(tableContainerBounds.right)
+    }
+    // The active term stays in its selector; the summary repeats only its dates.
+    await expect(canvas.getByRole("tab", { name: JULY!.label })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await expect(
+      within(rooms).getByText(formatCalendarRange(JULY!.startDate, JULY!.endDate)),
+    ).toBeVisible()
+    await expect(within(rooms).queryByText(JULY!.label)).toBeNull()
     await expect(document.documentElement.classList.contains("dark")).toBe(true)
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
   },
@@ -550,8 +587,12 @@ export const ProposalSummary: Story = {
   },
   play: async ({ canvas, userEvent: user }) => {
     const summary = within(await canvas.findByRole("region", { name: "Návrh pokojů" }))
-    await expect(await summary.findByText("Aktuální návrh")).toBeVisible()
+    await expect(await summary.findByText("Návrh připraven")).toBeVisible()
     await expect(await summary.findByRole("button", { name: "Zobrazit návrh" })).toBeVisible()
+    await expect(summary.getByRole("button", { name: "Upravit pravidla" })).toHaveAttribute(
+      "data-variant",
+      "disclosure",
+    )
     await expect(await canvas.findByRole("region", { name: "Uložené rozdělení" })).toBeVisible()
     await user.click(summary.getByRole("button", { name: "Zobrazit návrh" }))
     await expect(
@@ -574,7 +615,18 @@ export const Proposal: Story = {
   args: { url: splitUrl },
   play: async ({ canvas, userEvent: user }) => {
     const section = within(await canvas.findByRole("region", { name: "Návrh pokojů" }))
-    await expect(await section.findByText("Aktuální návrh")).toBeVisible()
+    await expect(await section.findByText("Návrh připraven")).toBeVisible()
+    await expect(section.getByText("7 ubytovaných osob")).toBeVisible()
+    await expect(section.getByText("1 osoba bez pokoje")).toBeVisible()
+    await expect(section.getByText("3 obsazené pokoje")).toBeVisible()
+    await expect(section.getByText("0 přistýlek")).toBeVisible()
+    const room = within(await section.findByRole("region", { name: "Pokoj Chata Javor" }))
+    await expect(room.getByText("Tereza Nováková")).toBeVisible()
+    await expect(room.getAllByText("Nové umístění")).toHaveLength(3)
+    const unplaced = within(await section.findByRole("region", { name: "Bez pokoje v návrhu" }))
+    await expect(unplaced.getByText("Tomáš Král")).toBeVisible()
+    await expect(unplaced.getByText(/Volné lůžko je jen v pokoji/)).toBeVisible()
+    await expect(section.queryByRole("table")).not.toBeInTheDocument()
     await expect(section.getByRole("button", { name: "Použít návrh" })).toHaveAttribute(
       "data-variant",
       "default",
@@ -606,32 +658,38 @@ export const ProposalApplied: Story = {
     const section = within(await canvas.findByRole("region", { name: "Návrh pokojů" }))
     await expect(await section.findByText("Použitý návrh")).toBeVisible()
     await expect(section.getByText("Návrh je použitý")).toBeVisible()
-    await expect(section.getByText(/beze změn/)).toBeVisible()
+    await expect(section.getByText(/Uložené rozdělení odpovídá tomuto návrhu/)).toBeVisible()
     await expect(section.queryByText("Nové umístění")).not.toBeInTheDocument()
     await expect(section.queryByRole("button", { name: "Použít návrh" })).not.toBeInTheDocument()
   },
 }
 
 /** Against saved placements: a move, a locked placement, a lost room and a lock conflict. */
-export const ProposalWithSavedPlacements = proposalStory("withSaved", "Přesun z Chata Dub")
+export const ProposalWithSavedPlacements = proposalStory("withSaved", "Z Chata Dub")
 
 /** U2–U7 ran out of time: the valid layout is shown with a warning. */
 export const ProposalPartial = proposalStory("incomplete", "Rozdělení nemusí být nejlepší možné")
 
 /** A layout change after the proposal. */
 export const ProposalStale: Story = {
-  args: { url: splitUrl },
+  args: { url: assignmentUrl },
   beforeEach: ({ msw }) => {
     msw.use(...accommodationHandlers.termRoomProposal(makeTermRoomProposal("stale")))
   },
-  play: async ({ canvas }) => {
-    const section = within(await canvas.findByRole("region", { name: "Návrh pokojů" }))
-    await expect(await section.findByText("Podklady se od návrhu změnily")).toBeVisible()
-    await expect(section.getByRole("button", { name: "Navrhnout pokoje" })).toHaveAttribute(
+  play: async ({ canvas, userEvent: user }) => {
+    const summary = within(await canvas.findByRole("region", { name: "Návrh pokojů" }))
+    await expect(await summary.findByText("Neaktuální návrh")).toBeVisible()
+    await expect(summary.getByRole("button", { name: "Vytvořit nový návrh" })).toHaveAttribute(
       "data-variant",
       "default",
     )
-    await expect(section.queryByRole("button", { name: "Použít návrh" })).not.toBeInTheDocument()
+    await expect(summary.getByRole("button", { name: "Zobrazit starý návrh" })).toBeVisible()
+    await user.click(summary.getByRole("button", { name: "Zobrazit starý návrh" }))
+    const proposal = within(await canvas.findByRole("region", { name: "Návrh pokojů" }))
+    await expect(await proposal.findByText("Podklady se od návrhu změnily")).toBeVisible()
+    await expect(proposal.getByRole("button", { name: "Vytvořit nový návrh" })).toBeVisible()
+    await expect(proposal.queryByText("Nové umístění")).not.toBeInTheDocument()
+    await expect(proposal.queryByRole("button", { name: "Použít návrh" })).not.toBeInTheDocument()
   },
 }
 
@@ -666,7 +724,7 @@ export const ProposalRunningFirst: Story = {
 }
 
 /** An automatic proposal runs after a layout change. */
-export const ProposalRunningAutomatic = proposalStory("running", /Automatický návrh zapnutý/, {
+export const ProposalRunningAutomatic = proposalStory("running", "Navrhuje se…", {
   mode: "automatic",
 })
 
@@ -710,6 +768,8 @@ export const ProposeRoomsOpensResult: Story = {
   },
   play: async ({ canvas }) => {
     const section = within(await canvas.findByRole("region", { name: "Návrh pokojů" }))
+    await expect(await section.findByText("Návrh zatím nevznikl.")).toBeVisible()
+    await expect(section.queryByText("Bez návrhu", { exact: true })).not.toBeInTheDocument()
     await userEvent.click(await section.findByRole("button", { name: "Navrhnout pokoje" }))
     await expect(await section.findByRole("button", { name: "Navrhuje se…" })).toBeDisabled()
     await expect(
@@ -796,7 +856,19 @@ export const NoProposalAutomatic = proposalStory(
 export const ProposalNoConfirmed = proposalStory("empty", "V termínu nejsou potvrzení účastníci")
 
 /** No room is available in the term: everyone has the reason N. */
-export const ProposalNoRooms = proposalStory("noRooms", "Termín nemá dostupný pokoj")
+export const ProposalNoRooms: Story = {
+  args: { url: splitUrl },
+  beforeEach: ({ msw }) => {
+    msw.use(...accommodationHandlers.termRoomProposal(makeTermRoomProposal("noRooms")))
+  },
+  play: async ({ canvas }) => {
+    const section = within(await canvas.findByRole("region", { name: "Návrh pokojů" }))
+    await expect(await section.findByText("Termín nemá dostupný pokoj")).toBeVisible()
+    const unplaced = within(await section.findByRole("region", { name: "Bez pokoje v návrhu" }))
+    await expect(unplaced.getByText("Tomáš Král")).toBeVisible()
+    await expect(unplaced.getAllByText("Termín nemá dostupný pokoj.")).toHaveLength(8)
+  },
+}
 
 /** The proposal failed: a retry, and the last finished proposal below. */
 export const ProposalFailed = proposalStory("failed", "Níže je poslední dokončený návrh.")
@@ -841,7 +913,7 @@ export const ProposeFailed: Story = {
     const section = within(await canvas.findByRole("region", { name: "Návrh pokojů" }))
     await user.click(await section.findByRole("button", { name: "Navrhnout pokoje" }))
     await showsText("Návrh pokojů se nepodařilo spustit")
-    await expect(section.getByText("Aktuální návrh")).toBeVisible()
+    await expect(section.getByText("Návrh připraven")).toBeVisible()
   },
 }
 

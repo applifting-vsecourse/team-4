@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
-import { OverviewCard } from "@/components/OverviewCard"
+import { czechCountForm, OverviewCard, OverviewMetric } from "@/components/OverviewCard"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -20,11 +20,24 @@ export function AccommodationOverviewCard({
   terms,
 }: AccommodationOverviewCardProps) {
   const { unplaced, isLoading, hasFailed } = usePlacedRegistrations(organizationId, eventId, terms)
+  const label =
+    isLoading || hasFailed
+      ? "potvrzených účastí bez pokoje"
+      : czechCountForm(unplaced ?? 0, {
+          one: "potvrzená účast bez pokoje",
+          few: "potvrzené účasti bez pokoje",
+          other: "potvrzených účastí bez pokoje",
+        })
 
   return (
     <OverviewCard
       title="Ubytování"
-      headline={isLoading ? <Skeleton className="h-8 w-16" /> : hasFailed ? "–" : unplaced}
+      headline={
+        <OverviewMetric
+          value={isLoading ? <Skeleton className="h-8 w-16" /> : hasFailed ? "–" : (unplaced ?? 0)}
+          label={label}
+        />
+      }
       action={
         <Button
           asChild
@@ -40,11 +53,13 @@ export function AccommodationOverviewCard({
         </Button>
       }
     >
-      <p className="text-muted-foreground">
-        {hasFailed
-          ? "Počet účastníků bez pokoje se nepodařilo načíst."
-          : "Potvrzených účastníků bez pokoje."}
-      </p>
+      {hasFailed ? (
+        <p className="text-muted-foreground">
+          Počet potvrzených účastí bez pokoje se nepodařilo načíst.
+        </p>
+      ) : (
+        <p className="text-muted-foreground">Součet za všechny termíny akce.</p>
+      )}
     </OverviewCard>
   )
 }

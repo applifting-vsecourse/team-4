@@ -55,13 +55,31 @@ export const PROPOSAL_STATUS_BADGE: Record<
     variant: "success" | "warning" | "secondary" | "outline" | "destructive-subtle"
   }
 > = {
-  current: { label: "Aktuální návrh", variant: "success" },
+  current: { label: "Návrh připraven", variant: "success" },
   applied: { label: "Použitý návrh", variant: "success" },
   stale: { label: "Neaktuální návrh", variant: "warning" },
   running: { label: "Navrhuje se", variant: "secondary" },
   failed: { label: "Návrh selhal", variant: "destructive-subtle" },
   timeout: { label: "Návrh nedoběhl", variant: "destructive-subtle" },
   none: { label: "Bez návrhu", variant: "outline" },
+}
+
+/** A short, correctly inflected summary of changes against saved placements. */
+export function proposalChangeSummary(
+  summary: Pick<RoomProposalLayout["summary"], "added" | "moved" | "removed">,
+): string | undefined {
+  const count = (n: number, one: string, few: string, many: string) =>
+    n === 1 ? `${n} ${one}` : n >= 2 && n <= 4 ? `${n} ${few}` : `${n} ${many}`
+  const parts = [
+    summary.added > 0
+      ? count(summary.added, "nové umístění", "nová umístění", "nových umístění")
+      : null,
+    summary.moved > 0 ? count(summary.moved, "přesun", "přesuny", "přesunů") : null,
+    summary.removed > 0
+      ? count(summary.removed, "odebrané umístění", "odebraná umístění", "odebraných umístění")
+      : null,
+  ].filter((part): part is string => part !== null)
+  return parts.length > 0 ? parts.join(" · ") : undefined
 }
 
 /** Why a confirmed person has no room (phase-2 spec §6). */

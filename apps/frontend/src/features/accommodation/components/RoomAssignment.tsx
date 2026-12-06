@@ -10,6 +10,7 @@ import {
 
 import { ActionTooltip } from "@/components/ActionTooltip"
 import { EmptyState } from "@/components/EmptyState"
+import { InfoTooltip } from "@/components/InfoTooltip"
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { PageSection } from "@/components/PageSection"
@@ -28,14 +29,15 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
-import "@/features/accommodation/components/room-assignment.css"
-
+import { RoomCardHeading } from "@/features/accommodation/components/RoomCardHeading"
 import { useShownLabels } from "@/features/accommodation/lib/attributeLabelsContext"
 import type {
   BoardPerson,
   BoardRoom,
   PlacementBoard,
 } from "@/features/accommodation/lib/placements"
+
+import "@/features/accommodation/components/room-assignment.css"
 
 export type RoomAssignmentProps = {
   /** The placements of the selected term; absent while they load or after a failed load. */
@@ -58,7 +60,7 @@ export type RoomAssignmentProps = {
 const SECTION_TITLE = "Uložené rozdělení"
 const DRAG_TYPE = "text/plain"
 /** More unplaced participants than this fold away, so the sections below stay in reach. */
-const UNPLACED_PREVIEW = 5
+const UNPLACED_PREVIEW = 7
 
 // Správa akce → Ubytování → Rozdělení do pokojů (F14-2): the confirmed
 // participants of the selected term, its rooms with their occupancy, and the
@@ -75,6 +77,7 @@ export function RoomAssignment({
   actions,
   notice,
 }: RoomAssignmentProps) {
+  const labels = useShownLabels()
   const content = (
     <>
       {notice}
@@ -92,47 +95,39 @@ export function RoomAssignment({
           <Skeleton className="h-64 lg:flex-1" />
         </LoadingBlock>
       ) : board.people.length === 0 ? (
-        <>
-          <RuleLabel hardAttribute={board.hardAttribute} />
-          <EmptyState
-            icon={IconUsers}
-            title="V termínu nejsou potvrzení účastníci"
-          />
-        </>
+        <EmptyState
+          icon={IconUsers}
+          title="V termínu nejsou potvrzení účastníci"
+        />
       ) : (
-        <>
-          <RuleLabel hardAttribute={board.hardAttribute} />
-          <Board
-            board={board}
-            isInert={isSwitching}
-            isSaving={isSaving}
-            onMove={onMove}
-            onLock={onLock}
-          />
-        </>
+        <Board
+          board={board}
+          isInert={isSwitching}
+          isSaving={isSaving}
+          onMove={onMove}
+          onLock={onLock}
+        />
       )}
     </>
   )
 
   return (
     <PageSection
-      title={SECTION_TITLE}
+      title={
+        <span className="inline-flex items-center gap-2">
+          {SECTION_TITLE}
+          <InfoTooltip
+            label="Informace o rozdělení pokojů"
+            text={`${board ? (board.hardAttribute ? `Rozdělení podle ${labels.attribute(board.hardAttribute).toLocaleLowerCase("cs")}.` : "Bez tvrdého pravidla. ") : ""}Účastníky přetáhněte do pokoje nebo do části Bez pokoje. Přesunout je můžete také přes nabídku Akce u každého účastníka.`}
+          />
+        </span>
+      }
+      headingLabel={SECTION_TITLE}
       isBusy={isSaving || isSwitching}
       actions={actions}
     >
       {content}
     </PageSection>
-  )
-}
-
-function RuleLabel({ hardAttribute }: { hardAttribute: string | null }) {
-  const labels = useShownLabels()
-  return (
-    <p className="mb-3 text-sm text-muted-foreground">
-      {hardAttribute
-        ? `Rozdělení podle ${labels.attribute(hardAttribute).toLocaleLowerCase("cs")}`
-        : "Bez tvrdého pravidla"}
-    </p>
   )
 }
 
@@ -221,7 +216,7 @@ function Board({ board, isInert, isSaving, onMove, onLock }: BoardProps) {
             count={board.unplaced.length}
             description={
               board.unplaced.length === 0
-                ? "Přetáhněte sem účastníka pro odebrání z pokoje."
+                ? "Přetažením sem odeberete účastníka z pokoje."
                 : undefined
             }
             onDrop={drop(null)}
@@ -276,6 +271,13 @@ function RoomRow({
   const [isOpen, setIsOpen] = useState(false)
   const [isOver, setIsOver] = useState(false)
   const isOverCapacity = room.people.length > room.baseBeds + room.extraBeds
+  const capacity = room.baseBeds + room.extraBeds
+  const freePlaces =
+    room.free === 1
+      ? "1 volné místo"
+      : room.free >= 2 && room.free <= 4
+        ? `${room.free} volná místa`
+        : `${room.free} volných míst`
 
   return (
     <li>
@@ -287,61 +289,49 @@ function RoomRow({
           aria-label={`Pokoj ${room.label}`}
           className={cn(
             "overflow-hidden rounded-lg border border-border bg-card",
-            isOver && "outline-2 outline-offset-2 outline-ring",
+            isOver && onDrop && "outline-2 outline-offset-2 outline-success",
+            isOver && !onDrop && "outline-2 outline-offset-2 outline-destructive",
           )}
-          onDragOver={
-            onDrop
-              ? (event) => {
-                  event.preventDefault()
-                  event.dataTransfer.dropEffect = "move"
-                  setIsOver(true)
-                }
-              : undefined
-          }
+          onDragOver={(event) => {
+            if (!event.dataTransfer.types.includes(DRAG_TYPE)) return
+            event.preventDefault()
+            event.dataTransfer.dropEffect = onDrop ? "move" : "none"
+            setIsOver(true)
+          }}
           onDragLeave={(event) => setIsOver(isStillOver(event))}
-          onDrop={
-            onDrop
-              ? (event) => {
-                  setIsOver(false)
-                  onDrop(event)
-                }
-              : undefined
-          }
+          onDrop={(event) => {
+            setIsOver(false)
+            if (onDrop) onDrop(event)
+            else if (event.dataTransfer.types.includes(DRAG_TYPE)) event.preventDefault()
+          }}
         >
-          <div className="flex min-w-0 items-center gap-2 bg-muted p-2 sm:gap-3 sm:px-4">
+          <div className="flex min-w-0 bg-card transition-colors hover:bg-accent/50">
             <CollapsibleTrigger asChild>
               <Button
                 type="button"
-                variant="ghost"
-                className="group h-auto min-h-10 min-w-0 flex-1 justify-start text-left whitespace-normal"
-                aria-label={`${room.label}, ${room.people.length} obsazeno, ${room.isAvailable ? (isOverCapacity ? "překročena kapacita" : `${room.free} volných míst`) : "nedostupný pokoj"}`}
+                variant="disclosureHeading"
+                size="disclosure"
+                className="group h-auto min-h-11 min-w-0 flex-1 items-center justify-start text-left whitespace-normal"
+                aria-label={`${room.label}, ${room.people.length} ze ${capacity}, ${room.isAvailable ? (isOverCapacity ? "překročena kapacita" : freePlaces) : "nedostupný pokoj"}`}
               >
-                <IconChevronDown
-                  aria-hidden
-                  className="shrink-0 text-muted-foreground transition-transform group-data-[state=closed]:-rotate-90 motion-reduce:transition-none"
-                />
-                <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <span className="min-w-0 font-semibold">{room.label}</span>
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1 font-normal">
-                    {room.isAvailable ? (
-                      <span
-                        className={cn(
-                          "text-sm",
-                          isOverCapacity ? "text-destructive" : "text-muted-foreground",
-                        )}
-                      >
-                        <span className="font-mono text-foreground tabular-nums">
-                          {room.people.length} / {room.baseBeds}
-                          {room.extraBeds > 0 ? ` + ${room.extraBeds}` : ""}
-                        </span>{" "}
-                        · {isOverCapacity ? "Překročena kapacita" : `volná místa ${room.free}`}
-                      </span>
-                    ) : (
-                      <span className="text-sm text-destructive">Nedostupný pokoj</span>
-                    )}
-                    <RoomFlags room={room} />
-                  </span>
-                </span>
+                <RoomCardHeading
+                  label={room.label}
+                  occupied={room.people.length}
+                  capacity={capacity}
+                  leading={
+                    <IconChevronDown
+                      aria-hidden
+                      className="shrink-0 text-muted-foreground transition-transform group-data-[state=closed]:-rotate-90 motion-reduce:transition-none"
+                    />
+                  }
+                >
+                  <RoomFlags room={room} />
+                  {!room.isAvailable ? (
+                    <span className="text-sm text-destructive">Nedostupný pokoj</span>
+                  ) : isOverCapacity ? (
+                    <span className="text-sm text-destructive">Překročena kapacita</span>
+                  ) : null}
+                </RoomCardHeading>
               </Button>
             </CollapsibleTrigger>
           </div>
@@ -377,11 +367,12 @@ function DropZone({ listId, title, count, description, onDrop, children, footer 
       aria-label={`${title} (${count})`}
       className={cn(
         "rounded-lg border border-dashed bg-card px-3",
-        isOver && "outline-2 outline-offset-2 outline-ring",
+        isOver && "outline-2 outline-offset-2 outline-success",
       )}
       onDragOver={
         onDrop
           ? (event) => {
+              if (!event.dataTransfer.types.includes(DRAG_TYPE)) return
               event.preventDefault()
               event.dataTransfer.dropEffect = "move"
               setIsOver(true)
@@ -398,9 +389,9 @@ function DropZone({ listId, title, count, description, onDrop, children, footer 
           : undefined
       }
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 py-1">
         <h3 className="font-medium">
-          {title} ({count})
+          {count === 0 ? "Všichni mají pokoj" : `${title} (${count})`}
         </h3>
         {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       </div>
@@ -409,12 +400,7 @@ function DropZone({ listId, title, count, description, onDrop, children, footer 
           data-drop-zone-list
           className="pb-2"
         >
-          <ul
-            id={listId}
-            className="space-y-1"
-          >
-            {children}
-          </ul>
+          <ul id={listId}>{children}</ul>
         </div>
       ) : null}
       {footer ? <div className="pb-2">{footer}</div> : null}
@@ -432,7 +418,7 @@ function RoomFlags({ room }: { room: BoardRoom }) {
   const hasExtraBed = room.warnings.includes("extra_bed")
   if (!isMixed && !hasExtraBed) return null
   return (
-    <span className="flex flex-wrap items-center justify-end gap-1">
+    <span className="flex flex-wrap items-center justify-start gap-1">
       {isMixed ? (
         room.confirmedWarnings.includes("mixed") ? (
           <Badge variant="secondary">Smíšený, výjimka</Badge>
@@ -474,7 +460,7 @@ function PersonItem({
       draggable={!isDisabled && isMovable}
       onDragStart={onDragStart}
       // Its own layer, so the dragged copy keeps the rounded shape without the page behind it.
-      className="flex transform-gpu items-center gap-2 rounded-md py-1 hover:bg-accent"
+      className="flex transform-gpu items-center gap-2 rounded-md hover:bg-accent"
     >
       <IconGripVertical
         aria-hidden

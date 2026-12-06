@@ -4,9 +4,10 @@ import { Link } from "@tanstack/react-router"
 import { ROUTES } from "@/app/routes"
 import { EmptyState } from "@/components/EmptyState"
 import { PageSection } from "@/components/PageSection"
+import { StatCard } from "@/components/StatCard"
+import { StatGrid } from "@/components/StatGrid"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -92,7 +93,12 @@ export function TermCapacityOverview({
 
   return (
     <PageSection
-      title="Pokoje"
+      title={
+        <span className="flex flex-wrap items-center gap-2">
+          <span>Pokoje</span>
+          <Badge variant="secondary">{term.dates}</Badge>
+        </span>
+      }
       actions={
         <Button
           variant="outline"
@@ -103,36 +109,34 @@ export function TermCapacityOverview({
         </Button>
       }
     >
-      {/* The term's totals in one compact row above its rooms, as in Platby; the table below gets the full width. */}
       <div className="space-y-4">
-        <Card padding="none">
-          <section
-            aria-label={`Souhrn termínu ${term.label}`}
-            className="@container space-y-2 p-3"
-          >
-            <p className="text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">{term.label}</span> · {term.dates}
-            </p>
-            <dl className="grid grid-cols-2 gap-2 @2xl:grid-cols-4">
-              <Stat
-                label="Základní lůžka"
-                value={term.beds}
-              />
-              <Stat
-                label="Přistýlky"
-                value={term.extraBeds}
-              />
-              <Stat
-                label="Kapacita termínu"
-                value={term.capacity}
-              />
-              <Stat
-                label="Potvrzení účastníci"
-                value={term.confirmed}
-              />
-            </dl>
-          </section>
-        </Card>
+        <section
+          aria-label="Souhrn kapacity vybraného termínu"
+          className="min-w-0"
+        >
+          <StatGrid maxColumns={4}>
+            <StatCard
+              label="Základní lůžka"
+              value={term.beds}
+              isZero={term.beds === 0}
+            />
+            <StatCard
+              label="Přistýlky"
+              value={term.extraBeds}
+              isZero={term.extraBeds === 0}
+            />
+            <StatCard
+              label="Kapacita termínu"
+              value={term.capacity}
+              isZero={term.capacity === 0}
+            />
+            <StatCard
+              label="Potvrzení účastníci"
+              value={term.confirmed}
+              isZero={term.confirmed === 0}
+            />
+          </StatGrid>
+        </section>
 
         <div>
           {term.rooms.length === 0 ? (
@@ -214,14 +218,5 @@ export function TermCapacityOverview({
         </div>
       </div>
     </PageSection>
-  )
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="min-w-0 rounded-md border p-2.5">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="mt-1 font-mono text-lg font-semibold tabular-nums">{value}</dd>
-    </div>
   )
 }

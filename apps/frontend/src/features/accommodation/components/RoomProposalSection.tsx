@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { IconCalendarX, IconEye, IconSettings, IconSparkles } from "@tabler/icons-react"
+import { IconCalendarX, IconEye, IconSparkles } from "@tabler/icons-react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
 import { EmptyState } from "@/components/EmptyState"
@@ -32,6 +32,7 @@ import {
   asApplied,
   hasApplyChanges,
   PROPOSAL_STATUS_BADGE,
+  proposalChangeSummary,
   toApplyChanges,
   toProposalLayout,
   type RoomProposalLayout,
@@ -183,6 +184,7 @@ function RoomProposalSectionContent({
   const proposed = shown?.layout ? toProposalLayout(shown.layout) : undefined
   // Applied and nothing changed since: the saved placements are its rooms.
   const layout = proposed && shown?.appliedAt ? asApplied(proposed) : proposed
+  const isShownStale = shown ? !shown.isCurrent && !shown.appliedAt : false
   const term = common.terms.find((t) => t.id === termId)
   const status = propose.isPending ? "running" : data.status
   const proposeError = propose.isError
@@ -192,15 +194,13 @@ function RoomProposalSectionContent({
   if (presentation === "summary") {
     return (
       <ProposalSummary
-        term={term ? `${term.label}, ${term.dates}` : undefined}
+        termLabel={term?.label}
+        termDates={term?.dates}
         mode={data.mode}
-        hardRule={
-          attribute
-            ? `Rozdělení podle ${attribute.toLocaleLowerCase("cs")}`
-            : "Bez tvrdého pravidla"
-        }
+        hardRule={attribute ? `Rozdělení podle ${attribute.toLocaleLowerCase("cs")}` : undefined}
         status={status}
         layout={layout}
+        isShownStale={isShownStale}
         proposedAt={shown ? formatPragueDateTime(shown.finishedAt) : undefined}
         scheduledAt={data.scheduledAt ? formatPragueDateTime(data.scheduledAt) : undefined}
         isSwitching={proposal.isPlaceholderData}
@@ -228,7 +228,7 @@ function RoomProposalSectionContent({
       status={status}
       layout={layout}
       proposedAt={shown ? formatPragueDateTime(shown.finishedAt) : undefined}
-      isShownStale={shown ? !shown.isCurrent && !shown.appliedAt : false}
+      isShownStale={isShownStale}
       hasApplyAction={Boolean(
         shown?.isCurrent && proposed && hasApplyChanges(toApplyChanges(proposed)),
       )}
@@ -258,11 +258,13 @@ function RoomProposalSectionContent({
 }
 
 function ProposalSummary({
-  term,
+  termLabel,
+  termDates,
   mode,
   hardRule,
   status = "none",
   layout,
+  isShownStale = false,
   proposedAt,
   scheduledAt,
   isLoading = false,
@@ -276,11 +278,13 @@ function ProposalSummary({
   organizationId,
   eventId,
 }: {
-  term?: string
+  termLabel?: string
+  termDates?: string
   mode?: "automatic" | "manual"
   hardRule?: string
   status?: RoomProposalStatus
   layout?: RoomProposalLayout
+  isShownStale?: boolean
   proposedAt?: string
   scheduledAt?: string
   isLoading?: boolean
@@ -297,6 +301,20 @@ function ProposalSummary({
   const [isRulesOpen, setIsRulesOpen] = useState(false)
   const badge = PROPOSAL_STATUS_BADGE[status]
   const canRetry = status === "stale" || status === "failed" || status === "timeout"
+  const isStaleView = status === "stale" || isShownStale
+  const summary = layout
+    ? status === "applied"
+      ? "Návrh už byl použit."
+      : isStaleView
+        ? "Podklady se od návrhu změnily."
+        : layout.isEmpty
+          ? "V termínu nejsou potvrzení účastníci."
+          : `Oproti uloženému rozdělení: ${proposalChangeSummary(layout.summary) ?? "beze změn"}.`
+    : scheduledAt
+      ? `Návrh se spustí ${scheduledAt}.`
+      : mode === "automatic"
+        ? "Návrh vznikne automaticky po změně podkladů."
+        : "Návrh zatím nevznikl."
 
   return (
     <PageSection title="Návrh pokojů">
@@ -311,50 +329,64 @@ function ProposalSummary({
         </LoadingBlock>
       ) : (
         <Card
+          padding="summary"
           inert={isSwitching}
           aria-busy={isSwitching}
         >
-          <CardContent>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                {term ? <p className="font-medium">{term}</p> : null}
-                <Badge variant={badge.variant}>{badge.label}</Badge>
-                <span className="text-sm text-muted-foreground">{hardRule}</span>
-                {layout ? (
-                  <span className="text-sm text-muted-foreground">
-                    {layout.summary.placed} umístění · {layout.summary.moved} přesunů
-                    {proposedAt ? ` · návrh z ${proposedAt}` : ""}
-                  </span>
-                ) : (
-                  <span className="text-sm text-muted-foreground">
-                    {scheduledAt
-                      ? `Návrh se spustí ${scheduledAt}.`
-                      : mode === "automatic"
-                        ? "Návrh vznikne automaticky po změně podkladů."
-                        : "Návrh zatím nevznikl."}
-                  </span>
-                )}
+          <CardContent padding="responsive">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {termLabel ? <p className="font-medium">{termLabel}</p> : null}
+                  {status !== "none" ? <Badge variant={badge.variant}>{badge.label}</Badge> : null}
+                </div>
+                {termDates ? <p className="text-sm text-muted-foreground">{termDates}</p> : null}
+                <p className="text-sm text-muted-foreground">{summary}</p>
+                {hardRule ? <p className="text-sm text-muted-foreground">{hardRule}</p> : null}
+                {layout && proposedAt ? (
+                  <p className="text-xs text-muted-foreground">Návrh vytvořen {proposedAt}</p>
+                ) : null}
               </div>
-              <div className="ml-auto flex flex-wrap justify-end gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => setIsRulesOpen(true)}
-                >
-                  <IconSettings aria-hidden="true" />
-                  Upravit pravidla
-                </Button>
-                {layout ? (
+              <div className="flex flex-wrap gap-2 sm:ml-auto sm:justify-end">
+                {layout && !isStaleView ? (
                   <Button
-                    variant="outline"
+                    variant="default"
                     onClick={onViewProposal}
                   >
                     <IconEye aria-hidden="true" />
                     Zobrazit návrh
                   </Button>
-                ) : null}
-                {!layout || canRetry || isRunning ? (
+                ) : (
                   <PendingButton
                     variant="default"
+                    isPending={isRunning}
+                    icon={<IconSparkles aria-hidden="true" />}
+                    onClick={onPropose}
+                  >
+                    {isRunning
+                      ? "Navrhuje se…"
+                      : isStaleView
+                        ? "Vytvořit nový návrh"
+                        : "Navrhnout pokoje"}
+                  </PendingButton>
+                )}
+                {layout && isStaleView ? (
+                  <Button
+                    variant="outline"
+                    onClick={onViewProposal}
+                  >
+                    Zobrazit starý návrh
+                  </Button>
+                ) : null}
+                <Button
+                  variant="disclosure"
+                  onClick={() => setIsRulesOpen(true)}
+                >
+                  Upravit pravidla
+                </Button>
+                {layout && !isStaleView && (canRetry || isRunning) ? (
+                  <PendingButton
+                    variant="outline"
                     isPending={isRunning}
                     icon={<IconSparkles aria-hidden="true" />}
                     onClick={onPropose}

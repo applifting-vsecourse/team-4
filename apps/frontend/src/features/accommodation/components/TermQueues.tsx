@@ -27,6 +27,8 @@ export type TermQueuesProps = {
   queues: TermQueue[]
   /** Unconfirmed people without an effective value (reason R). */
   manualCount: number
+  /** Show result counts only when the term has a result to display. */
+  hasProposal: boolean
 }
 
 const count = (value: number | undefined) => value ?? "—"
@@ -34,7 +36,7 @@ const count = (value: number | undefined) => value ?? "—"
 // Správa akce → Přihlášky → Vyhodnocení → vybraný termín → Fronty (F16-1):
 // totals per queue, no names; the people are in the order below. Design
 // only: every value is passed in.
-export function TermQueues({ queues, manualCount }: TermQueuesProps) {
+export function TermQueues({ queues, manualCount, hasProposal }: TermQueuesProps) {
   return (
     <Table>
       <TableHeader>
@@ -42,18 +44,34 @@ export function TermQueues({ queues, manualCount }: TermQueuesProps) {
           <TableHead>Fronta</TableHead>
           <TableHead className="text-right whitespace-normal">Čekají na rozhodnutí</TableHead>
           <TableHead className="text-right">Náhradníci</TableHead>
-          <TableHead className="text-right">Vhodní</TableHead>
-          <TableHead className="text-right">Neubytovatelní</TableHead>
+          {hasProposal ? (
+            <>
+              <TableHead className="text-right whitespace-normal">Navržení k přijetí</TableHead>
+              <TableHead className="text-right">Neubytovatelní</TableHead>
+            </>
+          ) : null}
         </TableRow>
       </TableHeader>
       <TableBody>
         {queues.map((queue) => (
           <TableRow key={queue.id}>
             <TableCell>{queue.label}</TableCell>
-            <TableCell className="text-right">{queue.pending}</TableCell>
-            <TableCell className="text-right">{queue.waitlisted}</TableCell>
-            <TableCell className="text-right">{count(queue.suitable)}</TableCell>
-            <TableCell className="text-right">{count(queue.unsuitable)}</TableCell>
+            <TableCell className="text-right">
+              <span className="font-mono tabular-nums">{queue.pending}</span>
+            </TableCell>
+            <TableCell className="text-right">
+              <span className="font-mono tabular-nums">{queue.waitlisted}</span>
+            </TableCell>
+            {hasProposal ? (
+              <>
+                <TableCell className="text-right">
+                  <span className="font-mono tabular-nums">{count(queue.suitable)}</span>
+                </TableCell>
+                <TableCell className="text-right">
+                  <span className="font-mono tabular-nums">{count(queue.unsuitable)}</span>
+                </TableCell>
+              </>
+            ) : null}
           </TableRow>
         ))}
         {manualCount > 0 ? (
@@ -61,9 +79,9 @@ export function TermQueues({ queues, manualCount }: TermQueuesProps) {
             <TableCell>Ruční určení</TableCell>
             <TableCell
               className="text-right"
-              colSpan={4}
+              colSpan={hasProposal ? 4 : 2}
             >
-              {manualCount}
+              <span className="font-mono tabular-nums">{manualCount}</span>
             </TableCell>
           </TableRow>
         ) : null}

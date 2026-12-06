@@ -51,12 +51,12 @@ describe("RoomProposalSection", () => {
     get.mockReturnValue(answer(makeTermRoomProposal("current")))
     renderSection()
 
-    const buk = (await screen.findByRole("cell", { name: "Chata Buk" })).closest("tr")!
+    const buk = await screen.findByRole("region", { name: "Pokoj Chata Buk" })
     expect(within(buk).getByText("Jan Dvořák")).toBeInTheDocument()
     expect(within(buk).getByText("3 / 3")).toBeInTheDocument()
     const unplaced = screen.getByRole("region", { name: "Bez pokoje v návrhu" })
     expect(within(unplaced).getByText("Tomáš Král")).toBeInTheDocument()
-    expect(screen.getByText("Aktuální návrh")).toBeInTheDocument()
+    expect(screen.getByText("Návrh připraven")).toBeInTheDocument()
     expect(get).toHaveBeenCalledWith(
       `organizations/org/events/event/accommodation/terms/${EVALUATED_TERM.id}/room-proposal`,
     )
@@ -82,7 +82,7 @@ describe("RoomProposalSection", () => {
 
     expect(await screen.findByText(/Návrh pokojů se nezdařil/)).toBeInTheDocument()
     expect(screen.getByText("Níže je poslední dokončený návrh.")).toBeInTheDocument()
-    expect(screen.getByRole("cell", { name: "Chata Buk" })).toBeInTheDocument()
+    expect(screen.getByRole("region", { name: "Pokoj Chata Buk" })).toBeInTheDocument()
   })
 
   it("says the last finished proposal is out of date when a later one failed", async () => {
@@ -92,6 +92,8 @@ describe("RoomProposalSection", () => {
     expect(
       await screen.findByText("Níže je poslední dokončený návrh; podklady se od něj změnily."),
     ).toBeInTheDocument()
+    expect(screen.queryByText("Nové umístění")).not.toBeInTheDocument()
+    expect(screen.queryByText(/Oproti uloženému rozdělení/)).not.toBeInTheDocument()
   })
 
   it("shows nothing usable after a timeout without an earlier proposal", async () => {
@@ -113,14 +115,17 @@ describe("RoomProposalSection", () => {
     ).toBeInTheDocument()
     const unplaced = screen.getByRole("region", { name: "Bez pokoje v návrhu" })
     expect(within(unplaced).queryByText("Eliška Malá")).not.toBeInTheDocument()
-    expect(within(unplaced).getByText("Přijde o pokoj Chata Buk")).toBeInTheDocument()
+    expect(within(unplaced).getByText("Odebrání z Chata Buk")).toBeInTheDocument()
   })
 
-  it("shows one message when the term has no available room", async () => {
+  it("shows unplaced participants and their reasons when the term has no room", async () => {
     get.mockReturnValue(answer(makeTermRoomProposal("noRooms")))
     renderSection()
 
     expect(await screen.findByText("Termín nemá dostupný pokoj")).toBeInTheDocument()
+    const unplaced = screen.getByRole("region", { name: "Bez pokoje v návrhu" })
+    expect(within(unplaced).getByText("Tomáš Král")).toBeInTheDocument()
+    expect(within(unplaced).getAllByText("Termín nemá dostupný pokoj.")).toHaveLength(8)
     expect(screen.queryByRole("table")).not.toBeInTheDocument()
   })
 
@@ -132,7 +137,7 @@ describe("RoomProposalSection", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Navrhnout pokoje" }))
 
     expect(await screen.findByText("Návrh pokojů se nepodařilo spustit")).toBeInTheDocument()
-    expect(screen.getByRole("cell", { name: "Chata Buk" })).toBeInTheDocument()
+    expect(screen.getByRole("region", { name: "Pokoj Chata Buk" })).toBeInTheDocument()
   })
 
   it("shows an empty state without confirmed participants", async () => {
@@ -148,7 +153,9 @@ describe("RoomProposalSection", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: /Zkusit znovu/ }))
 
-    await waitFor(() => expect(screen.getByRole("cell", { name: "Chata Buk" })).toBeInTheDocument())
+    await waitFor(() =>
+      expect(screen.getByRole("region", { name: "Pokoj Chata Buk" })).toBeInTheDocument(),
+    )
   })
 
   it("shows an empty state for an event without terms", () => {

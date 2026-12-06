@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { IconBed, IconLock, IconSparkles, IconUsers } from "@tabler/icons-react"
+import { IconBed, IconChevronDown, IconLock, IconSparkles, IconUsers } from "@tabler/icons-react"
 
 import { EmptyState } from "@/components/EmptyState"
 import { FormError } from "@/components/FormError"
@@ -9,7 +9,9 @@ import { Notice } from "@/components/Notice"
 import { PageSection } from "@/components/PageSection"
 import { PendingButton } from "@/components/PendingButton"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -21,10 +23,12 @@ import {
 } from "@/components/ui/table"
 
 import type { RoomProposalStatus } from "@/features/accommodation/api/roomProposalSchemas"
+import { RoomCardHeading } from "@/features/accommodation/components/RoomCardHeading"
 import type { EvaluationTerm } from "@/features/accommodation/components/TermEvaluation"
 import { useShownLabels } from "@/features/accommodation/lib/attributeLabelsContext"
 import {
   PROPOSAL_STATUS_BADGE,
+  proposalChangeSummary,
   unplacedReasonText,
   type ProposalPerson,
   type RoomProposalLayout,
@@ -64,76 +68,56 @@ export type RoomProposalProps = {
   onRetryLoad?: () => void
 }
 
-function count(n: number, one: string, few: string, many: string) {
-  if (n === 1) return `${n} ${one}`
-  if (n >= 2 && n <= 4) return `${n} ${few}`
-  return `${n} ${many}`
+function countWithCzechNoun(value: number, one: string, few: string, many: string) {
+  const noun = value === 1 ? one : value >= 2 && value <= 4 ? few : many
+  return `${value} ${noun}`
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div>
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="text-h3">{value}</dd>
-    </div>
-  )
-}
-
-function Summary({ layout }: { layout: RoomProposalLayout }) {
+function ProposalResultSummary({ layout }: { layout: RoomProposalLayout }) {
   const { summary } = layout
+  const parts = [
+    countWithCzechNoun(summary.placed, "ubytovaná osoba", "ubytované osoby", "ubytovaných osob"),
+    countWithCzechNoun(summary.unplaced, "osoba bez pokoje", "osoby bez pokoje", "osob bez pokoje"),
+    countWithCzechNoun(summary.rooms, "obsazený pokoj", "obsazené pokoje", "obsazených pokojů"),
+    countWithCzechNoun(summary.extraBeds, "přistýlka", "přistýlky", "přistýlek"),
+  ]
   return (
-    <Card>
-      <CardContent>
-        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Stat
-            label="Umístění"
-            value={summary.placed}
-          />
-          <Stat
-            label="Bez pokoje"
-            value={summary.unplaced}
-          />
-          <Stat
-            label="Obsazené pokoje"
-            value={summary.rooms}
-          />
-          <Stat
-            label="Přistýlky"
-            value={summary.extraBeds}
-          />
-        </dl>
-        <p className="mt-4 text-sm">
-          Oproti uloženému rozdělení:{" "}
-          {summary.added + summary.moved + summary.removed === 0
-            ? "beze změn"
-            : [
-                summary.added > 0
-                  ? count(summary.added, "nové umístění", "nová umístění", "nových umístění")
-                  : null,
-                summary.moved > 0 ? count(summary.moved, "přesun", "přesuny", "přesunů") : null,
-                summary.removed > 0
-                  ? count(summary.removed, "odebrání pokoje", "odebrání pokoje", "odebrání pokoje")
-                  : null,
-              ]
-                .filter(Boolean)
-                .join(", ")}
-        </p>
-      </CardContent>
-    </Card>
+    <p className="flex flex-wrap gap-x-2 gap-y-1 text-sm text-muted-foreground">
+      {parts.map((part, index) => (
+        <span key={part}>
+          {index > 0 ? <span aria-hidden="true">· </span> : null}
+          {part}
+        </span>
+      ))}
+    </p>
   )
 }
 
-function ChangeBadge({ person }: { person: ProposalPerson }) {
-  if (person.change === "new") return <Badge variant="success">Nové umístění</Badge>
+function PersonChange({ person, isPending }: { person: ProposalPerson; isPending: boolean }) {
+  if (!isPending) return null
+  if (person.change === "new") {
+    return <span className="text-sm text-muted-foreground">Nové umístění</span>
+  }
   if (person.change === "moved") {
-    return <Badge variant="warning">Přesun z {person.savedRoom}</Badge>
+    return (
+      <span className="text-sm text-muted-foreground">
+        {person.savedRoom ? `Z ${person.savedRoom}` : "Přesun"}
+      </span>
+    )
+  }
+  if (person.change === "removed") {
+    return (
+      <span className="text-sm text-muted-foreground">
+        {person.savedRoom ? `Odebrání z ${person.savedRoom}` : "Odebrání"}
+      </span>
+    )
   }
   return null
 }
 
 function PersonName({ person }: { person: ProposalPerson }) {
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="inline-flex min-w-0 items-center gap-1 break-words">
       {person.isLocked ? (
         <IconLock
           className="size-3.5 shrink-0"
@@ -160,72 +144,152 @@ function ValueBadge({ attribute, value }: { attribute: string | null; value: str
   )
 }
 
-function RoomsTable({
+function RoomCard({
+  room,
+  hardAttribute,
+  showWarning: shouldShowWarning = true,
+  showPendingChanges: shouldShowPendingChanges,
+}: {
+  room: RoomProposalLayout["rooms"][number]
+  hardAttribute: string | null
+  showWarning?: boolean
+  showPendingChanges: boolean
+}) {
+  return (
+    <li>
+      <section
+        aria-label={`Pokoj ${room.label}`}
+        className="overflow-hidden rounded-lg border border-border bg-card"
+      >
+        <div className="flex min-h-11 items-center px-3 py-2">
+          <RoomCardHeading
+            label={room.label}
+            occupied={room.people.length}
+            capacity={room.beds + room.extraBeds}
+          />
+        </div>
+        {shouldShowWarning && room.warning ? (
+          <p className="px-3 pb-2 text-sm text-muted-foreground">{WARNING_TEXT[room.warning]}</p>
+        ) : null}
+        {room.people.length > 0 ? (
+          <ul className="space-y-1 px-3 pb-3">
+            {room.people.map((person) => (
+              <li
+                key={person.id}
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 py-0.5"
+              >
+                <PersonName person={person} />
+                <ValueBadge
+                  attribute={hardAttribute}
+                  value={person.value}
+                />
+                <PersonChange
+                  person={person}
+                  isPending={shouldShowPendingChanges}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+    </li>
+  )
+}
+
+function OccupiedRooms({
+  layout,
+  hardAttribute,
+  showPendingChanges: shouldShowPendingChanges,
+}: {
+  layout: RoomProposalLayout
+  hardAttribute: string | null
+  showPendingChanges: boolean
+}) {
+  const rooms = layout.rooms.filter((room) => room.people.length > 0)
+  if (rooms.length === 0) return null
+  return (
+    <ul className="grid items-start gap-3 md:grid-cols-2">
+      {rooms.map((room) => (
+        <RoomCard
+          key={room.id}
+          room={room}
+          hardAttribute={hardAttribute}
+          showPendingChanges={shouldShowPendingChanges}
+        />
+      ))}
+    </ul>
+  )
+}
+
+function EmptyRooms({
   layout,
   hardAttribute,
 }: {
   layout: RoomProposalLayout
   hardAttribute: string | null
 }) {
+  const rooms = layout.rooms.filter((room) => room.people.length === 0)
+  const warned = rooms.filter((room) => room.warning)
+  if (rooms.length === 0) return null
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Pokoj</TableHead>
-          <TableHead className="text-right">Obsazeno</TableHead>
-          <TableHead>Účastníci</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {layout.rooms.map((room) => (
-          <TableRow key={room.id}>
-            <TableCell className="align-top whitespace-normal">{room.label}</TableCell>
-            <TableCell className="text-right align-top">
-              <span className="font-mono tabular-nums">
-                {room.people.length} / {room.beds}
-                {room.extraBeds > 0 ? ` + ${room.extraBeds}` : ""}
-              </span>
-            </TableCell>
-            <TableCell className="whitespace-normal">
-              {room.people.length === 0 ? (
-                <span className="text-muted-foreground">Volný</span>
-              ) : (
-                <ul className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  {room.people.map((person, index) => (
-                    <li
-                      key={person.id}
-                      className="inline-flex max-w-full items-center gap-1 whitespace-nowrap"
-                    >
-                      <PersonName person={person} />
-                      <ValueBadge
-                        attribute={hardAttribute}
-                        value={person.value}
-                      />
-                      <ChangeBadge person={person} />
-                      {index < room.people.length - 1 ? <span aria-hidden="true">,</span> : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {room.warning ? (
-                <p className="mt-1 text-sm text-muted-foreground">{WARNING_TEXT[room.warning]}</p>
-              ) : null}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <div className="space-y-2">
+      {warned.length > 0 ? (
+        <section aria-label="Upozornění prázdných pokojů">
+          <ul className="space-y-1 text-sm text-muted-foreground">
+            {warned.map((room) =>
+              room.warning ? (
+                <li key={room.id}>
+                  <span className="font-medium text-foreground">{room.label}:</span>{" "}
+                  {WARNING_TEXT[room.warning]}
+                </li>
+              ) : null,
+            )}
+          </ul>
+        </section>
+      ) : null}
+      <Collapsible>
+        <CollapsibleTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="group min-h-11 w-full justify-between text-left"
+          >
+            Volné pokoje ({rooms.length})
+            <IconChevronDown
+              aria-hidden
+              className="text-muted-foreground transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+            />
+          </Button>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <ul className="grid items-start gap-3 pt-2 md:grid-cols-2">
+            {rooms.map((room) => (
+              <RoomCard
+                key={room.id}
+                room={room}
+                hardAttribute={hardAttribute}
+                showWarning={false}
+                showPendingChanges={false}
+              />
+            ))}
+          </ul>
+        </CollapsibleContent>
+      </Collapsible>
+    </div>
   )
 }
 
-function UnplacedTable({
+function UnplacedList({
   layout,
   attribute,
   hardAttribute,
+  showPendingChanges: shouldShowPendingChanges,
 }: {
   layout: RoomProposalLayout
   attribute?: string | null
   hardAttribute: string | null
+  showPendingChanges: boolean
 }) {
   return (
     <section
@@ -238,35 +302,29 @@ function UnplacedTable({
       >
         Bez pokoje v návrhu
       </h3>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Účastník</TableHead>
-            <TableHead>Důvod</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {layout.unplaced.map((person) => (
-            <TableRow key={person.id}>
-              <TableCell className="whitespace-normal">
-                <div className="flex flex-wrap items-center gap-2">
-                  <PersonName person={person} />
-                  <ValueBadge
-                    attribute={hardAttribute}
-                    value={person.value}
-                  />
-                  {person.change === "removed" ? (
-                    <Badge variant="destructive-subtle">Přijde o pokoj {person.savedRoom}</Badge>
-                  ) : null}
-                </div>
-              </TableCell>
-              <TableCell className="whitespace-normal">
-                {unplacedReasonText(person.reason, attribute)}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <ul className="space-y-2">
+        {layout.unplaced.map((person) => (
+          <li
+            key={person.id}
+            className="space-y-1"
+          >
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <PersonName person={person} />
+              <ValueBadge
+                attribute={hardAttribute}
+                value={person.value}
+              />
+              <PersonChange
+                person={person}
+                isPending={shouldShowPendingChanges}
+              />
+            </div>
+            <p className="text-sm text-muted-foreground">
+              {unplacedReasonText(person.reason, attribute)}
+            </p>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
@@ -330,6 +388,7 @@ function StatusNotice({
   hasLayout,
   isShownStale,
 }: Pick<RoomProposalProps, "status" | "mode" | "isShownStale"> & { hasLayout: boolean }) {
+  const retryLabel = isShownStale ? "Vytvořit nový návrh" : "Navrhnout pokoje"
   switch (status) {
     case "applied":
       return (
@@ -349,20 +408,20 @@ function StatusNotice({
           title="Podklady se od návrhu změnily"
         >
           {mode === "automatic"
-            ? "Nový návrh vznikne automaticky; můžete ho vytvořit hned tlačítkem Navrhnout pokoje."
-            : "Vytvořte nový návrh tlačítkem Navrhnout pokoje."}
+            ? "Nový návrh vznikne automaticky; můžete ho vytvořit hned tlačítkem Vytvořit nový návrh."
+            : "Nový návrh spustíte tlačítkem Vytvořit nový návrh."}
         </Notice>
       )
     case "failed":
     case "timeout":
-      // "Navrhnout pokoje" above is the retry.
+      // The proposal action above is the retry.
       return (
         <Notice
           tone="error"
           title={
             status === "failed"
-              ? "Návrh pokojů se nezdařil. Zkuste to znovu tlačítkem Navrhnout pokoje."
-              : "Návrh pokojů nedoběhl v časovém limitu. Zkuste to znovu tlačítkem Navrhnout pokoje."
+              ? `Návrh pokojů se nezdařil. Zkuste to znovu tlačítkem ${retryLabel}.`
+              : `Návrh pokojů nedoběhl v časovém limitu. Zkuste to znovu tlačítkem ${retryLabel}.`
           }
         >
           {hasLayout
@@ -431,86 +490,101 @@ export function RoomProposal({
           onRetry={onRetryLoad}
         />
       ) : isLoading ? (
-        <LoadingBlock
-          label="Načítání návrhu pokojů"
-          className="mt-2"
-        >
+        <LoadingBlock label="Načítání návrhu pokojů">
           <Skeleton className="h-96 w-full" />
         </LoadingBlock>
       ) : (
         <div
-          className="mt-2 space-y-6"
+          className="space-y-4"
           inert={isSwitching}
           aria-busy={isSwitching}
         >
           <Card>
             <CardContent>
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-medium">
-                      {selectedTerm?.label}, {selectedTerm?.dates}
-                    </p>
-                    {status === "none" ? null : (
-                      <Badge variant={badge.variant}>{badge.label}</Badge>
-                    )}
+              <div className="space-y-3">
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-medium">
+                        {selectedTerm?.label}, {selectedTerm?.dates}
+                      </p>
+                      {status === "none" ? null : (
+                        <Badge variant={badge.variant}>{badge.label}</Badge>
+                      )}
+                    </div>
+                    {layout && !isShownStale && status !== "applied" ? (
+                      <p className="text-base font-semibold">
+                        {proposalChangeSummary(layout.summary) ?? "Beze změn"}
+                      </p>
+                    ) : null}
+                    {layout ? <ProposalResultSummary layout={layout} /> : null}
+                    {proposedAt ? (
+                      <p className="text-xs text-muted-foreground">Návrh vytvořen {proposedAt}</p>
+                    ) : null}
+                    {layout && shownHardAttribute ? (
+                      <p className="text-sm text-muted-foreground">
+                        {`Rozdělení podle ${labels.attribute(shownHardAttribute).toLocaleLowerCase("cs")}`}
+                      </p>
+                    ) : null}
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    {proposedAt ? `Návrh z ${proposedAt} · ` : ""}
-                    {mode === "automatic"
-                      ? "Automatický návrh zapnutý"
-                      : "Automatický návrh vypnutý"}
-                  </p>
-                  {layout ? (
-                    <p className="text-sm text-muted-foreground">
-                      {shownHardAttribute
-                        ? `Rozdělení podle ${labels.attribute(shownHardAttribute).toLocaleLowerCase("cs")}`
-                        : "Bez tvrdého pravidla"}
-                    </p>
-                  ) : null}
+                  <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
+                    <PendingButton
+                      variant={hasApplyAction && !isRunning ? "outline" : "default"}
+                      isPending={isRunning}
+                      icon={<IconSparkles />}
+                      onClick={onPropose}
+                    >
+                      {isRunning
+                        ? "Navrhuje se…"
+                        : isShownStale || status === "stale"
+                          ? "Vytvořit nový návrh"
+                          : "Navrhnout pokoje"}
+                    </PendingButton>
+                    {applyAction}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <PendingButton
-                    variant={hasApplyAction && !isRunning ? "outline" : "default"}
-                    isPending={isRunning}
-                    icon={<IconSparkles />}
-                    onClick={onPropose}
-                  >
-                    {isRunning ? "Navrhuje se…" : "Navrhnout pokoje"}
-                  </PendingButton>
-                  {applyAction}
-                </div>
+                <StatusNotice
+                  status={status}
+                  mode={mode}
+                  hasLayout={layout !== undefined}
+                  isShownStale={isShownStale}
+                />
+                {proposeError ? (
+                  <FormError
+                    title="Návrh pokojů se nepodařilo spustit"
+                    message={proposeError}
+                  />
+                ) : null}
               </div>
             </CardContent>
           </Card>
 
-          {proposeError ? (
-            <FormError
-              title="Návrh pokojů se nepodařilo spustit"
-              message={proposeError}
-            />
-          ) : null}
-
-          <StatusNotice
-            status={status}
-            mode={mode}
-            hasLayout={layout !== undefined}
-            isShownStale={isShownStale}
-          />
-
           {layout ? (
             layout.isEmpty ? (
-              <EmptyState
-                icon={IconUsers}
-                title="V termínu nejsou potvrzení účastníci"
-              />
+              <>
+                <EmptyState
+                  icon={IconUsers}
+                  title="V termínu nejsou potvrzení účastníci"
+                />
+                <EmptyRooms
+                  layout={layout}
+                  hardAttribute={shownHardAttribute}
+                />
+              </>
             ) : layout.rooms.length === 0 ? (
-              // Everyone has the reason N: one message instead of a row each.
               <>
                 <EmptyState
                   icon={IconBed}
                   title="Termín nemá dostupný pokoj"
                 />
+                {layout.unplaced.length > 0 ? (
+                  <UnplacedList
+                    layout={layout}
+                    attribute={shownAttributeLabel}
+                    hardAttribute={shownHardAttribute}
+                    showPendingChanges={status !== "applied" && !isShownStale}
+                  />
+                ) : null}
                 {layout.lockConflicts.length > 0 ? (
                   <LockConflicts
                     layout={layout}
@@ -529,18 +603,23 @@ export function RoomProposal({
                     všechna pravidla.
                   </Notice>
                 ) : null}
-                <Summary layout={layout} />
-                <RoomsTable
+                <OccupiedRooms
                   layout={layout}
                   hardAttribute={shownHardAttribute}
+                  showPendingChanges={status !== "applied" && !isShownStale}
                 />
                 {layout.unplaced.length > 0 ? (
-                  <UnplacedTable
+                  <UnplacedList
                     layout={layout}
                     attribute={shownAttributeLabel}
                     hardAttribute={shownHardAttribute}
+                    showPendingChanges={status !== "applied" && !isShownStale}
                   />
                 ) : null}
+                <EmptyRooms
+                  layout={layout}
+                  hardAttribute={shownHardAttribute}
+                />
                 {layout.lockConflicts.length > 0 ? (
                   <LockConflicts
                     layout={layout}

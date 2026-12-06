@@ -68,7 +68,7 @@ test("splitting rooms by gender from the room split changes eligibility and prop
   )
   const proposal = page.getByRole("region", { name: "Návrh pokojů" })
   await proposal.getByRole("button", { name: "Navrhnout pokoje" }).click()
-  await expect(proposal.getByText("Aktuální návrh", { exact: true })).toBeVisible({
+  await expect(proposal.getByText("Návrh připraven", { exact: true })).toBeVisible({
     timeout: 30_000,
   })
   await expect(page).toHaveURL(/view=proposal/)
@@ -89,8 +89,8 @@ test("splitting rooms by gender from the room split changes eligibility and prop
 
   // The previous proposal is stale; the new one keeps one gender in the room.
   await expect(proposal.getByText("Neaktuální návrh", { exact: true })).toBeVisible()
-  await proposal.getByRole("button", { name: "Navrhnout pokoje" }).click()
-  await expect(proposal.getByText("Aktuální návrh", { exact: true })).toBeVisible({
+  await proposal.getByRole("button", { name: "Vytvořit nový návrh" }).click()
+  await expect(proposal.getByText("Návrh připraven", { exact: true })).toBeVisible({
     timeout: 30_000,
   })
   await page.goto(

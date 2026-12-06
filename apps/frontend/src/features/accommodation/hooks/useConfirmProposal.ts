@@ -9,7 +9,7 @@ import {
 import { confirmedProposalSchema } from "@/features/accommodation/api/evaluationSchemas"
 
 /**
- * Potvrdit všechny vhodné (S3-02): confirms the suitable people of the proposal
+ * Potvrdit navržené (S3-02): confirms the suitable people of the proposal
  * the organizer saw, or nobody. The key is one per confirmation attempt, so a
  * double click or a retry after a lost response saves nothing twice; the
  * caller renews it for a new attempt. The event's evaluation reloads either

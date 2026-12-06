@@ -17,6 +17,9 @@ type ParticipantRoomPlacementsProps = {
   registrationId: string
   /** The confirmed terms of the registration as the detail shows them. */
   confirmedTermIds: readonly string[]
+  /** Render only this term inside the compact registration term list. */
+  termId?: string
+  compact?: boolean
 }
 
 // Moje přihlášky → Detail přihlášky → Ubytování (S4-02): the own room
@@ -26,36 +29,50 @@ type ParticipantRoomPlacementsProps = {
 export function ParticipantRoomPlacements({
   registrationId,
   confirmedTermIds,
+  termId,
+  compact: isCompact = false,
 }: ParticipantRoomPlacementsProps) {
   const query = useQuery(participantPlacementsQueryOptions(registrationId, confirmedTermIds))
+  const terms = query.data?.terms.filter((term) => !termId || term.termId === termId) ?? []
 
   return (
     <section
-      aria-labelledby="room-placements-heading"
-      className="space-y-3 border-t border-border pt-4"
+      aria-labelledby={isCompact ? undefined : "room-placements-heading"}
+      className={isCompact ? "min-w-0" : "space-y-3 border-t border-border pt-4"}
     >
-      <h3
-        id="room-placements-heading"
-        className="text-sm font-semibold"
-      >
-        Rozdělení pokojů
-      </h3>
+      {!isCompact ? (
+        <h3
+          id="room-placements-heading"
+          className="text-sm font-semibold"
+        >
+          Rozdělení pokojů
+        </h3>
+      ) : null}
       {query.isError ? (
-        <LoadError
-          title="Rozdělení pokojů se nepodařilo načíst"
-          onRetry={query.refetch}
-          isRetrying={query.isFetching}
-        />
+        isCompact && confirmedTermIds[0] !== termId ? (
+          <p className="text-sm text-muted-foreground">Údaje o ubytování nejsou dostupné.</p>
+        ) : (
+          <LoadError
+            title="Rozdělení pokojů se nepodařilo načíst"
+            onRetry={query.refetch}
+            isRetrying={query.isFetching}
+          />
+        )
       ) : !query.data ? (
-        <LoadingBlock label="Načítání rozdělení pokojů">
-          <Skeleton className="h-20 w-full" />
-        </LoadingBlock>
+        isCompact ? (
+          <Skeleton className="h-5 w-28" />
+        ) : (
+          <LoadingBlock label="Načítání rozdělení pokojů">
+            <Skeleton className="h-20 w-full" />
+          </LoadingBlock>
+        )
       ) : (
-        <div className="space-y-6">
-          {query.data.terms.map((term) => (
+        <div className={isCompact ? "space-y-2" : "space-y-6"}>
+          {terms.map((term) => (
             <TermPlacement
               key={term.termId}
               term={term}
+              compact={isCompact}
             />
           ))}
         </div>
@@ -64,9 +81,66 @@ export function ParticipantRoomPlacements({
   )
 }
 
-function TermPlacement({ term }: { term: ParticipantTermPlacement }) {
+function TermPlacement({
+  term,
+  compact: isCompact = false,
+}: {
+  term: ParticipantTermPlacement
+  compact?: boolean
+}) {
   const headingId = useId()
-  const wishesId = useId()
+
+  if (isCompact) {
+    return (
+      <div className="space-y-2 text-sm">
+        {term.isPublished ? (
+          <p className="wrap-break-word">
+            {term.room ? (
+              <>
+                Ubytování: <span className="font-medium">{term.room.label}</span>
+              </>
+            ) : (
+              "Pokoj zatím nepřiřazen"
+            )}
+          </p>
+        ) : (
+          <p className="text-muted-foreground">Rozdělení pokojů zatím není zveřejněné.</p>
+        )}
+        {term.isPublished && term.wishes.length > 0 ? (
+          <div className="space-y-1">
+            <h2
+              id={`${headingId}-wishes`}
+              className="text-sm font-semibold"
+            >
+              Stav přání pro tento termín
+            </h2>
+            <ul
+              aria-labelledby={`${headingId}-wishes`}
+              className="space-y-1"
+            >
+              {term.wishes.map((wish) => {
+                const badge = wishStateBadge(wish.state)
+                return (
+                  <li
+                    key={wish.registrationId}
+                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+                  >
+                    <span className="min-w-0 wrap-break-word">{wish.name}</span>
+                    <Badge variant={badge.variant}>{badge.label}</Badge>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ) : term.isPublished ? (
+          <p className="text-sm text-muted-foreground">
+            Pro tento termín nemáte žádné přání na spolubydlící.
+          </p>
+        ) : null}
+      </div>
+    )
+  }
+
   return (
     <section
       aria-labelledby={headingId}
@@ -101,7 +175,7 @@ function TermPlacement({ term }: { term: ParticipantTermPlacement }) {
           </DefinitionList>
           <div className="space-y-2">
             <h4
-              id={wishesId}
+              id={`${headingId}-wishes`}
               className="text-sm text-muted-foreground"
             >
               Přání na spolubydlící
@@ -110,7 +184,7 @@ function TermPlacement({ term }: { term: ParticipantTermPlacement }) {
               <p className="text-sm">Pro tento termín nemáte žádné přání na spolubydlící.</p>
             ) : (
               <ul
-                aria-labelledby={wishesId}
+                aria-labelledby={`${headingId}-wishes`}
                 className="space-y-2"
               >
                 {term.wishes.map((wish) => {

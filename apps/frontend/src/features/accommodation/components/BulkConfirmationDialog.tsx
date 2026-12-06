@@ -45,7 +45,7 @@ function participations(count: number) {
   return `${count} účastí`
 }
 
-// Správa akce → Přihlášky → Vyhodnocení → Potvrdit všechny vhodné (F14-1):
+// Správa akce → Přihlášky → Vyhodnocení → Potvrdit navržené (F14-1):
 // the one explicit confirmation of the term's proposal, with the people it
 // confirms. Every value is passed in; the handlers belong to the caller.
 export function BulkConfirmationDialog({
@@ -71,7 +71,7 @@ export function BulkConfirmationDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Potvrdit všechny vhodné</DialogTitle>
+          <DialogTitle>Potvrdit navržené</DialogTitle>
           <DialogDescription>{term}</DialogDescription>
         </DialogHeader>
 
