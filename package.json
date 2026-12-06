@@ -44,7 +44,10 @@
       "prisma",
       "sharp",
       "unrs-resolver"
-    ]
+    ],
+    "patchedDependencies": {
+      "@shadcn/lint@0.2.5": "patches/@shadcn__lint@0.2.5.patch"
+    }
   },
   "engines": {
     "node": ">=24"

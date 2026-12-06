@@ -94,6 +94,11 @@ overrides:
   brace-expansion@<1.1.21: ^1.1.21
   shell-quote@>=1.8.4 <1.11.0: ^1.11.0
 
+patchedDependencies:
+  '@shadcn/lint@0.2.5':
+    hash: d8047ffeee6877d1f044c7ba0b9a8ff5229b000aded723fae618ec3cae06d780
+    path: patches/@shadcn__lint@0.2.5.patch
+
 importers:
 
   .:
@@ -360,7 +365,7 @@ importers:
         version: 1.65.1
       '@shadcn/lint':
         specifier: catalog:lint
-        version: 0.2.5(@typescript-eslint/parser@8.74.0(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3))(eslint@10.15.0(jiti@2.7.0))
+        version: 0.2.5(patch_hash=d8047ffeee6877d1f044c7ba0b9a8ff5229b000aded723fae618ec3cae06d780)(@typescript-eslint/parser@8.74.0(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3))(eslint@10.15.0(jiti@2.7.0))
       '@storybook/addon-a11y':
         specifier: 10.6.9
         version: 10.6.9(storybook@10.6.9(@types/react@19.3.3)(prettier@3.10.1)(react@19.3.1))
@@ -11372,7 +11377,7 @@ snapshots:
       domhandler: 5.0.3
       selderee: 0.12.0
 
-  '@shadcn/lint@0.2.5(@typescript-eslint/parser@8.74.0(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3))(eslint@10.15.0(jiti@2.7.0))':
+  '@shadcn/lint@0.2.5(patch_hash=d8047ffeee6877d1f044c7ba0b9a8ff5229b000aded723fae618ec3cae06d780)(@typescript-eslint/parser@8.74.0(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3))(eslint@10.15.0(jiti@2.7.0))':
     dependencies:
       '@eslint/core': 0.17.0
       cn: 0.4.0
