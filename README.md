@@ -62,6 +62,11 @@ pnpm dev
 
 Stop servers with `Ctrl+C`; stop the database with `pnpm dev:down`.
 
+To add the Sprint Review 5 demo (3 organizations, 4 events, 43 registrations and
+12 photos) to an existing local database, run `pnpm demo:seed:s5`. It preserves
+other data and rehearsal edits. See the [seed guide](apps/backend/prisma/demo/sprint5/README.md#lokální-dev-databáze)
+for login details and prerequisites.
+
 ## Screen previews
 
 Storybook shows every screen with fixture data, without the backend: `pnpm storybook`, then open http://localhost:6006.
