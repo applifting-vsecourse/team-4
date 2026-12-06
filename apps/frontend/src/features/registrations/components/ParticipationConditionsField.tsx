@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { type Control } from "react-hook-form"
 
+import { RequiredMark } from "@/components/RequiredMark"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -8,7 +9,6 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/comp
 import { splitConditions } from "@/lib/conditions"
 
 import { type RegistrationFormValues } from "@/features/registrations/components/RegistrationForm"
-import { RequiredMark } from "@/features/registrations/components/RequiredMark"
 
 type ParticipationConditionsFieldProps = {
   control: Control<RegistrationFormValues>

@@ -70,59 +70,80 @@ export class RoommateWishesRepository {
           AND "participantAccountId" = ${accountId}::uuid
         FOR NO KEY UPDATE`;
       if (!locked) return null;
-      const { eventId } = locked;
-      const current = await this.read(tx, accountId, registrationId);
-      if (!current) return null;
-      const invalid = invalidWishes(
+      return this.replaceInTransaction(
+        tx,
+        accountId,
         registrationId,
         registrationIds,
-        new Set(current.candidates.map((c) => c.registrationId)),
-        new Set(current.wishes.map((w) => w.registrationId)),
+        locked.eventId,
       );
-      if (invalid) return { result: 'invalid', message: invalid };
-
-      await tx.roommateWish.deleteMany({
-        where: {
-          fromRegistrationId: registrationId,
-          toRegistrationId: { notIn: [...registrationIds] },
-        },
-      });
-      await tx.roommateWish.createMany({
-        data: registrationIds.map((toRegistrationId) => ({
-          eventId,
-          fromRegistrationId: registrationId,
-          toRegistrationId,
-        })),
-        skipDuplicates: true,
-      });
-      const before = new Set(current.wishes.map((w) => w.registrationId));
-      const after = new Set(registrationIds);
-      const changed = [
-        ...[...before].filter((id) => !after.has(id)),
-        ...[...after].filter((id) => !before.has(id)),
-      ];
-      if (changed.length > 0) {
-        const own = await confirmedTermsOf(tx, registrationId);
-        const shared = await tx.registrationTerm.findMany({
-          where: {
-            registrationId: { in: changed },
-            status: 'confirmed',
-            termId: { in: own },
-          },
-          select: { termId: true },
-          distinct: ['termId'],
-        });
-        await termLayoutChanged(
-          tx,
-          eventId,
-          shared.map((row) => row.termId),
-        );
-      }
-      return {
-        result: 'saved',
-        wishes: (await this.read(tx, accountId, registrationId))!,
-      };
     });
+  }
+
+  /** Reuses the same validation and room-layout invalidation in a larger save transaction. */
+  async replaceInTransaction(
+    tx: Prisma.TransactionClient,
+    accountId: string,
+    registrationId: string,
+    registrationIds: readonly string[],
+    eventId?: string,
+  ): Promise<WishesSave> {
+    const current = await this.read(tx, accountId, registrationId);
+    if (!current) return null;
+    const invalid = invalidWishes(
+      registrationId,
+      registrationIds,
+      new Set(current.candidates.map((c) => c.registrationId)),
+      new Set(current.wishes.map((w) => w.registrationId)),
+    );
+    if (invalid) return { result: 'invalid', message: invalid };
+    const owner = eventId
+      ? { eventId }
+      : await tx.registration.findUniqueOrThrow({
+          where: { id: registrationId },
+          select: { eventId: true },
+        });
+    await tx.roommateWish.deleteMany({
+      where: {
+        fromRegistrationId: registrationId,
+        toRegistrationId: { notIn: [...registrationIds] },
+      },
+    });
+    await tx.roommateWish.createMany({
+      data: registrationIds.map((toRegistrationId) => ({
+        eventId: owner.eventId,
+        fromRegistrationId: registrationId,
+        toRegistrationId,
+      })),
+      skipDuplicates: true,
+    });
+    const before = new Set(current.wishes.map((w) => w.registrationId));
+    const after = new Set(registrationIds);
+    const changed = [
+      ...[...before].filter((id) => !after.has(id)),
+      ...[...after].filter((id) => !before.has(id)),
+    ];
+    if (changed.length > 0) {
+      const own = await confirmedTermsOf(tx, registrationId);
+      const shared = await tx.registrationTerm.findMany({
+        where: {
+          registrationId: { in: changed },
+          status: 'confirmed',
+          termId: { in: own },
+        },
+        select: { termId: true },
+        distinct: ['termId'],
+      });
+      await termLayoutChanged(
+        tx,
+        owner.eventId,
+        shared.map((row) => row.termId),
+      );
+    }
+    return {
+      result: 'saved',
+      wishes: (await this.read(tx, accountId, registrationId))!,
+    };
   }
 
   /**

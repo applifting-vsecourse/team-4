@@ -244,6 +244,18 @@ export class ManagedChangeDto extends ChangeProposalDto {
 }
 
 export class SubmitChangeDto extends ChangeProposalDto {
+  @ApiPropertyOptional({
+    description:
+      'Roommate wishes confirmed together with the participant change.',
+    type: [String],
+    format: 'uuid',
+  })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsUUID('all', { each: true, message: 'Neplatný spolubydlící.' })
+  roommateRegistrationIds?: string[];
+
   @ApiProperty({
     description:
       'The registration version the proposal was made on; a newer one gives ' +
@@ -657,12 +669,12 @@ export class RegistrationChangeListDto {
 
 export class SubmittedChangeDto {
   @ApiProperty({
-    enum: ['applied', 'requested'],
+    enum: ['applied', 'requested', 'roommates_applied'],
     description:
       '`applied`: the change is made · `requested`: it waits for approval.',
   })
-  outcome!: 'applied' | 'requested';
+  outcome!: 'applied' | 'requested' | 'roommates_applied';
 
-  @ApiProperty({ type: RegistrationChangeDto })
-  change!: RegistrationChangeDto;
+  @ApiPropertyOptional({ type: RegistrationChangeDto })
+  change?: RegistrationChangeDto;
 }

@@ -11,6 +11,7 @@ import {
   type ChangeProposal,
   type SubmitChangeInput,
 } from "@/features/registrations/api/registrationChangeSchemas"
+import { roommateWishesKey } from "@/features/registrations/api/roommateWishQueryOptions"
 
 /**
  * Whose change it is: the participant's own (F35-2a) or the organizer's for
@@ -58,12 +59,17 @@ export function useSubmitChange(target: ChangeTarget) {
       return { outcome: "applied" as const, change }
     },
     onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey:
-          target.kind === "own"
-            ? participantRegistrationKeys.all()
-            : eventRegistrationKeys.event(target.organizationId, target.eventId),
-      }),
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey:
+            target.kind === "own"
+              ? participantRegistrationKeys.all()
+              : eventRegistrationKeys.event(target.organizationId, target.eventId),
+        }),
+        ...(target.kind === "own"
+          ? [queryClient.invalidateQueries({ queryKey: roommateWishesKey(target.registrationId) })]
+          : []),
+      ]),
   })
 }
 

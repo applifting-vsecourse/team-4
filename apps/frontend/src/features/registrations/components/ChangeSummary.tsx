@@ -34,8 +34,10 @@ export type ChangeSummaryProps = {
   values?: ChangedValue[]
   terms?: AffectedTerm[]
   money?: MoneyLine[]
-  /** The level of its section headings: 3 under a dialog title, 2 directly under the page. */
-  headingLevel?: 2 | 3
+  /** The level of its section headings below the dialog, page, or history entry. */
+  headingLevel?: 2 | 3 | 4
+  /** Reduced gaps when expanded inside the participant detail history. */
+  compact?: boolean
 }
 
 // Original and proposed registration side by side (F35-2a): changed personal
@@ -48,13 +50,14 @@ export function ChangeSummary({
   terms = [],
   money = [],
   headingLevel = 3,
+  compact: isCompact = false,
 }: ChangeSummaryProps) {
   return (
-    <div className="space-y-6">
+    <div className={isCompact ? "space-y-3" : "space-y-6"}>
       {values.length > 0 ? (
         <ComparisonTable
           headingLevel={headingLevel}
-          heading="Údaje"
+          heading={isCompact ? undefined : "Údaje"}
           firstColumn="Údaj"
         >
           {values.map((value) => (
@@ -65,12 +68,22 @@ export function ChangeSummary({
                 </span>
               </FirstCell>
               <SideCell side="Původně">
-                <span className="block wrap-break-word whitespace-pre-line max-sm:text-right">
+                <span
+                  className={cn(
+                    "block wrap-break-word whitespace-pre-line max-sm:text-right",
+                    isCompact && "text-muted-foreground",
+                  )}
+                >
                   {value.original}
                 </span>
               </SideCell>
               <SideCell side="Nově">
-                <span className="block font-medium wrap-break-word whitespace-pre-line max-sm:text-right">
+                <span
+                  className={cn(
+                    "block font-medium wrap-break-word whitespace-pre-line max-sm:text-right",
+                    isCompact && "text-foreground",
+                  )}
+                >
                   {value.proposed}
                 </span>
               </SideCell>
@@ -189,8 +202,8 @@ function TermStateBadge({ state }: { state: TermParticipation | null }) {
 }
 
 type ComparisonTableProps = {
-  heading: string
-  headingLevel: 2 | 3
+  heading?: string
+  headingLevel: 2 | 3 | 4
   firstColumn: string
   /** The compared columns hold amounts: header and values align to the right. */
   isNumeric?: boolean
@@ -204,10 +217,10 @@ function ComparisonTable({
   isNumeric,
   children,
 }: ComparisonTableProps) {
-  const Heading = headingLevel === 2 ? "h2" : "h3"
+  const Heading = headingLevel === 2 ? "h2" : headingLevel === 3 ? "h3" : "h4"
   return (
     <section className="space-y-2">
-      <Heading className="text-sm font-medium">{heading}</Heading>
+      {heading ? <Heading className="text-sm font-medium">{heading}</Heading> : null}
       <Table>
         {/* Narrow screens label each value in its row instead (StackedRow). */}
         <TableHeader className="max-sm:hidden">

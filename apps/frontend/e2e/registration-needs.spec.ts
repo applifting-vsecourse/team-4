@@ -29,6 +29,8 @@ test.afterAll(closeDb)
 const needsCard = (page: Page) =>
   page.locator("[data-slot=card]").filter({ hasText: "Doprava, strava a zdraví" })
 
+const openDetails = (page: Page) => page.getByRole("tab", { name: "Údaje přihlášky" }).click()
+
 /** Jana registers through the public form for both terms, with her needs. */
 async function registerWithNeeds(page: Page, event: OpenEvent) {
   const jana = newParticipant("Jana")
@@ -68,6 +70,7 @@ async function openOwnDetail(browser: Browser, email: string, eventName: string)
     .first()
     .click()
   await expect(participant.getByRole("heading", { name: eventName, level: 1 })).toBeVisible()
+  await openDetails(participant)
   return { participant, context }
 }
 
@@ -136,7 +139,7 @@ test("the participant changes the needs through the registration change", async 
   await visitorContext.close()
   const { participant, context } = await openOwnDetail(browser, jana.email, event.name)
 
-  await participant.getByRole("link", { name: "Spravovat přihlášku" }).click()
+  await participant.getByRole("link", { name: "Upravit přihlášku" }).click()
   await participant.getByRole("checkbox", { name: "Bez omezení" }).check()
   await expect(participant.getByRole("checkbox", { name: "Vegetariánská" })).not.toBeChecked()
   await expect(participant.getByLabel("Poznámka k dopravě tam")).toHaveValue(
@@ -157,12 +160,12 @@ test("the participant changes the needs through the registration change", async 
   await review.getByRole("button", { name: "Potvrdit změnu" }).click()
 
   await expect(participant.getByRole("heading", { name: event.name, level: 1 })).toBeVisible()
+  await openDetails(participant)
   const own = needsCard(participant)
   await expect(definition(own, "Strava")).toHaveText("Bez omezení")
   // An emptied health field is "Neuvedeno", not a confirmation of no limits.
   await expect(own.getByText("Neuvedeno")).toBeVisible()
-  const history = participant.getByRole("button", { name: "Původní a nové hodnoty" })
-  await history.click()
+  await participant.getByRole("tab", { name: "Historie" }).click()
   await expect(participant.getByRole("cell", { name: "Smazáno" })).toBeVisible()
   await expect(participant.getByText(HEALTH)).toHaveCount(0)
 

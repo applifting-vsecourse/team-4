@@ -137,10 +137,10 @@ export const registrationChangeListSchema = z.object({
   changes: z.array(registrationChangeSchema),
 })
 
-export const submittedChangeSchema = z.object({
-  outcome: z.enum(["applied", "requested"]),
-  change: registrationChangeSchema,
-})
+export const submittedChangeSchema = z.discriminatedUnion("outcome", [
+  z.object({ outcome: z.enum(["applied", "requested"]), change: registrationChangeSchema }),
+  z.object({ outcome: z.literal("roommates_applied") }),
+])
 
 /** What the participant proposes; a field left out stays as it is. */
 export type ChangeProposal = {
@@ -166,4 +166,6 @@ export type ChangeProposal = {
 export type SubmitChangeInput = ChangeProposal & {
   expectedVersion: number
   expectsApproval: boolean
+  /** Saved atomically with the participant's change, without organizer approval. */
+  roommateRegistrationIds?: string[]
 }

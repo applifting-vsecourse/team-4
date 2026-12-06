@@ -12,6 +12,7 @@ import {
   RegistrationChangesRepository,
   SubmitOutcome,
 } from '@/modules/registrations/repositories/registration-changes.repository';
+import { RoommateWishesRepository } from '@/modules/registrations/repositories/roommate-wishes.repository';
 import { ParticipantUpdateService } from '@/modules/registrations/services/participant-update.service';
 import {
   BadRequestException,
@@ -47,7 +48,15 @@ const ORGANIZER_PENDING = conflict(
 
 type Failure = Exclude<
   SubmitOutcome | DecisionOutcome | PreviewOutcome,
-  { kind: 'applied' | 'requested' | 'decided' | 'already_decided' | 'preview' }
+  {
+    kind:
+      | 'applied'
+      | 'requested'
+      | 'roommates_applied'
+      | 'decided'
+      | 'already_decided'
+      | 'preview';
+  }
 >;
 
 /** The fresh review that comes with a refusal, in the shape of the preview endpoint. */
@@ -101,6 +110,12 @@ const refuse = (outcome: Failure, version?: number): Error => {
         code: outcome.error.code,
         message: outcome.error.message,
       });
+    case 'roommate_invalid':
+      return new BadRequestException({
+        statusCode: 400,
+        code: 'roommate_invalid',
+        message: outcome.message,
+      });
   }
 };
 
@@ -109,6 +124,7 @@ export class RegistrationChangesService {
   constructor(
     private readonly repository: RegistrationChangesRepository,
     private readonly updates: ParticipantUpdateService,
+    private readonly roommates: RoommateWishesRepository,
   ) {}
 
   // ─── Participant ──────────────────────────────────────────────────────────
@@ -134,21 +150,44 @@ export class RegistrationChangesService {
       proposal: ChangeProposal;
       expectedVersion: number;
       expectsApproval: boolean;
+      roommateRegistrationIds?: readonly string[];
     },
-  ): Promise<{
-    outcome: 'applied' | 'requested';
-    change: RegistrationChangeModel;
-  }> {
+  ): Promise<
+    | {
+        outcome: 'applied' | 'requested';
+        change: RegistrationChangeModel;
+      }
+    | { outcome: 'roommates_applied' }
+  > {
     const outcome = await this.repository.submit(
       accountId,
       registrationId,
-      input,
+      {
+        ...input,
+        saveRoommates:
+          input.roommateRegistrationIds === undefined
+            ? undefined
+            : async (tx) => {
+                const saved = await this.roommates.replaceInTransaction(
+                  tx,
+                  accountId,
+                  registrationId,
+                  input.roommateRegistrationIds!,
+                );
+                if (!saved) return null;
+                return saved.result === 'saved'
+                  ? { result: 'saved' as const }
+                  : saved;
+              },
+      },
       new Date(),
     );
     if (outcome.kind === 'applied' || outcome.kind === 'requested') {
       this.updates.dispatch(registrationId);
       return { outcome: outcome.kind, change: outcome.change };
     }
+    if (outcome.kind === 'roommates_applied')
+      return { outcome: 'roommates_applied' };
     throw refuse(outcome, input.expectedVersion);
   }
 

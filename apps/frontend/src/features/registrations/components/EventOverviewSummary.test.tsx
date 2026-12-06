@@ -51,7 +51,6 @@ function renderSummary({
         accommodationCard={null}
         programmeCard={null}
         mealsCard={null}
-        settingsCard={null}
       />
     </QueryClientProvider>,
   )
@@ -69,19 +68,22 @@ describe("EventOverviewSummary", () => {
     expect(screen.queryByText("Přihlášky")).not.toBeInTheDocument()
   })
 
-  it("offers a retry when loading fails, without showing zeros", async () => {
+  it("offers a retry and keeps access to the workflow tab when loading fails", async () => {
     get.mockReturnValue({ json: () => Promise.reject(new Error("down")) })
     renderSummary()
     expect(await screen.findByText("Souhrn se nepodařilo načíst")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Zkusit znovu" })).toBeInTheDocument()
     expect(screen.queryByText("Přihlášky")).not.toBeInTheDocument()
+    expect(screen.getByText("Obsah tipů")).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "K vyřízení" })).toBeInTheDocument()
   })
 
-  it("keeps the tips in the Souhrn tab when loading fails", async () => {
+  it("keeps recommendations outside the workflow tab even when summary loading fails", async () => {
     get.mockReturnValue({ json: () => Promise.reject(new Error("down")) })
-    renderSummary()
-    expect(await screen.findByText("Souhrn se nepodařilo načíst")).toBeInTheDocument()
-    expect(screen.getByText("Obsah tipů")).toBeInTheDocument()
+    renderSummary({ tab: "todo" })
+    expect(await screen.findByText("Obsah tipů")).toBeInTheDocument()
+    expect(screen.getByText("Obsah tipů").closest('[role="tabpanel"]')).toBeNull()
+    expect(screen.queryByText("Souhrn se nepodařilo načíst")).not.toBeInTheDocument()
   })
 
   it("shows the failure in the Statistiky tab too, without charts", async () => {
@@ -91,7 +93,7 @@ describe("EventOverviewSummary", () => {
     expect(screen.queryByText("Vývoj přihlášek")).not.toBeInTheDocument()
   })
 
-  it("renders the section cards and tips in the Souhrn tab", async () => {
+  it("renders section cards in Souhrn with recommendations after the tab content", async () => {
     get.mockReturnValue({ json: () => Promise.resolve(ONE_REGISTRATION) })
     renderSummary()
     const tabs = screen.getByRole("tablist", { name: "Přehled akce" })
@@ -103,6 +105,12 @@ describe("EventOverviewSummary", () => {
     )
     expect(await screen.findByText("Přihlášky")).toBeInTheDocument()
     expect(screen.getByText("Obsah tipů")).toBeInTheDocument()
+    expect(screen.getByText("Obsah tipů").closest('[role="tabpanel"]')).toBeNull()
+    expect(
+      screen
+        .getByRole("tabpanel", { name: "Souhrn" })
+        .compareDocumentPosition(screen.getByText("Obsah tipů")) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
     expect(screen.queryByText("Vývoj přihlášek")).not.toBeInTheDocument()
   })
 
@@ -111,7 +119,7 @@ describe("EventOverviewSummary", () => {
     renderSummary({ tab: "statistics" })
     expect(await screen.findByText("Vývoj přihlášek")).toBeInTheDocument()
     expect(screen.queryByText("Přihlášky")).not.toBeInTheDocument()
-    expect(screen.queryByText("Obsah tipů")).not.toBeInTheDocument()
+    expect(screen.getByText("Obsah tipů")).toBeInTheDocument()
   })
 
   it("calls onTabChange when Statistiky is clicked", async () => {
@@ -133,9 +141,7 @@ describe("EventOverviewSummary", () => {
         ),
     })
     renderSummary()
-    expect(
-      await screen.findByText("Přijato 4 500 Kč z 9 000 Kč k úhradě.", { exact: false }),
-    ).toBeInTheDocument()
-    expect(screen.getByText("4 500 Kč")).toBeInTheDocument()
+    expect(await screen.findByText("zbývá doplatit")).toBeInTheDocument()
+    expect(await screen.findByText(/Zaplaceno 4 500 Kč z 9 000 Kč/)).toBeInTheDocument()
   })
 })

@@ -6,7 +6,7 @@ export type AnsweredQuestion = { questionId: string; question: string; option: s
 type QuestionAnswersListProps = {
   answers: AnsweredQuestion[]
   /** `grid` puts the answers side by side on a wide page, e.g. the organizer's detail. */
-  layout?: "inline" | "grid"
+  layout?: "inline" | "stacked" | "grid"
 }
 
 // The answers to the organizer's questions (#485) on a detail page: each

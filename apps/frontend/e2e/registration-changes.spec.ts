@@ -49,7 +49,10 @@ async function setUp(browser: Browser, organizerPage: Page) {
 }
 
 const termRow = (page: Page, label: string) =>
-  page.getByRole("listitem").filter({ hasText: new RegExp(`^${label}`) })
+  page
+    .getByRole("list", { name: "Termíny přihlášky" })
+    .getByRole("listitem")
+    .filter({ hasText: new RegExp(`^${label}`) })
 
 async function openOrganizerRequest(page: Page, event: OpenEvent, registrationId: string) {
   await page.goto(
@@ -69,7 +72,7 @@ test("replacing a term outside the approval threshold is made at once", async ({
 }) => {
   const { event, participant, context } = await setUp(browser, page)
 
-  await participant.getByRole("link", { name: "Spravovat přihlášku" }).click()
+  await participant.getByRole("link", { name: "Upravit přihlášku" }).click()
   await participant.getByRole("checkbox", { name: /^Turnus 2/ }).uncheck()
   await participant.getByRole("checkbox", { name: /^Turnus 3/ }).check()
   await participant.getByRole("button", { name: "Zkontrolovat změny" }).click()
@@ -91,7 +94,8 @@ test("replacing a term outside the approval threshold is made at once", async ({
   await expect(termRow(participant, "Turnus 2")).toContainText("Odhlášeno")
   await expect(termRow(participant, "Turnus 3")).toContainText("Čeká na rozhodnutí organizátora")
   await expect(termRow(participant, "Turnus 1")).toContainText("Potvrzeno")
-  await expect(participant.getByText("Historie změn")).toBeVisible()
+  await participant.getByRole("tab", { name: "Historie" }).click()
+  await expect(participant.getByText(/^Historie změn/)).toBeVisible()
   await context.close()
 })
 
@@ -101,7 +105,7 @@ test("a term is added next to the held ones without losing them (F35-2c)", async
 }) => {
   const { event, participant, context } = await setUp(browser, page)
 
-  await participant.getByRole("link", { name: "Spravovat přihlášku" }).click()
+  await participant.getByRole("link", { name: "Upravit přihlášku" }).click()
   await expect(participant.getByRole("checkbox", { name: /^Turnus 1/ })).toBeChecked()
   await expect(participant.getByRole("checkbox", { name: /^Turnus 2/ })).toBeChecked()
   await participant.getByRole("checkbox", { name: /^Turnus 3/ }).check()
@@ -128,7 +132,7 @@ test("a term is added next to the held ones without losing them (F35-2c)", async
   await expect(termRow(participant, "Turnus 3")).toBeVisible()
 
   // Every term of the event is held now: nothing more can be added.
-  await participant.getByRole("link", { name: "Spravovat přihlášku" }).click()
+  await participant.getByRole("link", { name: "Upravit přihlášku" }).click()
   await expect(participant.getByText(/Další termín není k dispozici/)).toBeVisible()
   await context.close()
 })
@@ -136,7 +140,7 @@ test("a term is added next to the held ones without losing them (F35-2c)", async
 test("unticking a held term cancels only that term (F35-2c)", async ({ page, browser }) => {
   const { event, participant, context } = await setUp(browser, page)
 
-  await participant.getByRole("link", { name: "Spravovat přihlášku" }).click()
+  await participant.getByRole("link", { name: "Upravit přihlášku" }).click()
   await participant.getByRole("checkbox", { name: /^Turnus 2/ }).uncheck()
   await expect(
     participant.getByRole("status").filter({ hasText: "Odhlášení z termínu Turnus 2" }),
@@ -160,7 +164,7 @@ test("a change inside the threshold waits for the organizer, who approves it", a
 }) => {
   const { event, registration, participant, context } = await setUp(browser, page)
 
-  await participant.getByRole("link", { name: "Spravovat přihlášku" }).click()
+  await participant.getByRole("link", { name: "Upravit přihlášku" }).click()
   await participant.getByLabel("Telefon").fill("+420 731 987 654")
   await participant.getByRole("button", { name: "Zkontrolovat změny" }).click()
   const review = participant.getByRole("dialog", { name: "Kontrola změn přihlášky" })
@@ -169,7 +173,7 @@ test("a change inside the threshold waits for the organizer, who approves it", a
 
   await expect(participant.getByText("Čeká na schválení", { exact: true })).toBeVisible()
   // Form changes stay blocked, while management remains available for wishes.
-  await expect(participant.getByRole("link", { name: "Spravovat přihlášku" })).toBeVisible()
+  await expect(participant.getByRole("link", { name: "Upravit přihlášku" })).toBeVisible()
 
   await openOrganizerRequest(page, event, registration.id)
   await expect(page.getByText("+420731987654")).toBeVisible()
@@ -181,7 +185,7 @@ test("a change inside the threshold waits for the organizer, who approves it", a
 
   await participant.reload()
   await expect(participant.getByText("Schváleno").first()).toBeVisible()
-  await expect(participant.getByRole("link", { name: "Spravovat přihlášku" })).toBeVisible()
+  await expect(participant.getByRole("link", { name: "Upravit přihlášku" })).toBeVisible()
   await context.close()
 })
 

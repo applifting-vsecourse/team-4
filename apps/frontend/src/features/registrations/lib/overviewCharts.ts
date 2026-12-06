@@ -89,7 +89,7 @@ export type FunnelStage = {
   count: number
 }
 
-/** Where the registrations stand: asked, confirmed, paid and placed in a room. */
+/** Counts of active registrations matching each status filter, not steps in a funnel. */
 export function funnelStages(
   allRegistrations: RegistrationSummary[],
   placedCount: number | undefined,
@@ -102,12 +102,22 @@ export function funnelStages(
   // is the list the stage opens.
   const paid = confirmed.filter((registration) => registration.paymentState === "paid")
   return [
-    { key: "registered", label: "Přihlášeno", count: registrations.length },
-    { key: "confirmed", label: "Potvrzeno", count: confirmed.length },
-    { key: "paid", label: "Zaplaceno", count: paid.length },
+    { key: "registered", label: "Aktivní přihlášky", count: registrations.length },
+    { key: "confirmed", label: "Přihlášky s potvrzenou účastí", count: confirmed.length },
+    {
+      key: "paid",
+      label: "Přihlášky se stavem platby „Zaplaceno“",
+      count: paid.length,
+    },
     ...(placedCount === undefined
       ? []
-      : [{ key: "placed" as const, label: "Ubytováno", count: placedCount }]),
+      : [
+          {
+            key: "placed" as const,
+            label: "Přihlášky s pokojem v alespoň jednom termínu",
+            count: placedCount,
+          },
+        ]),
   ]
 }
 

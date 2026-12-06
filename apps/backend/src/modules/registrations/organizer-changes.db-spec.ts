@@ -7,6 +7,7 @@ import { ParticipantRegistrationsController } from '@/modules/registrations/cont
 import { RegistrationChangesController } from '@/modules/registrations/controllers/registration-changes.controller';
 import { ParticipantRegistrationsRepository } from '@/modules/registrations/repositories/participant-registrations.repository';
 import { RegistrationChangesRepository } from '@/modules/registrations/repositories/registration-changes.repository';
+import { RoommateWishesRepository } from '@/modules/registrations/repositories/roommate-wishes.repository';
 import { ParticipantRegistrationsService } from '@/modules/registrations/services/participant-registrations.service';
 import { RegistrationChangesService } from '@/modules/registrations/services/registration-changes.service';
 import { Mailbox, updateProviders } from '@/testing/confirmation-mail';
@@ -95,6 +96,7 @@ beforeAll(async () => {
       ParticipantRegistrationsRepository,
       RegistrationChangesService,
       RegistrationChangesRepository,
+      RoommateWishesRepository,
       ...updateProviders(new Mailbox()),
     ],
   }).compile();

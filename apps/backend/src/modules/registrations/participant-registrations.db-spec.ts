@@ -11,6 +11,7 @@ import { ParticipantRegistrationsController } from '@/modules/registrations/cont
 import { ParticipantRegistrationsRepository } from '@/modules/registrations/repositories/participant-registrations.repository';
 import { ParticipantUpdatesRepository } from '@/modules/registrations/repositories/participant-updates.repository';
 import { RegistrationChangesRepository } from '@/modules/registrations/repositories/registration-changes.repository';
+import { RoommateWishesRepository } from '@/modules/registrations/repositories/roommate-wishes.repository';
 import { ParticipantRegistrationsService } from '@/modules/registrations/services/participant-registrations.service';
 import { ParticipantUpdateService } from '@/modules/registrations/services/participant-update.service';
 import { RegistrationChangesService } from '@/modules/registrations/services/registration-changes.service';
@@ -58,6 +59,7 @@ beforeAll(async () => {
       ParticipantRegistrationsRepository,
       RegistrationChangesService,
       RegistrationChangesRepository,
+      RoommateWishesRepository,
       ParticipantUpdateService,
       ParticipantUpdatesRepository,
       {

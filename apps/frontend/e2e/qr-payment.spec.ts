@@ -1,7 +1,7 @@
 import { expect, test, type Browser } from "@playwright/test"
 
 import { API_URL, newParticipant, register, setUpEvent } from "./support/api"
-import { closeDb, createMagicLink, decideTerms, paymentToken } from "./support/db"
+import { closeDb, createMagicLink, decideTerms, paymentToken, variableSymbolOf } from "./support/db"
 import { chooseTransport, definition, sendRegistration, toRegistrationStep } from "./support/ui"
 
 // F21-1: a participant pays part, then the rest, through the QR link; the
@@ -25,8 +25,17 @@ test("a participant pays through the QR link in two parts", async ({ browser, pa
   // Own detail shows the QR and the link while a debt remains.
   await page.goto(`/my-registrations/verify?token=${await createMagicLink(jana.email)}`)
   await page.getByRole("link", { name: `Detail přihlášky ${event.name}` }).click()
-  await expect(page.getByRole("img", { name: "QR kód s odkazem na platbu" })).toBeVisible()
-  const link = (await page.getByText(/\/platba\/[0-9a-f]{64}$/).textContent())!.trim()
+  await expect(definition(page, "Číslo účtu")).toHaveText("2000145399/0800")
+  await expect(definition(page, "Variabilní symbol")).toHaveText(
+    await variableSymbolOf(registration.id),
+  )
+  await expect(
+    page.getByRole("img", { name: "QR kód pro otevření webové platební stránky v telefonu" }),
+  ).toBeVisible()
+  const link = (await page
+    .getByRole("link", { name: "Otevřít platbu" })
+    .first()
+    .getAttribute("href"))!
   const path = new URL(link).pathname
 
   // The link works without any session, and opening it pays nothing.
@@ -66,9 +75,13 @@ test("a participant pays through the QR link in two parts", async ({ browser, pa
 
   // The participant sees both payments marked, and no QR any more.
   await page.reload()
+  await expect(page.getByRole("button", { name: "Přijaté platby" })).toBeVisible()
+  await page.getByRole("button", { name: "Přijaté platby" }).click()
   await expect(page.getByText("QR platba")).toHaveCount(2)
-  await expect(page.getByRole("img", { name: "QR kód s odkazem na platbu" })).toHaveCount(0)
-  await expect(definition(page, "Zbývá zaplatit")).toHaveText("0 Kč")
+  await expect(
+    page.getByRole("img", { name: "QR kód pro otevření webové platební stránky v telefonu" }),
+  ).toHaveCount(0)
+  await expect(page.getByText("Vše zaplaceno")).toBeVisible()
 
   // The organizer reads the same amounts, marked as QR payments.
   const detail = await organizer.get(
@@ -113,13 +126,20 @@ test("a new registration offers the QR link only once a term is confirmed", asyn
 
   await page.goto(`/my-registrations/verify?token=${await createMagicLink(email)}`)
   await page.getByRole("link", { name: `Detail přihlášky ${event.name}` }).click()
-  await expect(page).toHaveURL(/\/my-registrations\/[0-9a-f-]{36}$/)
-  await expect(page.getByRole("img", { name: "QR kód s odkazem na platbu" })).toHaveCount(0)
+  await expect(page).toHaveURL(/\/my-registrations\/[0-9a-f-]{36}\?tab=stay$/)
+  await expect(
+    page.getByRole("img", { name: "QR kód pro otevření webové platební stránky v telefonu" }),
+  ).toHaveCount(0)
   const registrationId = new URL(page.url()).pathname.split("/").pop()!
   await decideTerms(registrationId, "confirmed")
   await page.reload()
-  await expect(page.getByRole("img", { name: "QR kód s odkazem na platbu" })).toBeVisible()
-  const link = (await page.getByText(/\/platba\/[0-9a-f]{64}$/).textContent())!.trim()
+  await expect(
+    page.getByRole("img", { name: "QR kód pro otevření webové platební stránky v telefonu" }),
+  ).toBeVisible()
+  const link = (await page
+    .getByRole("link", { name: "Otevřít platbu" })
+    .first()
+    .getAttribute("href"))!
 
   // The link opens without any session and pays only this registration.
   const visitorContext = await browser.newContext()

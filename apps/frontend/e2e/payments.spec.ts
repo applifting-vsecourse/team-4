@@ -46,6 +46,13 @@ test("an overpayment shows as Přeplatek in the detail and, without a reload, in
   const balance = page
     .getByRole("region", { name: "Tabulka sald přihlášek" })
     .getByRole("row", { name: new RegExp(anna.firstName) })
+  const summary = page.getByRole("region", { name: "Souhrn plateb celé akce" })
+  await summary.getByRole("button", { name: "Zobrazit k doplacení" }).click()
+  await expect(page).toHaveURL(/status=owing/)
+  await expect(page.getByRole("combobox", { name: "Stav platby" })).toHaveText("K doplacení")
+  const balances = page.getByRole("region", { name: "Tabulka sald přihlášek" })
+  await expect(balances.getByRole("columnheader", { name: "K úhradě celkem" })).toBeVisible()
+  await expect(balances.getByRole("columnheader", { name: "Zbývá zaplatit" })).toBeVisible()
   await expect(balance).toContainText("K doplacení")
   await page.getByRole("tab", { name: "Přijaté platby" }).click()
   await expect(page.getByText("Zatím žádné přijaté platby")).toBeVisible()
@@ -66,7 +73,7 @@ test("an overpayment shows as Přeplatek in the detail and, without a reload, in
     .getByRole("navigation", { name: "Navigace organizace a akce" })
     .getByRole("link", { name: "Platby" })
     .click()
-  await expect(balance).toHaveText(/[-−]\s*200\s*Kč$/)
+  await expect(balance).toHaveText(/Přeplatek\s+200\s*Kč$/)
   await page.getByRole("tab", { name: "Přijaté platby" }).click()
   const payments = page.getByRole("region", { name: "Tabulka přijatých plateb" })
   await expect(payments.getByRole("row", { name: new RegExp(anna.firstName) })).toContainText(

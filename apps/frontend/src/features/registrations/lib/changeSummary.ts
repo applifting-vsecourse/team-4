@@ -200,10 +200,46 @@ export function describeAuthor(change: Pick<RegistrationChange, "author">) {
 
 /** One entry of Historie změn: what, who, when, and the original and new values. */
 export function historyEntryOf(change: RegistrationChange) {
+  const changedTerms = change.summary.terms.filter((term) => term.original !== term.proposed)
+  const participantHealthOnly =
+    change.summary.health !== null &&
+    change.summary.values.length === 0 &&
+    change.summary.answers.length === 0 &&
+    change.summary.needs === null &&
+    changedTerms.length === 0
+      ? change.summary.health
+      : null
+  const event =
+    participantHealthOnly === null
+      ? describeKinds(change.kinds)
+      : participantHealthOnly === "cleared"
+        ? "Smazání zdravotních omezení"
+        : "Úprava zdravotních omezení"
+  const outcome = {
+    pending: "Odesláno k schválení",
+    applied: "Provedeno",
+    approved: "Schváleno",
+    rejected: "Zamítnuto",
+  }[change.status]
+  const affectedTerms =
+    changedTerms.length > 0
+      ? describeTerms({
+          kinds: change.kinds,
+          summary: { ...change.summary, terms: changedTerms },
+        })
+      : undefined
+
   return {
     id: change.id,
     at: formatChangeTime(change.decidedAt ?? change.createdAt),
+    submittedAt:
+      change.status === "approved" || change.status === "rejected"
+        ? formatChangeTime(change.createdAt)
+        : undefined,
     text: describeHistoryEntry(change),
+    event,
+    outcome,
+    affectedTerms,
     author: describeAuthor(change),
     summary: toSummaryProps(change.summary),
   }

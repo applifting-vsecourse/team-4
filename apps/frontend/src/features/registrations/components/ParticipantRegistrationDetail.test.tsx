@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { type ParticipantRegistrationDetail as DetailData } from "@/features/registrations/api/participantRegistrationSchemas"
@@ -115,6 +115,9 @@ function renderDetail() {
       <ParticipantRegistrationDetail
         registrationId={REGISTRATION.id}
         sessionEnded={<p>Přihlášení vypršelo.</p>}
+        activeTab="stay"
+        onTabChange={vi.fn()}
+        onProgrammeTermChange={vi.fn()}
       />
     </QueryClientProvider>,
   )
@@ -125,7 +128,7 @@ beforeEach(() => {
 })
 
 describe("ParticipantRegistrationDetail", () => {
-  it("shows the event, terms, payment summary with instructions and the payment history", async () => {
+  it("shows the event, terms, a compact payment card and its subordinate payment history", async () => {
     serve(respondWith(REGISTRATION))
     renderDetail()
 
@@ -137,30 +140,34 @@ describe("ParticipantRegistrationDetail", () => {
     expect(screen.getByText("Potvrzeno")).toBeInTheDocument()
     expect(screen.getByText("Náhradník")).toBeInTheDocument()
 
+    const payment = screen.getByRole("complementary", { name: "Platba" })
+    expect(payment).toHaveTextContent("Zbývá zaplatit")
+    expect(payment).toHaveTextContent("2 500 Kč")
+    expect(payment).toHaveTextContent("Zaplaceno 2 000 Kč z 4 500 Kč za potvrzené termíny.")
+    expect(within(payment).getByRole("link", { name: "Otevřít platbu" })).toBeInTheDocument()
+    expect(within(payment).queryByText("K doplacení")).not.toBeInTheDocument()
+    expect(screen.queryByText("9 000 Kč")).not.toBeInTheDocument()
+
     const value = (label: string) =>
-      plain(screen.getByText(label, { selector: "dt" }).nextElementSibling?.textContent)
-    // Only the confirmed term counts; the waitlisted 4 500 Kč is not owed (S5-02).
-    expect(screen.queryByText("Cena celkem", { selector: "dt" })).not.toBeInTheDocument()
-    expect(value("Cena potvrzených termínů")).toBe("4 500 Kč")
-    expect(value("Zaplaceno")).toBe("2 000 Kč")
-    expect(value("Zbývá zaplatit")).toBe("2 500 Kč")
-    // The short status under the header offers the way to the payment details.
-    const status = screen.getByRole("region", { name: "Stav platby" })
-    expect(within(status).getByText("Zbývá zaplatit")).toBeInTheDocument()
-    expect(within(status).getByText("2 500 Kč")).toBeInTheDocument()
-    expect(within(status).getByRole("link", { name: "Platební údaje" })).toBeInTheDocument()
+      plain(within(payment).getByText(label, { selector: "dt" }).nextElementSibling?.textContent)
     expect(value("Číslo účtu")).toBe("2501234567/2010")
     expect(value("Variabilní symbol")).toBe("2610190042")
     expect(value("Datum připomenutí platby")).toBe("28. 6. 2027")
+    expect(
+      within(payment).queryByRole("button", { name: "Platební údaje" }),
+    ).not.toBeInTheDocument()
+    expect(within(payment).queryByText(/\/platba\//)).not.toBeInTheDocument()
 
-    const history = screen.getByText("Přijaté platby").closest<HTMLElement>("[data-slot=card]")!
-    expect(within(history).getByText("15. 10. 2026")).toBeInTheDocument()
+    fireEvent.click(within(payment).getByRole("button", { name: "Přijaté platby" }))
+    expect(within(payment).getByText("15. 10. 2026")).toBeInTheDocument()
+    const history = within(payment).getByRole("list")
     expect(plain(within(history).getByText(/2\s000/).textContent)).toBe("2 000 Kč")
   })
 
   it("says no payment has been recorded yet", async () => {
     serve(respondWith({ ...REGISTRATION, payments: [], paidMinor: 0 }))
     renderDetail()
+    fireEvent.click(await screen.findByRole("button", { name: "Přijaté platby" }))
     expect(await screen.findByText("Zatím nebyla zaznamenána žádná platba.")).toBeInTheDocument()
   })
 
@@ -174,7 +181,7 @@ describe("ParticipantRegistrationDetail", () => {
       }),
     )
     renderDetail()
-    await screen.findByText("Zbývá zaplatit", { selector: "dt" })
+    await screen.findByText("Vše zaplaceno")
     expect(screen.queryByText("Variabilní symbol")).not.toBeInTheDocument()
     expect(screen.queryByText("Datum připomenutí platby")).not.toBeInTheDocument()
   })

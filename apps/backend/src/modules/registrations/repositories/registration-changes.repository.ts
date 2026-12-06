@@ -97,6 +97,8 @@ export type PreviewOutcome =
 export type SubmitOutcome =
   | { kind: 'applied'; change: RegistrationChangeModel }
   | { kind: 'requested'; change: RegistrationChangeModel }
+  | { kind: 'roommates_applied' }
+  | { kind: 'roommate_invalid'; message: string }
   | { kind: 'not_found' }
   | { kind: 'stale' }
   | { kind: 'change_pending' }
@@ -468,6 +470,12 @@ export class RegistrationChangesRepository {
       proposal: ChangeProposal;
       expectedVersion: number;
       expectsApproval: boolean;
+      roommateRegistrationIds?: readonly string[];
+      saveRoommates?: (
+        tx: Prisma.TransactionClient,
+      ) => Promise<
+        { result: 'saved' } | { result: 'invalid'; message: string } | null
+      >;
     },
     now: Date,
   ): Promise<SubmitOutcome> {
@@ -486,6 +494,28 @@ export class RegistrationChangesRepository {
       if (snapshot.version !== input.expectedVersion) return { kind: 'stale' };
       const isPending = await this.hasPending(tx, registrationId);
 
+      const hasOnlyRoommates =
+        input.roommateRegistrationIds !== undefined &&
+        input.proposal.firstName === undefined &&
+        input.proposal.lastName === undefined &&
+        input.proposal.phone === undefined &&
+        input.proposal.gender === undefined &&
+        input.proposal.genderOther === undefined &&
+        input.proposal.needs === undefined &&
+        (input.proposal.answers?.length ?? 0) === 0 &&
+        (input.proposal.addedTermIds?.length ?? 0) === 0 &&
+        input.proposal.cancelledTermIds.length === 0 &&
+        input.proposal.moves.length === 0;
+      if (hasOnlyRoommates) {
+        if (!input.saveRoommates)
+          return { kind: 'roommate_invalid', message: 'Výběr nelze uložit.' };
+        const saved = await input.saveRoommates(tx);
+        if (!saved) return { kind: 'not_found' };
+        if (saved.result === 'invalid')
+          return { kind: 'roommate_invalid', message: saved.message };
+        return { kind: 'roommates_applied' };
+      }
+
       let plan: ChangePlan;
       try {
         await this.lockTerms(tx, snapshot, input.proposal);
@@ -498,6 +528,14 @@ export class RegistrationChangesRepository {
       // saved at once and leaves the request to its approval (#561).
       if (isPending) {
         if (!changesOnlyHealth(plan)) return { kind: 'change_pending' };
+        if (input.roommateRegistrationIds !== undefined) {
+          if (!input.saveRoommates)
+            return { kind: 'roommate_invalid', message: 'Výběr nelze uložit.' };
+          const saved = await input.saveRoommates(tx);
+          if (!saved) return { kind: 'not_found' };
+          if (saved.result === 'invalid')
+            return { kind: 'roommate_invalid', message: saved.message };
+        }
         const change = await this.saveHealth(tx, snapshot, plan, now, null);
         return { kind: 'applied', change };
       }
@@ -506,6 +544,15 @@ export class RegistrationChangesRepository {
       }
       if (plan.requiresApproval !== input.expectsApproval) {
         return { kind: 'approval_changed', plan };
+      }
+
+      if (input.roommateRegistrationIds !== undefined) {
+        if (!input.saveRoommates)
+          return { kind: 'roommate_invalid', message: 'Výběr nelze uložit.' };
+        const saved = await input.saveRoommates(tx);
+        if (!saved) return { kind: 'not_found' };
+        if (saved.result === 'invalid')
+          return { kind: 'roommate_invalid', message: saved.message };
       }
 
       if (plan.requiresApproval) {

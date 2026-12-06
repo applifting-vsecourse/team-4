@@ -3,7 +3,7 @@ import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 
 import { failOn, failsOnRefresh, neverAnswer } from "@/screens/msw"
 import { screenMeta, showsHeading } from "@/screens/screenMeta"
-import { openDialog, refresh, showsText } from "@/screens/steps"
+import { refresh, showsText } from "@/screens/steps"
 
 import { participantPlacementHandlers } from "@/features/accommodation/fixtures/participantPlacements"
 import { participantHandlers } from "@/features/participant-access/fixtures/handlers"
@@ -51,14 +51,12 @@ type Story = StoryObj<typeof meta>
 
 const checkParticipantProgramme: NonNullable<Story["play"]> = async ({ canvas }) => {
   await showsHeading(EVENT)({ canvas })
-  const term = await canvas.findByRole("button", { name: /Program – Turnus 1/ })
-  const unconfirmedTerm = canvas.getByRole("button", { name: /Program – Turnus 2/ })
-  await expect(term).toHaveAttribute("aria-expanded", "false")
-  await expect(unconfirmedTerm).toHaveAttribute("aria-expanded", "false")
-  await expect(canvas.queryByText("Příjezd a ubytování")).not.toBeInTheDocument()
-  term.focus()
-  await userEvent.keyboard("{Enter}")
-  await expect(term).toHaveAttribute("aria-expanded", "true")
+  await userEvent.click(await canvas.findByRole("tab", { name: "Program" }))
+  const termTabs = within(await canvas.findByRole("tablist", { name: "Termín programu" }))
+  const term = termTabs.getByRole("tab", { name: "Turnus 1" })
+  const unconfirmedTerm = termTabs.getByRole("tab", { name: "Turnus 2" })
+  await expect(term).toHaveAttribute("aria-selected", "true")
+  await expect(canvas.queryByRole("button", { name: /Zobrazit program/ })).not.toBeInTheDocument()
 
   const day = await canvas.findByRole("button", { name: /Neděle 4\. 7\. 2027/ })
   const nextDay = await canvas.findByRole("button", { name: /Pondělí 5\. 7\. 2027/ })
@@ -77,6 +75,34 @@ const checkParticipantProgramme: NonNullable<Story["play"]> = async ({ canvas })
 
   await userEvent.click(unconfirmedTerm)
   await showsText("Program je dostupný až po potvrzení účasti v tomto termínu.")
+
+  const sectionTabListElement = await canvas.findByRole("tablist", {
+    name: "Části přihlášky",
+  })
+  const sectionTabList = within(sectionTabListElement)
+  const programTab = sectionTabList.getByRole("tab", { name: "Program" })
+  programTab.focus()
+  await userEvent.keyboard("{ArrowRight}{ArrowRight}")
+
+  const historyTab = sectionTabList.getByRole("tab", { name: "Historie" })
+  await expect(historyTab).toHaveAttribute("aria-selected", "true")
+  await expect(historyTab).toHaveFocus()
+
+  const tabScrollport = sectionTabListElement.parentElement
+  if (tabScrollport) {
+    await expect(getComputedStyle(tabScrollport).scrollbarWidth).toBe("none")
+    const cue = tabScrollport.nextElementSibling
+    if (cue instanceof HTMLElement && getComputedStyle(cue).display !== "none") {
+      await expect(historyTab.getBoundingClientRect().right).toBeLessThanOrEqual(
+        cue.getBoundingClientRect().left + 1,
+      )
+    }
+  }
+
+  await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowLeft}")
+  const stayTab = sectionTabList.getByRole("tab", { name: "Pobyt a platba" })
+  await expect(stayTab).toHaveAttribute("aria-selected", "true")
+  await expect(stayTab).toHaveFocus()
 }
 
 /** One own registration with payment instructions, payments and the programme of the confirmed term (S2-14, F65). */
@@ -117,7 +143,7 @@ export const Settled: Story = {
   play: async (context) => {
     await showsHeading(SETTLED_REGISTRATION.event.name)(context)
     await expect(
-      context.canvas.queryByRole("img", { name: "QR kód s odkazem na platbu" }),
+      context.canvas.queryByRole("link", { name: "Otevřít platbu" }),
     ).not.toBeInTheDocument()
   },
 }
@@ -140,7 +166,10 @@ export const PaidByQr: Story = {
       }),
     )
   },
-  play: () => showsText("QR platba"),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Přijaté platby" }))
+    await expect(await canvas.findByText("QR platba")).toBeVisible()
+  },
 }
 
 /** A pending request is shown; management stays available for confirmed roommate wishes. */
@@ -153,8 +182,9 @@ export const RequestPending: Story = {
   },
   play: async ({ canvas }) => {
     await showsText("Čeká na schválení")
-    await expect(canvas.getByRole("link", { name: "Spravovat přihlášku" })).toBeVisible()
+    await expect(canvas.getByRole("link", { name: "Upravit přihlášku" })).toBeVisible()
     await expect(canvas.queryByRole("button", { name: "Zrušit účast" })).not.toBeInTheDocument()
+    await userEvent.click(await canvas.findByRole("tab", { name: "Údaje přihlášky" }))
     await expect(
       within(await canvas.findByRole("list", { name: "Vybraní spolubydlící" })).getByText(
         "Barbora Kučerová",
@@ -164,29 +194,39 @@ export const RequestPending: Story = {
   },
 }
 
-/** Manage wishes, save two separate searches, and see them read-only on return. */
+/** Stage wishes, review them with the registration, then return without saving. */
 export const ManageRoommates: Story = {
   tags: ["!dev"],
   beforeEach: ({ msw }) => {
     msw.use(...registrationHandlers.roommateWishes(NO_WISHES))
   },
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("link", { name: "Spravovat přihlášku" }))
-    await showsText("Správa přihlášky")
+    await userEvent.click(await canvas.findByRole("link", { name: "Upravit přihlášku" }))
+    await showsText("Upravit přihlášku")
     await userEvent.click(await canvas.findByRole("button", { name: "Vybrat spolubydlící" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Výběr spolubydlících" }))
     const search = dialog.getByPlaceholderText("Hledat účastníka…")
     await userEvent.type(search, "Nov")
-    await userEvent.click(dialog.getByRole("option", { name: "Eliška Novotná" }))
+    await userEvent.click(dialog.getByRole("checkbox", { name: "Eliška Novotná" }))
     await userEvent.clear(search)
     await userEvent.type(search, "Horák")
-    await userEvent.click(dialog.getByRole("option", { name: "Adéla Horáková" }))
-    await userEvent.click(dialog.getByRole("button", { name: "Uložit výběr" }))
+    await userEvent.click(dialog.getByRole("checkbox", { name: "Adéla Horáková" }))
+    await userEvent.click(dialog.getByRole("button", { name: "Použít výběr" }))
+    await userEvent.click(await canvas.findByRole("button", { name: "Zkontrolovat změny" }))
+    const review = within(await screen.findByRole("dialog", { name: "Kontrola změn přihlášky" }))
+    const roommateRow = await review.findByRole("row", { name: /Spolubydlící.*Eliška Novotná/ })
+    await waitFor(() => expect(roommateRow).toBeVisible())
+    await expect(roommateRow).toHaveTextContent(/Eliška Novotná/)
+    await userEvent.click(review.getByRole("button", { name: "Zpět k úpravám" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
-    await userEvent.click(await canvas.findByRole("link", { name: "Detail přihlášky" }))
-    const wishes = within(await canvas.findByRole("list", { name: "Vybraní spolubydlící" }))
-    await expect(wishes.getByText("Eliška Novotná")).toBeVisible()
-    await expect(wishes.getByText("Adéla Horáková")).toBeVisible()
+    await userEvent.click(await canvas.findByRole("button", { name: "Zpět bez uložení" }))
+    const leaveWarning = within(
+      await screen.findByRole("dialog", { name: "Změny ještě nejsou uložené" }),
+    )
+    await userEvent.click(await leaveWarning.findByRole("button", { name: "Odejít bez uložení" }))
+    const sections = within(await canvas.findByRole("tablist", { name: "Části přihlášky" }))
+    await userEvent.click(await sections.findByRole("tab", { name: "Údaje přihlášky" }))
+    await expect(canvas.getByText("Zatím nemáte nikoho vybraného.")).toBeVisible()
     await expect(canvas.queryByRole("button", { name: "Upravit výběr" })).not.toBeInTheDocument()
   },
 }
@@ -199,10 +239,10 @@ export const RequestApproved: Story = {
       ]),
     )
   },
-  play: async () => {
-    await userEvent.click(await screen.findByRole("button", { name: "Žádosti o změnu (1)" }))
-    await showsText("Schváleno")
-    await showsText("Historie změn")
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: "Historie" }))
+    await showsText("Historie změn (1)")
+    await showsText(/· Schváleno$/)
   },
 }
 
@@ -225,16 +265,13 @@ export const HealthClearedInHistory: Story = {
     )
   },
   play: async ({ canvas }) => {
-    const history = within(
-      (await canvas.findByText("Historie změn")).closest<HTMLElement>('[data-slot="card"]')!,
-    )
-    await userEvent.click(history.getByRole("button", { name: "Původní a nové hodnoty" }))
+    await userEvent.click(await canvas.findByRole("tab", { name: "Historie" }))
+    const history = within(await canvas.findByRole("tabpanel", { name: "Historie" }))
     const row = (await history.findByText("Zdravotní omezení")).closest("tr")!
     await expect(row).toHaveTextContent("Uvedeno")
     await expect(row).toHaveTextContent("Smazáno")
     await expect(canvas.queryByText(/inhalátor/)).not.toBeInTheDocument()
-    // Closed again: the comparison table overflows the narrow aside.
-    await userEvent.click(history.getByRole("button", { name: "Původní a nové hodnoty" }))
+    await expect(history.getByRole("table")).toBeVisible()
   },
 }
 
@@ -246,9 +283,10 @@ export const RequestRejected: Story = {
       ]),
     )
   },
-  play: async () => {
-    await userEvent.click(await screen.findByRole("button", { name: "Žádosti o změnu (1)" }))
-    await showsText("Zamítnuto")
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: "Historie" }))
+    await showsText("Historie změn (1)")
+    await showsText(/· Zamítnuto$/)
   },
 }
 
@@ -293,13 +331,15 @@ export const AwaitingConfirmation: Story = {
     )
   },
   play: async ({ canvas }) => {
-    // The Platba card carries the preliminary price; the top card is only for a debt or an overpayment.
-    const price = await canvas.findByText("Předběžná cena vybraných termínů", { selector: "dt" })
-    await expect(price.nextElementSibling).toHaveTextContent("9 000 Kč")
-    await showsText("Zatím nic neplaťte. Platit budete až za termíny, které organizátor potvrdí.")
-    await expect(canvas.queryByRole("region", { name: "Stav platby" })).not.toBeInTheDocument()
-    await expect(canvas.queryByText("Zbývá zaplatit")).not.toBeInTheDocument()
-    await expect(canvas.queryByRole("link", { name: "Platební údaje" })).not.toBeInTheDocument()
+    const payment = await canvas.findByRole("complementary", { name: "Platba" })
+    const preliminaryPrice = await canvas.findByText("Předběžná cena vybraných termínů", {
+      selector: "dt",
+    })
+    await expect(preliminaryPrice.nextElementSibling!).toHaveTextContent(/9\s?000 Kč/)
+    await expect(payment).toHaveTextContent(
+      "Zatím nic neplaťte. Částka se určí po potvrzení účasti.",
+    )
+    await expect(payment.querySelector("a")).not.toBeInTheDocument()
   },
 }
 
@@ -316,46 +356,64 @@ export const WaitlistedOnly: Story = {
     )
   },
   play: async ({ canvas }) => {
-    await showsText(/Zatím nic neplaťte/)
-    await expect(canvas.queryByRole("region", { name: "Stav platby" })).not.toBeInTheDocument()
-    await expect(canvas.queryByText("Zbývá zaplatit")).not.toBeInTheDocument()
+    const payment = await canvas.findByRole("complementary", { name: "Platba" })
+    await expect(payment).toHaveTextContent("Zatím nic neplaťte")
+    await expect(payment.querySelector("a")).not.toBeInTheDocument()
   },
 }
 
 /** Confirmed 4 500 Kč, waitlisted 4 500 Kč and 2 000 Kč paid: 2 500 Kč remain; the waitlisted term is not counted. */
 export const MixedPartlyPaid: Story = {
   play: async ({ canvas, canvasElement }) => {
-    const status = await canvas.findByRole("region", { name: "Stav platby" })
-    // Payments and changes sit in the aside; the terms stay in the main column.
-    const aside = canvas.getByRole("complementary", { name: "Platby a změny" })
+    const payment = await canvas.findByRole("complementary", { name: "Platba" })
+    // The term list stays in the desktop left column beside the payment card.
     await expect(
-      within(aside).getByText("Platba", { selector: "[data-slot=card-title]" }),
+      within(payment).getByText("Platba", { selector: "[data-slot=card-title]" }),
     ).toBeVisible()
+    await expect(payment).toHaveTextContent("Zbývá zaplatit")
+    await expect(payment).toHaveTextContent("2 500 Kč")
+    await expect(payment).toHaveTextContent("Zaplaceno 2 000 Kč z 4 500 Kč za potvrzené termíny.")
+    await expect(payment).toHaveTextContent("Číslo účtu")
+    await expect(payment).toHaveTextContent("Variabilní symbol")
     await expect(
-      within(aside).queryByText("Termíny", { selector: "[data-slot=card-title]" }),
-    ).not.toBeInTheDocument()
-    await expect(within(status).getByText("Zbývá zaplatit")).toBeVisible()
-    await expect(within(status).getByText("2 500 Kč")).toBeVisible()
+      within(payment).getByRole("img", {
+        name: "QR kód pro otevření webové platební stránky v telefonu",
+      }),
+    ).toBeVisible()
     await expect(canvas.queryByText("Cena celkem")).not.toBeInTheDocument()
-    // The jump leads to the Platba section of the same page.
-    await expect(within(status).getByRole("link", { name: "Platební údaje" })).toHaveAttribute(
+    await expect(within(payment).getByRole("link", { name: "Otevřít platbu" })).toHaveAttribute(
       "href",
-      expect.stringMatching(/#platba$/),
+      expect.stringMatching(/\/platba\//),
     )
     await expect(canvasElement.querySelector("#platba")).not.toBeNull()
   },
 }
 
-/** The debt on a phone: the balance card comes first, the title actions wrap, nothing scrolls sideways. */
+/** The debt on a phone: terms precede payment and the optional QR stays within the card. */
 export const MixedPartlyPaidMobile: Story = {
   globals: { ...MOBILE, theme: "light" },
   play: async (context) => {
-    await MixedPartlyPaid.play?.(context)
-    const status = context.canvas.getByRole("region", { name: "Stav platby" })
+    const payment = await context.canvas.findByRole("complementary", { name: "Platba" })
     const terms = context.canvas.getByText("Termíny", { selector: "[data-slot=card-title]" })
+    await expect(payment).toHaveTextContent("Zbývá zaplatit")
+    await expect(payment).toHaveTextContent("2 500 Kč")
+    await expect(payment).toHaveTextContent("Číslo účtu")
+    await expect(payment).toHaveTextContent("Variabilní symbol")
+    await expect(context.canvas.getByRole("link", { name: "Otevřít platbu" })).toBeVisible()
     await expect(
-      status.compareDocumentPosition(terms) & Node.DOCUMENT_POSITION_FOLLOWING,
+      terms.compareDocumentPosition(payment) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
+    await expect(
+      context.canvas.queryByRole("img", {
+        name: "QR kód pro otevření webové platební stránky v telefonu",
+      }),
+    ).not.toBeInTheDocument()
+    await userEvent.click(await context.canvas.findByRole("button", { name: "Zobrazit QR kód" }))
+    await expect(
+      await context.canvas.findByRole("img", {
+        name: "QR kód pro otevření webové platební stránky v telefonu",
+      }),
+    ).toBeVisible()
     const root = context.canvasElement.ownerDocument.documentElement
     await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth)
   },
@@ -389,12 +447,9 @@ export const MixedPaidInFull: Story = {
     )
   },
   play: async ({ canvas }) => {
-    await showsText("Zaplaceno")
-    await expect(canvas.queryByRole("region", { name: "Stav platby" })).not.toBeInTheDocument()
-    await expect(canvas.queryByRole("link", { name: "Platební údaje" })).not.toBeInTheDocument()
-    await expect(
-      canvas.queryByRole("img", { name: "QR kód s odkazem na platbu" }),
-    ).not.toBeInTheDocument()
+    const payment = await canvas.findByRole("complementary", { name: "Platba" })
+    await expect(payment).toHaveTextContent("Vše zaplaceno")
+    await expect(payment.querySelector("a")).not.toBeInTheDocument()
   },
 }
 
@@ -421,12 +476,10 @@ export const Overpaid: Story = {
   },
   play: async ({ canvas }) => {
     await showsText(/O naložení s přeplatkem se domluvte s organizátorem/)
-    const status = canvas.getByRole("region", { name: "Stav platby" })
-    await expect(
-      within(status).getByText("Přeplatek", { selector: 'span[data-slot="badge"]' }),
-    ).toBeVisible()
-    await expect(within(status).getByText("500 Kč")).toBeVisible()
-    await expect(canvas.queryByText("Zbývá zaplatit")).not.toBeInTheDocument()
+    const payment = canvas.getByRole("complementary", { name: "Platba" })
+    await expect(payment).toHaveTextContent("Přeplatek 500 Kč")
+    await expect(payment.querySelector("a")).not.toBeInTheDocument()
+    await expect(payment).not.toHaveTextContent("Zbývá zaplatit")
   },
 }
 
@@ -445,7 +498,7 @@ export const FreeConfirmed: Story = {
   },
   play: async ({ canvas }) => {
     await showsText("Potvrzená účast je zdarma, nic neplatíte.")
-    await expect(canvas.queryByRole("region", { name: "Stav platby" })).not.toBeInTheDocument()
+    await expect(canvas.getByRole("complementary", { name: "Platba" })).toBeVisible()
     await expect(canvas.queryByText(/Předběžná cena/)).not.toBeInTheDocument()
   },
 }
@@ -472,12 +525,9 @@ export const RegistrationCancelled: Story = {
     await showsText("Odhlášená přihláška")
     await showsText("Účast zrušena")
     await showsText(/O naložení s přeplatkem se domluvte s organizátorem/)
-    // What was paid stays as an overpayment, so the amber card shows even here.
-    const status = context.canvas.getByRole("region", { name: "Stav platby" })
-    await expect(
-      within(status).getByText("Přeplatek", { selector: 'span[data-slot="badge"]' }),
-    ).toBeVisible()
-    await expect(within(status).getByText("2 000 Kč")).toBeVisible()
+    // What was paid stays visible as an overpayment even after cancellation.
+    const payment = context.canvas.getByRole("complementary", { name: "Platba" })
+    await expect(payment).toHaveTextContent("Přeplatek 2 000 Kč")
     await expect(context.canvas.queryByText(/Předběžná cena/)).not.toBeInTheDocument()
     await expect(
       context.canvas.queryByRole("button", { name: "Zrušit účast" }),
@@ -496,20 +546,14 @@ export const CancelRegistrationDialog: Story = {
     )
   },
   play: async ({ canvas }) => {
-    const manageButton = await canvas.findByRole("link", { name: "Spravovat přihlášku" })
-    const cancelButton = canvas.getByRole("button", { name: "Zrušit účast" })
-    const manageBounds = manageButton.getBoundingClientRect()
-    const cancelBounds = cancelButton.getBoundingClientRect()
+    const manageButton = await canvas.findByRole("link", { name: "Upravit přihlášku" })
     await expect(manageButton).toBeVisible()
-    await expect(cancelButton).toBeVisible()
-    await expect(Math.abs(manageBounds.top - cancelBounds.top)).toBeLessThan(1)
-    await expect(manageButton.scrollWidth).toBeLessThanOrEqual(manageButton.clientWidth + 1)
-    await expect(cancelButton.scrollWidth).toBeLessThanOrEqual(cancelButton.clientWidth + 1)
-
-    const dialog = await openDialog(canvas, "Zrušit účast", "Odhlášení")
-    await expect(
-      await within(dialog).findByRole("button", { name: "Potvrdit odhlášení" }),
-    ).toBeVisible()
+    await expect(canvas.queryByRole("button", { name: "Zrušit účast" })).not.toBeInTheDocument()
+    await userEvent.click(await canvas.findByRole("button", { name: "Další akce" }))
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Zrušit účast" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Odhlášení" }))
+    const confirmButton = await dialog.findByRole("button", { name: "Potvrdit odhlášení" })
+    await waitFor(() => expect(confirmButton).toBeVisible())
   },
 }
 
@@ -535,7 +579,7 @@ export const ProgrammeLoadFailed: Story = {
     msw.use(...failOn("get", PROGRAMME))
   },
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: /Program – Turnus 1/ }))
+    await userEvent.click(await canvas.findByRole("tab", { name: "Program" }))
     await showsText("Program se nepodařilo načíst")
   },
 }
@@ -545,7 +589,7 @@ export const ProgrammeNotReady: Story = {
     msw.use(...programmeHandlers.participantEmpty())
   },
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: /Program – Turnus 1/ }))
+    await userEvent.click(await canvas.findByRole("tab", { name: "Program" }))
     await showsText("Program zatím není připravený.")
   },
 }

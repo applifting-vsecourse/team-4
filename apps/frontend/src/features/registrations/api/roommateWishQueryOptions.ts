@@ -11,9 +11,8 @@ import {
 export const roommateWishesPath = (registrationId: string) =>
   `participant/registrations/${registrationId}/roommate-wishes`
 
-// Its own root, not under the participant's registrations: a saved change of
-// the registration reloads those and waits for them, and the wishes need
-// none of it (they are saved apart from the change).
+// Its own read model; successful registration submissions invalidate both
+// this key and the participant registration data.
 export const roommateWishesKey = (registrationId: string) =>
   ["participant-roommate-wishes", registrationId] as const
 

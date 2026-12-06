@@ -11,6 +11,7 @@ import { FormError } from "@/components/FormError"
 import { Notice } from "@/components/Notice"
 import { PendingButton } from "@/components/PendingButton"
 import { PhoneField } from "@/components/PhoneField"
+import { RequiredMark } from "@/components/RequiredMark"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -47,7 +48,6 @@ import {
 import { RegistrationNeedsFields } from "@/features/registrations/components/RegistrationNeedsFields"
 import { RegistrationNeedsList } from "@/features/registrations/components/RegistrationNeedsSummary"
 import { RegistrationStepRail } from "@/features/registrations/components/RegistrationStepRail"
-import { RequiredMark } from "@/features/registrations/components/RequiredMark"
 import { genderText } from "@/features/registrations/lib/gender"
 import {
   CONDITIONS_MESSAGE,

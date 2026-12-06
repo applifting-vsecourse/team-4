@@ -88,7 +88,7 @@ const review = async (name: string | RegExp = REVIEW) => {
 /** Contact, gender, terms and needs prefilled for change (F35-2a). */
 export const EditForm: Story = {
   play: async (context) => {
-    await showsHeading("Správa přihlášky")(context)
+    await showsHeading("Upravit přihlášku")(context)
     // Each part is one link away (S5-T08).
     const parts = within(context.canvas.getByRole("navigation", { name: "Části přihlášky" }))
     for (const [label, hash] of [
@@ -110,7 +110,7 @@ export const EditForm: Story = {
       context.canvas.queryByText("Navazující termíny jsou jeden pobyt, mezi nimi se necestuje."),
     ).not.toBeInTheDocument()
     await expect(
-      context.canvas.getByText("Ukládá se samostatně, ne přes Zkontrolovat změny."),
+      context.canvas.getByText("Jde o přání, společný pokoj není zaručen."),
     ).toBeVisible()
     await expect(
       await context.canvas.findByRole("button", { name: /Upravit výběr|Vybrat spolubydlící/ }),
@@ -537,7 +537,7 @@ export const ChangeApplied: Story = {
   },
 }
 
-/** A pending request locks form fields while independent roommate wishes stay editable. */
+/** A pending request locks registration fields but keeps roommate wishes usable without approval. */
 export const LockedByPendingRequest: Story = {
   beforeEach: ({ msw }) => {
     msw.use(...registrationHandlers.ownRegistration({ ...OWN_REGISTRATION, canChange: false }))
@@ -549,12 +549,15 @@ export const LockedByPendingRequest: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Upravit výběr" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Výběr spolubydlících" }))
     await userEvent.type(dialog.getByPlaceholderText("Hledat účastníka…"), "Nov")
-    await userEvent.click(dialog.getByRole("option", { name: "Eliška Novotná" }))
-    await userEvent.click(dialog.getByRole("button", { name: "Uložit výběr" }))
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
-    await expect(canvas.getByRole("list", { name: "Vybraní spolubydlící" })).toHaveTextContent(
-      "Eliška Novotná",
-    )
+    await userEvent.click(dialog.getByRole("checkbox", { name: "Eliška Novotná" }))
+    await userEvent.click(dialog.getByRole("button", { name: "Použít výběr" }))
+    const reviewDialog = await review("Kontrola změn přihlášky")
+    await expect(reviewDialog.getByText("Spolubydlící")).toBeVisible()
+    await expect(
+      reviewDialog.getByRole("row", { name: /Spolubydlící.*Eliška Novotná/ }),
+    ).toBeVisible()
+    await userEvent.click(reviewDialog.getByRole("button", { name: "Potvrdit změnu" }))
+    await showsText("Přání na spolubydlící je uložené.")
   },
 }
 
