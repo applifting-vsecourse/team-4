@@ -1,0 +1,8 @@
+[data-slot="horizontal-overflow-scrollport"] {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+[data-slot="horizontal-overflow-scrollport"]::-webkit-scrollbar {
+  display: none;
+}

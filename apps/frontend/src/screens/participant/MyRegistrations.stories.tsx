@@ -32,7 +32,7 @@ export const MyRegistrations: Story = {
     const header = within(context.canvasElement.querySelector("header")!)
     await expect(
       header.getByRole("link", { name: "Moje přihlášky", current: "page" }),
-    ).toHaveAttribute("data-variant", "secondary")
+    ).toHaveAttribute("data-variant", "navigation")
     const page = within(context.canvasElement.querySelector("main")!)
     await expect(page.queryByRole("link", { name: "Katalog akcí" })).not.toBeInTheDocument()
     await expect(header.getByRole("link", { name: "Katalog akcí" })).toHaveAttribute(

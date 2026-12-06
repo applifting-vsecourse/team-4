@@ -234,9 +234,15 @@ export const PaymentsTabAndBalanceFilters: Story = {
       summary.compareDocumentPosition(canvas.getByRole("tablist", { name: "Platby" })) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
-    const [debtButton] = within(summary).getAllByRole("button", { name: "Zobrazit" })
-    if (!debtButton) throw new Error("The debt summary link is missing")
+    const debtButton = within(summary).getByRole("button", { name: "Zobrazit k doplacení" })
     await userEvent.click(debtButton)
+    await expect(canvas.getByRole("tab", { name: "Přihlášky" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await expect(canvas.getByRole("combobox", { name: "Stav platby" })).toHaveTextContent(
+      "K doplacení",
+    )
     await expect(
       within(canvas.getByRole("region", { name: "Tabulka sald přihlášek" })).getByRole("row", {
         name: /Jakub Dvořák/,
@@ -273,8 +279,7 @@ export const PaymentsTabAndBalanceFilters: Story = {
     await userEvent.click(canvas.getByRole("combobox", { name: "Stav platby" }))
     await userEvent.click(await screen.findByRole("option", { name: "Všechny" }))
     await canvas.findByRole("region", { name: "Tabulka sald přihlášek" })
-    const overpaymentMetric = within(summary).getByText("Přeplatky").parentElement
-    if (!overpaymentMetric) throw new Error("The overpayment summary metric is missing")
+    const overpaymentMetric = within(summary).getByRole("article", { name: "Přeplatky" })
     await userEvent.click(within(overpaymentMetric).getByRole("button", { name: "Zobrazit" }))
     const filteredBalances = within(
       await canvas.findByRole("region", { name: "Tabulka sald přihlášek" }),
@@ -288,8 +293,9 @@ export const PaymentsTabAndBalanceFilters: Story = {
     const dateHeader = within(paymentsTable).getByRole("columnheader", { name: /Datum/ })
     await userEvent.click(within(dateHeader).getByRole("button"))
     await expect(dateHeader).toHaveAttribute("aria-sort", "ascending")
-    const unmatchedMetric = within(summary).getByText("Nespárované transakce").parentElement
-    if (!unmatchedMetric) throw new Error("The unmatched summary metric is missing")
+    const unmatchedMetric = within(summary).getByRole("article", {
+      name: "Nespárované transakce",
+    })
     await userEvent.click(within(unmatchedMetric).getByRole("button", { name: "Zobrazit" }))
     await expect(canvas.getByRole("tab", { name: /Nespárované transakce/ })).toHaveAttribute(
       "aria-selected",
@@ -313,23 +319,37 @@ export const PaymentsAndBalances: Story = {
     await expect(balances).toHaveAttribute("data-slot", "table-container")
     await expect(balances).toHaveClass("rounded-md", "border", "border-border", "bg-card")
     await expect(balances.querySelector("thead")).toHaveAttribute("data-variant", "muted")
+    await expect(
+      within(balances).getByRole("columnheader", { name: "K úhradě celkem" }),
+    ).toBeVisible()
+    await expect(
+      within(balances).getByRole("columnheader", { name: "Zbývá zaplatit" }),
+    ).toBeVisible()
     const jakub = within(balances).getByRole("row", { name: /Jakub Dvořák/ })
     const owing = within(jakub).getByText("K doplacení")
     await expect(owing).toBeVisible()
     await expect(owing).toHaveAttribute("data-variant", "destructive-subtle")
-    // Celkem, Zaplaceno and Zbývá zaplatit, as the registration list counts them.
+    // K úhradě celkem, Zaplaceno and Zbývá zaplatit, as the registration list counts them.
     for (const amount of ["4 500 Kč", "2 000 Kč", "2 500 Kč"]) {
       await expect(within(jakub).getByText(amount)).toBeVisible()
     }
-    // An overpayment is left as a negative amount.
+    await expect(within(jakub).getByText("2 500 Kč")).toHaveClass("font-semibold")
+    // The overpayment label names the meaning while the raw balance still drives sorting.
     const tomas = within(balances).getByRole("row", { name: /Tomáš Černý/ })
     await expect(
       within(tomas).getByText("Přeplatek", { selector: 'span[data-slot="badge"]' }),
     ).toHaveAttribute("data-variant", "warning")
-    await expect(within(tomas).getByText(/-500/).parentElement).toHaveClass("text-warning")
-    await expect(tomas).toHaveTextContent(/[-−]\s*500\s*Kč$/)
+    await expect(tomas).toHaveTextContent(/Přeplatek\s+500\s*Kč$/)
     const klara = within(balances).getByRole("row", { name: /Klára Procházková/ })
     await expect(within(klara).getByText("Nevyžadována")).toBeVisible()
+    const balanceColumn = within(balances)
+      .getAllByRole("columnheader")
+      .findIndex((header) => header.textContent?.trim() === "Zbývá zaplatit")
+    const balanceCell = within(klara).getAllByRole("cell")[balanceColumn]
+    if (!balanceCell) throw new Error("Klára's remaining balance cell was not found")
+    const mutedBalance = balanceCell.querySelector("span.text-muted-foreground")
+    if (!mutedBalance) throw new Error("Klára's zero remaining balance should be muted")
+    await expect(mutedBalance).toHaveTextContent("0 Kč")
 
     await userEvent.click(canvas.getByRole("tab", { name: "Přijaté platby" }))
     const payments = await canvas.findByRole("region", { name: "Tabulka přijatých plateb" })
@@ -602,8 +622,7 @@ export const OverviewLoadFailed: Story = {
     const summary = canvas.getByRole("region", { name: "Souhrn plateb celé akce" })
     await expect(within(summary).getAllByText("Údaje nejsou dostupné")).toHaveLength(2)
     for (const title of ["Zbývá doplatit", "Přeplatky"]) {
-      const metric = within(summary).getByText(title).parentElement
-      if (!metric) throw new Error(`The ${title} metric is missing`)
+      const metric = within(summary).getByRole("article", { name: title })
       await expect(within(metric).queryByText("0 Kč")).not.toBeInTheDocument()
       await expect(
         within(metric).queryByRole("button", { name: "Zobrazit" }),

@@ -266,6 +266,10 @@
   ) {
   border-color: var(--input);
 }
+/* Header navigation links keep the outline at rest. */
+[data-variant="navigation"][data-size]:not(:focus-visible, [aria-invalid="true"]) {
+  border-color: var(--input);
+}
 /* The kit draws the focus ring at half strength, too faint on sand and on the dark bar: a focused
    button gets the full ring colour (≥ 3:1 against its surface, WCAG 1.4.11). */
 [data-variant][data-size]:focus-visible {
@@ -343,6 +347,95 @@
 [data-slot="table-cell"]:not(.text-right, .text-center, .text-end)
   > [data-slot="badge"]:first-child {
   margin-inline-start: calc(-2 * var(--spacing) - 1px);
+}
+.registrations-filter-sticky {
+  align-self: flex-start;
+  min-width: 0;
+}
+@container registrations (min-width: 64rem) {
+  .registrations-filter-sticky {
+    position: sticky;
+    inset-block-start: calc(var(--organizer-bar-height, 0px) + var(--spacing) * 4);
+  }
+  .registrations-filter-scroll {
+    max-height: max(0px, calc(100dvh - var(--organizer-bar-height, 0px) - var(--spacing) * 4));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding: calc(var(--spacing) * 2);
+    margin: calc(var(--spacing) * -2);
+  }
+}
+.registrations-sticky-layers {
+  position: fixed;
+  inset-block-start: var(--organizer-bar-height, 0px);
+  inset-inline-start: var(--registrations-sticky-left, 0px);
+  z-index: 30;
+  width: var(--registrations-sticky-width, 0px);
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  background-color: var(--card);
+}
+.registrations-sticky-layers[data-visible="true"] {
+  visibility: visible;
+}
+.registrations-sticky-content {
+  position: relative;
+  width: var(--registrations-sticky-table-width, 0px);
+  height: calc(
+    var(--registrations-sticky-header-height, 0px) + var(--registrations-sticky-term-height, 0px)
+  );
+  transform: translateX(calc(0px - var(--registrations-sticky-scroll-left, 0px)));
+}
+.registrations-sticky-column-row {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: var(--registrations-sticky-columns);
+  height: var(--registrations-sticky-header-height, 0px);
+  border-block-end: 1px solid var(--border);
+  background-color: var(--muted);
+}
+.registrations-sticky-column {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  padding-inline: calc(var(--spacing) * 2);
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.registrations-sticky-column:first-child {
+  padding-inline-start: calc(var(--spacing) * 4);
+}
+.registrations-sticky-column:last-child {
+  padding-inline-end: calc(var(--spacing) * 4);
+}
+.registrations-sticky-column.text-right {
+  justify-content: flex-end;
+  text-align: right;
+}
+.registrations-sticky-term {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--registrations-sticky-term-height, 0px);
+  padding-inline: calc(var(--spacing) * 4);
+  border-block: 1px solid var(--border);
+  overflow: hidden;
+  background-color: var(--muted);
+}
+.registrations-sticky-term-current {
+  inset-block-start: var(--registrations-sticky-current-top, 0px);
+}
+.registrations-sticky-term-next {
+  inset-block-start: var(--registrations-sticky-next-top, 0px);
 }
 :is(h1, h2, h3, h4, [data-slot="card-title"]) {
   font-family: var(--font-heading);
@@ -442,4 +535,32 @@
     --muted-foreground: oklch(0.42 0.03 120);
     --border: oklch(0.895 0.022 80);
   }
+}
+
+/* Payments mirrors its heading outside the table's horizontal scrollport. */
+.payments-sticky-header {
+  position: fixed;
+  inset-block-start: var(--payments-sticky-top, var(--organizer-bar-height, 0px));
+  inset-inline-start: var(--payments-sticky-left, 0px);
+  z-index: 30;
+  width: var(--payments-sticky-width, 0px);
+  height: var(--payments-sticky-height, 0px);
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  background-color: var(--card);
+}
+.payments-sticky-header[data-visible="true"] {
+  visibility: visible;
+}
+.payments-sticky-header-content {
+  width: var(--payments-sticky-table-width, 0px);
+  height: 100%;
+  transform: translateX(calc(0px - var(--payments-sticky-scroll-left, 0px)));
+}
+.payments-sticky-header table {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  background-color: var(--card);
 }

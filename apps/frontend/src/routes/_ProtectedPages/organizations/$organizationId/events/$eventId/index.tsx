@@ -13,21 +13,21 @@ import { usePlacedRegistrations } from "@/features/accommodation/hooks/usePlaced
 import { useSession } from "@/features/auth/hooks/useSession"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
 import { EventLoadError } from "@/features/events/components/EventLoadError"
-import { EventStatusBadge } from "@/features/events/components/EventStatusBadge"
-import { EventTips } from "@/features/events/components/EventTips"
+import { EventStatusBadges } from "@/features/events/components/EventStatusBadges"
+import { EventTips, getEventTips } from "@/features/events/components/EventTips"
 import { MissingTermNotice } from "@/features/events/components/MissingTermNotice"
 import { OpeningReadiness } from "@/features/events/components/OpeningReadiness"
-import { SettingsOverviewCard } from "@/features/events/components/SettingsOverviewCard"
 import { MealsOverviewCard } from "@/features/meals/components/MealsOverviewCard"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
 import { ProgrammeOverviewCard } from "@/features/programme/components/ProgrammeOverviewCard"
 import {
+  EventOverviewActions,
   EventOverviewSummary,
   OVERVIEW_TABS,
   type OverviewTab,
 } from "@/features/registrations/components/EventOverviewSummary"
-import { EventToDo } from "@/features/registrations/components/EventToDo"
+import { EventToDo, EventToDoTabLabel } from "@/features/registrations/components/EventToDo"
 
 // The selected tab of the overview; an unknown value falls back to Souhrn (S5-T07-6).
 const searchSchema = z.object({
@@ -75,20 +75,35 @@ function EventPage() {
   })
 
   const placed = usePlacedRegistrations(organizationId, eventId, event.terms)
-  const tips = (
-    <EventTips
+  const tips = getEventTips(event, canUseAutomaticEvaluation ? evaluationMode.data : undefined)
+  const shouldShowToDo = event.status !== "draft"
+  const toDo = shouldShowToDo ? (
+    <EventToDo
       organizationId={organizationId}
-      event={event}
-      evaluationMode={canUseAutomaticEvaluation ? evaluationMode.data : undefined}
+      eventId={eventId}
     />
-  )
+  ) : null
+  const tipSection =
+    tips.length > 0 ? (
+      <EventTips
+        organizationId={organizationId}
+        event={event}
+        tips={tips}
+      />
+    ) : null
 
   return (
     <WorkspacePage>
       <Seo title={event.name} />
       <PageHeader
         title={event.name}
-        badge={<EventStatusBadge status={event.status} />}
+        badgePlacement="trailing"
+        badge={
+          <EventStatusBadges
+            status={event.status}
+            isPublished={event.isPublished}
+          />
+        }
         description={event.location}
       />
       <div className="space-y-8">
@@ -100,13 +115,7 @@ function EventPage() {
             onTermAdded={showTerms}
           />
         ) : null}
-        {event.status !== "draft" ? (
-          <EventToDo
-            organizationId={organizationId}
-            eventId={eventId}
-          />
-        ) : null}
-        {/* Without a term there is nothing to sum up or chart: no tabs, only the tips (S5-T07-6). */}
+        {/* Without a term there is nothing to sum up or chart, so only workflow sections remain. */}
         {event.terms.length > 0 ? (
           <EventOverviewSummary
             organizationId={organizationId}
@@ -115,7 +124,16 @@ function EventPage() {
             placed={placed}
             tab={search.tab ?? "summary"}
             onTabChange={selectTab}
-            tips={tips}
+            toDo={toDo}
+            toDoLabel={
+              shouldShowToDo ? (
+                <EventToDoTabLabel
+                  organizationId={organizationId}
+                  eventId={eventId}
+                />
+              ) : undefined
+            }
+            tips={tipSection}
             accommodationCard={
               <AccommodationOverviewCard
                 organizationId={organizationId}
@@ -137,15 +155,12 @@ function EventPage() {
                 terms={event.terms}
               />
             }
-            settingsCard={
-              <SettingsOverviewCard
-                organizationId={organizationId}
-                event={event}
-              />
-            }
           />
         ) : (
-          tips
+          <EventOverviewActions
+            toDo={toDo}
+            tips={tipSection}
+          />
         )}
       </div>
     </WorkspacePage>

@@ -7,9 +7,8 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { ThemeProvider as NextThemesProvider } from "next-themes"
-
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { ThemeProvider } from "@/hooks/useTheme"
 
 export type Theme = "light" | "dark"
 
@@ -36,20 +35,18 @@ export const withQueryClient: Decorator = (Story, context) => {
   )
 }
 
-// Same next-themes setup as the app (`.dark` on <html>), with the theme forced
-// from the toolbar or the story's `globals.theme`.
+// Match the app (`.dark` on <html>), with the theme forced from the toolbar or
+// the story's `globals.theme`.
 export const withTheme: Decorator = (Story, context) => {
   const theme = (context.globals.theme ?? "light") as Theme
   return (
-    <NextThemesProvider
-      attribute="class"
+    <ThemeProvider
       forcedTheme={theme}
-      disableTransitionOnChange
     >
       <TooltipProvider>
         <Story />
       </TooltipProvider>
-    </NextThemesProvider>
+    </ThemeProvider>
   )
 }
 

@@ -3,6 +3,8 @@ import { IconChevronRight } from "@tabler/icons-react"
 
 import { cn } from "@/lib/utils"
 
+import "./HorizontalOverflowViewport.css"
+
 /**
  * A horizontally scrollable row with a right-edge cue while more items remain. It reaches past
  * the right edge of its container on mobile (`-mr-4`, the page's inset); `className` sets a
@@ -24,11 +26,21 @@ export function HorizontalOverflowViewport({
 
     const updateCue = () => {
       const hasMoreContent = viewport.scrollLeft + viewport.clientWidth < viewport.scrollWidth - 1
-      setShouldShowRightCue(viewport.scrollWidth > viewport.clientWidth + 1 && hasMoreContent)
+      const shouldShowCue = viewport.scrollWidth > viewport.clientWidth + 1 && hasMoreContent
+      setShouldShowRightCue(shouldShowCue)
+      keepActiveControlVisible(viewport)
     }
 
     updateCue()
     viewport.addEventListener("scroll", updateCue, { passive: true })
+    const activeControlObserver = new MutationObserver(() => keepActiveControlVisible(viewport))
+    activeControlObserver.observe(viewport, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["aria-current", "aria-selected", "data-state"],
+    })
+    const handleFocus = () => keepActiveControlVisible(viewport)
+    viewport.addEventListener("focusin", handleFocus)
     const observer = new ResizeObserver(updateCue)
     observer.observe(viewport)
     if (viewport.firstElementChild instanceof HTMLElement) {
@@ -37,29 +49,62 @@ export function HorizontalOverflowViewport({
 
     return () => {
       viewport.removeEventListener("scroll", updateCue)
+      viewport.removeEventListener("focusin", handleFocus)
+      activeControlObserver.disconnect()
       observer.disconnect()
     }
   }, [])
 
+  useEffect(() => {
+    if (!shouldShowRightCue || !viewportRef.current) return
+    keepActiveControlVisible(viewportRef.current)
+  }, [shouldShowRightCue])
+
   return (
-    <div className={cn("relative -mr-4 min-w-0 md:mr-0", className)}>
+    <div className={cn("relative -mr-4 flex min-w-0 md:mr-0", className)}>
       <div
         ref={viewportRef}
+        data-slot="horizontal-overflow-scrollport"
         // The padding keeps the items' 3px focus ring inside the scroll box, the margin keeps
-        // them aligned with the content around.
-        className="-m-1 w-auto overflow-x-auto p-1"
+        // them aligned on the left and vertically with the content around. The right edge stays
+        // inside the outer viewport, which already reaches the container's intended edge.
+        className="-my-1 -ml-1 min-w-0 flex-1 overflow-x-auto p-1"
       >
         {children}
       </div>
-      {/* -right-1: the scroll box above reaches 4px past this one (its -m-1). */}
       {shouldShowRightCue ? (
         <div
+          data-horizontal-overflow-cue
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 -right-1 z-10 flex w-9 items-center justify-end bg-gradient-to-l from-background via-background/90 to-transparent pr-1 text-muted-foreground md:hidden"
+          className="pointer-events-none flex w-9 shrink-0 items-center justify-end bg-gradient-to-l from-background via-background/90 to-transparent pr-1 text-muted-foreground md:hidden"
         >
           <IconChevronRight className="size-4" />
         </div>
       ) : null}
     </div>
   )
+}
+
+function keepActiveControlVisible(viewport: HTMLDivElement) {
+  const focusedControl =
+    document.activeElement instanceof HTMLElement && viewport.contains(document.activeElement)
+      ? document.activeElement
+      : null
+  const activeControl =
+    focusedControl ??
+    viewport.querySelector<HTMLElement>(
+      '[aria-current], [aria-selected="true"], [data-state="active"]',
+    )
+  if (!activeControl) return
+
+  const viewportBounds = viewport.getBoundingClientRect()
+  const controlBounds = activeControl.getBoundingClientRect()
+  const style = getComputedStyle(viewport)
+  const availableLeft = viewportBounds.left + Number.parseFloat(style.paddingLeft)
+  const availableRight = viewportBounds.right - Number.parseFloat(style.paddingRight)
+
+  if (controlBounds.left < availableLeft) viewport.scrollLeft -= availableLeft - controlBounds.left
+  else if (controlBounds.right > availableRight) {
+    viewport.scrollLeft += controlBounds.right - availableRight
+  }
 }

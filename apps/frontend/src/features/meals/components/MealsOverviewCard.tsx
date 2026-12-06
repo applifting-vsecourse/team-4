@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
-import { OverviewCard } from "@/components/OverviewCard"
+import { czechCountForm, OverviewCard, OverviewMetric } from "@/components/OverviewCard"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatCalendarRange, todayInPrague } from "@/lib/date"
@@ -29,19 +29,38 @@ export function MealsOverviewCard({ organizationId, eventId, terms }: MealsOverv
     enabled: Boolean(term),
   })
 
+  const label = query.data
+    ? czechCountForm(query.data.participants, {
+        one: "strávník",
+        few: "strávníci",
+        other: "strávníků",
+      })
+    : "strávníků"
   const headline = !term ? (
-    "–"
-  ) : query.data ? (
-    query.data.participants
-  ) : query.isError ? (
-    "–"
+    <span className="text-base leading-6 font-semibold">Bez nadcházejícího termínu</span>
   ) : (
-    <Skeleton className="h-8 w-16" />
+    <OverviewMetric
+      value={
+        query.data ? (
+          query.data.participants
+        ) : query.isError ? (
+          "–"
+        ) : (
+          <Skeleton className="h-8 w-16" />
+        )
+      }
+      label={label}
+    />
   )
 
   return (
     <OverviewCard
       title="Stravování"
+      scope={
+        term
+          ? `Termín ${term.label} · ${formatCalendarRange(term.startDate, term.endDate)}`
+          : undefined
+      }
       headline={headline}
       action={
         <Button
@@ -58,13 +77,11 @@ export function MealsOverviewCard({ organizationId, eventId, terms }: MealsOverv
         </Button>
       }
     >
-      <p className="text-muted-foreground">
-        {!term
-          ? "Žádný nadcházející termín."
-          : query.isError
-            ? "Počty strávníků se nepodařilo načíst."
-            : `Strávníků v termínu ${term.label} (${formatCalendarRange(term.startDate, term.endDate)}).`}
-      </p>
+      {term ? (
+        query.isError ? (
+          <p className="text-muted-foreground">Počet strávníků se nepodařilo načíst.</p>
+        ) : null
+      ) : null}
     </OverviewCard>
   )
 }

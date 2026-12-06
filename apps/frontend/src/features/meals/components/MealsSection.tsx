@@ -39,14 +39,10 @@ export function MealsSection({ organizationId, eventId, termId, eventName }: Mea
   const columns = data ? mealColumns(data) : []
 
   return (
-    <div className="w-full min-w-0 space-y-8">
+    <div className="w-full min-w-0 space-y-6">
       <PageSection
         title="Denní počty strávníků"
-        description={
-          data
-            ? `${data.termLabel} · ${formatCalendarRange(data.startDate, data.endDate)}`
-            : undefined
-        }
+        description={data ? formatCalendarRange(data.startDate, data.endDate) : undefined}
         actions={
           <>
             <RefreshButton
@@ -108,13 +104,16 @@ export function MealsSection({ organizationId, eventId, termId, eventName }: Mea
           ) : (
             <div
               inert={isStale}
-              className="space-y-4"
+              className="space-y-3"
             >
               <MealCountsTable
                 overview={data}
                 containerLabel="Tabulka stravování po dnech"
               />
               {columns.length > 1 ? <MealLegend overview={data} /> : null}
+              <p className="text-sm text-muted-foreground">
+                Každý účastník je započítán v jedné variantě nebo kombinaci.
+              </p>
             </div>
           )
         ) : query.isPending ? (

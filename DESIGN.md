@@ -26,7 +26,7 @@ You are extending an existing product, not designing a new one. Most UI rework s
 
 - **One container per area.** Render pages inside the area's shell and do not add your own `mx-auto max-w-*` page wrapper. A narrow form sits inside the page, left-aligned with the header. _Why: breadcrumbs and titles must not jump when moving between sibling routes._
 - **The organizer frame grows; its content keeps its own width.** `OrganizerBar` and `WorkspacePage` share one frame that grows with the window up to 1760 px. Tables, charts and lists of records use its full width; filters beside a table keep a fixed narrow column (`w-60`). A page of forms or settings uses `WorkspacePage width="form"` (`max-w-6xl`), a description or long answer at `max-w-prose`, and a short list (K vyřízení) at `max-w-3xl`, all at the frame's left edge. Several short values of one record sit side by side in `DefinitionList layout="grid"`. _Why: a wider window should show more data, not stretch inputs and lines of text across the screen._
-- **One public navigation.** The header uses the `card` surface with a quiet `border` divider above the page background in both themes. Public pages, participant pages and organizer sign-in/sign-up keep the same header: logo → home; Katalog akcí, Pro účastníky, Pro organizátory; then Moje přihlášky and Správa akcí; theme and the participant account. Mobile keeps the same order in its menu, with logo left and account/menu right. Správa akcí opens the organizer workspace through its existing authentication gate; Pro organizátory is informational. Signing in changes account access, never the navigation. Reserve the account slot while its session loads and after logout. Active states follow the section: published event details/forms belong to Katalog akcí, registration details/editing to Moje přihlášky, and organizer sign-in/sign-up to Správa akcí. An unpublished event's direct registration form has no catalog selection. The organizer workspace keeps its own context navigation.
+- **One public navigation.** The header uses the `card` surface with a quiet `border` divider above the page background in both themes. Public pages, participant pages and organizer sign-in/sign-up keep the same header: logo → home; Katalog akcí, Pro účastníky, Pro organizátory; then Moje přihlášky and Správa akcí; theme and the participant account. Mobile keeps the same order in its menu, with logo left and account/menu right. Navigation links use outlined pills; hover and the current page share the same secondary fill in both themes. Správa akcí opens the organizer workspace through its existing authentication gate; Pro organizátory is informational. Signing in changes account access, never the navigation. Reserve the account slot while its session loads and after logout. Active states follow the section: published event details/forms belong to Katalog akcí, registration details/editing to Moje přihlášky, and organizer sign-in/sign-up to Správa akcí. An unpublished event's direct registration form has no catalog selection. The organizer workspace keeps its own context navigation.
 - **The organizer bar carries the context.** Every organizer page sits under `OrganizerBar`: the brand, the organization switcher and, inside an event, the event switcher, then the account; below them the navigation of the organization or of the event. The organization and the event are never repeated in the page: a page of the bar's navigation is titled by its section („Přihlášky“, „Ubytování“; Přehled by the event's name) and has no breadcrumb.
 - **Fixed page anatomy.** Every page title is a `PageHeader`: breadcrumb (organizer sub-pages only), title with status badge, actions on the right, short lines under the title. Auth, error, landing and e-mail pages keep their own layout. At most one primary (green) button per view. Actions of a card or row sit at its trailing end; Cancel (`outline`) comes before the confirming button.
 - **A way back from every page.** An organizer sub-page (a registration's detail, editing the event, a new event) starts with `EventBreadcrumb`: its parent page, then itself („Přihlášky / Jakub Dvořák“). Public and participant sub-pages (detail, form, payment) start with a back link above the title: `Button variant="ghost" size="sm"` with `IconArrowLeft`, label "Zpět na …" naming the target.
@@ -56,6 +56,7 @@ You are extending an existing product, not designing a new one. Most UI rework s
 - **A row that opens a detail is one link across the whole row** (hover spans every column, one keyboard stop named by the row's main text). Reuse the row-link pattern of `RegistrationsSection` and `EventsTable`; it works in Safari.
 - **The same value looks the same everywhere.** Amounts use `formatCzk` and tabular digits (`font-mono tabular-nums`) in organizer and participant views alike; dates use the helpers in `src/lib/date.ts`.
 - **Statuses reuse the feature's badge** (`ParticipationBadge`, `PaymentStateBadge`, `EventStatusBadge`, …). The same state has the same label and variant for organizers and participants.
+- The event overview groups registration and catalog states in `EventStatusBadges`, with matching quiet badges and spacing only. Use `PageHeader badgePlacement="trailing"` to align this group to the right of the title without adding a separate status row; on narrow screens it may wrap. Do not insert punctuation separators.
 - **Things on one line align.** Icon and text: `items-center`, icon `shrink-0`. A status badge sits on the line of the title it describes; buttons for that item go below it, aligned to the row end.
 
 ## Forms
@@ -113,11 +114,36 @@ Patterns built from them:
 The organizer header uses forest green in light mode and a quiet green charcoal in dark mode. Use the `sidebar*` tokens for its
 surface, text, selected navigation, hover and focus; dark mode content surfaces remain neutral.
 
+### KPI summaries
+
+Event section overviews use `OverviewCard` in a grid: its four shared subgrid rows align headings, metrics, supporting text and actions across each row. Use `scope` for a term-specific metric so its term appears before the figure. The kit's `Card padding="compact"` owns the reduced vertical padding and gaps; default cards keep their existing spacing. `CollapsibleSection badgePlacement="title"` keeps a section count beside its title while its full header remains the disclosure control.
+
+New KPI summaries use the shared `StatGrid` and `StatCard` components from `src/components/`.
+`StatGrid` sets the gaps and chooses one, two or the configured maximum of three or four columns
+from the width of its own content area. A `StatCard` is one standalone metric: a muted label, a
+prominent monospaced value, optional secondary detail and, when needed, one text-button action.
+The grid's row subgrid aligns labels and metric rows and gives every card in that row the height
+of its tallest content, without a fixed card height. Each card uses its available width to place
+value, detail and action on one baseline when they fit; otherwise it places the value above the
+detail and action. Zero values may use the muted value colour.
+
+Use these for concise KPI summaries, without wrapping the grid in another card or adding borders
+inside each metric. A card without an action is informational and is not clickable. Use the normal
+`Card` for related content such as forms, tables, explanations or controls; it groups content
+rather than presenting one metric.
+
 ### Tabs
+
+The event overview uses Souhrn / K vyřízení / Statistiky. Souhrn is the default; the task tab shows the number of actionable rows and contains the expanded task list at the full panel width. Optional tips follow the active tab content, each in its own compact card. The selected tab lives in the URL as `summary`, `todo` or `statistics`.
 
 Use `Tabs variant="attached"` when peer sections switch the main content of the same workspace:
 Ubytování (Obsazenost / Rozdělení / Pokoje a kapacity), Přihlášky, Nastavení, Program, Stravování, and Doprava.
-The trigger row and its content form one panel. Keep one attached group per workspace view.
+The trigger row and its content form one panel. Keep one attached group per workspace view. The
+opt-in `mobileVariant="flush"` removes the panel surface and outer padding below the mobile
+breakpoint when page cards should align directly beneath the tab row. Add
+`mobileTabStyle="quiet"` only when that row should also lose its attached borders and joins; the
+selected trigger then uses the `secondary` surface and foreground tokens. Neither option changes
+desktop attachment or the default panel variant.
 A term selector can be attached when it is the page's main selector, as in Program, Stravování and Doprava. Pass `variant="attached"` to
 `AccommodationTermTabs` when it is the page's main selector; its default stays `line` for nested use.
 
@@ -157,6 +183,8 @@ position when adopting the variant.
 ### Shared app components
 
 Recurring states and page actions have one component each in `src/components/`. Use them instead of composing `Alert`, `Empty` or `Skeleton` in a feature; `Alert` is imported only by `Notice` and `FormError`.
+
+For supplementary explanations next to a label, use `InfoTooltip label="Accessible name" text="Explanation"`. It owns the information icon and opens on hover, keyboard focus or click/tap. Keep its trigger outside the field label so reading help never changes the field. Essential instructions remain visible; `ActionTooltip` continues to name an existing icon-only action.
 
 | Need                                      | Component                                                          | Rule                                                                                                                                                                                                                                                                                      |
 | ----------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

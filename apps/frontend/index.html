@@ -14,6 +14,19 @@
       name="description"
       content="akc.io event management platform."
     />
+    <script>
+      (() => {
+        const key = "theme"
+        let theme = "system"
+        try {
+          theme = localStorage.getItem(key) || theme
+        } catch {}
+        const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+        const resolvedTheme = theme === "system" ? systemTheme : theme
+        document.documentElement.classList.add(resolvedTheme)
+        document.documentElement.style.colorScheme = resolvedTheme
+      })()
+    </script>
     <link
       rel="icon"
       type="image/png"

@@ -26,8 +26,12 @@ import {
   MEAL_OVERVIEW_NO_NOTES,
   MEAL_OVERVIEW_ONE_DAY,
 } from "@/features/meals/fixtures/meals"
+import { NO_NEEDS } from "@/features/registrations/api/registrationSchemas"
+import { makeRegistrationDetail } from "@/features/registrations/fixtures/registrations"
 
 const MEALS = "/organizations/:organizationId/events/:eventId/meals/:termId"
+const REGISTRATION = "/organizations/:organizationId/events/:eventId/registrations/:registrationId"
+const ELISKA_ID = MEAL_OVERVIEW.notes[0]!.registrationId
 
 const meta = {
   title: "Screens/Event/Meals",
@@ -35,6 +39,25 @@ const meta = {
   args: { url: eventUrl("/meals") },
   beforeEach: ({ msw }) => {
     msw.use(...organizerBackend())
+    // Install this handler after the organizer defaults so these needs win
+    // over the generic registration-detail fixture.
+    msw.use(
+      http.get(apiUrl(REGISTRATION), ({ params }) => {
+        const isEliska = params.registrationId === ELISKA_ID
+        return HttpResponse.json(
+          makeRegistrationDetail({
+            id: String(params.registrationId),
+            firstName: isEliska ? "Eliška" : "Jakub",
+            lastName: isEliska ? "Svobodová" : "Dvořák",
+            needs: {
+              ...NO_NEEDS,
+              hasNoDietRestriction: !isEliska,
+              diet: isEliska ? ["vegetarian", "lactose_free"] : [],
+            },
+          }),
+        )
+      }),
+    )
   },
 } satisfies Meta<typeof screenMeta.component>
 
@@ -69,6 +92,12 @@ export const DailyCounts: Story = {
       { name: "Tabulka stravování po dnech" },
       { timeout: 5000 },
     )
+    const overview = canvas.getByRole("region", { name: "Denní počty strávníků" })
+    await expect(within(overview).getByText("4. 7. – 17. 7. 2027")).toBeVisible()
+    await expect(within(overview).queryByText("Turnus 1")).toBeNull()
+    await expect(
+      within(overview).getByText("Každý účastník je započítán v jedné variantě nebo kombinaci."),
+    ).toBeVisible()
     const activeTermTab = canvas.getByRole("tab", { selected: true })
     await expect(getComputedStyle(activeTermTab).borderTopColor).not.toBe("rgba(0, 0, 0, 0)")
     const rows = within(table).getAllByRole("row")
@@ -115,7 +144,7 @@ export const DailyCounts: Story = {
   },
 }
 
-/** A sparse table fills the row while keeping count columns right-aligned. */
+/** A sparse table stays compact while the surrounding section keeps its full width. */
 export const FewCategories: Story = {
   globals: AT_1440,
   beforeEach: ({ msw }) => {
@@ -137,7 +166,7 @@ export const FewCategories: Story = {
     const panel = table.closest("[role=tabpanel]")!
     await expect(panel.clientWidth).toBeGreaterThan(1000)
     await expect(Math.abs(panel.clientWidth - overview.clientWidth)).toBe(48)
-    await expect(Math.abs(table.clientWidth - overview.clientWidth)).toBeLessThanOrEqual(2)
+    await expect(table.clientWidth).toBeLessThan(overview.clientWidth)
     await expect(getComputedStyle(headers[0]!).textAlign).toBe("left")
     await expect(getComputedStyle(headers[1]!).textAlign).toBe("right")
     const print = canvas.getByRole("button", { name: "Vytisknout" })
@@ -269,13 +298,15 @@ export const Notes: Story = {
       { timeout: 5000 },
     )
     await expect(within(notes).getByText("2 účastníci mají dietní poznámku")).toBeVisible()
-    // The whole line opens the registration on Potřeby, at the diet.
+    // The row opens the registration on Potřeby, and its category comes from that registration.
     const open = within(notes).getByRole("link", { name: /Eliška Svobodová/ })
     await expect(open).toHaveAttribute(
       "href",
       expect.stringMatching(/\/registrations\/[^?#]+#strava$/),
     )
-    await expect(within(open).getByText("Alergie na ořechy, stopy nevadí.")).toBeVisible()
+    const row = open.closest("tr")!
+    await expect(await within(row).findByText("VEG + BLK")).toBeVisible()
+    await expect(within(row).getByText("Alergie na ořechy, stopy nevadí.")).toBeVisible()
     const table = canvas.getByRole("region", { name: "Tabulka stravování po dnech" })
     await expect(notes.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       table.getBoundingClientRect().bottom,
@@ -361,11 +392,11 @@ export const ManyNotes: Story = {
     const item = within(
       within(notes)
         .getByText(/Bohumila-Alexandra/)
-        .closest("li")!,
+        .closest("tr")!,
     )
     await expect(item.getByText(/křížové kontaminace/)).toBeVisible()
     await expect(item.getByRole("link")).toHaveAttribute("href", expect.stringContaining("#strava"))
-    await expect(within(notes).getAllByRole("listitem")).toHaveLength(8)
+    await expect(within(notes).getAllByRole("row")).toHaveLength(9)
   },
 }
 
@@ -418,13 +449,18 @@ export const PrintSummary: Story = {
     await expect(
       within(summary).getByRole("heading", { name: /Letní tábor Modrá Hora 2027/, hidden: true }),
     ).toBeInTheDocument()
-    await expect(within(summary).getAllByText(/Turnus 1 · 4\. 7\. – 17\. 7\. 2027/)).toHaveLength(2)
+    const summaryHeader = summary.querySelector("header")!
+    await expect(
+      within(summaryHeader).getByText(/Turnus 1 · 4\. 7\. – 17\. 7\. 2027/),
+    ).toBeInTheDocument()
+    const tableHeader = summary.querySelector('thead th[scope="colgroup"]')!
+    await expect(tableHeader).toHaveTextContent(/Turnus 1 · 4\. 7\. – 17\. 7\. 2027/)
     await expect(within(summary).getByText(/Vytvořeno/)).toBeInTheDocument()
     await expect(
       within(summary).getByRole("list", { name: "Legenda zkratek", hidden: true }),
     ).toBeInTheDocument()
     await expect(
-      within(summary).getByRole("columnheader", { name: "VEG + BLK", hidden: true }),
+      within(summary).getByRole("columnheader", { name: /VEG \+ BLK/, hidden: true }),
     ).toBeInTheDocument()
     await expect(within(summary).queryByText(/Svobodová|ořechy/)).not.toBeInTheDocument()
     // Hidden on screen; only shown by the browser when printing.
@@ -449,9 +485,12 @@ export const WideDietPrintGroups: Story = {
       await expect(
         within(summary).getByRole("heading", { name: /Denní počty strávníků/, hidden: true }),
       ).toHaveTextContent(`skupina ${index + 1} z 4`)
-      await expect(within(summary).getAllByText(/Turnus 1 · 4\. 7\. – 17\. 7\. 2027/)).toHaveLength(
-        2,
-      )
+      const summaryHeader = summary.querySelector("header")!
+      await expect(
+        within(summaryHeader).getByText(/Turnus 1 · 4\. 7\. – 17\. 7\. 2027/),
+      ).toBeInTheDocument()
+      const tableHeader = table.querySelector('thead th[scope="colgroup"]')!
+      await expect(tableHeader).toHaveTextContent(/Turnus 1 · 4\. 7\. – 17\. 7\. 2027/)
       await expect(within(summary).getByText(/Vytvořeno/)).toBeInTheDocument()
       await expect(within(summary).queryByText(/Svobodová|ořechy/)).not.toBeInTheDocument()
       await expect(summary).not.toBeVisible()

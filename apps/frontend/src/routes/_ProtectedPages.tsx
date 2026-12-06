@@ -51,7 +51,7 @@ function Layout() {
     return (
       <>
         <Seo />
-        <OrganizationWorkspaceLayout>
+        <OrganizationWorkspaceLayout showOrganizationNavigation={!organizationsOverviewShell}>
           <Outlet />
         </OrganizationWorkspaceLayout>
       </>

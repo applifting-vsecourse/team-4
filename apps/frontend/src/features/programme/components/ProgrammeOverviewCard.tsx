@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
-import { OverviewCard } from "@/components/OverviewCard"
+import { czechCountForm, OverviewCard, OverviewMetric } from "@/components/OverviewCard"
 import { Button } from "@/components/ui/button"
 
 type ProgrammeOverviewCardProps = {
@@ -17,11 +17,28 @@ export function ProgrammeOverviewCard({
   terms,
 }: ProgrammeOverviewCardProps) {
   const empty = terms.filter((term) => term.programmeItemCount === 0).length
+  const headline =
+    terms.length === 0 ? (
+      <span className="text-base leading-6 font-semibold">Akce zatím nemá žádný termín</span>
+    ) : empty === 0 ? (
+      <span className="text-base leading-6 font-semibold">
+        Program připraven pro všechny termíny
+      </span>
+    ) : (
+      <OverviewMetric
+        value={empty}
+        label={czechCountForm(empty, {
+          one: "termín bez programu",
+          few: "termíny bez programu",
+          other: "termínů bez programu",
+        })}
+      />
+    )
 
   return (
     <OverviewCard
       title="Program"
-      headline={empty}
+      headline={headline}
       action={
         <Button
           asChild
@@ -36,14 +53,6 @@ export function ProgrammeOverviewCard({
           </Link>
         </Button>
       }
-    >
-      <p className="text-muted-foreground">
-        {terms.length === 0
-          ? "Akce zatím nemá žádný termín."
-          : empty === 0
-            ? "Každý termín má naplánované položky."
-            : `z ${terms.length} termínů bez naplánovaných položek.`}
-      </p>
-    </OverviewCard>
+    />
   )
 }

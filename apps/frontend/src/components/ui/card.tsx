@@ -6,13 +6,23 @@ function Card({
   className,
   padding = "default",
   ...props
-}: React.ComponentProps<"div"> & { padding?: "default" | "none" }) {
+}: React.ComponentProps<"div"> & {
+  padding?: "default" | "compact" | "none" | "metric" | "summary"
+}) {
   return (
     <div
       data-slot="card"
       className={cn(
-        "flex flex-col gap-6 rounded-xl border bg-card text-card-foreground",
-        padding === "default" ? "py-6" : "p-0",
+        "flex flex-col rounded-xl border bg-card text-card-foreground",
+        padding === "metric"
+          ? "gap-y-2 p-3"
+          : padding === "summary"
+            ? "gap-0 py-3"
+            : padding === "compact"
+              ? "gap-3 py-4"
+              : padding === "default"
+                ? "gap-6 py-6"
+                : "gap-6 p-0",
         className,
       )}
       {...props}
@@ -63,11 +73,15 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function CardContent({ className, ...props }: React.ComponentProps<"div">) {
+function CardContent({
+  className,
+  padding = "default",
+  ...props
+}: React.ComponentProps<"div"> & { padding?: "default" | "responsive" }) {
   return (
     <div
       data-slot="card-content"
-      className={cn("px-6", className)}
+      className={cn(padding === "responsive" ? "px-4 sm:px-6" : "px-6", className)}
       {...props}
     />
   )

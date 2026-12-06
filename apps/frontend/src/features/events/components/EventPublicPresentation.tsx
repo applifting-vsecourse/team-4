@@ -5,13 +5,13 @@ import { useForm, type FieldErrors } from "react-hook-form"
 import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
+import { ActionTooltip } from "@/components/ActionTooltip"
 import { FormError } from "@/components/FormError"
 import { PendingButton } from "@/components/PendingButton"
-import { Badge } from "@/components/ui/badge"
+import { RequiredMark } from "@/components/RequiredMark"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { CollapsibleSection } from "@/components/ui/collapsible-section"
-import { FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field"
 import {
   Form,
   FormControl,
@@ -148,7 +148,7 @@ export function EventPublicPresentation({
     >
       <Card>
         <CardContent>
-          <div className="space-y-6">
+          <div className="space-y-5">
             <section
               aria-labelledby="presentation-photos-heading"
               className="space-y-3"
@@ -195,33 +195,46 @@ export function EventPublicPresentation({
                 }}
               />
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {photos.map((photo) => (
-                  <li
-                    key={photo.id}
-                    className="space-y-2"
-                  >
-                    <PhotoPreview photo={photo} />
-                    <PendingButton
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="w-full max-w-sm"
-                      isPending={removingPhotoId === photo.id}
-                      icon={<IconTrash aria-hidden />}
-                      disabled={removingPhotoId !== null}
-                      onClick={() => onRemovePhoto(photo.id)}
+                {photos.map((photo, index) => {
+                  const removeLabel = `Odebrat fotografii ${index + 1}: ${photo.alt}`
+
+                  return (
+                    <li
+                      key={photo.id}
+                      className="relative"
                     >
-                      Odebrat<span className="sr-only"> {photo.alt}</span>
-                    </PendingButton>
-                  </li>
-                ))}
-                <li>
+                      <PhotoPreview photo={photo} />
+                      <span className="absolute top-2 right-2 rounded-md border border-border/70 bg-background/95 p-0.5 shadow-sm">
+                        <ActionTooltip label={removeLabel}>
+                          <PendingButton
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={removeLabel}
+                            isPending={removingPhotoId === photo.id}
+                            icon={<IconTrash aria-hidden />}
+                            disabled={removingPhotoId !== null}
+                            onClick={() => onRemovePhoto(photo.id)}
+                          >
+                            <span className="sr-only">{removeLabel}</span>
+                          </PendingButton>
+                        </ActionTooltip>
+                      </span>
+                    </li>
+                  )
+                })}
+                <li className="aspect-video rounded-md border border-dashed border-input bg-muted/20 text-muted-foreground">
                   <PendingButton
                     type="button"
-                    variant="outline"
-                    className="aspect-video h-auto w-full"
+                    variant="ghost"
+                    className="h-full w-full flex-col whitespace-normal"
                     isPending={isUploading}
-                    icon={<IconPhotoPlus aria-hidden />}
+                    icon={
+                      <IconPhotoPlus
+                        aria-hidden
+                        className="size-5"
+                      />
+                    }
                     disabled={!canAddPhoto}
                     onClick={() => fileInput.current?.click()}
                   >
@@ -243,149 +256,141 @@ export function EventPublicPresentation({
                 noValidate
                 aria-label="Veřejná prezentace"
                 onSubmit={form.handleSubmit(submit)}
-                className="space-y-6"
+                className="space-y-4"
               >
-                <div className="grid gap-8 lg:grid-cols-2">
-                  <div className="space-y-8">
-                    <FieldSet>
-                      <FieldLegend>O akci</FieldLegend>
-                      <FormField
-                        control={form.control}
-                        name="description"
-                        render={({ field }) => (
-                          <FormItem>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <FormLabel>Popis akce</FormLabel>
-                              <FieldRequirement required />
-                            </div>
-                            <FormControl>
-                              <Textarea
-                                rows={5}
-                                placeholder="Popište program a průběh akce."
-                                maxLength={5000}
-                                aria-required="true"
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage className="min-h-0" />
-                          </FormItem>
-                        )}
-                      />
-                    </FieldSet>
+                <div className="grid items-start gap-6 lg:grid-cols-2">
+                  <section
+                    aria-labelledby="presentation-about-heading"
+                    className="space-y-4"
+                  >
+                    <h3
+                      id="presentation-about-heading"
+                      className="text-base font-medium"
+                    >
+                      O akci
+                    </h3>
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>
+                            Popis akce <RequiredMark spacing="compact" />
+                          </FormLabel>
+                          <FormControl>
+                            <Textarea
+                              rows={5}
+                              placeholder="Popište program a průběh akce."
+                              maxLength={5000}
+                              aria-required="true"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage className="min-h-0" />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="conditions"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Podmínky účasti</FormLabel>
+                          <FormDescription>
+                            Každou podmínku napište na samostatný řádek.
+                          </FormDescription>
+                          <FormControl>
+                            <Textarea
+                              rows={3}
+                              placeholder="Např. věk účastníků 11 až 15 let."
+                              maxLength={2000}
+                              aria-required="false"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage className="min-h-0" />
+                        </FormItem>
+                      )}
+                    />
+                  </section>
 
-                    <FieldSet>
-                      <FieldLegend>
-                        Podmínky účasti <FieldRequirement required={false} />
-                      </FieldLegend>
+                  <section
+                    aria-labelledby="public-contact-heading"
+                    className="space-y-4"
+                  >
+                    <h3
+                      id="public-contact-heading"
+                      className="text-base font-medium"
+                    >
+                      Veřejný kontakt
+                    </h3>
+                    <div className="space-y-4">
                       <FormField
                         control={form.control}
-                        name="conditions"
+                        name="contactName"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="sr-only">Podmínky účasti</FormLabel>
+                            <FormLabel>Jméno nebo název</FormLabel>
                             <FormControl>
-                              <Textarea
-                                rows={3}
-                                placeholder="Každou podmínku napište na samostatný řádek."
-                                maxLength={2000}
+                              <Input
+                                placeholder="Jan Novák"
+                                autoComplete="off"
                                 aria-required="false"
                                 {...field}
                               />
                             </FormControl>
-                            <FormDescription>
-                              Každou podmínku napište na samostatný řádek.
-                            </FormDescription>
                             <FormMessage className="min-h-0" />
                           </FormItem>
                         )}
                       />
-                    </FieldSet>
-                  </div>
-
-                  <FieldSet aria-describedby="public-contact-description">
-                    <FieldLegend>
-                      Veřejný kontakt{" "}
-                      <Badge
-                        aria-hidden="true"
-                        variant="secondary"
-                      >
-                        Nepovinný
-                      </Badge>
-                    </FieldLegend>
-                    <FieldDescription id="public-contact-description">
-                      Každé pole je nepovinné. Vyplňte jen údaje, které chcete zveřejnit.
-                    </FieldDescription>
-                    <FormField
-                      control={form.control}
-                      name="contactName"
-                      render={({ field }) => (
-                        <FormItem>
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <FormLabel>Jméno nebo název</FormLabel>
-                            <FieldRequirement required={false} />
-                          </div>
-                          <FormControl>
-                            <Input
-                              placeholder="Jan Novák"
-                              autoComplete="off"
-                              aria-required="false"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="contactEmail"
-                      render={({ field }) => (
-                        <FormItem>
-                          <div className="flex flex-wrap items-center justify-between gap-2">
+                      <FormField
+                        control={form.control}
+                        name="contactEmail"
+                        render={({ field }) => (
+                          <FormItem>
                             <FormLabel>E-mail</FormLabel>
-                            <FieldRequirement required={false} />
-                          </div>
-                          <FormControl>
-                            <Input
-                              type="email"
-                              autoComplete="off"
-                              placeholder="jan.novak@example.cz"
-                              aria-required="false"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="contactPhone"
-                      render={({ field }) => (
-                        <FormItem>
-                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <FormControl>
+                              <Input
+                                type="email"
+                                autoComplete="off"
+                                placeholder="jan.novak@example.cz"
+                                aria-required="false"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage className="min-h-0" />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="contactPhone"
+                        render={({ field }) => (
+                          <FormItem>
                             <FormLabel>Telefon</FormLabel>
-                            <FieldRequirement required={false} />
-                          </div>
-                          <FormControl>
-                            <Input
-                              type="tel"
-                              inputMode="tel"
-                              autoComplete="off"
-                              placeholder="+420 777 123 456"
-                              aria-required="false"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </FieldSet>
+                            <FormControl>
+                              <Input
+                                type="tel"
+                                inputMode="tel"
+                                autoComplete="off"
+                                placeholder="+420 777 123 456"
+                                aria-required="false"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage className="min-h-0" />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </section>
                 </div>
 
                 {errorMessage ? <FormError message={errorMessage} /> : null}
-                <div className="flex justify-end">
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                  {!form.formState.isDirty && !isSaving ? (
+                    <p className="text-sm text-muted-foreground">Žádné neuložené změny</p>
+                  ) : null}
                   <PendingButton
                     type="submit"
                     isPending={isSaving}
@@ -400,17 +405,6 @@ export function EventPublicPresentation({
         </CardContent>
       </Card>
     </CollapsibleSection>
-  )
-}
-
-function FieldRequirement({ required }: { required: boolean }) {
-  return (
-    <Badge
-      aria-hidden="true"
-      variant={required ? "outline" : "secondary"}
-    >
-      {required ? "Povinné" : "Nepovinné"}
-    </Badge>
   )
 }
 

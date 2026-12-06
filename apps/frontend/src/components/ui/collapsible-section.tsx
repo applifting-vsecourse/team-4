@@ -13,6 +13,8 @@ type CollapsibleSectionProps = {
   title: string
   /** Shown in the heading before the chevron, e.g. a count that stays in view while folded. */
   badge?: ReactNode
+  /** Keep a heading's count next to its title rather than at the trailing edge. */
+  badgePlacement?: "trailing" | "title"
   children: ReactNode
   actions?: ReactNode
   afterContent?: ReactNode
@@ -48,6 +50,7 @@ export function CollapsibleSection({
   headingId,
   title,
   badge,
+  badgePlacement = "trailing",
   children,
   actions,
   afterContent,
@@ -121,10 +124,13 @@ export function CollapsibleSection({
               >
                 <span className="flex w-full items-center justify-between gap-2 px-2.5">
                   <span className="text-left text-h4 font-extrabold whitespace-normal">
-                    {title}
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      {title}
+                      {badgePlacement === "title" ? badge : null}
+                    </span>
                   </span>
                   <span className="flex shrink-0 items-center gap-2">
-                    {badge}
+                    {badgePlacement === "trailing" ? badge : null}
                     <IconChevronDown
                       aria-hidden
                       className="group-data-[state=open]:rotate-180 motion-safe:transition-transform motion-safe:duration-200"

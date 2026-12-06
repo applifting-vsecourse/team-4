@@ -101,11 +101,15 @@ function RoomsPage() {
     ])
 
   return (
-    <WorkspacePage>
+    <WorkspacePage compact>
       <Seo title={`Ubytování – ${event.name}`} />
-      <PageHeader title="Ubytování" />
+      <PageHeader
+        title="Ubytování"
+        compact
+      />
       <Tabs
         variant="attached"
+        mobileVariant="flush"
         value={selectedTab}
         onValueChange={selectTab}
       >
@@ -133,7 +137,7 @@ function RoomsPage() {
               onSelectTerm={selectTerm}
             >
               {selectedSplitView === "proposal" ? (
-                <div className="space-y-6">
+                <div className="space-y-4">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -152,7 +156,7 @@ function RoomsPage() {
                   />
                 </div>
               ) : (
-                <div className="space-y-8">
+                <div className="space-y-4">
                   <RoomProposalSection
                     attribute={attribute}
                     organizationId={organizationId}
@@ -230,8 +234,11 @@ function Unavailable() {
   const { user } = useSession()
   const { organizationId } = Route.useParams()
   return (
-    <WorkspacePage>
-      <PageHeader title="Ubytování" />
+    <WorkspacePage compact>
+      <PageHeader
+        title="Ubytování"
+        compact
+      />
       <RecordUnavailable
         action={
           <BackToEventsButton

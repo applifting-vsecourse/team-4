@@ -18,7 +18,9 @@ import { organizationsSchema } from "@/features/organizations/api/organizationSc
 import { ORGANIZATION, ORGANIZATIONS } from "@/features/organizations/fixtures/organizations"
 
 const showsOrganizerShell = async ({ canvas }: Pick<StoryContext, "canvas">) => {
-  await expect(canvas.getByRole("navigation", { name: "Navigace organizace a akce" })).toBeVisible()
+  await expect(
+    canvas.queryByRole("navigation", { name: "Navigace organizace a akce" }),
+  ).not.toBeInTheDocument()
   const brand = canvas.getByRole("link", { name: "akc.io" })
   const switcher = canvas.getByRole("button", { name: /^Přepnout organizaci:/ })
   const centerY = (element: HTMLElement) => {
@@ -26,7 +28,6 @@ const showsOrganizerShell = async ({ canvas }: Pick<StoryContext, "canvas">) => 
     return top + height / 2
   }
   await expect(Math.abs(centerY(brand) - centerY(switcher))).toBeLessThan(1)
-  await expect(canvas.getByRole("link", { name: "Přehled organizací" })).toBeVisible()
   await expect(canvas.getByRole("button", { name: "Uživatelské menu" })).toBeVisible()
   await expect(canvas.getByRole("button", { name: "Toggle theme" })).toBeVisible()
   await expect(canvas.queryByText("Akce a turnusy")).not.toBeInTheDocument()
@@ -52,7 +53,7 @@ export const Organizations: Story = {
     await showsOrganizerShell(context)
     const organizations = context.canvas.getByRole("list", { name: "Vaše organizace" })
     const organization = within(organizations).getByRole("link", {
-      name: `${ORGANIZATION.name} Otevřít seznam akcí`,
+      name: new RegExp(ORGANIZATION.name),
     })
     await expect(organization).toHaveAttribute("href", `/organizations/${ORGANIZATION.id}`)
     const account = context.canvas.getByRole("button", { name: "Uživatelské menu" })
@@ -116,8 +117,8 @@ export const ManyOrganizationsAt1920: Story = {
       context.canvas.getByRole("list", { name: "Vaše organizace" }),
     ).getAllByRole("listitem")
     await expect(cards).toHaveLength(MANY.length)
-    // Four in the first row.
-    const tops = cards.slice(0, 4).map((card) => card.getBoundingClientRect().top)
+    // Three in the first row.
+    const tops = cards.slice(0, 3).map((card) => card.getBoundingClientRect().top)
     for (const top of tops) await expect(top).toBe(tops[0])
     await fitsTheWindow()
   },

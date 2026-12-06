@@ -1,18 +1,31 @@
-import { IconChevronRight } from "@tabler/icons-react"
+import { useQueries } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 
 import { ROUTES, SECTIONS } from "@/app/routes"
 import { PageSection } from "@/components/PageSection"
-import { Card } from "@/components/ui/card"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 
+import { mealRegistrationNeedsQueryOptions } from "@/features/meals/api/mealQueryOptions"
 import type { MealNote } from "@/features/meals/api/mealSchemas"
+import { categoryAbbreviation, categoryLabel } from "@/features/meals/lib/mealCategories"
 
 type MealNotesProps = { organizationId: string; eventId: string; notes: MealNote[] }
 
-// Vlastní poznámky ke stravě with the participant. They are the participant's
-// own words, so they are not counted as a diet, and they are not printed. Each
-// line opens the registration at the diet.
+// Free-text notes stay with each participant. The category comes from the
+// existing registration detail, never from the note; each row opens that detail.
 export function MealNotes({ organizationId, eventId, notes }: MealNotesProps) {
+  const registrations = useQueries({
+    queries: notes.map((note) =>
+      mealRegistrationNeedsQueryOptions(organizationId, eventId, note.registrationId),
+    ),
+  })
   const participantCount = new Set(notes.map((note) => note.registrationId)).size
   const participantWord =
     participantCount === 1 ? "účastník" : participantCount <= 4 ? "účastníci" : "účastníků"
@@ -26,35 +39,101 @@ export function MealNotes({ organizationId, eventId, notes }: MealNotesProps) {
     <PageSection
       title="Poznámky ke stravě"
       description={countLabel}
+      className="space-y-2"
     >
-      <Card
-        padding="none"
-        className="overflow-hidden"
-      >
-        <ul className="divide-y divide-border">
-          {notes.map((note) => (
-            <li key={note.registrationId}>
-              <Link
-                to={ROUTES.registration}
-                params={{ organizationId, eventId, registrationId: note.registrationId }}
-                hash={SECTIONS.registrationDiet}
-                className="flex items-center gap-3 px-6 py-4 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
-              >
-                <span className="min-w-0 flex-1 space-y-1">
-                  <span className="block font-medium">
+      <Table className="w-full table-fixed">
+        <TableHeader>
+          <TableRow variant="static">
+            <TableHead
+              scope="col"
+              className="w-2/5 md:w-1/4"
+            >
+              Účastník
+            </TableHead>
+            <TableHead
+              scope="col"
+              className="w-1/4 md:w-1/5"
+            >
+              Strava
+            </TableHead>
+            <TableHead scope="col">Poznámka</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {notes.map((note, index) => {
+            const needs = registrations[index]?.data
+            const diets = needs?.hasNoDietRestriction ? [] : (needs?.diet ?? [])
+            const category = { diets }
+            const label = needs ? categoryLabel(category) : undefined
+
+            return (
+              <TableRow key={note.registrationId}>
+                <TableCell className="relative whitespace-normal">
+                  <Link
+                    to={ROUTES.registration}
+                    params={{
+                      organizationId,
+                      eventId,
+                      registrationId: note.registrationId,
+                    }}
+                    hash={SECTIONS.registrationDiet}
+                    className="block font-medium wrap-break-word after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                  >
                     {note.firstName} {note.lastName}
-                  </span>
-                  <span className="block wrap-break-word">{note.note}</span>
-                </span>
-                <IconChevronRight
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-muted-foreground"
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
+                  </Link>
+                </TableCell>
+                <TableCell className="relative whitespace-normal">
+                  {label ? (
+                    <abbr
+                      title={label}
+                      aria-label={label}
+                      className="font-medium no-underline"
+                    >
+                      {categoryAbbreviation(category)}
+                    </abbr>
+                  ) : registrations[index]?.isError ? (
+                    <span
+                      className="text-destructive"
+                      title="Stravu se nepodařilo načíst"
+                    >
+                      Nenačteno
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">Načítání</span>
+                  )}
+                  <Link
+                    to={ROUTES.registration}
+                    params={{
+                      organizationId,
+                      eventId,
+                      registrationId: note.registrationId,
+                    }}
+                    hash={SECTIONS.registrationDiet}
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    className="absolute inset-0"
+                  />
+                </TableCell>
+                <TableCell className="relative whitespace-normal">
+                  <span className="wrap-break-word">{note.note}</span>
+                  <Link
+                    to={ROUTES.registration}
+                    params={{
+                      organizationId,
+                      eventId,
+                      registrationId: note.registrationId,
+                    }}
+                    hash={SECTIONS.registrationDiet}
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    className="absolute inset-0"
+                  />
+                </TableCell>
+              </TableRow>
+            )
+          })}
+        </TableBody>
+      </Table>
     </PageSection>
   )
 }

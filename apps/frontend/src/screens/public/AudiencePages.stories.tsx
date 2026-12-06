@@ -30,11 +30,17 @@ const linksTo =
 const showsActiveAudience = async (canvasElement: HTMLElement, name: string) => {
   const header = within(within(canvasElement).getByRole("banner"))
   const activeLink = header.getByRole("link", { name, current: "page" })
-  await expect(activeLink).toHaveAttribute("data-variant", "secondary")
-  for (const link of header.getAllByRole("link").filter((link) => link !== activeLink)) {
-    await expect(link).not.toHaveAttribute("aria-current")
-    await expect(link).not.toHaveAttribute("data-variant", "secondary")
+  const navigationLinks = header
+    .getAllByRole("navigation")
+    .flatMap((navigation) => within(navigation).getAllByRole("link"))
+  for (const link of navigationLinks) {
+    await expect(link).toHaveAttribute("data-variant", "navigation")
+    await expect(getComputedStyle(link).borderRadius).toBe("999px")
+    await expect(link).toHaveClass("hover:bg-secondary")
+    if (link !== activeLink) await expect(link).not.toHaveAttribute("aria-current")
   }
+
+  await expect(activeLink).toHaveClass("aria-[current=page]:bg-secondary")
 }
 
 /** For organizers: benefits, a sample with made-up data, sign-up and sign-in. */
@@ -187,10 +193,10 @@ export const MobileActivePage: Story = {
     const menu = within(await body.findByRole("dialog", { name: "Menu" }))
     await expect(
       menu.getByRole("link", { name: "Pro účastníky", current: "page" }),
-    ).toHaveAttribute("data-variant", "secondary")
+    ).toHaveAttribute("data-variant", "navigation")
     const organizers = menu.getByRole("link", { name: "Pro organizátory" })
     await expect(organizers).not.toHaveAttribute("aria-current")
-    await expect(organizers).toHaveAttribute("data-variant", "outline")
+    await expect(organizers).toHaveAttribute("data-variant", "navigation")
     await userEvent.click(organizers)
     await showsHeading("Pro organizátory")(context)
     await expect(body.queryByRole("dialog")).not.toBeInTheDocument()
@@ -198,7 +204,7 @@ export const MobileActivePage: Story = {
     const updatedMenu = within(await body.findByRole("dialog", { name: "Menu" }))
     await expect(
       updatedMenu.getByRole("link", { name: "Pro organizátory", current: "page" }),
-    ).toHaveAttribute("data-variant", "secondary")
+    ).toHaveAttribute("data-variant", "navigation")
     await expect(updatedMenu.getByRole("link", { name: "Pro účastníky" })).not.toHaveAttribute(
       "aria-current",
     )

@@ -29,15 +29,20 @@ const headingLeft = async (page: Page) => (await page.locator("h1").boundingBox(
 
 test("a page scrollbar that appears or disappears does not move the layout", async ({ page }) => {
   const event = await setUpEvent(page.request, { terms })
+  for (let i = 0; i < 10; i++) {
+    await register(page.request, event.publicId, newParticipant(`Účastník${i}`), event.termIds)
+  }
+  await page.setViewportSize({ width: 1280, height: 500 })
 
   // Nothing waits for approval: the page is shorter than the window.
   await page.goto(registrationsUrl(event, "approvals"))
   await expect(page.getByText("Žádné změny nečekají na schválení")).toBeVisible()
   const short = await headingLeft(page)
 
-  // The term evaluation is taller than the window.
+  // The participant list keeps the evaluation taller than the window.
   await page.getByRole("tab", { name: "Vyhodnocení" }).click()
-  await expect(page.getByRole("heading", { name: "Vyhodnocení termínu" })).toBeVisible()
+  await expect(page.getByRole("region", { name: "Vyhodnocení" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Vyhodnocení termínu" })).toHaveCount(0)
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight))
     .toBe(true)
@@ -52,48 +57,27 @@ test("a page scrollbar that appears or disappears does not move the layout", asy
   expect(await headingLeft(page)).toBe(short)
 })
 
-// Where a Přihlášky view puts its heading and the content below the heading row.
-async function viewTop(page: Page) {
-  let position: { headingMiddle: number; contentTop: number } | null = null
-  await expect
-    .poll(async () => {
-      position = await page
-        .locator('[role="tabpanel"][data-state="active"]')
-        .first()
-        .evaluate((panel) => {
-          const heading = Array.from(panel.querySelectorAll("h2")).find(
-            (element) => element.getClientRects().length > 0,
-          )
-          const content = panel.querySelector("section")?.children.item(1)
-          if (!heading || !content || content.getClientRects().length === 0) return null
-          const box = heading.getBoundingClientRect()
-          const below = content.getBoundingClientRect()
-          return {
-            headingMiddle: Math.round(box.y + box.height / 2),
-            contentTop: Math.round(below.y),
-          }
-        })
-      return position
-    })
-    .not.toBeNull()
-  return position!
-}
-
-test("switching the Přihlášky views keeps the heading and content in place", async ({ page }) => {
+test("switching the Přihlášky views keeps the page scroll position", async ({ page }) => {
   const event = await setUpEvent(page.request, { terms })
   await page.goto(registrationsUrl(event, "list"))
-  const list = await viewTop(page)
+  const scrollY = () => page.evaluate(() => window.scrollY)
+  const initialScrollY = await scrollY()
 
   for (const name of ["Ke schválení", "Vyhodnocení", "Seznam přihlášek"]) {
     await page.getByRole("tab", { name }).click()
-    expect(await viewTop(page), name).toEqual(list)
+    expect(await scrollY(), name).toBe(initialScrollY)
+    if (name === "Vyhodnocení") {
+      await expect(page.getByRole("tablist", { name: "Termín" })).toBeVisible()
+      await expect(page.getByRole("heading", { name: "Vyhodnocení termínu" })).toHaveCount(0)
+    }
   }
 })
 
-test("a view that is still loading keeps its heading in place", async ({ page }) => {
+test("a view that is still loading preserves the page scroll position", async ({ page }) => {
   const event = await setUpEvent(page.request, { terms })
   await page.goto(registrationsUrl(event, "list"))
-  const list = await viewTop(page)
+  const scrollY = () => page.evaluate(() => window.scrollY)
+  const initialScrollY = await scrollY()
 
   // Hold the evaluation's answer: the view shows its loading state meanwhile.
   let release!: () => void
@@ -103,7 +87,8 @@ test("a view that is still loading keeps its heading in place", async ({ page })
     await route.continue()
   })
   await page.getByRole("tab", { name: "Vyhodnocení" }).click()
-  expect((await viewTop(page)).headingMiddle).toBe(list.headingMiddle)
+  expect(await scrollY()).toBe(initialScrollY)
+  await expect(page.getByRole("status", { name: "Načítání vyhodnocení termínu" })).toBeVisible()
   release()
 })
 
@@ -229,9 +214,7 @@ test("public pages share their header and the organizer keeps the workspace navi
   const menu = page.getByRole("button", { name: "Uživatelské menu" })
   await expect(menu).toBeVisible()
   await expect(page.getByRole("link", { name: "akc.io" })).toBeVisible()
-  await expect(page.getByRole("navigation", { name: "Navigace organizace a akce" })).toContainText(
-    "Přehled organizací",
-  )
+  await expect(page.getByRole("navigation", { name: "Navigace organizace a akce" })).toHaveCount(0)
 
   await unpublish(request, event)
 })

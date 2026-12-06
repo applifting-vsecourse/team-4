@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ParticipantTermProgrammes } from "@/features/programme/components/ParticipantTermProgrammes"
@@ -17,13 +16,13 @@ const terms = [
   { termId: T2, label: "Turnus 2", startDate: "2026-11-20", endDate: "2026-11-22" },
 ] as const
 
-function renderProgrammes(statuses: ["confirmed" | "waitlisted", "confirmed" | "waitlisted"]) {
+function renderProgramme(term: (typeof terms)[number] & { status: "confirmed" | "waitlisted" }) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
       <ParticipantTermProgrammes
         registrationId="0190c0de-0000-7000-8000-000000000401"
-        terms={terms.map((term, index) => ({ ...term, status: statuses[index] ?? "waitlisted" }))}
+        term={{ termId: term.termId, label: term.label, status: term.status }}
       />
     </QueryClientProvider>,
   )
@@ -34,7 +33,7 @@ beforeEach(() => {
 })
 
 describe("ParticipantTermProgrammes", () => {
-  it("reads only the confirmed term and explains the waitlisted one", async () => {
+  it("shows the selected programme directly and explains an unconfirmed term", async () => {
     requests.get.mockReturnValue({
       json: () =>
         Promise.resolve({
@@ -51,14 +50,15 @@ describe("ParticipantTermProgrammes", () => {
           ],
         }),
     })
-    renderProgrammes(["confirmed", "waitlisted"])
+    renderProgramme({ ...terms[0], status: "confirmed" })
 
-    await userEvent.click(await screen.findByRole("button", { name: /Program – Turnus 1/ }))
     expect(await screen.findByText("Společná večeře")).toBeInTheDocument()
     expect(screen.getByText("Pátek 6. 11. 2026")).toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: /Program – Turnus 2/ }))
+    expect(screen.queryByRole("button", { name: /Zobrazit program/ })).not.toBeInTheDocument()
+
+    renderProgramme({ ...terms[1], status: "waitlisted" })
     expect(
-      screen.getByText("Program je dostupný až po potvrzení účasti v tomto termínu."),
+      await screen.findByText("Program je dostupný až po potvrzení účasti v tomto termínu."),
     ).toBeInTheDocument()
     expect(requests.get).toHaveBeenCalledTimes(1)
     expect(requests.get).toHaveBeenCalledWith(expect.stringContaining(`/terms/${T1}/programme`))
@@ -66,15 +66,13 @@ describe("ParticipantTermProgrammes", () => {
 
   it("says that a confirmed term without items has no programme yet", async () => {
     requests.get.mockReturnValue({ json: () => Promise.resolve({ items: [] }) })
-    renderProgrammes(["confirmed", "waitlisted"])
-    await userEvent.click(await screen.findByRole("button", { name: /Program – Turnus 1/ }))
+    renderProgramme({ ...terms[0], status: "confirmed" })
     expect(await screen.findByText("Program zatím není připravený.")).toBeInTheDocument()
   })
 
   it("shows a failed load with a retry instead of an empty programme", async () => {
     requests.get.mockReturnValue({ json: () => Promise.reject(new Error("offline")) })
-    renderProgrammes(["confirmed", "waitlisted"])
-    await userEvent.click(await screen.findByRole("button", { name: /Program – Turnus 1/ }))
+    renderProgramme({ ...terms[0], status: "confirmed" })
     expect(await screen.findByText("Program se nepodařilo načíst")).toBeInTheDocument()
     expect(screen.queryByText("Program zatím není připravený.")).not.toBeInTheDocument()
   })

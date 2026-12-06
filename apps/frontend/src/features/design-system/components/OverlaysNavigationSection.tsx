@@ -2,6 +2,7 @@ import { useState } from "react"
 import { IconCreditCard, IconDots, IconLayoutDashboard, IconUsers } from "@tabler/icons-react"
 import { toast } from "sonner"
 
+import { InfoTooltip } from "@/components/InfoTooltip"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -159,6 +160,15 @@ export function OverlaysNavigationSection() {
               </Button>
             </div>
           </ShowcaseItem>
+          <ShowcaseItem label="InfoTooltip">
+            <div className="flex items-center gap-1">
+              <span>Zveřejnit rozdělení</span>
+              <InfoTooltip
+                label="Jak funguje zveřejnění rozdělení"
+                text="Účastníci uvidí své pokoje podle uloženého rozdělení tohoto termínu. Připravený návrh se zobrazí až po jeho použití."
+              />
+            </div>
+          </ShowcaseItem>
         </div>
       </ShowcaseSection>
 
@@ -193,52 +203,45 @@ export function OverlaysNavigationSection() {
               <TabsTrigger value="confirmed">Potvrzené</TabsTrigger>
               <TabsTrigger value="waitlist">Náhradníci</TabsTrigger>
             </TabsList>
-            <TabsContent
-              value="all"
-              className="text-sm text-muted-foreground"
-            >
-              43 přihlášek
+            <TabsContent value="all">
+              <p className="text-sm text-muted-foreground">43 přihlášek</p>
             </TabsContent>
-            <TabsContent
-              value="confirmed"
-              className="text-sm text-muted-foreground"
-            >
-              40 potvrzených
+            <TabsContent value="confirmed">
+              <p className="text-sm text-muted-foreground">40 potvrzených</p>
             </TabsContent>
-            <TabsContent
-              value="waitlist"
-              className="text-sm text-muted-foreground"
-            >
-              3 náhradníci
+            <TabsContent value="waitlist">
+              <p className="text-sm text-muted-foreground">3 náhradníci</p>
             </TabsContent>
           </Tabs>
         </ShowcaseItem>
         <ShowcaseItem label="Sidebar (collapsible=none, zde ve zmenšeném rámu)">
-          <SidebarProvider className="min-h-0 overflow-hidden rounded-lg border border-border">
-            <Sidebar
-              collapsible="none"
-              className="h-64"
-            >
-              <SidebarContent>
-                <SidebarGroup>
-                  <SidebarGroupLabel>Organizace</SidebarGroupLabel>
-                  <SidebarMenu>
-                    {SIDEBAR_ITEMS.map((item) => (
-                      <SidebarMenuItem key={item.label}>
-                        <SidebarMenuButton isActive={item.isActive}>
-                          <item.icon />
-                          <span>{item.label}</span>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    ))}
-                  </SidebarMenu>
-                </SidebarGroup>
-              </SidebarContent>
-            </Sidebar>
-            <div className="flex-1 bg-background p-4 text-sm text-muted-foreground">
-              Obsah stránky
-            </div>
-          </SidebarProvider>
+          <div className="overflow-hidden rounded-lg border border-border">
+            <SidebarProvider className="min-h-0">
+              <Sidebar
+                collapsible="none"
+                className="h-64"
+              >
+                <SidebarContent>
+                  <SidebarGroup>
+                    <SidebarGroupLabel>Organizace</SidebarGroupLabel>
+                    <SidebarMenu>
+                      {SIDEBAR_ITEMS.map((item) => (
+                        <SidebarMenuItem key={item.label}>
+                          <SidebarMenuButton isActive={item.isActive}>
+                            <item.icon />
+                            <span>{item.label}</span>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      ))}
+                    </SidebarMenu>
+                  </SidebarGroup>
+                </SidebarContent>
+              </Sidebar>
+              <div className="flex-1 bg-background p-4 text-sm text-muted-foreground">
+                Obsah stránky
+              </div>
+            </SidebarProvider>
+          </div>
         </ShowcaseItem>
       </ShowcaseSection>
     </>

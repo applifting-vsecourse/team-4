@@ -14,9 +14,11 @@ import { OrganizationSwitcher } from "@/features/organizations/components/Organi
 /** Shared organizer workspace shell, with or without an active organization and event. */
 export function OrganizationWorkspaceLayout({
   organizationId,
+  showOrganizationNavigation: shouldShowOrganizationNavigation = true,
   children,
 }: {
   organizationId?: string
+  showOrganizationNavigation?: boolean
   children: ReactNode
 }) {
   const { eventId } = useParams({ strict: false })
@@ -45,9 +47,9 @@ export function OrganizationWorkspaceLayout({
         navigation={
           event ? (
             <EventNavigation {...event} />
-          ) : (
+          ) : shouldShowOrganizationNavigation ? (
             <OrganizationNavigation organizationId={organizationId} />
-          )
+          ) : null
         }
       />
       <Main className="min-h-svh">{children}</Main>
