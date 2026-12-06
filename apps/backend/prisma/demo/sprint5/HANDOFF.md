@@ -7,21 +7,21 @@ Organizátor je Marek Pořadatel, účastník Adam Král; oba používají
 
 ## Přímé odkazy
 
-| Obrazovka | Odkaz |
-| --- | --- |
-| Úvod | [Landing page](https://team-4.vsepractical.applifting.dev/) |
-| Nabídka s fotografiemi | [Katalog](https://team-4.vsepractical.applifting.dev/events) |
-| Veřejná hlavní akce | [Tábor v Jizerkách](https://team-4.vsepractical.applifting.dev/e/s5-lipa-tabor) |
-| Formulář | [Přihláška](https://team-4.vsepractical.applifting.dev/e/s5-lipa-tabor/registration) — krok v URL není uložený |
-| Adam | [Detail vlastní přihlášky](https://team-4.vsepractical.applifting.dev/my-registrations/b41da94d-e4f8-5f26-a873-2d4040922e5d) |
-| Výběr organizací | [Organizace](https://team-4.vsepractical.applifting.dev/organizations) |
-| Souhrn a grafy | [Přehled tábora](https://team-4.vsepractical.applifting.dev/organizations/8d3c16da-711c-5fed-8d1d-117a1899f37d/events/2f839a9c-52f0-573a-ba14-f1076cfa5df4) — přepínač Statistiky |
-| Seznam | [Přihlášky](https://team-4.vsepractical.applifting.dev/organizations/8d3c16da-711c-5fed-8d1d-117a1899f37d/events/2f839a9c-52f0-573a-ba14-f1076cfa5df4/registrations) |
-| Organizátorský Adam | [Detail přihlášky](https://team-4.vsepractical.applifting.dev/organizations/8d3c16da-711c-5fed-8d1d-117a1899f37d/events/2f839a9c-52f0-573a-ba14-f1076cfa5df4/registrations/b41da94d-e4f8-5f26-a873-2d4040922e5d) |
-| Úprava | [Upravit přihlášku](https://team-4.vsepractical.applifting.dev/organizations/8d3c16da-711c-5fed-8d1d-117a1899f37d/events/2f839a9c-52f0-573a-ba14-f1076cfa5df4/registrations/b41da94d-e4f8-5f26-a873-2d4040922e5d/edit) |
-| Autobus | [Doprava](https://team-4.vsepractical.applifting.dev/organizations/8d3c16da-711c-5fed-8d1d-117a1899f37d/events/2f839a9c-52f0-573a-ba14-f1076cfa5df4/transport) |
-| Kuchyň | [Stravování](https://team-4.vsepractical.applifting.dev/organizations/8d3c16da-711c-5fed-8d1d-117a1899f37d/events/2f839a9c-52f0-573a-ba14-f1076cfa5df4/meals) |
-| Skutečně doručená zpráva | [E-mail v Seznamu](https://email.seznam.cz/?u=334050723#inbox/586) |
+| Obrazovka                | Odkaz                                                                                                                                                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Úvod                     | [Landing page](https://team-4.vsepractical.applifting.dev/)                                                                                                                                                            |
+| Nabídka s fotografiemi   | [Katalog](https://team-4.vsepractical.applifting.dev/events)                                                                                                                                                           |
+| Veřejná hlavní akce      | [Tábor v Jizerkách](https://team-4.vsepractical.applifting.dev/e/s5-lipa-tabor)                                                                                                                                        |
+| Formulář                 | [Přihláška](https://team-4.vsepractical.applifting.dev/e/s5-lipa-tabor/registration) — krok v URL není uložený                                                                                                         |
+| Adam                     | [Detail vlastní přihlášky](https://team-4.vsepractical.applifting.dev/my-registrations/b41da94d-e4f8-5f26-a873-2d4040922e5d)                                                                                           |
+| Výběr organizací         | [Organizace](https://team-4.vsepractical.applifting.dev/organizations)                                                                                                                                                 |
+| Souhrn a grafy           | [Přehled tábora](https://team-4.vsepractical.applifting.dev/organizations/8d3c16da-711c-5fed-8d1d-117a1899f37d/events/2f839a9c-52f0-573a-ba14-f1076cfa5df4) — přepínač Statistiky                                      |
+| Seznam                   | [Přihlášky](https://team-4.vsepractical.applifting.dev/organizations/8d3c16da-711c-5fed-8d1d-117a1899f37d/events/2f839a9c-52f0-573a-ba14-f1076cfa5df4/registrations)                                                   |
+| Organizátorský Adam      | [Detail přihlášky](https://team-4.vsepractical.applifting.dev/organizations/8d3c16da-711c-5fed-8d1d-117a1899f37d/events/2f839a9c-52f0-573a-ba14-f1076cfa5df4/registrations/b41da94d-e4f8-5f26-a873-2d4040922e5d)       |
+| Úprava                   | [Upravit přihlášku](https://team-4.vsepractical.applifting.dev/organizations/8d3c16da-711c-5fed-8d1d-117a1899f37d/events/2f839a9c-52f0-573a-ba14-f1076cfa5df4/registrations/b41da94d-e4f8-5f26-a873-2d4040922e5d/edit) |
+| Autobus                  | [Doprava](https://team-4.vsepractical.applifting.dev/organizations/8d3c16da-711c-5fed-8d1d-117a1899f37d/events/2f839a9c-52f0-573a-ba14-f1076cfa5df4/transport)                                                         |
+| Kuchyň                   | [Stravování](https://team-4.vsepractical.applifting.dev/organizations/8d3c16da-711c-5fed-8d1d-117a1899f37d/events/2f839a9c-52f0-573a-ba14-f1076cfa5df4/meals)                                                          |
+| Skutečně doručená zpráva | [E-mail v Seznamu](https://email.seznam.cz/?u=334050723#inbox/586)                                                                                                                                                     |
 
 ## Jména a hodnoty
 
@@ -80,8 +80,13 @@ Ověřené soubory jsou mimo repozitář v
 ## Opakování a překážky
 
 Bezpečné opakování a soukromá záloha jsou popsané v [README.md](README.md#opakování-a-obnova).
-Generátor znovu nevytvoří přístupy ani duplicity a celou existující sadu zachová.
-Staré resetovací SQL a starý fotografický skript nepoužívat.
+Samotný seed existující sadu zachová. Pro návrat po zkoušce použijte lokálně
+`pnpm demo:reset:s5`, na sdíleném stage nově vygenerovaný celý `reset.sql` přes
+Adminer podle README. Reset obnoví čtyři demo akce i fotografie, účty a relace
+ponechá. Po resetu obnovte otevřené stránky; rozepsaný formulář v prohlížeči se
+neresetuje. Již doručená ukázková zpráva zůstává v e-mailové schránce, její
+aplikační historie však patří do resetované sady. Staré resetovací SQL Sprintu 4
+a starý fotografický skript nepoužívat.
 
 **Na aktuálním stage nelze předvést záložky organizátorského detailu**
 ([F38-1](https://github.com/applifting-vsecourse/team-4/issues/514)), přestože

@@ -67,6 +67,11 @@ To add the Sprint Review 5 demo (3 organizations, 4 events, 43 registrations and
 other data and rehearsal edits. See the [seed guide](apps/backend/prisma/demo/sprint5/README.md#lokální-dev-databáze)
 for login details and prerequisites.
 
+To restore the Sprint 5 demo after a rehearsal, run `pnpm demo:reset:s5`.
+It replaces the four demo events and their data/photos, while preserving
+accounts, sessions, profiles and every other event. For the shared stage,
+use the generated `reset.sql` as described in the same guide.
+
 ## Screen previews
 
 Storybook shows every screen with fixture data, without the backend: `pnpm storybook`, then open http://localhost:6006.

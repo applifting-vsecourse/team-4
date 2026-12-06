@@ -1,7 +1,8 @@
 # Sprint Review 5: samostatná demo sada
 
-Tento postup **není reset** sady Sprintu 4. Nemění aplikaci, existující autentizační záznamy,
-existující účastnické profily ani cizí organizace, akce a přihlášky.
+Seed přidává samostatnou sadu Sprintu 5; příkaz `demo:reset:s5` ji obnovuje po
+zkoušce. Ani jeden postup nemaže sadu Sprintu 4, existující autentizační
+záznamy, účastnické profily ani akce mimo čtyři pevná ID Sprintu 5.
 
 ## Lokální dev databáze
 
@@ -22,6 +23,32 @@ Lokální názvy organizací mají příponu ` (Sprint 5)`, aby nekolidovaly se 
 Sprintu 4 pod stejným organizátorem. Názvy akcí a jejich obsah odpovídají stage.
 Opakované spuštění zachová změny ze zkoušky; není to reset. Částečnou sadu nebo
 kolize odmítne. Data a fotografie vkládá v jedné transakci, dočasné SQL uklidí.
+
+### Obnovení po zkoušce
+
+Z kořene repozitáře spusťte:
+
+```sh
+pnpm demo:reset:s5
+```
+
+Obnoví výchozí čtyři akce, 43 přihlášek a 12 fotografií. Smaže i přihlášky,
+platby, importy, změny, návrhy pokojů a historii vytvořenou při zkoušce **uvnitř
+těchto čtyř akcí**. Účty organizátora a účastníků, hesla, profily a relace
+zachová. Zachová i jinou akci stejného organizátora ve stejné organizaci.
+Názvy tří demo organizací a členství jejich vlastníka vrátí do výchozího stavu;
+další členy organizací nemění.
+
+Používá stejné lokální ochrany a požadavky jako seed; vzdálenou databázi ani
+`team_4` tento příkaz nepřijme. Data i fotografie se obnovují v jedné transakci.
+Chyba v kterékoli části vrátí zpět celou operaci. Lze jej spustit opakovaně i
+před prvním seedem. Účet bez hesla vyžaduje standardní nastavení přístupu stejně
+jako původní seed.
+
+Po resetu obnovte stránky aplikace. Rozepsaný neodeslaný formulář v prohlížeči
+není součást databáze; jeho hodnoty reset nevymaže. Nové platební odkazy mohou
+mít jiné tokeny; používejte aktuální odkazy z obnovené přihlášky. Zprávy již
+doručené do skutečné e-mailové schránky reset neodstraní.
 
 Organizátor je `team4vse@seznam.cz`. Pokud lokálně neexistuje, vytvoří jej přes
 běžné BetterAuth registrační API s heslem z `SEED_PASSWORD`, případně s lokálním
@@ -86,17 +113,17 @@ nutné ověřit v katalogu a galerii.
 
 ## Připravené hodnoty
 
-| Organizace | Obsah |
-| --- | --- |
-| Spolek Lípa | Tábor v Jizerkách, Kurz první pomoci |
-| Horský klub Sever | Výstup na Sněžku, minulý i budoucí termín |
-| Lesní dobrovolníci | Probíhající dobrovolnický týden |
+| Organizace         | Obsah                                     |
+| ------------------ | ----------------------------------------- |
+| Spolek Lípa        | Tábor v Jizerkách, Kurz první pomoci      |
+| Horský klub Sever  | Výstup na Sněžku, minulý i budoucí termín |
+| Lesní dobrovolníci | Probíhající dobrovolnický týden           |
 
-| Termín tábora | Datum | Potvrzení / kapacita | Čeká / náhradníci |
-| --- | --- | --- | --- |
-| Letní turnus I | 10.–16. 7. 2027 | 15 / 24 | 1 / 0 |
-| Letní turnus II | 17.–23. 7. 2027 | 12 / 12 | 1 / 2 |
-| Srpnové dobrodružství | 31. 7.–6. 8. 2027 | 5 / 16 | 1 / 0 |
+| Termín tábora         | Datum             | Potvrzení / kapacita | Čeká / náhradníci |
+| --------------------- | ----------------- | -------------------- | ----------------- |
+| Letní turnus I        | 10.–16. 7. 2027   | 15 / 24              | 1 / 0             |
+| Letní turnus II       | 17.–23. 7. 2027   | 12 / 12              | 1 / 2             |
+| Srpnové dobrodružství | 31. 7.–6. 8. 2027 | 5 / 16               | 1 / 0             |
 
 Tábor má 26 přihlášek, 32 potvrzených účastí v termínech, platební povinnost
 144 000 Kč, zaevidováno 69 500 Kč a zbývá 74 500 Kč. Částky se počítají
@@ -133,7 +160,33 @@ obaluje SMTP službou `ReservedDomainEmailService`, která tyto adresy neposíl�
 poskytovateli. Seed sám žádnou poštu nevyvolá. Jedinou cílovou schránkou pro
 živý demonstrační e-mail je `team4vse@seznam.cz`.
 
-## Opakování a obnova
+## Opakování a obnova na sdíleném stage
+
+Pro skutečné vrácení demo dat do výchozího stavu po zkoušce znovu spusťte
+generátor bez lokálních parametrů:
+
+```sh
+python3 apps/backend/prisma/demo/sprint5/generate.py
+```
+
+Vytvoří také `~/.codex/artifacts/akcio-sprint-review-5/reset.sql`. V Admineru
+nejprve ověřte databázi i roli `team_4`, exportujte dotčené demo řádky do
+soukromé zálohy a pak importujte **celý `reset.sql`**. Ten sám obnoví data i
+fotografie; `create.sql` ani `photos.sql` už následně spouštět nemusíte.
+Ověřte výsledek pomocí `verify.sql` a obnovte stránky aplikace.
+
+Reset pracuje pouze se čtyřmi ID akcí a jejich očekávanými organizacemi z
+manifestu. Při jiném vlastníkovi nebo jiném přiřazení akce k organizaci skončí
+bez změn. Odmítne i běžící vyhodnocení/návrh pokojů, právě odesílaný demo e-mail
+nebo účetní vazbu na platbu jiné akce. Vyčkejte dokončení operace nebo vazbu
+nejprve prověřte; neobcházejte ochrany.
+
+Během resetu s demo akcemi nikdo nepracuje. Stejně jako reset Sprintu 4 krátce
+zamkne sdílené tabulky; jen uvnitř této transakce pozastaví pět pojmenovaných
+ochran neměnné historie, smaže historii čtyř demo akcí a ochrany znovu zapne.
+Ostatní zápisy nemohou během pozastavení proběhnout. Cizí klíče a ostatní
+omezení se nevypínají. Zámky mají limit čekání pět sekund a případná chyba
+vrátí data i nastavení ochran. Žádné účty, hesla nebo přihlášené relace nemaže.
 
 - `create.sql` na celé existující sadě nic nezmění. Neobnovuje částky po
   ručně provedených platbách, nemaže přihlášky ze zkoušky a neobnovuje heslo.
@@ -142,9 +195,9 @@ poskytovateli. Seed sám žádnou poštu nevyvolá. Jedinou cílovou schránkou 
 - Pro bezpečné stažení demo akcí z katalogu slouží `retire.sql`: zavře a skryje
   jen čtyři ID z manifestu. Zachová všechny důkazy, fotografie a přístupy.
   Před tímto zásahem exportujte čtyři řádky `event` pro obnovu jejich nastavení.
-- Pro návrat po zkoušce nejprve exportujte aktuální přesnou sadu do soukromé
-  zálohy. Změny vraťte běžným UI nebo cílenou opravou konkrétních ID podle
-  zálohy. Immutable rozhodnutí a logy nemažte ani neobcházejte jejich triggery.
+- Pro zachování vybraných změn místo úplného resetu použijte běžné UI nebo
+  cílenou obnovu konkrétních řádků ze soukromé zálohy. Mimo explicitní reset
+  demo sady neměnnou historii nemažte a její ochrany neobcházejte.
 - **Nepoužívat** původní `demo-create.sql`, `demo-delete.sql` ani fotografický
   skript vybírající akce podle názvu. Jejich rozsah je pro tuto sadu nevhodný.
 
@@ -198,8 +251,7 @@ Přes nasazené UI byly ověřeny:
   s Adamem a jeho aktualizovanou poznámkou.
 - Stažené CSV kuchyně: sedm kalendářních dnů, kategorie se každý den sečtou na
   15 osob. Počty byly nezávisle porovnány s exportovanými termínovými účastmi.
-- E-mail „akc.io — změna přihlášky: Tábor v Jizerkách“ byl **doručen do Seznamu
-  5. 12. 2026 ve 14:14**. Ukazuje 4 500 / 2 000 / 2 500 Kč, potvrzený první
+- E-mail „akc.io — změna přihlášky: Tábor v Jizerkách“ byl **doručen do Seznamu 5. 12. 2026 ve 14:14**. Ukazuje 4 500 / 2 000 / 2 500 Kč, potvrzený první
   turnus a náhradnický druhý. Databáze potvrzuje jednu `participant_update`
   delivery ve stavu `accepted` na cílovou adresu. Není to náhled šablony.
 
