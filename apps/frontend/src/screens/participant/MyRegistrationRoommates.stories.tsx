@@ -266,7 +266,7 @@ export const NoCandidates: Story = {
     msw.use(...registrationHandlers.roommateWishes(NO_CANDIDATES))
   },
   play: async ({ canvas }) => {
-    await showsText("Zatím jste nikoho nevybrali")
+    await showsText("Na akci zatím nejsou další potvrzení účastníci.")
     await expect(canvas.queryByRole("button", { name: /Vybrat|Upravit/ })).not.toBeInTheDocument()
   },
 }

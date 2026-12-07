@@ -116,7 +116,12 @@ export const RoommateWishesNone: Story = {
   beforeEach: ({ msw }) => {
     msw.use(
       http.get(apiUrl(ORGANIZER_WISHES_URL), () =>
-        HttpResponse.json(organizerRoommateWishesSchema.parse({ wishes: [] })),
+        HttpResponse.json(
+          organizerRoommateWishesSchema.parse({
+            candidates: ORGANIZER_WISHES.candidates,
+            wishes: [],
+          }),
+        ),
       ),
     )
   },
@@ -150,6 +155,7 @@ export const RoommateWishesRefreshed: Story = {
           requests === 1
             ? ORGANIZER_WISHES
             : organizerRoommateWishesSchema.parse({
+                candidates: ORGANIZER_WISHES.candidates,
                 wishes: [...ORGANIZER_WISHES.wishes, STORED_WISHES.candidates[0]],
               }),
         )

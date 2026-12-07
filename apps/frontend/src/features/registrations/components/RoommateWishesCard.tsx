@@ -284,7 +284,6 @@ function WishesForm({ data, selected, onChange, onDone }: WishesFormProps) {
 
   const isFull = selected.length >= MAX_WISHES
   const candidateIds = new Set(data.candidates.map((person) => person.registrationId))
-  const unavailableSelectedIds = selected.filter((id) => !candidateIds.has(id))
   const filteredCandidates = data.candidates.filter((person) =>
     normalizeSearch(person.name).includes(normalizeSearch(search.trim())),
   )
@@ -331,12 +330,12 @@ function WishesForm({ data, selected, onChange, onDone }: WishesFormProps) {
           }}
         >
           <div className="min-h-0 pb-4">
-            {unavailableSelectedIds.length > 0 ? (
+            {selected.length > 0 ? (
               <ul
                 aria-label="Vybraní spolubydlící"
                 className="flex flex-wrap gap-1"
               >
-                {unavailableSelectedIds.map((id) => {
+                {selected.map((id) => {
                   const name = people.get(id)?.name ?? ""
                   return (
                     <li key={id}>
