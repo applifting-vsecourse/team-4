@@ -76,6 +76,7 @@ test("a confirmed participant picks roommates, and the organizer sees them", asy
   await expect(portal.getByText("Zatím nemáte nikoho vybraného.")).toHaveCount(0)
   // Leaving the form before its shared confirmation keeps stored wishes unchanged.
   await portal.getByRole("button", { name: "Zpět bez uložení" }).click()
+  await portal.getByRole("button", { name: "Odejít bez uložení" }).click()
   await openDetails(portal)
   await expect(portal.getByText("Zatím nemáte nikoho vybraného.")).toBeVisible()
   await portal.getByRole("link", { name: "Upravit přihlášku" }).click()

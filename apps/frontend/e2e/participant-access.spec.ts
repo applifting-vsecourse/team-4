@@ -40,7 +40,7 @@ test("the participant sees the payment the organizer recorded", async ({ browser
   await expect(page.getByRole("heading", { name: event.name, level: 1 })).toBeVisible()
   const payment = page.getByRole("complementary", { name: "Platba" })
   await expect(payment).toContainText("Zaplaceno 400 Kč z 1 000 Kč za potvrzené termíny.")
-  await expect(payment).toContainText("Zbývá zaplatit 600 Kč")
+  await expect(payment.getByText(/^600\s*Kč$/)).toBeVisible()
   await expect(payment.getByRole("link", { name: "Otevřít platbu" })).toBeVisible()
 })
 

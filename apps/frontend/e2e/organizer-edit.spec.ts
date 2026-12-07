@@ -198,7 +198,9 @@ test("a request the participant files meanwhile blocks the save, and the edits s
     .getByRole("dialog", { name: "Kontrola změn přihlášky" })
     .getByRole("button", { name: "Odeslat žádost o schválení" })
     .click()
-  await expect(participant.getByRole("heading", { name: "Žádost o změnu", level: 2 })).toBeVisible()
+  await expect(participant.getByRole("alert")).toContainText(
+    /Žádost o změnu čeká na schválení organizátora/,
+  )
   await context.close()
 
   await page.getByRole("button", { name: "Zkontrolovat změny" }).click()
