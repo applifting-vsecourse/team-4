@@ -171,8 +171,14 @@ test("a change inside the threshold waits for the organizer, who approves it", a
   await expect(review.getByText("Změnu musí schválit organizátor")).toBeVisible()
   await review.getByRole("button", { name: "Odeslat žádost o schválení" }).click()
 
+  await expect(participant.getByRole("alert")).toContainText(
+    "Žádost o změnu čeká na schválení organizátora.",
+  )
+  await expect(participant.getByRole("textbox", { name: "Telefon" })).not.toBeVisible()
+  await expect(participant.getByRole("region", { name: "Přání na spolubydlící" })).toBeVisible()
+  await participant.getByRole("link", { name: "Detail přihlášky" }).click()
   await expect(participant.getByText("Čeká na schválení", { exact: true })).toBeVisible()
-  // Form changes stay blocked, while management remains available for wishes.
+  // The pending request blocks form edits while preserving roommate management.
   await expect(participant.getByRole("link", { name: "Upravit přihlášku" })).toBeVisible()
 
   await openOrganizerRequest(page, event, registration.id)
