@@ -734,7 +734,7 @@ export function RegistrationForm({
           <section
             aria-labelledby="registration-total-heading"
             aria-live="polite"
-            className="min-w-0 flex-1 text-center"
+            className="min-w-0 flex-1 text-right"
           >
             {/* Only the amount shows; the name stays for assistive tech (S5-T08). */}
             <p

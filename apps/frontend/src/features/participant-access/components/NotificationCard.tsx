@@ -52,7 +52,9 @@ export function NotificationCard({ notification, onOpen, onDismiss }: Notificati
                       notification.kind === "changeApproved" ||
                       notification.kind === "changeRejected"
                         ? "history"
-                        : "stay",
+                        : notification.kind === "payment"
+                          ? "payments"
+                          : "stay",
                   }}
                   hash={
                     notification.kind === "payment"

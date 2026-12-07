@@ -62,7 +62,7 @@ export function ParticipantBalanceCallout({
               <Link
                 to={ROUTES.myRegistration}
                 params={{ registrationId: registration.id }}
-                search={{ tab: "stay" }}
+                search={{ tab: "payments" }}
                 hash={SECTIONS.payment}
               >
                 Platební údaje

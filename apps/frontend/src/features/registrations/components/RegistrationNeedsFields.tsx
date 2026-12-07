@@ -224,7 +224,7 @@ function TransportDirectionField({
       </RadioGroup>
       {choiceError ? <FieldError id={`${id}-error`}>{choiceError}</FieldError> : null}
       <Field data-invalid={noteError ? true : undefined}>
-        <FieldLabel htmlFor={`${id}-note`}>Poznámka (nepovinná)</FieldLabel>
+        <FieldLabel htmlFor={`${id}-note`}>Poznámka</FieldLabel>
         <Input
           id={`${id}-note`}
           aria-label={`Poznámka k dopravě ${label.toLowerCase()}`}

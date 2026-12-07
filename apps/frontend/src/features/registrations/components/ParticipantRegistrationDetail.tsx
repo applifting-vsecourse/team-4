@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { IconChevronDown, IconMapPin } from "@tabler/icons-react"
+import { IconMapPin } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { Link, useRouterState } from "@tanstack/react-router"
 
@@ -15,7 +15,6 @@ import { RefreshButton } from "@/components/RefreshButton"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
@@ -34,6 +33,7 @@ import { type ParticipantRegistration } from "@/features/registrations/api/parti
 import { type ChangeProposal } from "@/features/registrations/api/registrationChangeSchemas"
 import { ChangeRequestCard } from "@/features/registrations/components/ChangeRequestCard"
 import { ChangeReviewDialog } from "@/features/registrations/components/ChangeReviewDialog"
+import { CopyPaymentValue } from "@/features/registrations/components/CopyPaymentValue"
 import { ParticipantBalanceCallout } from "@/features/registrations/components/ParticipantBalanceCallout"
 import { ParticipantPaymentSummary } from "@/features/registrations/components/ParticipantPaymentSummary"
 import { PaymentQrCard } from "@/features/registrations/components/PaymentQrCard"
@@ -61,7 +61,13 @@ import {
 
 const BackToList = () => <BackLink to={ROUTES.myRegistrations}>Moje přihlášky</BackLink>
 
-export const PARTICIPANT_REGISTRATION_TABS = ["stay", "program", "details", "history"] as const
+export const PARTICIPANT_REGISTRATION_TABS = [
+  "stay",
+  "payments",
+  "program",
+  "details",
+  "history",
+] as const
 export type ParticipantRegistrationTab = (typeof PARTICIPANT_REGISTRATION_TABS)[number]
 
 export function participantRegistrationTabForHash(
@@ -69,14 +75,8 @@ export function participantRegistrationTabForHash(
 ): ParticipantRegistrationTab | undefined {
   const anchor = hash.replace(/^#/, "")
   if (!anchor) return undefined
-  const stayAnchors: string[] = [
-    SECTIONS.registrationTerms,
-    SECTIONS.payment,
-    SECTIONS.receivedPayments,
-  ]
-  if (stayAnchors.includes(anchor)) {
-    return "stay"
-  }
+  if (anchor === SECTIONS.registrationTerms) return "stay"
+  if (anchor === SECTIONS.payment || anchor === SECTIONS.receivedPayments) return "payments"
   const detailsAnchors: string[] = [SECTIONS.registrationDiet, SECTIONS.registrationQuestions]
   if (detailsAnchors.includes(anchor)) {
     return "details"
@@ -84,7 +84,7 @@ export function participantRegistrationTabForHash(
   return "history"
 }
 
-// One own registration: terms and payment, selected-term programme, details,
+// One own registration: stay, payments, selected-term programme, details,
 // and history, including the received-payment summary.
 type ParticipantRegistrationDetailProps = {
   registrationId: string
@@ -141,14 +141,6 @@ export function ParticipantRegistrationDetail({
   const isPaymentNeeded = payment?.kind === "confirmed" && payment.remainingMinor > 0
   const isChangeRequestTarget = hashTab === "history" && anchor !== SECTIONS.changeRequests
   const isTargetRequestLoaded = changes.some((change) => change.id === anchor)
-  const [receivedPaymentsOpenOverride, setReceivedPaymentsOpenOverride] = useState<{
-    hash: string
-    open: boolean
-  } | null>(null)
-  const isReceivedPaymentsOpen =
-    receivedPaymentsOpenOverride?.hash === anchor
-      ? receivedPaymentsOpenOverride.open
-      : anchor === SECTIONS.receivedPayments
 
   useEffect(() => {
     if (
@@ -282,7 +274,8 @@ export function ParticipantRegistrationDetail({
             }}
           >
             <TabsList aria-label="Části přihlášky">
-              <TabsTrigger value="stay">Pobyt a platba</TabsTrigger>
+              <TabsTrigger value="stay">Pobyt</TabsTrigger>
+              <TabsTrigger value="payments">Platby</TabsTrigger>
               <TabsTrigger value="program">Program</TabsTrigger>
               <TabsTrigger value="details">Údaje přihlášky</TabsTrigger>
               <TabsTrigger value="history">Historie</TabsTrigger>
@@ -293,176 +286,156 @@ export function ParticipantRegistrationDetail({
               forceMount
               className="mt-0 min-w-0 data-[state=inactive]:hidden"
             >
-              <div className="grid items-start gap-3 md:gap-4 lg:grid-cols-3 lg:gap-6">
-                <div className="min-w-0 lg:col-span-2">
-                  <Card
-                    id={SECTIONS.registrationTerms}
-                    padding="compact"
-                    className="scroll-mt-20"
-                  >
-                    <CardHeader className="md:mt-2">
-                      <div className="-mx-2 pb-2 md:mx-0">
-                        <CardTitle>Termíny</CardTitle>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="md:mb-2">
-                      <div className="-mx-2 md:mx-0">
-                        <RegistrationTermStates
-                          compact
-                          terms={data.terms.map((term) => ({
-                            id: term.termId,
-                            label: term.label,
-                            details: formatCalendarRange(term.startDate, term.endDate),
-                            state: term.status,
-                            accommodation:
-                              term.status === "confirmed"
-                                ? (renderRooms?.(data, term.termId) ?? (
-                                    <span className="text-muted-foreground">
-                                      Údaje o ubytování nejsou dostupné.
-                                    </span>
-                                  ))
-                                : undefined,
-                          }))}
-                        />
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
-
-                <aside
-                  aria-label="Platba"
-                  className="min-w-0 lg:col-span-1"
+              <div className="min-w-0">
+                <Card
+                  id={SECTIONS.registrationTerms}
+                  padding="compact"
+                  className="scroll-mt-20"
                 >
-                  <Card
-                    id={SECTIONS.payment}
-                    padding="compact"
-                    className="scroll-mt-20"
-                  >
-                    <CardHeader className="md:mt-2">
-                      <div className="-mx-2 pb-2 md:mx-0">
-                        <CardTitle>Platba</CardTitle>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="md:mb-2">
-                      <div className="-mx-2 space-y-4 md:mx-0">
-                        <ParticipantPaymentSummary
-                          terms={data.terms}
-                          selectedPriceMinor={data.selectedPriceMinor}
-                          amountDueMinor={data.amountDueMinor}
-                          paidMinor={data.paidMinor}
-                          instructions={data.paymentInstructions}
-                          presentation="detail-card"
-                        />
+                  <CardHeader className="md:mt-2">
+                    <div className="-mx-2 pb-2 md:mx-0">
+                      <CardTitle>Termíny</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="md:mb-2">
+                    <div className="-mx-2 md:mx-0">
+                      <RegistrationTermStates
+                        compact
+                        terms={data.terms.map((term) => ({
+                          id: term.termId,
+                          label: term.label,
+                          details: formatCalendarRange(term.startDate, term.endDate),
+                          state: term.status,
+                          accommodation:
+                            term.status === "confirmed"
+                              ? (renderRooms?.(data, term.termId) ?? (
+                                  <span className="text-muted-foreground">
+                                    Údaje o ubytování nejsou dostupné.
+                                  </span>
+                                ))
+                              : undefined,
+                        }))}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+
+            <TabsContent
+              value="payments"
+              forceMount
+              className="mt-0 min-w-0 data-[state=inactive]:hidden"
+            >
+              <section
+                aria-label="Platba"
+                className="min-w-0 space-y-4"
+              >
+                <Card
+                  id={SECTIONS.payment}
+                  padding="compact"
+                  className="scroll-mt-20"
+                >
+                  <CardHeader className="md:mt-2">
+                    <div className="-mx-2 pb-2 md:mx-0">
+                      <CardTitle>Platba</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="md:mb-2">
+                    <div className="-mx-2 space-y-4 md:mx-0">
+                      <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                        <div className="min-w-0 flex-1">
+                          <ParticipantPaymentSummary
+                            terms={data.terms}
+                            selectedPriceMinor={data.selectedPriceMinor}
+                            amountDueMinor={data.amountDueMinor}
+                            paidMinor={data.paidMinor}
+                            instructions={data.paymentInstructions}
+                            presentation="detail-card"
+                          />
+                        </div>
                         {!data.isCancelled && isPaymentNeeded && data.paymentLinkToken ? (
                           <Button
-                            className="w-full"
+                            className="w-full md:w-auto"
                             asChild
                           >
                             <a href={paymentLinkUrl(data.paymentLinkToken)}>Otevřít platbu</a>
                           </Button>
                         ) : null}
+                      </div>
 
-                        {data.paymentInstructions ? (
-                          <div className="space-y-3">
-                            <DefinitionList>
-                              <DefinitionRow label="Číslo účtu">
-                                <span className="font-mono wrap-break-word tabular-nums">
+                      {data.paymentInstructions ? (
+                        <div className="grid min-w-0 gap-4 lg:grid-cols-3 lg:items-start">
+                          <DefinitionList
+                            layout="stacked"
+                            className="col-span-1 grid max-w-none grid-cols-1 space-y-0 gap-x-8 gap-y-3 lg:col-span-2 lg:grid-cols-2"
+                          >
+                            <DefinitionRow label="Číslo účtu">
+                              <div className="flex min-w-0 items-center gap-1">
+                                <span className="min-w-0 font-mono break-all tabular-nums">
                                   {formatBankAccount(data.paymentInstructions.account)}
                                 </span>
-                              </DefinitionRow>
-                              <DefinitionRow label="Variabilní symbol">
-                                <span className="font-mono wrap-break-word tabular-nums">
-                                  {data.paymentInstructions.variableSymbol}
-                                </span>
-                              </DefinitionRow>
-                              <DefinitionRow label="Datum připomenutí platby">
-                                {formatPragueDate(data.paymentInstructions.reminderAt)}
-                              </DefinitionRow>
-                            </DefinitionList>
-                            {!data.isCancelled && hasConfirmedTerm && data.paymentLinkToken ? (
-                              <div>
-                                <div className="md:hidden">
-                                  <Collapsible>
-                                    <CollapsibleTrigger asChild>
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        className="group min-h-11 w-full justify-between"
-                                      >
-                                        <span className="-mx-3 flex w-full items-center justify-between">
-                                          Zobrazit QR kód
-                                          <IconChevronDown
-                                            aria-hidden
-                                            className="transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
-                                          />
-                                        </span>
-                                      </Button>
-                                    </CollapsibleTrigger>
-                                    <CollapsibleContent className="min-w-0">
-                                      <div className="pt-3">
-                                        <PaymentQrCard
-                                          link={paymentLinkUrl(data.paymentLinkToken)}
-                                          presentation="payment-card"
-                                        />
-                                      </div>
-                                    </CollapsibleContent>
-                                  </Collapsible>
-                                </div>
-                                <div className="hidden border-t border-border pt-3 md:block">
-                                  <PaymentQrCard
-                                    link={paymentLinkUrl(data.paymentLinkToken)}
-                                    presentation="payment-card"
-                                  />
-                                </div>
-                              </div>
-                            ) : null}
-                          </div>
-                        ) : null}
-
-                        <Collapsible
-                          open={isReceivedPaymentsOpen}
-                          onOpenChange={(isOpen) =>
-                            setReceivedPaymentsOpenOverride({ hash: anchor, open: isOpen })
-                          }
-                        >
-                          <section
-                            id={SECTIONS.receivedPayments}
-                            className="scroll-mt-20"
-                          >
-                            <CollapsibleTrigger asChild>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                className="group w-full justify-between"
-                              >
-                                <span className="-mx-3 flex w-full items-center justify-between">
-                                  Přijaté platby
-                                  <IconChevronDown
-                                    aria-hidden
-                                    className="transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
-                                  />
-                                </span>
-                              </Button>
-                            </CollapsibleTrigger>
-                            <CollapsibleContent>
-                              <div className="pt-3">
-                                <SimulatedPaymentHistory
-                                  payments={data.payments.map((payment) => ({
-                                    id: payment.id,
-                                    date: formatCalendarDate(payment.receivedOn),
-                                    amount: formatCzk(payment.amountMinor),
-                                    isSimulated: payment.source === "qr_link",
-                                  }))}
+                                <CopyPaymentValue
+                                  label="Číslo účtu"
+                                  value={formatBankAccount(data.paymentInstructions.account)}
+                                  successMessage="Číslo účtu bylo zkopírováno."
                                 />
                               </div>
-                            </CollapsibleContent>
-                          </section>
-                        </Collapsible>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </aside>
-              </div>
+                            </DefinitionRow>
+                            <DefinitionRow label="Variabilní symbol">
+                              <div className="flex min-w-0 items-center gap-1">
+                                <span className="min-w-0 font-mono break-all tabular-nums">
+                                  {data.paymentInstructions.variableSymbol}
+                                </span>
+                                <CopyPaymentValue
+                                  label="Variabilní symbol"
+                                  value={data.paymentInstructions.variableSymbol}
+                                  successMessage="Variabilní symbol byl zkopírován."
+                                />
+                              </div>
+                            </DefinitionRow>
+                            <DefinitionRow label="Datum připomenutí platby">
+                              {formatPragueDate(data.paymentInstructions.reminderAt)}
+                            </DefinitionRow>
+                          </DefinitionList>
+                          {!data.isCancelled && hasConfirmedTerm && data.paymentLinkToken ? (
+                            <div className="min-w-0 pt-3 lg:pt-0">
+                              <PaymentQrCard
+                                link={paymentLinkUrl(data.paymentLinkToken)}
+                                presentation="payment-card"
+                              />
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card
+                  id={SECTIONS.receivedPayments}
+                  padding="compact"
+                  className="scroll-mt-20"
+                >
+                  <CardHeader className="md:mt-2">
+                    <div className="-mx-2 pb-2 md:mx-0">
+                      <CardTitle>Přijaté platby</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="md:mb-2">
+                    <div className="-mx-2 md:mx-0">
+                      <SimulatedPaymentHistory
+                        payments={data.payments.map((payment) => ({
+                          id: payment.id,
+                          date: formatCalendarDate(payment.receivedOn),
+                          amount: formatCzk(payment.amountMinor),
+                          isSimulated: payment.source === "qr_link",
+                        }))}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              </section>
             </TabsContent>
 
             <TabsContent
@@ -656,10 +629,7 @@ export function ParticipantRegistrationDetail({
           className="space-y-4"
         >
           <Skeleton className="h-10 w-2/3" />
-          <div className="grid items-start gap-6 lg:grid-cols-3">
-            <Skeleton className="h-72 w-full lg:col-span-2" />
-            <Skeleton className="h-48 w-full" />
-          </div>
+          <Skeleton className="h-72 w-full" />
         </LoadingBlock>
       ) : null}
     </section>

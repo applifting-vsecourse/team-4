@@ -22,9 +22,10 @@ test("a participant pays through the QR link in two parts", async ({ browser, pa
   const registration = await register(organizer, event.publicId, jana, event.termIds)
   await decideTerms(registration.id, "confirmed")
 
-  // Own detail shows the QR and the link while a debt remains.
+  // The payment tab shows the QR and the link while a debt remains.
   await page.goto(`/my-registrations/verify?token=${await createMagicLink(jana.email)}`)
   await page.getByRole("link", { name: `Detail přihlášky ${event.name}` }).click()
+  await page.getByRole("tab", { name: "Platby" }).click()
   await expect(definition(page, "Číslo účtu")).toHaveText("2000145399/0800")
   await expect(definition(page, "Variabilní symbol")).toHaveText(
     await variableSymbolOf(registration.id),
@@ -75,8 +76,8 @@ test("a participant pays through the QR link in two parts", async ({ browser, pa
 
   // The participant sees both payments marked, and no QR any more.
   await page.reload()
-  await expect(page.getByRole("button", { name: "Přijaté platby" })).toBeVisible()
-  await page.getByRole("button", { name: "Přijaté platby" }).click()
+  await page.getByRole("tab", { name: "Platby" }).click()
+  await expect(page.locator("#prijate-platby")).toContainText("Přijaté platby")
   await expect(page.getByText("QR platba")).toHaveCount(2)
   await expect(
     page.getByRole("img", { name: "QR kód pro otevření webové platební stránky v telefonu" }),
@@ -133,6 +134,7 @@ test("a new registration offers the QR link only once a term is confirmed", asyn
   const registrationId = new URL(page.url()).pathname.split("/").pop()!
   await decideTerms(registrationId, "confirmed")
   await page.reload()
+  await page.getByRole("tab", { name: "Platby" }).click()
   await expect(
     page.getByRole("img", { name: "QR kód pro otevření webové platební stránky v telefonu" }),
   ).toBeVisible()

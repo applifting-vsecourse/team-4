@@ -174,7 +174,10 @@ export const OpenDecision: Story = {
     await titles(context)
     await expect(
       main(context).getByRole("link", { name: "Nepřečteno: Přijatá platba" }),
-    ).toHaveAttribute("href", `/my-registrations/${OWN_REGISTRATION.id}?tab=stay#prijate-platby`)
+    ).toHaveAttribute(
+      "href",
+      `/my-registrations/${OWN_REGISTRATION.id}?tab=payments#prijate-platby`,
+    )
     await userEvent.click(
       main(context).getByRole("link", { name: "Nepřečteno: Rozhodnutí o účasti" }),
     )

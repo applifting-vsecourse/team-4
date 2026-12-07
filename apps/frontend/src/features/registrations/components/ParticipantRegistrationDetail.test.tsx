@@ -6,7 +6,7 @@ import { type ParticipantRegistrationDetail as DetailData } from "@/features/reg
 import { NO_NEEDS } from "@/features/registrations/api/registrationSchemas"
 import { ParticipantRegistrationDetail } from "@/features/registrations/components/ParticipantRegistrationDetail"
 
-const { get, FakeHTTPError } = vi.hoisted(() => {
+const { get, FakeHTTPError, toastSuccess, toastError } = vi.hoisted(() => {
   class FakeHTTPError extends Error {
     constructor(
       public response: { status: number },
@@ -15,12 +15,21 @@ const { get, FakeHTTPError } = vi.hoisted(() => {
       super("HTTP error")
     }
   }
-  return { get: vi.fn(), FakeHTTPError }
+  return {
+    get: vi.fn(),
+    FakeHTTPError,
+    toastSuccess: vi.fn(),
+    toastError: vi.fn(),
+  }
 })
 
 vi.mock("@/lib/api-client", () => ({
   api: { get: (...args: unknown[]) => get(...args) as unknown },
   HTTPError: FakeHTTPError,
+}))
+
+vi.mock("sonner", () => ({
+  toast: { success: toastSuccess, error: toastError },
 }))
 
 vi.mock("@tanstack/react-router", () => ({
@@ -115,7 +124,7 @@ function renderDetail() {
       <ParticipantRegistrationDetail
         registrationId={REGISTRATION.id}
         sessionEnded={<p>Přihlášení vypršelo.</p>}
-        activeTab="stay"
+        activeTab="payments"
         onTabChange={vi.fn()}
         onProgrammeTermChange={vi.fn()}
       />
@@ -125,10 +134,12 @@ function renderDetail() {
 
 beforeEach(() => {
   get.mockReset()
+  toastSuccess.mockReset()
+  toastError.mockReset()
 })
 
 describe("ParticipantRegistrationDetail", () => {
-  it("shows the event, terms, a compact payment card and its subordinate payment history", async () => {
+  it("shows the event, payment details and a separate, open payment history", async () => {
     serve(respondWith(REGISTRATION))
     renderDetail()
 
@@ -140,7 +151,7 @@ describe("ParticipantRegistrationDetail", () => {
     expect(screen.getByText("Potvrzeno")).toBeInTheDocument()
     expect(screen.getByText("Náhradník")).toBeInTheDocument()
 
-    const payment = screen.getByRole("complementary", { name: "Platba" })
+    const payment = screen.getByRole("region", { name: "Platba" })
     expect(payment).toHaveTextContent("Zbývá zaplatit")
     expect(payment).toHaveTextContent("2 500 Kč")
     expect(payment).toHaveTextContent("Zaplaceno 2 000 Kč z 4 500 Kč za potvrzené termíny.")
@@ -158,21 +169,47 @@ describe("ParticipantRegistrationDetail", () => {
     expect(value("Číslo účtu")).toBe("2501234567/2010")
     expect(value("Variabilní symbol")).toBe("2610190042")
     expect(value("Datum připomenutí platby")).toBe("28. 6. 2027")
+    const historyTitle = screen.getByText("Přijaté platby", {
+      selector: '[data-slot="card-title"]',
+    })
+    expect(historyTitle).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Přijaté platby" })).not.toBeInTheDocument()
     expect(
       within(payment).queryByRole("button", { name: "Platební údaje" }),
     ).not.toBeInTheDocument()
     expect(within(payment).queryByText(/\/platba\//)).not.toBeInTheDocument()
 
-    fireEvent.click(within(payment).getByRole("button", { name: "Přijaté platby" }))
-    expect(within(payment).getByText("15. 10. 2026")).toBeInTheDocument()
+    expect(screen.getByText("15. 10. 2026")).toBeInTheDocument()
     const history = within(payment).getByRole("list")
     expect(plain(within(history).getByText(/2\s000/).textContent)).toBe("2 000 Kč")
+    expect(history.closest("[data-slot=card]")).toBe(historyTitle.closest("[data-slot=card]"))
+
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } })
+    fireEvent.click(screen.getByRole("button", { name: "Zkopírovat číslo účtu" }))
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith("2501234567/2010"))
+    expect(toastSuccess).toHaveBeenCalledWith("Číslo účtu bylo zkopírováno.")
+    fireEvent.click(screen.getByRole("button", { name: "Zkopírovat variabilní symbol" }))
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith("2610190042"))
+    expect(toastSuccess).toHaveBeenCalledWith("Variabilní symbol byl zkopírován.")
+  })
+
+  it("reports clipboard failures without claiming the value was copied", async () => {
+    serve(respondWith(REGISTRATION))
+    renderDetail()
+    await screen.findByText("Letní tábor Jizerka 2026")
+    const writeText = vi.fn().mockRejectedValue(new Error("clipboard denied"))
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } })
+    fireEvent.click(screen.getByRole("button", { name: "Zkopírovat variabilní symbol" }))
+    await vi.waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith("Variabilní symbol se nepodařilo zkopírovat."),
+    )
+    expect(toastSuccess).not.toHaveBeenCalled()
   })
 
   it("says no payment has been recorded yet", async () => {
     serve(respondWith({ ...REGISTRATION, payments: [], paidMinor: 0 }))
     renderDetail()
-    fireEvent.click(await screen.findByRole("button", { name: "Přijaté platby" }))
     expect(await screen.findByText("Zatím nebyla zaznamenána žádná platba.")).toBeInTheDocument()
   })
 

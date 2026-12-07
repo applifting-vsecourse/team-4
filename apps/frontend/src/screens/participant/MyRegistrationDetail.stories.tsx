@@ -99,8 +99,8 @@ const checkParticipantProgramme: NonNullable<Story["play"]> = async ({ canvas })
     }
   }
 
-  await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowLeft}")
-  const stayTab = sectionTabList.getByRole("tab", { name: "Pobyt a platba" })
+  await userEvent.keyboard("{Home}")
+  const stayTab = sectionTabList.getByRole("tab", { name: "Pobyt" })
   await expect(stayTab).toHaveAttribute("aria-selected", "true")
   await expect(stayTab).toHaveFocus()
 }
@@ -142,6 +142,7 @@ export const Settled: Story = {
   args: { url: `/my-registrations/${SETTLED_REGISTRATION.id}` },
   play: async (context) => {
     await showsHeading(SETTLED_REGISTRATION.event.name)(context)
+    await userEvent.click(await context.canvas.findByRole("tab", { name: "Platby" }))
     await expect(
       context.canvas.queryByRole("link", { name: "Otevřít platbu" }),
     ).not.toBeInTheDocument()
@@ -167,7 +168,10 @@ export const PaidByQr: Story = {
     )
   },
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Přijaté platby" }))
+    await userEvent.click(await canvas.findByRole("tab", { name: "Platby" }))
+    await expect(
+      await canvas.findByText("Přijaté platby", { selector: '[data-slot="card-title"]' }),
+    ).toBeVisible()
     await expect(await canvas.findByText("QR platba")).toBeVisible()
   },
 }
@@ -331,7 +335,8 @@ export const AwaitingConfirmation: Story = {
     )
   },
   play: async ({ canvas }) => {
-    const payment = await canvas.findByRole("complementary", { name: "Platba" })
+    await userEvent.click(await canvas.findByRole("tab", { name: "Platby" }))
+    const payment = await canvas.findByRole("region", { name: "Platba" })
     const preliminaryPrice = await canvas.findByText("Předběžná cena vybraných termínů", {
       selector: "dt",
     })
@@ -356,7 +361,8 @@ export const WaitlistedOnly: Story = {
     )
   },
   play: async ({ canvas }) => {
-    const payment = await canvas.findByRole("complementary", { name: "Platba" })
+    await userEvent.click(await canvas.findByRole("tab", { name: "Platby" }))
+    const payment = await canvas.findByRole("region", { name: "Platba" })
     await expect(payment).toHaveTextContent("Zatím nic neplaťte")
     await expect(payment.querySelector("a")).not.toBeInTheDocument()
   },
@@ -365,8 +371,9 @@ export const WaitlistedOnly: Story = {
 /** Confirmed 4 500 Kč, waitlisted 4 500 Kč and 2 000 Kč paid: 2 500 Kč remain; the waitlisted term is not counted. */
 export const MixedPartlyPaid: Story = {
   play: async ({ canvas, canvasElement }) => {
-    const payment = await canvas.findByRole("complementary", { name: "Platba" })
-    // The term list stays in the desktop left column beside the payment card.
+    await userEvent.click(await canvas.findByRole("tab", { name: "Platby" }))
+    const payment = await canvas.findByRole("region", { name: "Platba" })
+    // Payment details occupy their own tab, separate from the term list.
     await expect(
       within(payment).getByText("Platba", { selector: "[data-slot=card-title]" }),
     ).toBeVisible()
@@ -375,45 +382,100 @@ export const MixedPartlyPaid: Story = {
     await expect(payment).toHaveTextContent("Zaplaceno 2 000 Kč z 4 500 Kč za potvrzené termíny.")
     await expect(payment).toHaveTextContent("Číslo účtu")
     await expect(payment).toHaveTextContent("Variabilní symbol")
+    const qr = within(payment).getByRole("img", {
+      name: "QR kód pro otevření webové platební stránky v telefonu",
+    })
+    await expect(qr).toBeVisible()
+    await expect(qr.getBoundingClientRect().width).toBeLessThanOrEqual(144)
+    const accountLabel = within(payment).getByText("Číslo účtu", { selector: "dt" })
+    const accountBox = accountLabel.parentElement!.getBoundingClientRect()
+    const qrBox = qr.getBoundingClientRect()
+    const qrColumnBox = qr.parentElement!.parentElement!.getBoundingClientRect()
+    const phoneTitle = within(payment).getByText("Otevřít v telefonu")
+    const description = within(payment).getByText("Naskenujte kód a otevřete platební stránku.")
+    const copyLink = within(payment).getByRole("button", { name: "Zkopírovat odkaz" })
+    await expect(qrBox.left).toBeGreaterThan(accountBox.right)
+    await expect(qrBox.top).toBeLessThan(accountBox.bottom)
+    await expect(qrBox.bottom).toBeGreaterThan(accountBox.top)
     await expect(
-      within(payment).getByRole("img", {
-        name: "QR kód pro otevření webové platební stránky v telefonu",
-      }),
-    ).toBeVisible()
+      Math.abs(qrBox.left + qrBox.width / 2 - (qrColumnBox.left + qrColumnBox.width / 2)),
+    ).toBeLessThan(2)
+    const browserWindow = canvasElement.ownerDocument.defaultView!
+    await expect(browserWindow.getComputedStyle(phoneTitle).textAlign).toBe("left")
+    await expect(browserWindow.getComputedStyle(description).textAlign).toBe("left")
+    await expect(Math.abs(copyLink.getBoundingClientRect().left - qrColumnBox.left)).toBeLessThan(2)
     await expect(canvas.queryByText("Cena celkem")).not.toBeInTheDocument()
     await expect(within(payment).getByRole("link", { name: "Otevřít platbu" })).toHaveAttribute(
       "href",
       expect.stringMatching(/\/platba\//),
     )
     await expect(canvasElement.querySelector("#platba")).not.toBeNull()
+    const link = within(payment).getByRole("link", { name: "Otevřít platbu" })
+    const layout = link.parentElement
+    const summary = layout?.firstElementChild
+    const action = link.getBoundingClientRect()
+    const summaryBox = summary?.getBoundingClientRect()
+    const layoutBox = layout?.getBoundingClientRect()
+    const actionLayout =
+      layout && summaryBox && layoutBox
+        ? {
+            actionLeft: action.left,
+            actionWidth: action.width,
+            summaryRight: summaryBox.right,
+            layoutWidth: layoutBox.width,
+          }
+        : null
+    await expect(actionLayout).not.toBeNull()
+    await expect(actionLayout!.actionLeft).toBeGreaterThanOrEqual(actionLayout!.summaryRight)
+    await expect(actionLayout!.actionWidth).toBeLessThan(actionLayout!.layoutWidth * 0.75)
+    const root = canvasElement.ownerDocument.documentElement
+    await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth)
   },
 }
 
-/** The debt on a phone: terms precede payment and the optional QR stays within the card. */
+/** Payment and QR details are immediately visible on a phone without horizontal scrolling. */
 export const MixedPartlyPaidMobile: Story = {
   globals: { ...MOBILE, theme: "light" },
   play: async (context) => {
-    const payment = await context.canvas.findByRole("complementary", { name: "Platba" })
-    const terms = context.canvas.getByText("Termíny", { selector: "[data-slot=card-title]" })
+    await userEvent.click(await context.canvas.findByRole("tab", { name: "Platby" }))
+    const payment = await context.canvas.findByRole("region", { name: "Platba" })
+    await expect(
+      context.canvas.queryByText("Termíny", { selector: "[data-slot=card-title]" }),
+    ).not.toBeVisible()
     await expect(payment).toHaveTextContent("Zbývá zaplatit")
     await expect(payment).toHaveTextContent("2 500 Kč")
     await expect(payment).toHaveTextContent("Číslo účtu")
     await expect(payment).toHaveTextContent("Variabilní symbol")
     await expect(context.canvas.getByRole("link", { name: "Otevřít platbu" })).toBeVisible()
     await expect(
-      terms.compareDocumentPosition(payment) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-    await expect(
-      context.canvas.queryByRole("img", {
-        name: "QR kód pro otevření webové platební stránky v telefonu",
-      }),
-    ).not.toBeInTheDocument()
-    await userEvent.click(await context.canvas.findByRole("button", { name: "Zobrazit QR kód" }))
-    await expect(
-      await context.canvas.findByRole("img", {
-        name: "QR kód pro otevření webové platební stránky v telefonu",
-      }),
+      context.canvas.getByText("Přijaté platby", { selector: '[data-slot="card-title"]' }),
     ).toBeVisible()
+    await expect(
+      context.canvas.queryByRole("button", { name: "Přijaté platby" }),
+    ).not.toBeInTheDocument()
+
+    const qr = await context.canvas.findByRole("img", {
+      name: "QR kód pro otevření webové platební stránky v telefonu",
+    })
+    await expect(qr).toBeVisible()
+    const phoneTitle = await context.canvas.findByText("Otevřít v telefonu")
+    const description = await context.canvas.findByText(
+      "Naskenujte kód a otevřete platební stránku.",
+    )
+    const copyLink = context.canvas.getByRole("button", { name: "Zkopírovat odkaz" })
+    await expect(phoneTitle).toBeVisible()
+    const qrBox = qr.getBoundingClientRect()
+    const qrColumnBox = qr.parentElement!.parentElement!.getBoundingClientRect()
+    await expect(
+      Math.abs(qrBox.left + qrBox.width / 2 - (qrColumnBox.left + qrColumnBox.width / 2)),
+    ).toBeLessThan(2)
+    const browserWindow = context.canvasElement.ownerDocument.defaultView!
+    await expect(browserWindow.getComputedStyle(phoneTitle).textAlign).toBe("left")
+    await expect(browserWindow.getComputedStyle(description).textAlign).toBe("left")
+    await expect(Math.abs(copyLink.getBoundingClientRect().left - qrColumnBox.left)).toBeLessThan(2)
+    await expect(
+      context.canvas.queryByRole("button", { name: "Zobrazit QR kód" }),
+    ).not.toBeInTheDocument()
     const root = context.canvasElement.ownerDocument.documentElement
     await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth)
   },
@@ -421,8 +483,25 @@ export const MixedPartlyPaidMobile: Story = {
 
 /** The red amount on the dark card (axe checks its contrast). */
 export const MixedPartlyPaidDark: Story = {
-  globals: { theme: "dark" },
+  globals: { viewport: { value: "organizer1440" }, theme: "dark" },
   play: (context) => MixedPartlyPaid.play?.(context),
+}
+
+/** The narrowest desktop payment layout. */
+export const MixedPartlyPaidDesktop1024: Story = {
+  globals: { viewport: { value: "organizer1024" }, theme: "light" },
+  play: (context) => MixedPartlyPaid.play?.(context),
+}
+
+/** Phone widths commonly used by participants. */
+export const MixedPartlyPaidMobile390: Story = {
+  globals: { ...MOBILE, viewport: { value: "mobile390" }, theme: "light" },
+  play: (context) => MixedPartlyPaidMobile.play?.(context),
+}
+
+export const MixedPartlyPaidMobile430: Story = {
+  globals: { ...MOBILE, viewport: { value: "mobile430" }, theme: "light" },
+  play: (context) => MixedPartlyPaidMobile.play?.(context),
 }
 
 /** Confirmed and fully paid: "Zaplaceno", no further payment offered. */
@@ -447,7 +526,8 @@ export const MixedPaidInFull: Story = {
     )
   },
   play: async ({ canvas }) => {
-    const payment = await canvas.findByRole("complementary", { name: "Platba" })
+    await userEvent.click(await canvas.findByRole("tab", { name: "Platby" }))
+    const payment = await canvas.findByRole("region", { name: "Platba" })
     await expect(payment).toHaveTextContent("Vše zaplaceno")
     await expect(payment.querySelector("a")).not.toBeInTheDocument()
   },
@@ -475,8 +555,9 @@ export const Overpaid: Story = {
     )
   },
   play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: "Platby" }))
     await showsText(/O naložení s přeplatkem se domluvte s organizátorem/)
-    const payment = canvas.getByRole("complementary", { name: "Platba" })
+    const payment = canvas.getByRole("region", { name: "Platba" })
     await expect(payment).toHaveTextContent("Přeplatek 500 Kč")
     await expect(payment.querySelector("a")).not.toBeInTheDocument()
     await expect(payment).not.toHaveTextContent("Zbývá zaplatit")
@@ -497,8 +578,9 @@ export const FreeConfirmed: Story = {
     )
   },
   play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: "Platby" }))
     await showsText("Potvrzená účast je zdarma, nic neplatíte.")
-    await expect(canvas.getByRole("complementary", { name: "Platba" })).toBeVisible()
+    await expect(canvas.getByRole("region", { name: "Platba" })).toBeVisible()
     await expect(canvas.queryByText(/Předběžná cena/)).not.toBeInTheDocument()
   },
 }
@@ -523,10 +605,11 @@ export const RegistrationCancelled: Story = {
   },
   play: async (context) => {
     await showsText("Odhlášená přihláška")
+    await userEvent.click(await context.canvas.findByRole("tab", { name: "Platby" }))
     await showsText("Účast zrušena")
     await showsText(/O naložení s přeplatkem se domluvte s organizátorem/)
     // What was paid stays visible as an overpayment even after cancellation.
-    const payment = context.canvas.getByRole("complementary", { name: "Platba" })
+    const payment = context.canvas.getByRole("region", { name: "Platba" })
     await expect(payment).toHaveTextContent("Přeplatek 2 000 Kč")
     await expect(context.canvas.queryByText(/Předběžná cena/)).not.toBeInTheDocument()
     await expect(
@@ -631,4 +714,84 @@ export const SessionEnded: Story = {
     msw.use(...failOn("get", DETAIL, 401))
   },
   play: () => showsText("Přihlášení vypršelo. Pro zobrazení přihlášek si vyžádejte nový odkaz."),
+}
+
+/** The payment callout opens its own tab; the stay remains focused on dates and rooms. */
+export const SeparateStayAndPayments: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByRole("tab", { name: "Pobyt" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    const terms = await canvas.findByText("Termíny", { selector: '[data-slot="card-title"]' })
+    await expect(terms).toBeVisible()
+    await expect(canvas.queryByRole("region", { name: "Platba" })).not.toBeInTheDocument()
+    const callout = within(canvas.getByRole("region", { name: "Stav platby" }))
+    await userEvent.click(callout.getByRole("link", { name: "Platební údaje" }))
+    await expect(await canvas.findByRole("tab", { name: "Platby" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await expect(await canvas.findByRole("region", { name: "Platba" })).toBeVisible()
+    await expect(terms).not.toBeVisible()
+    await expect(canvas.getByText("Číslo účtu", { selector: "dt" })).toBeVisible()
+    await userEvent.click(canvas.getByRole("tab", { name: "Pobyt" }))
+    await expect(terms).toBeVisible()
+    await expect(canvas.queryByRole("region", { name: "Platba" })).not.toBeInTheDocument()
+    const page = canvasElement.ownerDocument.documentElement
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
+  },
+}
+
+export const SeparateStayAndPaymentsMobile: Story = {
+  globals: { ...MOBILE, theme: "light" },
+  play: SeparateStayAndPayments.play,
+}
+
+/** An existing received-payments anchor opens the payment tab and scrolls to the always-visible history. */
+export const PaymentAnchor: Story = {
+  args: { url: `/my-registrations/${OWN_REGISTRATION.id}?tab=stay#prijate-platby` },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("tab", { name: "Platby" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await expect(
+      await canvas.findByText("Přijaté platby", { selector: '[data-slot="card-title"]' }),
+    ).toBeVisible()
+    await expect(canvas.getByRole("region", { name: "Platba" })).toBeVisible()
+  },
+}
+
+/** Long transfer values and a high remaining amount stay readable on a narrow phone. */
+export const LongPaymentDetailsMobile: Story = {
+  args: { url: `/my-registrations/${OWN_REGISTRATION.id}?tab=payments` },
+  globals: { ...MOBILE, theme: "light" },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...registrationHandlers.ownRegistration({
+        ...OWN_REGISTRATION,
+        selectedPriceMinor: 9_999_999_900,
+        amountDueMinor: 9_999_999_900,
+        balanceMinor: 9_999_999_900,
+        paidMinor: 0,
+        paymentInstructions: {
+          ...OWN_REGISTRATION.paymentInstructions!,
+          variableSymbol: "2610190042234567890123456789012345",
+          account: {
+            prefix: "123456",
+            number: "20001453991234567890",
+            bankCode: "0800",
+          },
+        },
+      }),
+    )
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText("Otevřít v telefonu")).toBeVisible()
+    await expect(canvas.getByText("123456-20001453991234567890/0800")).toBeVisible()
+    await expect(canvas.getByText("2610190042234567890123456789012345")).toBeVisible()
+    const root = canvasElement.ownerDocument.documentElement
+    await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth)
+  },
 }

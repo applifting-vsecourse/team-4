@@ -34,7 +34,7 @@ function MyRegistrationPage() {
   const navigate = Route.useNavigate()
   const hash = useRouterState({ select: (state) => state.location.hash })
   const anchor = hash.replace(/^#/, "")
-  const activeTab = tab ?? participantRegistrationTabForHash(hash) ?? "stay"
+  const activeTab = participantRegistrationTabForHash(hash) ?? tab ?? "stay"
   const { data: participant } = useSuspenseQuery(participantSessionQueryOptions())
 
   useEffect(() => {
@@ -80,14 +80,14 @@ function MyRegistrationPage() {
                 tab: nextTab,
                 ...(nextTab === "program" && programmeTermId ? { term: programmeTermId } : {}),
               }),
-              hash: anchor,
+              hash: "",
               resetScroll: false,
             })
           }}
           onProgrammeTermChange={(termId, options) => {
             void navigate({
               search: (previous) => ({ ...previous, tab: "program", term: termId }),
-              hash: anchor,
+              hash: "",
               resetScroll: false,
               replace: options?.replace,
             })

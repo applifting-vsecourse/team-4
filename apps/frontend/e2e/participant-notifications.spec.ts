@@ -55,17 +55,11 @@ test("a recorded payment is a notification the participant opens and hides", asy
   // Opening it lands on the received payments and marks it read.
   await main.getByRole("link", { name: "Nepřečteno: Přijatá platba" }).click()
   await expect(page).toHaveURL(
-    new RegExp(`/my-registrations/${registrationId}\\?tab=stay#prijate-platby$`),
+    new RegExp(`/my-registrations/${registrationId}\\?tab=payments#prijate-platby$`),
   )
-  await expect(page.getByRole("tab", { name: "Pobyt a platba" })).toHaveAttribute(
-    "data-state",
-    "active",
-  )
+  await expect(page.getByRole("tab", { name: "Platby" })).toHaveAttribute("data-state", "active")
   await expect(page.locator("#prijate-platby")).toBeInViewport()
-  await expect(page.getByRole("button", { name: "Přijaté platby" })).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  )
+  await expect(page.locator("#prijate-platby")).toContainText("Přijaté platby")
 
   await page.goto("/my-notifications")
   await expect(main.getByRole("link", { name: "Přijatá platba", exact: true })).toBeVisible()
