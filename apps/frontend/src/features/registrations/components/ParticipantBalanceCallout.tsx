@@ -27,7 +27,7 @@ export function ParticipantBalanceCallout({
           label: "Zbývá zaplatit",
           minor: overview.remainingMinor,
           isDebt: true,
-          state: "unpaid" as const,
+          state: null,
         }
       : overview.kind !== "preliminary" && overview.overpaidMinor > 0
         ? {
@@ -46,7 +46,7 @@ export function ParticipantBalanceCallout({
         <CardContent>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
-              <PaymentStateBadge state={balance.state} />
+              {balance.state && <PaymentStateBadge state={balance.state} />}
               <p className="text-sm font-semibold text-muted-foreground">{balance.label}</p>
               <p
                 className={`font-mono text-h2 ${balance.isDebt ? "text-destructive" : "text-warning"}`}

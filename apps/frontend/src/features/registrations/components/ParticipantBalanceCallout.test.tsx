@@ -50,7 +50,8 @@ describe("ParticipantBalanceCallout", () => {
     expect(status).not.toBeNull()
     const region = within(status!)
     expect(region.getByText("Zbývá zaplatit")).toBeInTheDocument()
-    expect(region.getByText("2 500 Kč")).toBeInTheDocument()
+    expect(region.getByText("2 500 Kč")).toHaveClass("text-destructive")
+    expect(region.queryByText("K doplacení")).not.toBeInTheDocument()
     expect(region.getByRole("link", { name: "Platební údaje" })).toHaveAttribute(
       "href",
       expect.stringMatching(/#platba$/),

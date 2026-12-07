@@ -134,6 +134,7 @@ function CompactHistoryEntry({
         {...summary}
         headingLevel={4}
         compact
+        mobileBlocks
       />
     </div>
   )

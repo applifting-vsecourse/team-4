@@ -20,6 +20,7 @@ import {
   HEALTH_CLEARED_SUMMARY,
   makeChangePreview,
   makeOwnChange,
+  MOVE_SUMMARY,
 } from "@/features/registrations/fixtures/registrationChanges"
 import { NO_WISHES } from "@/features/registrations/fixtures/roommateWishes"
 
@@ -250,8 +251,99 @@ export const RequestApproved: Story = {
   },
 }
 
+const changeWithLongValues = makeOwnChange({
+  status: "applied",
+  kinds: ["data", "move"],
+  decidedAt: "2027-03-12T08:30:00.000Z",
+  summary: {
+    ...MOVE_SUMMARY,
+    values: [
+      { field: "phone", original: "+420 601 009 001", proposed: "+420 601 000 001" },
+      {
+        field: "firstName",
+        original: "Jana s mimořádně dlouhým jménem, které se musí zalomit",
+        proposed: "Jana Nová",
+      },
+    ],
+    answers: [
+      {
+        questionId: "0190c0de-0000-7000-8000-000000000910",
+        question: "Kontaktní e-mail",
+        original: null,
+        proposed: {
+          optionId: "0190c0de-0000-7000-8000-000000000911",
+          label: `${"velmi-dlouha-adresa-".repeat(7)}@example.com`,
+        },
+      },
+    ],
+  },
+})
+
+const checkMobileChangedValues: NonNullable<Story["play"]> = async ({ canvas, canvasElement }) => {
+  await userEvent.click(await canvas.findByRole("tab", { name: "Historie" }))
+  const history = within(await canvas.findByRole("tabpanel", { name: "Historie" }))
+  await expect(history.getByText("Telefon", { selector: "p" })).toBeVisible()
+  await expect(history.getByText("+420 601 009 001", { selector: "dd" })).toBeVisible()
+  await expect(history.getByText("+420 601 000 001", { selector: "dd" })).toHaveClass("font-medium")
+  await expect(
+    history.getByText("Jana s mimořádně dlouhým jménem, které se musí zalomit", {
+      selector: "dd",
+    }),
+  ).toBeVisible()
+  await expect(
+    history.getByText(`${"velmi-dlouha-adresa-".repeat(7)}@example.com`, { selector: "dd" }),
+  ).toBeVisible()
+  await expect(history.getByText("Neuvedeno", { selector: "dd" })).toBeVisible()
+  const waitlistStatus = history
+    .getAllByRole("definition")
+    .find((definition) => definition.textContent === "Náhradník")
+  await expect(waitlistStatus).toBeVisible()
+  await expect(history.getByText("K úhradě za potvrzené termíny", { selector: "p" })).toBeVisible()
+  await expect(history.queryByRole("table")).not.toBeInTheDocument()
+
+  const viewport = canvasElement.ownerDocument.defaultView!
+  await expect(viewport.document.documentElement.scrollWidth).toBeLessThanOrEqual(
+    viewport.innerWidth,
+  )
+  const values = history.getByText(`${"velmi-dlouha-adresa-".repeat(7)}@example.com`, {
+    selector: "dd",
+  })
+  await expect(values.getBoundingClientRect().right).toBeLessThanOrEqual(viewport.innerWidth)
+}
+
+const checkDesktopChangedValues: NonNullable<Story["play"]> = async ({ canvas }) => {
+  await userEvent.click(await canvas.findByRole("tab", { name: "Historie" }))
+  const history = within(await canvas.findByRole("tabpanel", { name: "Historie" }))
+  const tables = history.getAllByRole("table")
+  await expect(tables).toHaveLength(3)
+  for (const table of tables) await expect(table).toBeVisible()
+  await expect(history.queryByRole("definition")).not.toBeInTheDocument()
+  await expect(history.getByText("+420 601 000 001", { selector: "span" })).toBeVisible()
+}
+
+/** Changed fields, a long answer, an empty value, terms and amounts at 360 px. */
+export const ChangedValuesMobile: Story = {
+  globals: { ...MOBILE, theme: "light" },
+  beforeEach: ({ msw }) => msw.use(...registrationHandlers.ownChanges([changeWithLongValues])),
+  play: checkMobileChangedValues,
+}
+
+/** The same history blocks remain readable in the dark palette. */
+export const ChangedValuesMobileDark: Story = {
+  ...ChangedValuesMobile,
+  globals: { ...MOBILE, theme: "dark" },
+}
+
+/** The participant history remains a semantic comparison table on desktop. */
+export const ChangedValuesDesktop: Story = {
+  globals: { viewport: { value: "organizer1024" }, theme: "light" },
+  beforeEach: ({ msw }) => msw.use(...registrationHandlers.ownChanges([changeWithLongValues])),
+  play: checkDesktopChangedValues,
+}
+
 /** A cleared health note: the history says so, never what it said (#561). */
 export const HealthClearedInHistory: Story = {
+  globals: { viewport: { value: "organizer1024" }, theme: "light" },
   beforeEach: ({ msw }) => {
     msw.use(
       ...registrationHandlers.ownRegistration({
@@ -271,7 +363,8 @@ export const HealthClearedInHistory: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("tab", { name: "Historie" }))
     const history = within(await canvas.findByRole("tabpanel", { name: "Historie" }))
-    const row = (await history.findByText("Zdravotní omezení")).closest("tr")!
+    const table = within(history.getByRole("table"))
+    const row = (await table.findByText("Zdravotní omezení")).closest("tr")!
     await expect(row).toHaveTextContent("Uvedeno")
     await expect(row).toHaveTextContent("Smazáno")
     await expect(canvas.queryByText(/inhalátor/)).not.toBeInTheDocument()
@@ -727,7 +820,22 @@ export const SeparateStayAndPayments: Story = {
     await expect(terms).toBeVisible()
     await expect(canvas.queryByRole("region", { name: "Platba" })).not.toBeInTheDocument()
     const callout = within(canvas.getByRole("region", { name: "Stav platby" }))
-    await userEvent.click(callout.getByRole("link", { name: "Platební údaje" }))
+    await expect(callout.getByText("Zbývá zaplatit")).toBeVisible()
+    const remaining = callout.getByText("2 500 Kč")
+    await expect(remaining).toHaveClass("text-destructive")
+    await expect(callout.queryByText("K doplacení")).not.toBeInTheDocument()
+    const paymentLink = callout.getByRole("link", { name: "Platební údaje" })
+    const layout = paymentLink.parentElement!
+    const summary = layout.firstElementChild!
+    const summaryBox = summary.getBoundingClientRect()
+    const actionBox = paymentLink.getBoundingClientRect()
+    const viewportWidth = canvasElement.ownerDocument.defaultView!.innerWidth
+    if (viewportWidth < 640) {
+      await expect(actionBox.top).toBeGreaterThanOrEqual(summaryBox.bottom)
+    } else {
+      await expect(actionBox.left).toBeGreaterThanOrEqual(summaryBox.right)
+    }
+    await userEvent.click(paymentLink)
     await expect(await canvas.findByRole("tab", { name: "Platby" })).toHaveAttribute(
       "aria-selected",
       "true",
