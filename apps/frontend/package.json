@@ -61,7 +61,7 @@
     "@storybook/addon-a11y": "11.0.2",
     "@storybook/addon-mcp": "11.0.2",
     "@storybook/addon-vitest": "10.6.9",
-    "@storybook/react-vite": "10.6.9",
+    "@storybook/react-vite": "11.0.2",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/eslint-plugin-query": "catalog:lint",
     "@tanstack/eslint-plugin-router": "catalog:lint",
