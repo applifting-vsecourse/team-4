@@ -362,8 +362,8 @@ importers:
         specifier: catalog:lint
         version: 0.2.5(@typescript-eslint/parser@8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(eslint@10.16.0(jiti@2.7.0))
       '@storybook/addon-a11y':
-        specifier: 10.6.9
-        version: 10.6.9(storybook@10.6.9(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@10.6.9(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
       '@storybook/addon-mcp':
         specifier: 11.0.2
         version: 11.0.2(@storybook/addon-vitest@10.6.9(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2(msw@3.0.8(@types/node@26.6.11)(typescript@5.9.3)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(vitest@5.1.2))(react@19.3.1)(storybook@10.6.9(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))(vitest@5.1.2))(storybook@10.6.9(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))(typescript@5.9.3)
@@ -3420,10 +3420,10 @@ packages:
   '@standard-schema/utils@0.3.0':
     resolution: {integrity: sha512-e7Mew686owMaPJVNNLs55PUvgz371nKgwsc4vxE49zsODpJEnxgxRo2y/OKrqueavXgZNMDVj3DdHFlaSAeU8g==}
 
-  '@storybook/addon-a11y@10.6.9':
-    resolution: {integrity: sha512-z+nQJ0yCIRovchelyzE5I1ReujJ0FdTcA3eMyzB7zM+zZbUc3OO6NqDMdyYNhybocNbhVH5+wa2Jd470HeOnvQ==}
+  '@storybook/addon-a11y@11.0.2':
+    resolution: {integrity: sha512-0Jk+HDYRmikMs3SpxR0zR+qhS7JwLFHnf1XjPyaPEbOt/C0wZ4uSNRtvLS/360xTYtBCtUKsOhTQfUh2gEsUTA==}
     peerDependencies:
-      storybook: ^10.6.9
+      storybook: ^11.0.2
 
   '@storybook/addon-mcp@11.0.2':
     resolution: {integrity: sha512-dDsGgjvNBORJrsaLvfRL1u0GsorgeD0enWn2y9a6MnknwkbTC6u+Z7CvotIvb5Qm5zIKGTm1KZQPGtYWONb52w==}
@@ -11492,9 +11492,8 @@ snapshots:
 
   '@standard-schema/utils@0.3.0': {}
 
-  '@storybook/addon-a11y@10.6.9(storybook@10.6.9(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))':
+  '@storybook/addon-a11y@11.0.2(storybook@10.6.9(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))':
     dependencies:
-      '@storybook/global': 5.0.0
       axe-core: 4.13.0
       storybook: 10.6.9(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)
 

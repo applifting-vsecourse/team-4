@@ -58,7 +58,7 @@
     "@parcel/watcher": "^2.6.0",
     "@playwright/test": "1.65.2",
     "@shadcn/lint": "catalog:lint",
-    "@storybook/addon-a11y": "10.6.9",
+    "@storybook/addon-a11y": "11.0.2",
     "@storybook/addon-mcp": "11.0.2",
     "@storybook/addon-vitest": "10.6.9",
     "@storybook/react-vite": "10.6.9",
