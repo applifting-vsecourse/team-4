@@ -58,18 +58,18 @@ export function useSubmitChange(target: ChangeTarget) {
       )
       return { outcome: "applied" as const, change }
     },
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({
-          queryKey:
-            target.kind === "own"
-              ? participantRegistrationKeys.all()
-              : eventRegistrationKeys.event(target.organizationId, target.eventId),
-        }),
-        ...(target.kind === "own"
-          ? [queryClient.invalidateQueries({ queryKey: roommateWishesKey(target.registrationId) })]
-          : []),
-      ]),
+    onSuccess: () => {
+      // Let the caller leave the editor before refreshed data can unmount it.
+      void queryClient.invalidateQueries({
+        queryKey:
+          target.kind === "own"
+            ? participantRegistrationKeys.all()
+            : eventRegistrationKeys.event(target.organizationId, target.eventId),
+      })
+      if (target.kind === "own") {
+        void queryClient.invalidateQueries({ queryKey: roommateWishesKey(target.registrationId) })
+      }
+    },
   })
 }
 
