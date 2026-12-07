@@ -362,6 +362,7 @@ export function RegistrationEditor({
           onClose={() => setProposal(null)}
           onDone={(result) => {
             setIsSaved(true)
+            onDirtyChange?.(false)
             toast.success(SAVED[target.kind][result.outcome])
             onLeave(result)
           }}

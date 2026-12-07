@@ -171,6 +171,11 @@ test("a change inside the threshold waits for the organizer, who approves it", a
   await expect(review.getByText("Změnu musí schválit organizátor")).toBeVisible()
   await review.getByRole("button", { name: "Odeslat žádost o schválení" }).click()
 
+  await expect(participant.getByRole("heading", { name: event.name, level: 1 })).toBeVisible()
+  await expect(participant.getByText("Čeká na schválení", { exact: true })).toBeVisible()
+  await expect(participant.getByRole("link", { name: "Upravit přihlášku" })).toBeVisible()
+
+  await participant.getByRole("link", { name: "Upravit přihlášku" }).click()
   await expect(participant.getByRole("alert")).toContainText(
     "Žádost o změnu čeká na schválení organizátora.",
   )
@@ -178,8 +183,6 @@ test("a change inside the threshold waits for the organizer, who approves it", a
   await expect(participant.getByRole("region", { name: "Přání na spolubydlící" })).toBeVisible()
   await participant.getByRole("link", { name: "Detail přihlášky" }).click()
   await expect(participant.getByText("Čeká na schválení", { exact: true })).toBeVisible()
-  // The pending request blocks form edits while preserving roommate management.
-  await expect(participant.getByRole("link", { name: "Upravit přihlášku" })).toBeVisible()
 
   await openOrganizerRequest(page, event, registration.id)
   await expect(page.getByText("+420731987654")).toBeVisible()
