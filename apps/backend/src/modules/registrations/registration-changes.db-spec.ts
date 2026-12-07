@@ -1112,6 +1112,152 @@ describe('stale requests and null fields', () => {
   );
 });
 
+describe('organizer roommate wishes in registration changes', () => {
+  it('adds and removes wishes through the managed change and records the organizer', async () => {
+    const fixture = await setup(null);
+    const registration = await register(fixture, [1]);
+    const original = await register(fixture, [1]);
+    const selected = await register(fixture, [1]);
+    await prisma.roommateWish.create({
+      data: {
+        eventId: fixture.event.id,
+        fromRegistrationId: registration.id,
+        toRegistrationId: original.id,
+      },
+    });
+    const path = `${managed(fixture, registration)}/changes`;
+    const originalIds = [original.id];
+
+    const added = await call('POST', path, owner(fixture), {
+      moves: [],
+      cancelledTermIds: [],
+      expectedVersion: 0,
+      roommateRegistrationIds: [selected.id],
+      expectedRoommateRegistrationIds: originalIds,
+    });
+    expect(added.status).toBe(200);
+    expect(added.body).toMatchObject({
+      kinds: ['roommates'],
+      author: { role: 'organizer', name: expect.any(String) },
+      summary: {
+        roommates: {
+          original: [
+            {
+              registrationId: original.id,
+              name: `${original.firstName} ${original.lastName}`,
+            },
+          ],
+          proposed: [
+            {
+              registrationId: selected.id,
+              name: `${selected.firstName} ${selected.lastName}`,
+            },
+          ],
+        },
+      },
+    });
+    expect(await version(registration)).toBe(0);
+    const participantView = await app
+      .get(RoommateWishesRepository)
+      .findForParticipant(registration.participantAccountId!, registration.id);
+    expect(participantView?.wishes).toMatchObject([
+      {
+        registrationId: selected.id,
+        name: `${selected.firstName} ${selected.lastName}`,
+      },
+    ]);
+
+    const removed = await call('POST', path, owner(fixture), {
+      moves: [],
+      cancelledTermIds: [],
+      expectedVersion: 0,
+      roommateRegistrationIds: [],
+      expectedRoommateRegistrationIds: [selected.id],
+    });
+    expect(removed.status).toBe(200);
+    expect(removed.body.summary.roommates.proposed).toEqual([]);
+    const history = await call(
+      'GET',
+      `${managed(fixture, registration)}/changes`,
+      owner(fixture),
+    );
+    expect(
+      history.body.changes.map((change: { kinds: string[] }) => change.kinds),
+    ).toEqual([['roommates'], ['roommates']]);
+  });
+
+  it('rejects candidates that are no longer confirmed or belong to another event', async () => {
+    const fixture = await setup(null);
+    const registration = await register(fixture, [1]);
+    const candidate = await register(fixture, [1]);
+    const otherEvent = await setup(null);
+    const foreign = await register(otherEvent, [1]);
+    const path = `${managed(fixture, registration)}/changes`;
+    const submit = (id: string) =>
+      call('POST', path, owner(fixture), {
+        moves: [],
+        cancelledTermIds: [],
+        expectedVersion: 0,
+        roommateRegistrationIds: [id],
+        expectedRoommateRegistrationIds: [],
+      });
+
+    expect((await submit(foreign.id)).status).toBe(400);
+    await prisma.registrationTerm.updateMany({
+      where: { registrationId: candidate.id },
+      data: { status: 'cancelled' },
+    });
+    expect((await submit(candidate.id)).status).toBe(400);
+    expect(
+      await prisma.roommateWish.count({
+        where: { fromRegistrationId: registration.id },
+      }),
+    ).toBe(0);
+  });
+
+  it('rejects a stale wish list and a registration outside the organizer scope', async () => {
+    const fixture = await setup(null);
+    const registration = await register(fixture, [1]);
+    const selected = await register(fixture, [1]);
+    await prisma.roommateWish.create({
+      data: {
+        eventId: fixture.event.id,
+        fromRegistrationId: registration.id,
+        toRegistrationId: selected.id,
+      },
+    });
+    const body = {
+      moves: [],
+      cancelledTermIds: [],
+      expectedVersion: 0,
+      roommateRegistrationIds: [],
+      expectedRoommateRegistrationIds: [],
+    };
+    const stale = await call(
+      'POST',
+      `${managed(fixture, registration)}/changes`,
+      owner(fixture),
+      body,
+    );
+    expect(stale.status).toBe(409);
+    expect(stale.body.code).toBe('registration_stale');
+
+    const other = await setup(null);
+    const forbidden = await call(
+      'POST',
+      `${managed(other, registration)}/changes`,
+      owner(other),
+      { ...body, expectedRoommateRegistrationIds: [selected.id] },
+    );
+    expect(forbidden.status).toBe(404);
+    expect(
+      await prisma.roommateWish.count({
+        where: { fromRegistrationId: registration.id },
+      }),
+    ).toBe(1);
+  });
+});
+
 describe('access', () => {
   it('hides another participant’s registration and changes', async () => {
     const fixture = await setup(null);

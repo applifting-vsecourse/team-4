@@ -70,4 +70,16 @@ export class RoommateWishesService {
     if (!wishes) throw new NotFoundException('Záznam není dostupný');
     return wishes;
   }
+
+  async forOrganizerEditor(
+    scope: EventScope,
+    registrationId: string,
+  ): Promise<RoommateWishes> {
+    const wishes = await this.repository.findEditorForOrganizer(
+      scope,
+      registrationId,
+    );
+    if (!wishes) throw new NotFoundException('Záznam není dostupný');
+    return wishes;
+  }
 }

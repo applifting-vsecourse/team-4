@@ -17,8 +17,8 @@ export const roommateWishesSchema = z.object({
   wishes: z.array(roommateSchema),
 })
 
-/** The wishes of a registration as its event's organizer sees them, by name. */
-export const organizerRoommateWishesSchema = roommateWishesSchema.pick({ wishes: true })
+/** Candidates and saved wishes as the event's organizer sees them, by name. */
+export const organizerRoommateWishesSchema = roommateWishesSchema
 
 /** The whole list replaces the stored one; an empty list removes every wish. */
 export const roommateWishesInputSchema = z.object({

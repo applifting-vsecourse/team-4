@@ -101,6 +101,17 @@ export function toSummaryProps(
         proposed: answer.proposed?.label ?? "Neuvedeno",
       })),
       ...needsRows(summary),
+      ...(summary.roommates
+        ? [
+            {
+              label: "Spolubydlící",
+              original:
+                summary.roommates.original.map((person) => person.name).join(", ") || "Nikdo",
+              proposed:
+                summary.roommates.proposed.map((person) => person.name).join(", ") || "Nikdo",
+            },
+          ]
+        : []),
     ],
     terms: terms.map((term) => ({
       id: term.termId,
@@ -141,6 +152,7 @@ export function describeKinds(kinds: ChangeKind[]) {
     add_terms: "Přidání termínu",
     cancel_terms: "Odhlášení z termínu",
     cancel_all: "Odhlášení přihlášky",
+    roommates: "Úprava přání na spolubydlící",
   }
   return kinds.map((kind) => labels[kind]).join(", ")
 }

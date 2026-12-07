@@ -9,6 +9,7 @@ import { showsText } from "@/screens/steps"
 import { registrationHandlers } from "@/features/registrations/fixtures/handlers"
 import {
   ADD_TERM_PREVIEW,
+  makeChangePreview,
   makeOwnChange,
   REPLACE_TERM_PREVIEW,
 } from "@/features/registrations/fixtures/registrationChanges"
@@ -18,12 +19,30 @@ import {
   TERM_AUGUST,
   TERM_JULY,
 } from "@/features/registrations/fixtures/registrations"
+import { NO_CANDIDATES, ORGANIZER_WISHES } from "@/features/registrations/fixtures/roommateWishes"
 
 const REGISTRATION_ID = makeRegistrationDetail().id
 const DETAIL = "/organizations/:organizationId/events/:eventId/registrations/:registrationId"
 const CHANGES = `${DETAIL}/changes`
+const WISHES = `${DETAIL}/roommate-wishes`
 const REVIEW = "Kontrola změn přihlášky"
 const NAME = "Anna Nováková"
+const CANDIDATE = ORGANIZER_WISHES.candidates[0]!
+const LONG_ROOMMATE_LIST = {
+  candidates: Array.from({ length: 48 }, (_, index) => {
+    const existing = ORGANIZER_WISHES.candidates[index % ORGANIZER_WISHES.candidates.length]!
+    if (index < ORGANIZER_WISHES.candidates.length) return existing
+    return {
+      registrationId: `0190c0de-0000-7000-8000-${String(1000 + index).padStart(12, "0")}`,
+      name:
+        index === 7
+          ? "Alexandria Konstantinopoulou von Hohenberg s velmi dlouhým příjmením, které se musí zalomit v úzkém dialogu"
+          : `${existing.name} ${index + 1}`,
+    }
+  }),
+  wishes: ORGANIZER_WISHES.wishes,
+}
+let managedChangePayload: unknown
 
 const meta = {
   title: "Screens/Event/RegistrationEdit",
@@ -77,6 +96,218 @@ export const RegistrationEdit: Story = {
     await expect(canvas.getByRole("checkbox", { name: /Turnus 3/ })).not.toBeChecked()
     await expect(canvas.getByText("Pohlaví pro ubytování")).toBeVisible()
     await expect(canvas.getByRole("button", { name: "Zpět bez uložení" })).toBeVisible()
+  },
+}
+
+/** Organizer-edited wishes stay a draft until the shared change review is confirmed. */
+export const ReviewRoommateWishes: Story = {
+  beforeEach: ({ msw }) => {
+    managedChangePayload = undefined
+    msw.use(
+      http.post(apiUrl(CHANGES), async ({ request }) => {
+        managedChangePayload = await request.json()
+        return HttpResponse.json(
+          makeOwnChange({
+            status: "applied",
+            kinds: ["roommates"],
+            author: { role: "organizer", name: "Petr Svoboda" },
+            summary: {
+              ...makeChangePreview().summary,
+              roommates: {
+                original: ORGANIZER_WISHES.wishes,
+                proposed: [CANDIDATE],
+              },
+            },
+          }),
+        )
+      }),
+    )
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Upravit výběr" }))
+    const picker = within(await screen.findByRole("dialog", { name: "Výběr spolubydlících" }))
+    await userEvent.click(picker.getByRole("checkbox", { name: CANDIDATE.name }))
+    await userEvent.click(picker.getByRole("checkbox", { name: "Barbora Kučerová" }))
+    await userEvent.click(picker.getByRole("button", { name: "Použít výběr" }))
+
+    await userEvent.click(await canvas.findByRole("button", { name: "Zkontrolovat změny" }))
+    const reviewDialog = within(await screen.findByRole("dialog"))
+    await waitFor(async () => {
+      await expect(reviewDialog.getByText("Barbora Kučerová, Kristýna Dvořáková")).toBeVisible()
+      await expect(reviewDialog.getByText("Kristýna Dvořáková, Adéla Horáková")).toBeVisible()
+    })
+    await userEvent.click(reviewDialog.getByRole("button", { name: "Potvrdit změnu" }))
+    await waitFor(() =>
+      expect(managedChangePayload).toMatchObject({
+        roommateRegistrationIds: [
+          ORGANIZER_WISHES.wishes[1]!.registrationId,
+          CANDIDATE.registrationId,
+        ],
+        expectedRoommateRegistrationIds: ORGANIZER_WISHES.wishes.map(
+          (person) => person.registrationId,
+        ),
+        expectedVersion: 0,
+      }),
+    )
+  },
+}
+
+/** Closing the picker discards checkbox changes; the registration remains untouched. */
+export const CancelRoommateDraft: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Upravit výběr" }))
+    const picker = within(await screen.findByRole("dialog", { name: "Výběr spolubydlících" }))
+    await userEvent.click(picker.getByRole("checkbox", { name: CANDIDATE.name }))
+    await userEvent.click(picker.getByRole("button", { name: "Zrušit" }))
+    await expect(await canvas.findByText("Barbora Kučerová")).toBeVisible()
+    await expect(canvas.getByText("Kristýna Dvořáková")).toBeVisible()
+    await expect(canvas.queryByText(CANDIDATE.name)).not.toBeInTheDocument()
+  },
+}
+
+/** Long results and names stay inside the dialog; only participant results scroll. */
+export const RoommatePickerLongList: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(apiUrl(WISHES), () => HttpResponse.json(LONG_ROOMMATE_LIST)))
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Upravit výběr" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Výběr spolubydlících" }))
+    const title = dialog.getByRole("heading", { name: "Výběr spolubydlících" })
+    const count = dialog.getByText("Vybráno: 2")
+    const footer = dialog.getByRole("button", { name: "Použít výběr" })
+    const search = dialog.getByRole("searchbox", { name: "Hledat účastníka" })
+    const content = title.closest('[data-slot="dialog-content"]')!
+    await expect(getComputedStyle(content).display).toBe("flex")
+    await expect(getComputedStyle(content).maxHeight).not.toBe("none")
+    await expect(title.getBoundingClientRect().height).toBeGreaterThan(0)
+    await expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(0)
+    await waitFor(async () => {
+      await expect(title).toBeVisible()
+      await expect(count).toBeVisible()
+      await expect(footer).toBeVisible()
+    })
+    await expect(dialog.getByRole("checkbox", { name: "Barbora Kučerová" })).toBeChecked()
+    await expect(dialog.getByRole("checkbox", { name: "Kristýna Dvořáková" })).toBeChecked()
+    await expect(dialog.queryByText("Zatím jste nikoho nevybrali")).not.toBeInTheDocument()
+
+    const wrapper = search.parentElement!
+    search.focus()
+    await expect(wrapper.matches(":focus-within")).toBe(true)
+    await expect(getComputedStyle(search).backgroundColor).toBe("rgba(0, 0, 0, 0)")
+    await expect(getComputedStyle(search).borderWidth).toBe("0px")
+    await expect(getComputedStyle(wrapper).boxShadow).not.toBe("none")
+
+    await userEvent.type(search, "tohle nenajde nikoho")
+    await expect(dialog.getByText("Nikdo nenalezen.")).toBeVisible()
+    await userEvent.clear(search)
+
+    const longName = dialog.getByRole("checkbox", {
+      name: /Alexandria Konstantinopoulou von Hohenberg/,
+    })
+    await expect(longName).toBeVisible()
+    const list = longName.closest("fieldset")!.parentElement!
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
+    const oldScrollTop = list.scrollTop
+    list.scrollTop = list.scrollHeight
+    await expect(list.scrollTop).toBeGreaterThan(oldScrollTop)
+    await expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(0)
+    await expect(footer.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight)
+
+    const selectable = dialog.getByRole("checkbox", { name: CANDIDATE.name })
+    selectable.focus()
+    await userEvent.keyboard(" ")
+    await expect(selectable).toBeChecked()
+    await expect(dialog.getByText("Vybráno: 3")).toBeVisible()
+    await userEvent.click(dialog.getByRole("button", { name: "Zrušit" }))
+    await expect(await canvas.findByText("Barbora Kučerová")).toBeVisible()
+    await expect(canvas.queryByText(CANDIDATE.name)).not.toBeInTheDocument()
+  },
+}
+
+/** Mobile dark mode keeps the picker header and actions within a narrow viewport. */
+export const RoommatePickerMobile: Story = {
+  globals: { viewport: { value: "mobile360x520", isRotated: false }, theme: "dark" },
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(apiUrl(WISHES), () => HttpResponse.json(LONG_ROOMMATE_LIST)))
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Upravit výběr" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Výběr spolubydlících" }))
+    const title = dialog.getByRole("heading", { name: "Výběr spolubydlících" })
+    const footer = dialog.getByRole("button", { name: "Použít výběr" })
+    await waitFor(async () => {
+      await expect(title).toBeVisible()
+      await expect(footer).toBeVisible()
+    })
+    await expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(0)
+    await expect(footer.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight)
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      document.documentElement.clientWidth,
+    )
+  },
+}
+
+/** A short desktop viewport keeps the full picker controls available in dark mode. */
+export const RoommatePickerLowViewport: Story = {
+  globals: { viewport: { value: "organizer1024x560", isRotated: false }, theme: "dark" },
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(apiUrl(WISHES), () => HttpResponse.json(LONG_ROOMMATE_LIST)))
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Upravit výběr" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Výběr spolubydlících" }))
+    const title = dialog.getByRole("heading", { name: "Výběr spolubydlících" })
+    const footer = dialog.getByRole("button", { name: "Použít výběr" })
+    const longName = dialog.getByRole("checkbox", {
+      name: /Alexandria Konstantinopoulou von Hohenberg/,
+    })
+    const list = longName.closest("fieldset")!.parentElement!
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
+    await expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(0)
+    await expect(footer.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight)
+  },
+}
+
+/** A confirmed registration with no peers has a useful empty state in the card. */
+export const NoRoommateCandidates: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(apiUrl(WISHES), () => HttpResponse.json(NO_CANDIDATES)))
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText("Na akci zatím nejsou další potvrzení účastníci."),
+    ).toBeVisible()
+  },
+}
+
+export const RoommateWishesLoading: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...neverAnswer("get", WISHES))
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("status", { name: "Načítání spolubydlících" }),
+    ).toBeVisible()
+  },
+}
+
+export const RoommateWishesLoadFailed: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...failOn("get", WISHES))
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("button", { name: "Zkusit znovu" })).toBeVisible()
+  },
+}
+
+/** The shared form card and its edit action stay usable at a narrow dark viewport. */
+export const RoommateWishesDarkMobile: Story = {
+  globals: { viewport: { value: "mobile", isRotated: false }, theme: "dark" },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Přání na spolubydlící")).toBeVisible()
+    await expect(await canvas.findByRole("button", { name: "Upravit výběr" })).toBeVisible()
+    await expect(canvas.getByText("Jde o přání, společný pokoj není zaručen.")).toBeVisible()
   },
 }
 

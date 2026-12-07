@@ -22,6 +22,7 @@ import {
   NeedsChange,
   PlannedMove,
   PlannedTerm,
+  RoommateWishChange,
 } from '@/modules/registrations/domain/registration-change';
 import { AvailableTermDto } from '@/modules/registrations/dto/participant-registration.dto';
 import {
@@ -65,6 +66,7 @@ const KINDS: ChangeKind[] = [
   'add_terms',
   'cancel_terms',
   'cancel_all',
+  'roommates',
 ];
 const FIELDS: readonly ChangeableField[] = CHANGEABLE_FIELDS;
 const STATES: ParticipationStatus[] = [
@@ -241,6 +243,24 @@ export class ManagedChangeDto extends ChangeProposalDto {
   @IsInt()
   @Min(0)
   expectedVersion!: number;
+
+  @ApiPropertyOptional({ type: [String], format: 'uuid', maxItems: 20 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsUUID('all', { each: true, message: 'Neplatný spolubydlící.' })
+  roommateRegistrationIds?: string[];
+
+  @ApiPropertyOptional({
+    type: [String],
+    format: 'uuid',
+    description: 'The wishes the organizer saw when opening the change form.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsUUID('all', { each: true, message: 'Neplatný spolubydlící.' })
+  expectedRoommateRegistrationIds?: string[];
 }
 
 export class SubmitChangeDto extends ChangeProposalDto {
@@ -387,6 +407,14 @@ export class ChangeSummaryDto {
   values!: ChangedValueDto[];
 
   @ApiProperty({
+    type: Object,
+    nullable: true,
+    description:
+      'Original and proposed roommate wishes, by registration and name.',
+  })
+  roommates!: RoommateWishChange | null;
+
+  @ApiProperty({
     type: [AnswerChangeDto],
     description: 'Changed answers to the event’s questions (#485).',
   })
@@ -421,6 +449,7 @@ export class ChangeSummaryDto {
   static from(summary: ChangeSummary): ChangeSummaryDto {
     return {
       values: summary.values.map((value) => ({ ...value })),
+      roommates: summary.roommates ?? null,
       answers: (summary.answers ?? []).map((change) => ({ ...change })),
       needs: summary.needs && NeedsChangeDto.from(summary.needs),
       health: summary.health ?? null,

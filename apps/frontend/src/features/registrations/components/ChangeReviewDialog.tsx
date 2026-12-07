@@ -50,6 +50,7 @@ type ChangeReviewDialogProps = {
   /** The terms the registration holds now; the review lists those that stay as well. */
   heldTerms?: HeldTerm[]
   roommateRegistrationIds?: string[]
+  expectedRoommateRegistrationIds?: string[]
   originalRoommates?: Roommate[]
   proposedRoommates?: Roommate[]
   /** The review is closed without sending anything. */
@@ -78,6 +79,7 @@ export function ChangeReviewDialog({
   openedVersion,
   heldTerms,
   roommateRegistrationIds,
+  expectedRoommateRegistrationIds,
   originalRoommates = [],
   proposedRoommates = [],
   onClose,
@@ -137,6 +139,9 @@ export function ChangeReviewDialog({
         expectedVersion: openedVersion,
         expectsApproval: false,
         roommateRegistrationIds,
+        ...(target.kind === "managed"
+          ? { expectedRoommateRegistrationIds: expectedRoommateRegistrationIds ?? [] }
+          : {}),
       },
       {
         onSuccess: onDone,
@@ -162,7 +167,7 @@ export function ChangeReviewDialog({
         }
         onOpenChange={(isOpen) => (isOpen ? undefined : onClose())}
         onConfirm={submitRoommates}
-        audience="participant"
+        audience={target.kind === "own" ? "participant" : "organizer"}
       />
     )
   }
@@ -257,6 +262,9 @@ export function ChangeReviewDialog({
         expectedVersion: openedVersion,
         expectsApproval: preview.requiresApproval,
         ...(roommateRegistrationIds === undefined ? {} : { roommateRegistrationIds }),
+        ...(target.kind === "managed" && roommateRegistrationIds !== undefined
+          ? { expectedRoommateRegistrationIds: expectedRoommateRegistrationIds ?? [] }
+          : {}),
       },
       {
         onSuccess: onDone,

@@ -15,7 +15,10 @@ import {
   type RegistrationChange,
 } from "@/features/registrations/api/registrationChangeSchemas"
 import { type RegistrationNeeds } from "@/features/registrations/api/registrationSchemas"
-import { roommateWishesQueryOptions } from "@/features/registrations/api/roommateWishQueryOptions"
+import {
+  organizerRoommateWishesQueryOptions,
+  roommateWishesQueryOptions,
+} from "@/features/registrations/api/roommateWishQueryOptions"
 import { ChangeReviewDialog } from "@/features/registrations/components/ChangeReviewDialog"
 import {
   missingAnswers,
@@ -131,11 +134,20 @@ export function RegistrationEditor({
   const [isSaved, setIsSaved] = useState(false)
   const isChangedMeanwhile = !isSaved && live.version !== registration.version
   const { contact, needs, terms, availableTerms, questions } = registration
-  const roommateQuery = useQuery({
+  const canEditRoommates = registration.terms.some((term) => term.status === "confirmed")
+  const ownRoommateQuery = useQuery({
     ...roommateWishesQueryOptions(registration.id),
-    enabled:
-      target.kind === "own" && registration.terms.some((term) => term.status === "confirmed"),
+    enabled: target.kind === "own" && canEditRoommates,
   })
+  const organizerRoommateQuery = useQuery({
+    ...organizerRoommateWishesQueryOptions(
+      target.kind === "managed" ? target.organizationId : "",
+      target.kind === "managed" ? target.eventId : "",
+      registration.id,
+    ),
+    enabled: target.kind === "managed" && canEditRoommates,
+  })
+  const roommateQuery = target.kind === "own" ? ownRoommateQuery : organizerRoommateQuery
   const [roommateIds, setRoommateIds] = useState<string[]>()
   const currentAnswers = useMemo<AnswerValues>(
     () =>
@@ -170,7 +182,6 @@ export function RegistrationEditor({
   const savedRoommateIds = roommateQuery.data?.wishes.map((person) => person.registrationId) ?? []
   const selectedRoommateIds = roommateIds ?? savedRoommateIds
   const hasRoommateChanges =
-    target.kind === "own" &&
     roommateQuery.data !== undefined &&
     (savedRoommateIds.length !== selectedRoommateIds.length ||
       savedRoommateIds.some((id) => !selectedRoommateIds.includes(id)))
@@ -332,8 +343,9 @@ export function RegistrationEditor({
           proposal={proposal}
           openedVersion={registration.version}
           heldTerms={active}
-          roommateRegistrationIds={
-            target.kind === "own" && hasRoommateChanges ? selectedRoommateIds : undefined
+          roommateRegistrationIds={hasRoommateChanges ? selectedRoommateIds : undefined}
+          expectedRoommateRegistrationIds={
+            target.kind === "managed" && hasRoommateChanges ? savedRoommateIds : undefined
           }
           originalRoommates={roommateQuery.data?.wishes ?? []}
           proposedRoommates={

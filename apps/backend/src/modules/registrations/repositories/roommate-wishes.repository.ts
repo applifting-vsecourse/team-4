@@ -16,9 +16,16 @@ import { Injectable } from '@nestjs/common';
 
 /** What saving the wishes did; null when the participant cannot use them. */
 export type WishesSave =
-  | { result: 'saved'; wishes: RoommateWishes }
+  | {
+      result: 'saved';
+      wishes: RoommateWishes;
+      change: { original: Roommate[]; proposed: Roommate[] };
+    }
   | { result: 'invalid'; message: string }
   | null;
+
+export type OrganizerWishesSave =
+  WishesSave | { result: 'stale' } | { result: 'unchanged' };
 
 const confirmedSomewhere = {
   terms: { some: { status: 'confirmed' as const } },
@@ -90,6 +97,67 @@ export class RoommateWishesRepository {
   ): Promise<WishesSave> {
     const current = await this.read(tx, accountId, registrationId);
     if (!current) return null;
+    return this.replaceAgainstCurrent(
+      tx,
+      registrationId,
+      registrationIds,
+      current,
+      eventId ??
+        (
+          await tx.registration.findUniqueOrThrow({
+            where: { id: registrationId },
+            select: { eventId: true },
+          })
+        ).eventId,
+    );
+  }
+
+  /** Replaces wishes after proving the organizer's scope inside the transaction. */
+  async replaceForOrganizerInTransaction(
+    tx: Prisma.TransactionClient,
+    scope: EventScope,
+    registrationId: string,
+    registrationIds: readonly string[],
+    expectedIds: readonly string[],
+  ): Promise<OrganizerWishesSave> {
+    const current = await this.readForOrganizer(
+      tx,
+      scope,
+      registrationId,
+      true,
+    );
+    if (!current) return null;
+    const currentIds = current.wishes
+      .map((person) => person.registrationId)
+      .sort();
+    const openedIds = [...expectedIds].sort();
+    if (
+      currentIds.length !== openedIds.length ||
+      currentIds.some((id, index) => id !== openedIds[index])
+    )
+      return { result: 'stale' };
+    const selectedIds = [...registrationIds].sort();
+    if (
+      currentIds.length === selectedIds.length &&
+      currentIds.every((id, index) => id === selectedIds[index])
+    )
+      return { result: 'unchanged' };
+    return this.replaceAgainstCurrent(
+      tx,
+      registrationId,
+      registrationIds,
+      current,
+      scope.eventId,
+    );
+  }
+
+  private async replaceAgainstCurrent(
+    tx: Prisma.TransactionClient,
+    registrationId: string,
+    registrationIds: readonly string[],
+    current: RoommateWishes,
+    eventId: string,
+  ): Promise<WishesSave> {
     const invalid = invalidWishes(
       registrationId,
       registrationIds,
@@ -97,12 +165,6 @@ export class RoommateWishesRepository {
       new Set(current.wishes.map((w) => w.registrationId)),
     );
     if (invalid) return { result: 'invalid', message: invalid };
-    const owner = eventId
-      ? { eventId }
-      : await tx.registration.findUniqueOrThrow({
-          where: { id: registrationId },
-          select: { eventId: true },
-        });
     await tx.roommateWish.deleteMany({
       where: {
         fromRegistrationId: registrationId,
@@ -111,7 +173,7 @@ export class RoommateWishesRepository {
     });
     await tx.roommateWish.createMany({
       data: registrationIds.map((toRegistrationId) => ({
-        eventId: owner.eventId,
+        eventId,
         fromRegistrationId: registrationId,
         toRegistrationId,
       })),
@@ -136,13 +198,23 @@ export class RoommateWishesRepository {
       });
       await termLayoutChanged(
         tx,
-        owner.eventId,
+        eventId,
         shared.map((row) => row.termId),
       );
     }
+    const known = new Map(
+      [...current.wishes, ...current.candidates].map((person) => [
+        person.registrationId,
+        person,
+      ]),
+    );
+    const proposed = [...known.values()]
+      .filter((person) => after.has(person.registrationId))
+      .sort(byName);
     return {
       result: 'saved',
-      wishes: (await this.read(tx, accountId, registrationId))!,
+      wishes: { candidates: current.candidates, wishes: proposed },
+      change: { original: current.wishes, proposed },
     };
   }
 
@@ -154,19 +226,59 @@ export class RoommateWishesRepository {
     scope: EventScope,
     registrationId: string,
   ): Promise<Roommate[] | undefined> {
-    const registration = await this.prisma.registration.findFirst({
+    const current = await this.readForOrganizer(
+      this.prisma,
+      scope,
+      registrationId,
+    );
+    if (!current) return undefined;
+    return current.wishes;
+  }
+
+  async findEditorForOrganizer(
+    scope: EventScope,
+    registrationId: string,
+  ): Promise<RoommateWishes | undefined> {
+    return (
+      (await this.readForOrganizer(this.prisma, scope, registrationId)) ??
+      undefined
+    );
+  }
+
+  private async readForOrganizer(
+    db: Prisma.TransactionClient | PrismaService,
+    scope: EventScope,
+    registrationId: string,
+    requireConfirmed = false,
+  ): Promise<RoommateWishes | null> {
+    const registration = await db.registration.findFirst({
       where: {
         id: registrationId,
         eventId: scope.eventId,
         organizationId: scope.organizationId,
+        ...(requireConfirmed ? confirmedSomewhere : {}),
         event: { organization: { ownerId: scope.ownerId } },
       },
       select: {
+        eventId: true,
         roommateWishes: { select: { to: { select: named } } },
       },
     });
-    if (!registration) return undefined;
-    return registration.roommateWishes.map((w) => roommate(w.to)).sort(byName);
+    if (!registration) return null;
+    const candidates = await db.registration.findMany({
+      where: {
+        eventId: registration.eventId,
+        id: { not: registrationId },
+        ...confirmedSomewhere,
+      },
+      select: named,
+    });
+    return {
+      candidates: candidates.map(roommate).sort(byName),
+      wishes: registration.roommateWishes
+        .map((w) => roommate(w.to))
+        .sort(byName),
+    };
   }
 
   private async read(

@@ -18,6 +18,7 @@ import {
   RegistrationNeeds,
   sameNeeds,
 } from '@/modules/registrations/domain/registration-needs';
+import { Roommate } from '@/modules/registrations/domain/roommate-wish';
 import { TermCapacity } from '@/modules/rooms/domain/room';
 
 /** Contact fields a participant may change; the e-mail is the identity (F35-2a). */
@@ -87,7 +88,10 @@ export type AnswerChange = {
 };
 
 export type ChangeKind =
-  'data' | 'move' | 'add_terms' | 'cancel_terms' | 'cancel_all';
+  'data' | 'move' | 'add_terms' | 'cancel_terms' | 'cancel_all' | 'roommates';
+
+/** Original and proposed roommate wishes, retained in the registration history. */
+export type RoommateWishChange = { original: Roommate[]; proposed: Roommate[] };
 
 export type ChangedValue =
   | { field: TextField; original: string; proposed: string }
@@ -158,6 +162,8 @@ const healthChangeOf = (
 
 export type ChangeSummary = {
   values: ChangedValue[];
+  /** Null unless this change also edited the registration's roommate wishes. */
+  roommates?: RoommateWishChange | null;
   /** Absent in summaries stored before questions existed. */
   answers?: AnswerChange[];
   /** Null when transport and diet stay as they are. */

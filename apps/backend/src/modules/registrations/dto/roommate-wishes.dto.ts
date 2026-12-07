@@ -60,10 +60,20 @@ export class SaveRoommateWishesDto {
 }
 
 export class OrganizerRoommateWishesDto {
+  @ApiProperty({
+    type: [RoommateDto],
+    description:
+      'Other participants confirmed in at least one term; never the author.',
+  })
+  candidates!: RoommateDto[];
+
   @ApiProperty({ type: [RoommateDto], description: 'By name.' })
   wishes!: RoommateDto[];
 
-  static from(wishes: Roommate[]): OrganizerRoommateWishesDto {
-    return { wishes: wishes.map((w) => RoommateDto.from(w)) };
+  static from(wishes: RoommateWishes): OrganizerRoommateWishesDto {
+    return {
+      candidates: wishes.candidates.map((person) => RoommateDto.from(person)),
+      wishes: wishes.wishes.map((person) => RoommateDto.from(person)),
+    };
   }
 }

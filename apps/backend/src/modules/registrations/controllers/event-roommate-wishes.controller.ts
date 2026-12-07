@@ -36,7 +36,7 @@ export class EventRoommateWishesController {
     @Param('registrationId', ParseUUIDPipe) registrationId: string,
   ): Promise<OrganizerRoommateWishesDto> {
     return OrganizerRoommateWishesDto.from(
-      await this.wishes.forOrganizer(
+      await this.wishes.forOrganizerEditor(
         { organizationId, ownerId: user.id, eventId },
         registrationId,
       ),

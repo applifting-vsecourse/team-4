@@ -85,6 +85,11 @@ const refuse = (outcome: Failure, version?: number): Error => {
         'registration_stale',
         'Přihláška se mezitím změnila. Načtěte ji znovu a změnu potvrďte.',
       );
+    case 'roommate_stale':
+      return conflict(
+        'registration_stale',
+        'Přihláška nebo přání na spolubydlící se mezitím změnilo. Načtěte ji znovu a změnu potvrďte.',
+      );
     case 'change_pending':
       return PENDING;
     case 'conflict':
@@ -231,13 +236,31 @@ export class RegistrationChangesService {
   async submitManaged(
     scope: EventScope,
     registrationId: string,
-    input: { proposal: ChangeProposal; expectedVersion: number },
+    input: {
+      proposal: ChangeProposal;
+      expectedVersion: number;
+      roommateRegistrationIds?: readonly string[];
+      expectedRoommateRegistrationIds?: readonly string[];
+    },
     authorId: string,
   ): Promise<RegistrationChangeModel> {
     const outcome = await this.repository.submitManaged(
       scope,
       registrationId,
-      input,
+      {
+        ...input,
+        saveRoommates:
+          input.roommateRegistrationIds === undefined
+            ? undefined
+            : (tx, ids, expectedIds) =>
+                this.roommates.replaceForOrganizerInTransaction(
+                  tx,
+                  scope,
+                  registrationId,
+                  ids,
+                  input.expectedRoommateRegistrationIds ?? expectedIds,
+                ),
+      },
       authorId,
       new Date(),
     );
@@ -247,6 +270,8 @@ export class RegistrationChangesService {
     }
     if (outcome.kind === 'not_found') throw notAvailable();
     if (outcome.kind === 'change_pending') throw ORGANIZER_PENDING;
+    if (outcome.kind === 'roommate_stale')
+      throw refuse({ kind: 'roommate_stale' }, input.expectedVersion);
     throw refuse(outcome, input.expectedVersion);
   }
 

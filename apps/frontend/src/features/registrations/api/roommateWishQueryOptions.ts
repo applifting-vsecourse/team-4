@@ -47,4 +47,5 @@ export const organizerRoommateWishesQueryOptions = (
       organizerRoommateWishesSchema.parse(
         await api.get(organizerRoommateWishesPath(organizationId, eventId, registrationId)).json(),
       ),
+    retry: false,
   })

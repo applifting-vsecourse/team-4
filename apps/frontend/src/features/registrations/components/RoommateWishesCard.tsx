@@ -19,7 +19,10 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { readApiError } from "@/lib/apiError"
 
-import { roommateWishesQueryOptions } from "@/features/registrations/api/roommateWishQueryOptions"
+import {
+  organizerRoommateWishesQueryOptions,
+  roommateWishesQueryOptions,
+} from "@/features/registrations/api/roommateWishQueryOptions"
 import {
   type Roommate,
   type RoommateWishes,
@@ -40,6 +43,7 @@ function normalizeSearch(value: string): string {
 
 type RoommateWishesCardProps = {
   registrationId: string
+  organizerScope?: { organizationId: string; eventId: string }
   isReadOnly?: boolean
   headingWeight?: "normal" | "semibold"
   /** Inside the participant form, apply the dialog selection to its unsaved draft. */
@@ -55,6 +59,7 @@ type RoommateWishesCardProps = {
 // event. Within the edit form, this is a draft included in its final submission.
 export function RoommateWishesCard({
   registrationId,
+  organizerScope,
   isReadOnly = false,
   headingWeight = "semibold",
   isInsideChange = false,
@@ -63,7 +68,19 @@ export function RoommateWishesCard({
   expectedVersion,
   onReload,
 }: RoommateWishesCardProps) {
-  const query = useQuery(roommateWishesQueryOptions(registrationId))
+  const participantQuery = useQuery({
+    ...roommateWishesQueryOptions(registrationId),
+    enabled: organizerScope === undefined,
+  })
+  const organizerQuery = useQuery({
+    ...organizerRoommateWishesQueryOptions(
+      organizerScope?.organizationId ?? "",
+      organizerScope?.eventId ?? "",
+      registrationId,
+    ),
+    enabled: organizerScope !== undefined,
+  })
+  const query = organizerScope ? organizerQuery : participantQuery
   const [draft, setDraft] = useState<string[] | null>(null)
   const [prepared, setPrepared] = useState<string[] | null>(null)
   const [isReviewOpen, setIsReviewOpen] = useState(false)
@@ -143,7 +160,13 @@ export function RoommateWishesCard({
           <StoredWishes
             data={data}
             selectedIds={chosenIds ?? undefined}
-            emptyMessage={isReadOnly ? "Zatím nemáte nikoho vybraného." : undefined}
+            emptyMessage={
+              data.candidates.length === 0 && data.wishes.length === 0
+                ? NO_CANDIDATES
+                : isReadOnly
+                  ? "Zatím nemáte nikoho vybraného."
+                  : undefined
+            }
           />
         )
       ) : query.isError ? (
@@ -261,6 +284,7 @@ function WishesForm({ data, selected, onChange, onDone }: WishesFormProps) {
 
   const isFull = selected.length >= MAX_WISHES
   const candidateIds = new Set(data.candidates.map((person) => person.registrationId))
+  const unavailableSelectedIds = selected.filter((id) => !candidateIds.has(id))
   const filteredCandidates = data.candidates.filter((person) =>
     normalizeSearch(person.name).includes(normalizeSearch(search.trim())),
   )
@@ -280,11 +304,19 @@ function WishesForm({ data, selected, onChange, onDone }: WishesFormProps) {
       }}
     >
       <DialogContent
-        className=""
+        className="flex max-h-dialog min-h-0 w-full flex-col overflow-hidden sm:max-w-lg"
         showCloseButton={false}
       >
         <DialogHeader className="shrink-0 text-left">
-          <DialogTitle>Výběr spolubydlících</DialogTitle>
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <DialogTitle>Výběr spolubydlících</DialogTitle>
+            <span
+              aria-live="polite"
+              className="text-sm font-normal text-muted-foreground"
+            >
+              Vybráno: {selected.length}
+            </span>
+          </div>
           <DialogDescription>
             Vyberte potvrzené účastníky akce, se kterými chcete bydlet.
           </DialogDescription>
@@ -298,14 +330,13 @@ function WishesForm({ data, selected, onChange, onDone }: WishesFormProps) {
             onDone(true)
           }}
         >
-          <div className="max-h-125 shrink-0 pb-4">
-            <p className="mb-2 text-sm font-medium">Vybráno: {selected.length}</p>
-            {selected.length > 0 ? (
+          <div className="min-h-0 pb-4">
+            {unavailableSelectedIds.length > 0 ? (
               <ul
                 aria-label="Vybraní spolubydlící"
-                className="flex max-h-16 flex-wrap gap-1 overflow-y-auto"
+                className="flex flex-wrap gap-1"
               >
-                {selected.map((id) => {
+                {unavailableSelectedIds.map((id) => {
                   const name = people.get(id)?.name ?? ""
                   return (
                     <li key={id}>
@@ -332,9 +363,7 @@ function WishesForm({ data, selected, onChange, onDone }: WishesFormProps) {
                   )
                 })}
               </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">Zatím jste nikoho nevybrali</p>
-            )}
+            ) : null}
           </div>
           {isFull ? (
             <p className="pb-3 text-sm text-muted-foreground">
@@ -345,7 +374,7 @@ function WishesForm({ data, selected, onChange, onDone }: WishesFormProps) {
             <p className="py-4 text-center text-sm text-muted-foreground">{NO_CANDIDATES}</p>
           ) : (
             <div className="-mx-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-md bg-popover text-popover-foreground">
-              <div className="flex h-9 shrink-0 items-center gap-2 border-b px-3 focus-within:rounded-md focus-within:ring-2 focus-within:ring-ring focus-within:ring-inset">
+              <div className="flex h-10 shrink-0 items-center gap-2 rounded-md px-3 focus-within:ring-2 focus-within:ring-ring focus-within:ring-inset">
                 <IconSearch
                   aria-hidden
                   className="size-4 shrink-0 opacity-50"
@@ -375,7 +404,7 @@ function WishesForm({ data, selected, onChange, onDone }: WishesFormProps) {
                         <label
                           key={candidate.registrationId}
                           htmlFor={`roommate-${candidate.registrationId}`}
-                          className={`flex items-center gap-3 rounded-sm px-2 py-2 text-sm ${isDisabled ? "cursor-default" : "cursor-pointer hover:bg-muted has-[:focus-visible]:bg-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-inset"}`}
+                          className={`flex min-w-0 items-start gap-3 rounded-sm px-2 py-2 text-sm ${isDisabled ? "cursor-default" : "cursor-pointer hover:bg-muted has-[:focus-visible]:bg-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-inset"}`}
                         >
                           <Checkbox
                             id={`roommate-${candidate.registrationId}`}
@@ -383,7 +412,7 @@ function WishesForm({ data, selected, onChange, onDone }: WishesFormProps) {
                             disabled={isDisabled}
                             onCheckedChange={() => toggle(candidate.registrationId)}
                           />
-                          <span className="flex-1">{candidate.name}</span>
+                          <span className="min-w-0 flex-1 wrap-break-word">{candidate.name}</span>
                         </label>
                       )
                     })
