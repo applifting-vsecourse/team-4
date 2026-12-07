@@ -162,15 +162,18 @@ poskytovateli. Seed sám žádnou poštu nevyvolá. Jedinou cílovou schránkou 
 
 ## Opakování a obnova na sdíleném stage
 
-Pro skutečné vrácení demo dat do výchozího stavu po zkoušce znovu spusťte
-generátor bez lokálních parametrů:
+Hotový [reset.sql](reset.sql) je přímo v této složce repozitáře. Obsahuje i
+fotografie a je určený pro sdílenou databázi a roli `team_4`. Pro lokální reset
+použijte `pnpm demo:reset:s5`.
+
+Po změně generátoru nebo zdrojových fotografií obnovte soubor v repozitáři:
 
 ```sh
 python3 apps/backend/prisma/demo/sprint5/generate.py
+cp ~/.codex/artifacts/akcio-sprint-review-5/reset.sql apps/backend/prisma/demo/sprint5/reset.sql
 ```
 
-Vytvoří také `~/.codex/artifacts/akcio-sprint-review-5/reset.sql`. V Admineru
-nejprve ověřte databázi i roli `team_4`, exportujte dotčené demo řádky do
+V Admineru nejprve ověřte databázi i roli `team_4`, exportujte dotčené demo řádky do
 soukromé zálohy a pak importujte **celý `reset.sql`**. Ten sám obnoví data i
 fotografie; `create.sql` ani `photos.sql` už následně spouštět nemusíte.
 Ověřte výsledek pomocí `verify.sql` a obnovte stránky aplikace.

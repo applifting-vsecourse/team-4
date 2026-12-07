@@ -59,7 +59,9 @@ const adam = (): string =>
 
 // Every test rolls back even its initial fixture, including transactional DDL.
 // The shared test DB never retains a fixed-email account or demo event from here.
-async function withFixture(test: (tx: Tx, owner: string) => Promise<void>): Promise<void> {
+async function withFixture(
+  test: (tx: Tx, owner: string) => Promise<void>,
+): Promise<void> {
   try {
     await prisma.$transaction(
       async (tx) => {
@@ -98,7 +100,11 @@ async function withFixture(test: (tx: Tx, owner: string) => Promise<void>): Prom
   }
 }
 
-async function assertRefused(tx: Tx, sql: string, reason: RegExp): Promise<void> {
+async function assertRefused(
+  tx: Tx,
+  sql: string,
+  reason: RegExp,
+): Promise<void> {
   await tx.$executeRawUnsafe('SAVEPOINT expected_reset_failure');
   await expect(tx.$executeRawUnsafe(sql)).rejects.toThrow(reason);
   await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT expected_reset_failure');
