@@ -284,7 +284,7 @@
 }
 /* Fields: a 1px outline in the field colour, no shadow; focus and invalid keep their colours. */
 :is(
-    [data-slot="input"],
+    [data-slot="input"]:not([data-variant="search"]),
     [data-slot="input-group"],
     [data-slot="textarea"],
     [data-slot="select-trigger"],
@@ -300,7 +300,7 @@
   border-color: var(--input);
 }
 :is(
-    [data-slot="input"],
+    [data-slot="input"]:not([data-variant="search"]),
     [data-slot="input-group"],
     [data-slot="textarea"],
     [data-slot="select-trigger"],
@@ -318,7 +318,7 @@
 }
 /* Editable fields share one surface in both themes so every control reads consistently on cards. */
 :is(
-  [data-slot="input"],
+  [data-slot="input"]:not([data-variant="search"]),
   [data-slot="input-group"],
   [data-slot="textarea"],
   [data-slot="select-trigger"],
@@ -333,6 +333,9 @@
     )
 ) {
   background-color: var(--input-editable-surface);
+}
+@utility max-h-dialog {
+  max-height: calc(100dvh - 2rem);
 }
 /* `secondary` is sage: a neutral status must not read as a settled one. */
 [data-slot="badge"][data-variant="secondary"] {

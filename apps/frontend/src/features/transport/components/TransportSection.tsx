@@ -88,7 +88,7 @@ export function TransportSection({
               />
               {trip && trip.shared > 0 ? (
                 <Button
-                  variant="outline"
+                  variant="default"
                   onClick={() => window.print()}
                 >
                   <IconPrinter aria-hidden="true" />

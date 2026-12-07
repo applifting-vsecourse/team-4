@@ -28,12 +28,17 @@ export function HorizontalOverflowViewport({
       const hasMoreContent = viewport.scrollLeft + viewport.clientWidth < viewport.scrollWidth - 1
       const shouldShowCue = viewport.scrollWidth > viewport.clientWidth + 1 && hasMoreContent
       setShouldShowRightCue(shouldShowCue)
-      keepActiveControlVisible(viewport)
     }
 
     updateCue()
+    keepActiveControlVisible(viewport)
     viewport.addEventListener("scroll", updateCue, { passive: true })
-    const activeControlObserver = new MutationObserver(() => keepActiveControlVisible(viewport))
+    const activeControlObserver = new MutationObserver(() =>
+      keepActiveControlVisible(
+        viewport,
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      ),
+    )
     activeControlObserver.observe(viewport, {
       subtree: true,
       attributes: true,
@@ -41,7 +46,11 @@ export function HorizontalOverflowViewport({
     })
     const handleFocus = () => keepActiveControlVisible(viewport)
     viewport.addEventListener("focusin", handleFocus)
-    const observer = new ResizeObserver(updateCue)
+    const handleResize = () => {
+      updateCue()
+      keepActiveControlVisible(viewport)
+    }
+    const observer = new ResizeObserver(handleResize)
     observer.observe(viewport)
     if (viewport.firstElementChild instanceof HTMLElement) {
       observer.observe(viewport.firstElementChild)
@@ -54,11 +63,6 @@ export function HorizontalOverflowViewport({
       observer.disconnect()
     }
   }, [])
-
-  useEffect(() => {
-    if (!shouldShowRightCue || !viewportRef.current) return
-    keepActiveControlVisible(viewportRef.current)
-  }, [shouldShowRightCue])
 
   return (
     <div className={cn("relative -mr-4 flex min-w-0 md:mr-0", className)}>
@@ -85,7 +89,7 @@ export function HorizontalOverflowViewport({
   )
 }
 
-function keepActiveControlVisible(viewport: HTMLDivElement) {
+function keepActiveControlVisible(viewport: HTMLDivElement, behavior: ScrollBehavior = "auto") {
   const focusedControl =
     document.activeElement instanceof HTMLElement && viewport.contains(document.activeElement)
       ? document.activeElement
@@ -103,8 +107,10 @@ function keepActiveControlVisible(viewport: HTMLDivElement) {
   const availableLeft = viewportBounds.left + Number.parseFloat(style.paddingLeft)
   const availableRight = viewportBounds.right - Number.parseFloat(style.paddingRight)
 
-  if (controlBounds.left < availableLeft) viewport.scrollLeft -= availableLeft - controlBounds.left
-  else if (controlBounds.right > availableRight) {
-    viewport.scrollLeft += controlBounds.right - availableRight
-  }
+  let scrollLeft = viewport.scrollLeft
+  if (controlBounds.left < availableLeft) scrollLeft -= availableLeft - controlBounds.left
+  else if (controlBounds.right > availableRight) scrollLeft += controlBounds.right - availableRight
+  else return
+
+  viewport.scrollTo({ left: scrollLeft, behavior })
 }
