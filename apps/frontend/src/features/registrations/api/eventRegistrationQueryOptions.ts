@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query"
 
 import { api } from "@/lib/api-client"
+import { eventRegistrationPath } from "@/lib/registrationApiPaths"
 
 import {
   changeFormSchema,
@@ -65,7 +66,7 @@ export const eventRegistrationQueryOptions = (
     queryKey: eventRegistrationKeys.detail(organizationId, eventId, registrationId),
     queryFn: async () =>
       registrationDetailSchema.parse(
-        await api.get(`${registrationsPath(organizationId, eventId)}/${registrationId}`).json(),
+        await api.get(eventRegistrationPath(organizationId, eventId, registrationId)).json(),
       ),
   })
 

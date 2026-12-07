@@ -1,6 +1,3 @@
-import { Progress } from "@/components/ui/progress"
-import { cn } from "@/lib/utils"
-
 /** What the proposal of the term decided; counts are the solver's, never a bed sum. */
 export type CapacityProposal = {
   suitable: number
@@ -19,124 +16,75 @@ export type TermCapacity = {
   waitlisted: number
   /** The event has rooms at all; without them no capacity is recorded. */
   hasRooms: boolean
-  /** Of the rooms available in the term. */
+  /** Of the rooms available in the term (F11-1). */
   baseBeds: number
   extraBeds: number
   /** Missing without a valid proposal (conflict, never evaluated). */
   proposal?: CapacityProposal
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div>
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="text-h3">{value}</dd>
-    </div>
-  )
-}
-
-function BedUse({ label, used, total }: { label: string; used: number; total: number }) {
-  return (
-    <div className="space-y-1">
-      <div className="flex justify-between gap-4 text-sm">
-        <span className="text-muted-foreground">{label}</span>
-        <span>
-          {used} / {total}
-        </span>
-      </div>
-      <Progress
-        value={total === 0 ? 0 : (used / total) * 100}
-        aria-label={`${label}: ${used} z ${total}`}
-      />
-    </div>
-  )
-}
-
-// One term's participation, capacity and proposal in the term evaluation;
-// Ubytování → Obsazenost shows the same numbers per term. Design only: every
-// value is passed in.
-export function TermCapacitySummary({ term }: { term: TermCapacity }) {
+// One term's participation and capacity (F17-1), with the bed split and
+// proposal usage kept secondary to the main counts.
+export function TermCapacitySummary({
+  term,
+  proposalIsCurrent: isProposalCurrent,
+}: {
+  term: TermCapacity
+  proposalIsCurrent: boolean
+}) {
   const capacity = term.baseBeds + term.extraBeds
 
-  // The columns follow the card's own width, not the viewport: beside the
-  // sidebar a wide viewport still leaves a narrow card.
   return (
-    <div className="@container">
-      <div className={cn("grid gap-6", term.proposal ? "@3xl:grid-cols-3" : "@3xl:grid-cols-2")}>
-        <div className="space-y-3">
-          <h3 className="text-sm font-medium">Účast</h3>
-          <dl className="grid grid-cols-3 gap-3 @3xl:grid-cols-1">
-            <Stat
-              label="Potvrzení"
-              value={term.confirmed}
-            />
-            <Stat
-              label="Čekají na rozhodnutí"
-              value={term.pending}
-            />
-            <Stat
-              label="Náhradníci"
-              value={term.waitlisted}
-            />
-          </dl>
-        </div>
-
-        <div className="space-y-3">
-          <h3 className="text-sm font-medium">Kapacita</h3>
-          {term.hasRooms ? (
-            <dl className="grid grid-cols-3 gap-3 @3xl:grid-cols-1">
-              <Stat
-                label="Celkem"
-                value={capacity}
-              />
-              <Stat
-                label="Lůžka"
-                value={term.baseBeds}
-              />
-              <Stat
-                label="Přistýlky"
-                value={term.extraBeds}
-              />
-            </dl>
-          ) : (
-            <p className="text-sm text-muted-foreground">Ubytovací kapacita není evidovaná</p>
-          )}
-        </div>
-
-        {term.proposal ? (
-          <div className="space-y-3">
-            <h3 className="text-sm font-medium">Podle návrhu</h3>
-            <dl className="grid grid-cols-3 gap-3 @3xl:grid-cols-1">
-              <Stat
-                label="Vhodní"
-                value={term.proposal.suitable}
-              />
-              <Stat
-                label="Neubytovatelní"
-                value={term.proposal.unsuitable}
-              />
-              <Stat
-                label="Ruční určení"
-                value={term.proposal.manual}
-              />
-            </dl>
-            {capacity > 0 ? (
-              <div className="space-y-3">
-                <BedUse
-                  label="Obsazená lůžka"
-                  used={term.proposal.baseUsed}
-                  total={term.baseBeds}
-                />
-                <BedUse
-                  label="Obsazené přistýlky"
-                  used={term.proposal.extraUsed}
-                  total={term.extraBeds}
-                />
-              </div>
-            ) : null}
-          </div>
-        ) : null}
+    <dl className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <div className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+        <dt className="text-sm text-muted-foreground">Potvrzení</dt>
+        <dd className="font-mono font-medium tabular-nums">{term.confirmed}</dd>
+        <span
+          aria-hidden="true"
+          className="ml-1 text-muted-foreground"
+        >
+          ·
+        </span>
       </div>
-    </div>
+      <div className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+        <dt className="text-sm text-muted-foreground">Čekají</dt>
+        <dd className="font-mono font-medium tabular-nums">{term.pending}</dd>
+        <span
+          aria-hidden="true"
+          className="ml-1 text-muted-foreground"
+        >
+          ·
+        </span>
+      </div>
+      <div className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+        <dt className="text-sm text-muted-foreground">Náhradníci</dt>
+        <dd className="font-mono font-medium tabular-nums">{term.waitlisted}</dd>
+        <span
+          aria-hidden="true"
+          className="ml-1 text-muted-foreground"
+        >
+          ·
+        </span>
+      </div>
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+        <dt className="text-sm whitespace-nowrap text-muted-foreground">Kapacita</dt>
+        {term.hasRooms ? (
+          <dd className="inline-flex flex-wrap items-baseline gap-x-1.5">
+            <span className="font-mono font-medium tabular-nums">{capacity}</span>
+            <span className="text-sm text-muted-foreground">
+              ({term.baseBeds} lůžek + {term.extraBeds} přistýlek)
+            </span>
+            {term.proposal ? (
+              <span className="text-sm text-muted-foreground">
+                · {isProposalCurrent ? "Návrh obsazuje" : "Poslední návrh obsazoval"}{" "}
+                {term.proposal.baseUsed} lůžek + {term.proposal.extraUsed} přistýlek
+              </span>
+            ) : null}
+          </dd>
+        ) : (
+          <dd className="text-sm text-muted-foreground">není evidovaná</dd>
+        )}
+      </div>
+    </dl>
   )
 }

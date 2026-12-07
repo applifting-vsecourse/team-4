@@ -1,3 +1,4 @@
+import { useRef, type Ref } from "react"
 import {
   IconArrowRight,
   IconCalendar,
@@ -20,6 +21,10 @@ import { PageSection } from "@/components/PageSection"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+
+import { usePublicEventRegistrationBar } from "@/features/public-events/hooks/usePublicEventRegistrationBar"
+
+import "./public-event-registration-bar.css"
 
 // The page before the registration carries the akc.io identity with illustrations that fit any
 // kind of event; the organizer supplies only the text and the photos. Every value is passed in
@@ -68,13 +73,22 @@ const STATUS_MESSAGES: Record<Exclude<PublicEventRegistrationStatus, "open">, st
   "no-terms": "Zatím se nelze přihlásit",
 }
 
-function RegisterLink({ publicId }: { publicId: string }) {
+function RegisterLink({
+  publicId,
+  anchorRef,
+  isCompact = false,
+}: {
+  publicId: string
+  anchorRef?: Ref<HTMLAnchorElement>
+  isCompact?: boolean
+}) {
   return (
     <Button
       asChild
-      size="lg"
+      size={isCompact ? "sm" : "lg"}
     >
       <Link
+        ref={anchorRef}
         to={ROUTES.publicRegistration}
         params={{ publicId }}
       >
@@ -95,9 +109,11 @@ function Hero({
   facts,
   priceFrom,
   registrationStatus,
+  originalActionRef,
 }: Pick<PublicEventDetailProps, "publicId" | "name" | "organizationName" | "priceFrom"> & {
   facts: { icon: TablerIcon; text: string }[]
   registrationStatus: PublicEventRegistrationStatus
+  originalActionRef: Ref<HTMLAnchorElement>
 }) {
   return (
     <div className="grid overflow-hidden rounded-3xl bg-card text-card-foreground shadow-sm md:grid-cols-2">
@@ -126,9 +142,11 @@ function Hero({
           ))}
         </ul>
         {registrationStatus === "open" ? (
-          // On a phone the sticky bar at the bottom carries the action instead.
-          <div className="hidden flex-wrap items-center gap-x-4 gap-y-2 md:flex">
-            <RegisterLink publicId={publicId} />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <RegisterLink
+              publicId={publicId}
+              anchorRef={originalActionRef}
+            />
             {priceFrom ? (
               <p className="font-mono text-lg font-semibold">{priceLabel(priceFrom)}</p>
             ) : null}
@@ -234,9 +252,16 @@ export function PublicEventDetail({
     { icon: IconMapPin, text: location },
   ]
   const isOpen = registrationStatus === "open"
+  const originalActionRef = useRef<HTMLAnchorElement>(null)
+  const floatingActionRef = useRef<HTMLDivElement>(null)
+  const isFloatingActionVisible = usePublicEventRegistrationBar({
+    isAvailable: isOpen,
+    originalActionRef,
+    floatingActionRef,
+  })
 
   return (
-    <article className="space-y-8 md:space-y-10">
+    <article className={isOpen ? "space-y-8 pb-24 md:space-y-10" : "space-y-8 md:space-y-10"}>
       <Hero
         publicId={publicId}
         name={name}
@@ -244,6 +269,7 @@ export function PublicEventDetail({
         facts={facts}
         priceFrom={priceFrom}
         registrationStatus={registrationStatus}
+        originalActionRef={originalActionRef}
       />
 
       {/* The terms and prices decide first, then the description; the photos follow. */}
@@ -315,18 +341,26 @@ export function PublicEventDetail({
         }
       />
 
-      {isOpen ? (
-        // On a phone the action stays on screen while the page scrolls.
-        <div className="sticky bottom-3 z-10 flex items-center justify-between gap-3 rounded-full bg-sidebar py-2 pr-2 pl-5 text-sidebar-foreground shadow-lg md:hidden">
-          {priceFrom ? (
-            <p className="min-w-0 text-sm">
-              <span className="block text-xs">Cena</span>
-              <span className="block font-mono text-base font-semibold">
-                {priceLabel(priceFrom)}
-              </span>
-            </p>
-          ) : null}
-          <RegisterLink publicId={publicId} />
+      {isOpen && isFloatingActionVisible ? (
+        <div className="public-event-registration-bar-safe-area pointer-events-none fixed inset-x-0 bottom-0 z-50">
+          <div className="mx-auto w-full max-w-5xl px-4">
+            <div
+              ref={floatingActionRef}
+              data-testid="floating-registration-bar"
+              data-registration-bar="true"
+              className="pointer-events-auto flex min-w-0 items-center justify-between gap-2 rounded-full bg-sidebar py-2 pr-2 pl-4 text-sidebar-foreground shadow-lg sm:gap-3 sm:pl-5"
+            >
+              {priceFrom ? (
+                <p className="min-w-0 flex-1 font-mono text-xs font-semibold whitespace-nowrap sm:text-sm">
+                  {priceLabel(priceFrom)}
+                </p>
+              ) : null}
+              <RegisterLink
+                publicId={publicId}
+                isCompact
+              />
+            </div>
+          </div>
         </div>
       ) : null}
     </article>

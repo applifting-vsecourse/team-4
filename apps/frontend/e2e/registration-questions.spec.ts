@@ -79,6 +79,7 @@ test("a question of the organizer is asked, shown and splits rooms", async ({ pa
     .getByRole("link", { name: new RegExp(jana.lastName) })
     .first()
     .click()
+  await page.getByRole("tab", { name: "Údaje přihlášky" }).click()
   const answers = page.getByRole("region", { name: "Otázky pořadatele" })
   await expect(answers).toContainText("Škola")
   await expect(answers).toContainText("ZŠ Lipová")
@@ -94,7 +95,7 @@ test("a question of the organizer is asked, shown and splits rooms", async ({ pa
   await expect(page.getByText("Pravidla ubytování byla uložena.")).toBeVisible()
 
   await page.goto(`${eventPath}/registrations?view=evaluation`)
-  await page.getByRole("button", { name: "Přepočítat" }).click()
+  await page.getByRole("button", { name: "Vytvořit návrh" }).click()
   await expect(page.getByText("Aktuální návrh", { exact: true })).toBeVisible({ timeout: 20_000 })
   await expect(orderRow(page, "Jana")).toContainText("Vhodný")
   await expect(orderRow(page, "Petr")).toContainText("Neubytovatelný")

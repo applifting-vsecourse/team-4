@@ -1,3 +1,4 @@
+import { RequiredMark } from "@/components/RequiredMark"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -39,31 +40,27 @@ export function GenderField({
   const errorId = `${id}-error`
   return (
     <FieldSet data-invalid={error ? true : undefined}>
-      <FieldLegend variant="label">
-        Pohlaví pro ubytování
-        {isRequired ? (
-          <span
-            aria-hidden="true"
-            className="text-destructive"
+      <FieldLegend
+        variant="label"
+        className="flex w-full items-center justify-between"
+      >
+        <span>
+          Pohlaví pro ubytování
+          {isRequired && <RequiredMark />}
+        </span>
+        {/* A required answer is changed, never cleared. */}
+        {value.gender && !isRequired ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={isDisabled}
+            onClick={() => onChange(NO_GENDER_ANSWER)}
           >
-            {" "}
-            *
-          </span>
+            Zrušit výběr
+          </Button>
         ) : null}
       </FieldLegend>
-      {/* A required answer is changed, never cleared. */}
-      {value.gender && !isRequired ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="-mb-3 self-end"
-          disabled={isDisabled}
-          onClick={() => onChange(NO_GENDER_ANSWER)}
-        >
-          Zrušit výběr
-        </Button>
-      ) : null}
       <RadioGroup
         value={value.gender ?? ""}
         onValueChange={(next) => {

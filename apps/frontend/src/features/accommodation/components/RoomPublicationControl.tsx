@@ -1,3 +1,4 @@
+import { InfoTooltip } from "@/components/InfoTooltip"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -34,7 +35,7 @@ export function RoomPublicationControl({
   return (
     <Field
       orientation="horizontal"
-      className="w-auto"
+      className="flex w-auto items-center"
     >
       <Switch
         id="room-publication"
@@ -43,6 +44,10 @@ export function RoomPublicationControl({
         onCheckedChange={onChange}
       />
       <FieldLabel htmlFor="room-publication">Zveřejnit rozdělení</FieldLabel>
+      <InfoTooltip
+        label="Jak funguje zveřejnění rozdělení"
+        text="Účastníci uvidí své pokoje podle uloženého rozdělení tohoto termínu. Připravený návrh se zobrazí až po jeho použití."
+      />
     </Field>
   )
 }

@@ -159,7 +159,7 @@ export const Form: Story = {
     const header = within(context.canvasElement.querySelector("header")!)
     await expect(
       header.getByRole("link", { name: "Katalog akcí", current: "page" }),
-    ).toHaveAttribute("data-variant", "secondary")
+    ).toHaveAttribute("data-variant", "navigation")
     const { canvas } = context
     const back = within(context.canvasElement).getByRole("link", { name: "Zpět na detail akce" })
     await expect(back).toHaveAttribute("href", `/e/${PUBLIC_ID}`)
@@ -332,6 +332,22 @@ export const SummaryMobile: Story = {
   play: async (context) => {
     await toSummary(context)
     await showsText("tereza.novakova@example.cz")
+    const trigger = context.canvas.getByRole("button", { name: "podmínky účasti" })
+    const marker = trigger.parentElement!.querySelector<HTMLElement>('[aria-hidden="true"]')!
+    const linkBounds = trigger.getBoundingClientRect()
+    const markerBounds = marker.getBoundingClientRect()
+    await expect(markerBounds.left).toBeGreaterThan(linkBounds.right)
+    await expect(markerBounds.top).toBeLessThan(linkBounds.bottom)
+    await expect(markerBounds.bottom).toBeGreaterThan(linkBounds.top)
+    const checkbox = context.canvas.getByRole("checkbox", CONFIRMATION)
+    const label = context.canvasElement.querySelector(`label[for="${checkbox.id}"]`)!
+    const firstLine = context.canvasElement.ownerDocument.createRange()
+    firstLine.setStart(label.firstElementChild!.firstChild!, 0)
+    firstLine.setEnd(label.firstElementChild!.firstChild!, 1)
+    const firstLineBounds = firstLine.getBoundingClientRect()
+    const checkboxBounds = checkbox.getBoundingClientRect()
+    await expect(checkboxBounds.top).toBeLessThan(firstLineBounds.bottom)
+    await expect(checkboxBounds.bottom).toBeGreaterThan(firstLineBounds.top)
     const page = context.canvasElement.ownerDocument.documentElement
     await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
   },

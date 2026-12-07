@@ -8,20 +8,36 @@ import "./tabs.css"
 import { cn } from "@/lib/utils"
 
 type TabsVariant = "line" | "attached"
+type TabsMobileVariant = "panel" | "flush"
+type TabsMobileTabStyle = "attached" | "quiet"
 const TabsVariantContext = React.createContext<TabsVariant>("line")
 
 function Tabs({
   className,
   orientation = "horizontal",
   variant = "line",
+  mobileVariant = "panel",
+  mobileTabStyle = "attached",
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.Root> & { variant?: TabsVariant }) {
+}: React.ComponentProps<typeof TabsPrimitive.Root> & {
+  variant?: TabsVariant
+  /** Keep attached content edge-to-edge on narrow screens. */
+  mobileVariant?: TabsMobileVariant
+  /** Use unconnected, softly selected triggers in a flushed mobile tab row. */
+  mobileTabStyle?: TabsMobileTabStyle
+}) {
   return (
     <TabsVariantContext.Provider value={orientation === "horizontal" ? variant : "line"}>
       <TabsPrimitive.Root
         data-slot="tabs"
         data-orientation={orientation}
         data-variant={orientation === "horizontal" ? variant : "line"}
+        data-mobile-variant={
+          orientation === "horizontal" && variant === "attached" ? mobileVariant : undefined
+        }
+        data-mobile-tab-style={
+          orientation === "horizontal" && variant === "attached" ? mobileTabStyle : undefined
+        }
         orientation={orientation}
         className={cn("group/tabs flex gap-2 data-[orientation=horizontal]:flex-col", className)}
         {...props}
@@ -32,6 +48,7 @@ function Tabs({
 
 function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
   const variant = React.useContext(TabsVariantContext)
+
   const list = (
     <TabsPrimitive.List
       data-variant={variant}

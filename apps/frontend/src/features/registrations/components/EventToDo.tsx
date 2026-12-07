@@ -8,7 +8,6 @@ import { LoadingBlock } from "@/components/LoadingBlock"
 import { PageSection } from "@/components/PageSection"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
-import { CollapsibleSection } from "@/components/ui/collapsible-section"
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { eventToDoQueryOptions } from "@/features/registrations/api/eventRegistrationQueryOptions"
@@ -20,12 +19,26 @@ type ToDoItem =
   | { kind: "requests"; count: number }
   | { kind: "pending" | "unplaced"; count: number; term: TermToDo }
 
-/** More lines than this fold the section away; its badge keeps their count in view. */
-const MAX_UNFOLDED_ITEMS = 3
+/** The tab counts actionable rows rather than people. */
+export function EventToDoTabLabel(params: EventParams) {
+  const query = useQuery(eventToDoQueryOptions(params.organizationId, params.eventId))
+  const count = query.data
+    ? itemsOf(query.data.pendingRequestCount, query.data.terms).length
+    : undefined
+  return (
+    <>
+      K vyřízení
+      {count !== undefined ? (
+        <Badge variant={count > 0 ? "warning" : "muted"}>
+          <span className="sr-only">Počet úkolů: </span>
+          {count}
+        </Badge>
+      ) : null}
+    </>
+  )
+}
 
-// What waits for the organizer, each line opening the screen where it is
-// handled. While loading or after a failure it never shows "Vše vyřízeno". A
-// long list folds into a collapsible section whose badge counts all lines.
+// Tasks stay expanded inside their own tab; failed loads never mean all done.
 export function EventToDo(params: EventParams) {
   const query = useQuery(eventToDoQueryOptions(params.organizationId, params.eventId))
   const items = query.data ? itemsOf(query.data.pendingRequestCount, query.data.terms) : []
@@ -38,36 +51,11 @@ export function EventToDo(params: EventParams) {
     />
   ) : null
 
-  if (items.length > MAX_UNFOLDED_ITEMS) {
-    return (
-      <div className={TODO_WIDTH}>
-        <CollapsibleSection
-          headingId="event-todo"
-          title="K vyřízení"
-          badge={
-            <Badge variant="warning">
-              <span className="sr-only">Počet úkolů: </span>
-              {items.length}
-            </Badge>
-          }
-        >
-          <div className="space-y-4">
-            {loadError}
-            <ToDoList
-              params={params}
-              items={items}
-            />
-          </div>
-        </CollapsibleSection>
-      </div>
-    )
-  }
-
   return (
     <PageSection
       title="K vyřízení"
       isBusy={query.isFetching}
-      className={TODO_WIDTH}
+      className="w-full"
     >
       {loadError}
       {query.data ? (
@@ -83,11 +71,6 @@ export function EventToDo(params: EventParams) {
     </PageSection>
   )
 }
-
-// The whole section, its heading and toggle included, at a readable width in every state
-// (loading, error, loaded), so its counts stay next to their labels and the section does
-// not change width.
-const TODO_WIDTH = "max-w-3xl"
 
 const itemsOf = (pendingRequestCount: number, terms: TermToDo[]): ToDoItem[] => [
   ...(pendingRequestCount > 0 ? [{ kind: "requests" as const, count: pendingRequestCount }] : []),

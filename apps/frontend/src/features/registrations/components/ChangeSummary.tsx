@@ -34,8 +34,12 @@ export type ChangeSummaryProps = {
   values?: ChangedValue[]
   terms?: AffectedTerm[]
   money?: MoneyLine[]
-  /** The level of its section headings: 3 under a dialog title, 2 directly under the page. */
-  headingLevel?: 2 | 3
+  /** The level of its section headings below the dialog, page, or history entry. */
+  headingLevel?: 2 | 3 | 4
+  /** Reduced gaps when expanded inside the participant detail history. */
+  compact?: boolean
+  /** Show the history values as labelled blocks on phones while keeping desktop tables. */
+  mobileBlocks?: boolean
 }
 
 // Original and proposed registration side by side: changed personal and contact
@@ -48,92 +52,190 @@ export function ChangeSummary({
   terms = [],
   money = [],
   headingLevel = 3,
+  compact: isCompact = false,
+  mobileBlocks: shouldRenderMobileBlocks = false,
 }: ChangeSummaryProps) {
   return (
-    <div className="space-y-6">
-      {values.length > 0 ? (
-        <ComparisonTable
-          headingLevel={headingLevel}
-          heading="Údaje"
-          firstColumn="Údaj"
-        >
-          {values.map((value) => (
-            <StackedRow key={value.label}>
-              <FirstCell>
-                <span className="text-muted-foreground max-sm:font-medium max-sm:text-foreground">
-                  {value.label}
-                </span>
-              </FirstCell>
-              <SideCell side="Původně">
-                <span className="block wrap-break-word whitespace-pre-line max-sm:text-right">
-                  {value.original}
-                </span>
-              </SideCell>
-              <SideCell side="Nově">
-                <span className="block font-medium wrap-break-word whitespace-pre-line max-sm:text-right">
-                  {value.proposed}
-                </span>
-              </SideCell>
-            </StackedRow>
-          ))}
-        </ComparisonTable>
-      ) : null}
+    <div className={isCompact ? "space-y-3" : "space-y-6"}>
+      <div className={shouldRenderMobileBlocks ? "hidden space-y-3 sm:block" : undefined}>
+        {values.length > 0 ? (
+          <ComparisonTable
+            headingLevel={headingLevel}
+            heading={isCompact ? undefined : "Údaje"}
+            firstColumn="Údaj"
+          >
+            {values.map((value) => (
+              <StackedRow key={value.label}>
+                <FirstCell>
+                  <span className="text-muted-foreground max-sm:font-medium max-sm:text-foreground">
+                    {value.label}
+                  </span>
+                </FirstCell>
+                <SideCell side="Původně">
+                  <span
+                    className={cn(
+                      "block wrap-break-word whitespace-pre-line max-sm:text-right",
+                      isCompact && "text-muted-foreground",
+                    )}
+                  >
+                    {value.original}
+                  </span>
+                </SideCell>
+                <SideCell side="Nově">
+                  <span
+                    className={cn(
+                      "block font-medium wrap-break-word whitespace-pre-line max-sm:text-right",
+                      isCompact && "text-foreground",
+                    )}
+                  >
+                    {value.proposed}
+                  </span>
+                </SideCell>
+              </StackedRow>
+            ))}
+          </ComparisonTable>
+        ) : null}
 
-      {terms.length > 0 ? (
-        <ComparisonTable
-          headingLevel={headingLevel}
-          heading="Termíny"
-          firstColumn="Termín"
+        {terms.length > 0 ? (
+          <ComparisonTable
+            headingLevel={headingLevel}
+            heading="Termíny"
+            firstColumn="Termín"
+          >
+            {terms.map((term) => (
+              <StackedRow key={term.id}>
+                <FirstCell>
+                  <p className="font-medium">{term.label}</p>
+                  <p className="text-muted-foreground">
+                    {term.dates} · <span className="font-mono">{term.price}</span>
+                  </p>
+                </FirstCell>
+                <SideCell side="Původně">
+                  <TermStateBadge state={term.original} />
+                </SideCell>
+                <SideCell side="Nově">
+                  <TermStateBadge state={term.proposed} />
+                </SideCell>
+              </StackedRow>
+            ))}
+          </ComparisonTable>
+        ) : null}
+
+        {money.length > 0 ? (
+          <ComparisonTable
+            headingLevel={headingLevel}
+            heading="Cena a saldo"
+            firstColumn="Položka"
+            isNumeric
+          >
+            {money.map((line) => (
+              <StackedRow key={line.label}>
+                <FirstCell>
+                  <span className="text-muted-foreground max-sm:font-medium max-sm:text-foreground">
+                    {line.label}
+                  </span>
+                </FirstCell>
+                <SideCell
+                  side="Původně"
+                  className="text-right"
+                >
+                  <span className="font-mono">{line.original}</span>
+                </SideCell>
+                <SideCell
+                  side="Nově"
+                  className="text-right"
+                >
+                  <span className="font-mono font-medium">{line.proposed}</span>
+                </SideCell>
+              </StackedRow>
+            ))}
+          </ComparisonTable>
+        ) : null}
+      </div>
+
+      {shouldRenderMobileBlocks ? (
+        <MobileChangeBlocks
+          values={values}
+          terms={terms}
+          money={money}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function MobileChangeBlocks({
+  values,
+  terms,
+  money,
+}: Pick<ChangeSummaryProps, "values" | "terms" | "money">) {
+  return (
+    <div className="space-y-3 sm:hidden">
+      {values?.map((value) => (
+        <div
+          key={value.label}
+          className="min-w-0 space-y-2 text-left"
         >
-          {terms.map((term) => (
-            <StackedRow key={term.id}>
-              <FirstCell>
-                <p className="font-medium">{term.label}</p>
-                <p className="text-muted-foreground">
-                  {term.dates} · <span className="font-mono">{term.price}</span>
-                </p>
-              </FirstCell>
-              <SideCell side="Původně">
+          <p className="font-medium">{value.label}</p>
+          <dl className="space-y-2">
+            <div className="min-w-0 space-y-1">
+              <dt className="text-muted-foreground">Původně</dt>
+              <dd className="min-w-0 break-all whitespace-pre-line">{value.original}</dd>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <dt className="text-muted-foreground">Nově</dt>
+              <dd className="min-w-0 font-medium break-all whitespace-pre-line">
+                {value.proposed}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      ))}
+      {terms?.map((term) => (
+        <div
+          key={term.id}
+          className="min-w-0 space-y-2 text-left"
+        >
+          <div className="min-w-0 break-words">
+            <p className="font-medium">{term.label}</p>
+            <p className="text-muted-foreground">
+              {term.dates} · <span className="font-mono">{term.price}</span>
+            </p>
+          </div>
+          <dl className="space-y-2">
+            <div className="space-y-1">
+              <dt className="text-muted-foreground">Původně</dt>
+              <dd>
                 <TermStateBadge state={term.original} />
-              </SideCell>
-              <SideCell side="Nově">
+              </dd>
+            </div>
+            <div className="space-y-1">
+              <dt className="text-muted-foreground">Nově</dt>
+              <dd className="font-medium">
                 <TermStateBadge state={term.proposed} />
-              </SideCell>
-            </StackedRow>
-          ))}
-        </ComparisonTable>
-      ) : null}
-
-      {money.length > 0 ? (
-        <ComparisonTable
-          headingLevel={headingLevel}
-          heading="Cena a saldo"
-          firstColumn="Položka"
-          isNumeric
+              </dd>
+            </div>
+          </dl>
+        </div>
+      ))}
+      {money?.map((line) => (
+        <div
+          key={line.label}
+          className="min-w-0 space-y-2 text-left"
         >
-          {money.map((line) => (
-            <StackedRow key={line.label}>
-              <FirstCell>
-                <span className="text-muted-foreground max-sm:font-medium max-sm:text-foreground">
-                  {line.label}
-                </span>
-              </FirstCell>
-              <SideCell
-                side="Původně"
-                className="text-right"
-              >
-                <span className="font-mono">{line.original}</span>
-              </SideCell>
-              <SideCell
-                side="Nově"
-                className="text-right"
-              >
-                <span className="font-mono font-medium">{line.proposed}</span>
-              </SideCell>
-            </StackedRow>
-          ))}
-        </ComparisonTable>
-      ) : null}
+          <p className="font-medium">{line.label}</p>
+          <dl className="space-y-2">
+            <div className="min-w-0 space-y-1">
+              <dt className="text-muted-foreground">Původně</dt>
+              <dd className="min-w-0 font-mono break-all">{line.original}</dd>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <dt className="text-muted-foreground">Nově</dt>
+              <dd className="min-w-0 font-mono font-medium break-all">{line.proposed}</dd>
+            </div>
+          </dl>
+        </div>
+      ))}
     </div>
   )
 }
@@ -189,8 +291,8 @@ function TermStateBadge({ state }: { state: TermParticipation | null }) {
 }
 
 type ComparisonTableProps = {
-  heading: string
-  headingLevel: 2 | 3
+  heading?: string
+  headingLevel: 2 | 3 | 4
   firstColumn: string
   /** The compared columns hold amounts: header and values align to the right. */
   isNumeric?: boolean
@@ -204,10 +306,10 @@ function ComparisonTable({
   isNumeric,
   children,
 }: ComparisonTableProps) {
-  const Heading = headingLevel === 2 ? "h2" : "h3"
+  const Heading = headingLevel === 2 ? "h2" : headingLevel === 3 ? "h3" : "h4"
   return (
     <section className="space-y-2">
-      <Heading className="text-sm font-medium">{heading}</Heading>
+      {heading ? <Heading className="text-sm font-medium">{heading}</Heading> : null}
       <Table>
         {/* Narrow screens label each value in its row instead (StackedRow). */}
         <TableHeader className="max-sm:hidden">

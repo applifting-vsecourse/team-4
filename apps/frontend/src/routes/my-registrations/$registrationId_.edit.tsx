@@ -36,7 +36,7 @@ function EditRegistrationPage() {
 
   return (
     <>
-      <Seo title="Správa přihlášky" />
+      <Seo title="Upravit přihlášku" />
       <ParticipantLayout>
         <ParticipantRegistrationEdit
           registrationId={registrationId}

@@ -13,6 +13,7 @@ import { ParticipantRegistrationsRepository } from '@/modules/registrations/repo
 import { PaymentsRepository } from '@/modules/registrations/repositories/payments.repository';
 import { QrPaymentsRepository } from '@/modules/registrations/repositories/qr-payments.repository';
 import { RegistrationChangesRepository } from '@/modules/registrations/repositories/registration-changes.repository';
+import { RoommateWishesRepository } from '@/modules/registrations/repositories/roommate-wishes.repository';
 import { EventRegistrationsService } from '@/modules/registrations/services/event-registrations.service';
 import { ParticipantRegistrationsService } from '@/modules/registrations/services/participant-registrations.service';
 import { ParticipantUpdateService } from '@/modules/registrations/services/participant-update.service';
@@ -111,6 +112,7 @@ beforeAll(async () => {
       ParticipantRegistrationsRepository,
       RegistrationChangesService,
       RegistrationChangesRepository,
+      RoommateWishesRepository,
       PaymentsService,
       PaymentsRepository,
       EventRegistrationsRepository,

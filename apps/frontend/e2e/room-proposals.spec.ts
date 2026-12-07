@@ -62,8 +62,9 @@ test("proposing rooms by hand, stale after a change, and automatically", async (
   await page.getByRole("tab", { name: "Rozdělení" }).click()
   const proposal = page.getByRole("region", { name: "Návrh pokojů" })
   await expect(proposal.getByText("Návrh zatím nevznikl.")).toBeVisible()
+  await expect(proposal.getByText("Bez návrhu", { exact: true })).toHaveCount(0)
   await proposal.getByRole("button", { name: "Navrhnout pokoje" }).click()
-  await expect(proposal.getByText("Aktuální návrh", { exact: true })).toBeVisible({
+  await expect(proposal.getByText("Návrh připraven", { exact: true })).toBeVisible({
     timeout: 30_000,
   })
   // A completed proposal opens its full view automatically.
@@ -80,7 +81,7 @@ test("proposing rooms by hand, stale after a change, and automatically", async (
       name: /1\. turnus/,
     }),
   ).toHaveAttribute("aria-selected", "true")
-  await expect(proposal.getByText("Aktuální návrh", { exact: true })).toBeVisible()
+  await expect(proposal.getByText("Návrh připraven", { exact: true })).toBeVisible()
   await page.getByRole("button", { name: "Zpět na uložené rozdělení" }).click()
   await expect(page).toHaveURL(/view=assignment/)
   await page.goBack()
@@ -89,9 +90,11 @@ test("proposing rooms by hand, stale after a change, and automatically", async (
   await expect(page).toHaveURL(/view=assignment/)
   await proposal.getByRole("button", { name: "Zobrazit návrh" }).click()
   // Gender splits rooms: the women share Chatka A, the man has the other.
-  const roomOf = (name: string) => proposal.getByRole("row").filter({ hasText: name }).first()
-  await expect(roomOf("Tereza")).toContainText("Jana")
-  await expect(roomOf("Petr")).not.toContainText("Tereza")
+  const roomOf = (name: string) => proposal.getByRole("region", { name: `Pokoj ${name}` })
+  await expect(roomOf("Chatka A")).toContainText("Tereza")
+  await expect(roomOf("Chatka A")).toContainText("Jana")
+  await expect(roomOf("Chatka B")).toContainText("Petr")
+  await expect(roomOf("Chatka B")).not.toContainText("Tereza")
 
   // The other term is in the URL and has no proposal yet.
   await page
@@ -103,12 +106,18 @@ test("proposing rooms by hand, stale after a change, and automatically", async (
   await expect(proposal.getByText("Termín zatím nemá návrh pokojů")).toBeVisible()
   await expect(proposal.getByText("Vytvořte návrh tlačítkem Navrhnout pokoje.")).toBeVisible()
   await page.goBack()
-  await expect(proposal.getByText("Aktuální návrh", { exact: true })).toBeVisible()
+  await expect(proposal.getByText("Návrh připraven", { exact: true })).toBeVisible()
 
   // A new confirmation makes the proposal stale; nothing is proposed by itself.
   await confirmed(page, event, "Eva", "female")
   await page.reload()
   await expect(proposal.getByText("Neaktuální návrh", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Zpět na uložené rozdělení" }).click()
+  await expect(proposal.getByRole("button", { name: "Vytvořit nový návrh" })).toBeVisible()
+  await expect(proposal.getByRole("button", { name: "Zobrazit starý návrh" })).toBeVisible()
+  await proposal.getByRole("button", { name: "Zobrazit starý návrh" }).click()
+  await expect(proposal.getByText("Neaktuální návrh", { exact: true })).toBeVisible()
+  await expect(proposal.getByText("Nové umístění")).toHaveCount(0)
 
   // Nastavení → Automatizace: room proposals can be automated independently.
   await page
@@ -130,10 +139,10 @@ test("proposing rooms by hand, stale after a change, and automatically", async (
   await page.goto(roomsUrl(event))
   await page.getByRole("tab", { name: "Rozdělení" }).click()
   await proposal.getByRole("button", { name: "Zobrazit návrh" }).click()
-  await expect(proposal.getByText("Aktuální návrh", { exact: true })).toBeVisible({
+  await expect(proposal.getByText("Návrh připraven", { exact: true })).toBeVisible({
     timeout: 45_000,
   })
-  await expect(roomOf("Lucie")).toBeVisible()
+  await expect(roomOf("Chatka A")).toContainText("Lucie")
 })
 
 test("applying a proposal saves its rooms, and the wishes follow the saved rooms", async ({
@@ -160,7 +169,7 @@ test("applying a proposal saves its rooms, and the wishes follow the saved rooms
 
   const proposal = page.getByRole("region", { name: "Návrh pokojů" })
   await proposal.getByRole("button", { name: "Navrhnout pokoje" }).click()
-  await expect(proposal.getByText("Aktuální návrh", { exact: true })).toBeVisible({
+  await expect(proposal.getByText("Návrh připraven", { exact: true })).toBeVisible({
     timeout: 30_000,
   })
   await expect(page).toHaveURL(/view=proposal/)
@@ -212,7 +221,7 @@ test("a server refusal leaves the proposal unsaved and offers a retry", async ({
   await page.getByRole("tab", { name: "Rozdělení" }).click()
   const proposal = page.getByRole("region", { name: "Návrh pokojů" })
   await proposal.getByRole("button", { name: "Navrhnout pokoje" }).click()
-  await expect(proposal.getByText("Aktuální návrh", { exact: true })).toBeVisible({
+  await expect(proposal.getByText("Návrh připraven", { exact: true })).toBeVisible({
     timeout: 30_000,
   })
   await expect(page).toHaveURL(/view=proposal/)

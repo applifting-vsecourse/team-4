@@ -116,7 +116,7 @@ describe("RoomsSection", () => {
 
     await waitFor(() => expect(requests.put).toHaveBeenCalled())
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
-    expect(screen.getByRole("heading", { name: "Pokoje" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: /^Pokoje/ })).toBeInTheDocument()
   })
 
   it("shows an empty state with the add action and zero capacity", () => {

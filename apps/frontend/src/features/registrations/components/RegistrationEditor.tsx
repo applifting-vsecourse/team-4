@@ -1,5 +1,6 @@
-import { useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { IconRefresh } from "@tabler/icons-react"
+import { useQuery } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { Notice } from "@/components/Notice"
@@ -14,6 +15,10 @@ import {
   type RegistrationChange,
 } from "@/features/registrations/api/registrationChangeSchemas"
 import { type RegistrationNeeds } from "@/features/registrations/api/registrationSchemas"
+import {
+  organizerRoommateWishesQueryOptions,
+  roommateWishesQueryOptions,
+} from "@/features/registrations/api/roommateWishQueryOptions"
 import { ChangeReviewDialog } from "@/features/registrations/components/ChangeReviewDialog"
 import {
   missingAnswers,
@@ -62,8 +67,11 @@ type RegistrationEditorProps = {
   /** The participant's own registration or the organizer's managed one. */
   target: ChangeTarget
   registration: EditableRegistration
-  /** Under the gender answer, e.g. the roommate wishes. */
-  accommodationContent?: ReactNode
+  /** Content within the accommodation and roommates section. */
+  accommodationContent?: (draft: {
+    selectedIds: string[]
+    onSelectedIdsChange: (ids: string[]) => void
+  }) => ReactNode
   /**
    * Why nothing can be saved now, with the way out, e.g. a participant's
    * request to decide first. The form and its values stay.
@@ -71,8 +79,12 @@ type RegistrationEditorProps = {
   blocker?: ReactNode
   /** The registration changed meanwhile and must be loaded again. */
   onReload: () => void
+  onDirtyChange?: (isDirty: boolean) => void
   /** Leaves the form: "Zrušit" without a result, or after a saved change. */
-  onLeave: (result?: { outcome: "applied" | "requested"; change: RegistrationChange }) => void
+  onLeave: (result?: {
+    outcome: "applied" | "requested" | "roommates_applied"
+    change?: RegistrationChange
+  }) => void
 }
 
 /** The one confirmation of a saved change, on either side. */
@@ -80,10 +92,12 @@ const SAVED = {
   own: {
     applied: "Změna je uložená.",
     requested: "Žádost o změnu čeká na schválení organizátora.",
+    roommates_applied: "Přání na spolubydlící je uložené.",
   },
   managed: {
     applied: "Přihláška je upravená. Účastník dostane e-mail se shrnutím změny.",
     requested: "Přihláška je upravená.",
+    roommates_applied: "Přání na spolubydlící je uložené.",
   },
 } as const
 
@@ -110,6 +124,7 @@ export function RegistrationEditor({
   accommodationContent,
   blocker,
   onReload,
+  onDirtyChange,
   onLeave,
 }: RegistrationEditorProps) {
   // The registration as opened: the change is worked out against it, so a
@@ -119,6 +134,21 @@ export function RegistrationEditor({
   const [isSaved, setIsSaved] = useState(false)
   const isChangedMeanwhile = !isSaved && live.version !== registration.version
   const { contact, needs, terms, availableTerms, questions } = registration
+  const canEditRoommates = registration.terms.some((term) => term.status === "confirmed")
+  const ownRoommateQuery = useQuery({
+    ...roommateWishesQueryOptions(registration.id),
+    enabled: target.kind === "own" && canEditRoommates,
+  })
+  const organizerRoommateQuery = useQuery({
+    ...organizerRoommateWishesQueryOptions(
+      target.kind === "managed" ? target.organizationId : "",
+      target.kind === "managed" ? target.eventId : "",
+      registration.id,
+    ),
+    enabled: target.kind === "managed" && canEditRoommates,
+  })
+  const roommateQuery = target.kind === "own" ? ownRoommateQuery : organizerRoommateQuery
+  const [roommateIds, setRoommateIds] = useState<string[]>()
   const currentAnswers = useMemo<AnswerValues>(
     () =>
       Object.fromEntries(
@@ -149,6 +179,25 @@ export function RegistrationEditor({
   const [genderError, setGenderError] = useState<string>()
   const [message, setMessage] = useState<string>()
   const [proposal, setProposal] = useState<ChangeProposal | null>(null)
+  const savedRoommateIds = roommateQuery.data?.wishes.map((person) => person.registrationId) ?? []
+  const selectedRoommateIds = roommateIds ?? savedRoommateIds
+  const hasRoommateChanges =
+    roommateQuery.data !== undefined &&
+    (savedRoommateIds.length !== selectedRoommateIds.length ||
+      savedRoommateIds.some((id) => !selectedRoommateIds.includes(id)))
+  const hasUnsavedChanges =
+    buildProposal({ ...contact, needs, heldTermIds, answers: currentAnswers }, state) !== null ||
+    hasRoommateChanges
+  useEffect(() => {
+    onDirtyChange?.(hasUnsavedChanges)
+    if (!hasUnsavedChanges) return
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ""
+    }
+    window.addEventListener("beforeunload", warn)
+    return () => window.removeEventListener("beforeunload", warn)
+  }, [hasUnsavedChanges, onDirtyChange])
 
   // Every term of the event in one list by start; the held ones carry their participation.
   const formTerms = useMemo<FormTerm[]>(() => {
@@ -210,13 +259,16 @@ export function RegistrationEditor({
       setMessage(BLOCKED[target.kind])
       return true
     }
-    if (!next) {
+    if (!next && !hasRoommateChanges) {
       setMessage(NOTHING_CHANGED[target.kind])
       return true
     }
     setMessage(undefined)
     // Against the questions shown: changed meanwhile, the server refuses it.
-    setProposal({ ...next, questionsVersion: registration.questionsVersion })
+    setProposal({
+      ...(next ?? { moves: [], cancelledTermIds: [] }),
+      questionsVersion: registration.questionsVersion,
+    })
     return true
   }
 
@@ -248,7 +300,9 @@ export function RegistrationEditor({
           tone="warning"
           title="Přihláška potřebuje doplnit odpověď"
         >
-          {isGenderMissing ? "Pokoje se dělí podle pohlaví, vyberte ho v části Ubytování. " : null}
+          {isGenderMissing
+            ? "Pokoje se dělí podle pohlaví, vyberte ho v části Osobní údaje. "
+            : null}
           {registration.missingAnswers.length > 0
             ? "Odpovězte na povinnou otázku v části Otázky pořadatele. "
             : null}
@@ -272,7 +326,10 @@ export function RegistrationEditor({
         onContactChange={(field, value) => setState((current) => ({ ...current, [field]: value }))}
         onNeedsChange={(next) => setState((current) => ({ ...current, needs: next }))}
         onGenderChange={(answer) => setState((current) => ({ ...current, ...answer }))}
-        accommodationContent={accommodationContent}
+        accommodationContent={accommodationContent?.({
+          selectedIds: selectedRoommateIds,
+          onSelectedIdsChange: setRoommateIds,
+        })}
         onSelectedTermsChange={(selectedTermIds) =>
           setState((current) => ({ ...current, selectedTermIds }))
         }
@@ -286,9 +343,26 @@ export function RegistrationEditor({
           proposal={proposal}
           openedVersion={registration.version}
           heldTerms={active}
+          roommateRegistrationIds={hasRoommateChanges ? selectedRoommateIds : undefined}
+          expectedRoommateRegistrationIds={
+            target.kind === "managed" && hasRoommateChanges ? savedRoommateIds : undefined
+          }
+          originalRoommates={roommateQuery.data?.wishes ?? []}
+          proposedRoommates={
+            roommateQuery.data
+              ? [...roommateQuery.data.wishes, ...roommateQuery.data.candidates]
+                  .filter(
+                    (person, index, list) =>
+                      list.findIndex((other) => other.registrationId === person.registrationId) ===
+                      index,
+                  )
+                  .filter((person) => selectedRoommateIds.includes(person.registrationId))
+              : []
+          }
           onClose={() => setProposal(null)}
           onDone={(result) => {
             setIsSaved(true)
+            onDirtyChange?.(false)
             toast.success(SAVED[target.kind][result.outcome])
             onLeave(result)
           }}

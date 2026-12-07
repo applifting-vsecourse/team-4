@@ -149,12 +149,19 @@ export class ParticipantRegistrationsController {
     @Param('registrationId', ParseUUIDPipe) registrationId: string,
     @Body() body: SubmitChangeDto,
   ): Promise<SubmittedChangeDto> {
-    const { expectedVersion, expectsApproval, ...proposal } = body;
+    const {
+      expectedVersion,
+      expectsApproval,
+      roommateRegistrationIds,
+      ...proposal
+    } = body;
     const result = await this.changes.submit(
       participant.accountId,
       registrationId,
-      { proposal, expectedVersion, expectsApproval },
+      { proposal, expectedVersion, expectsApproval, roommateRegistrationIds },
     );
+    if (result.outcome === 'roommates_applied')
+      return { outcome: result.outcome };
     return {
       outcome: result.outcome,
       change: RegistrationChangeDto.from(result.change),

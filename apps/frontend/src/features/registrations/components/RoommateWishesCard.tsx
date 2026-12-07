@@ -1,20 +1,12 @@
 import { useMemo, useState } from "react"
-import { IconCheck, IconX } from "@tabler/icons-react"
+import { IconSearch, IconX } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { toast } from "sonner"
 
-import { FormError } from "@/components/FormError"
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
-import { PendingButton } from "@/components/PendingButton"
 import { Button } from "@/components/ui/button"
-import {
-  Command,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -23,34 +15,24 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { readApiError } from "@/lib/apiError"
-import { cn } from "@/lib/utils"
 
-import { roommateWishesQueryOptions } from "@/features/registrations/api/roommateWishQueryOptions"
+import {
+  organizerRoommateWishesQueryOptions,
+  roommateWishesQueryOptions,
+} from "@/features/registrations/api/roommateWishQueryOptions"
 import {
   type Roommate,
   type RoommateWishes,
 } from "@/features/registrations/api/roommateWishSchemas"
-import { useSaveRoommateWishes } from "@/features/registrations/hooks/useSaveRoommateWishes"
+import { ChangeReviewDialog } from "@/features/registrations/components/ChangeReviewDialog"
 
 const NO_CANDIDATES = "Na akci zatím nejsou další potvrzení účastníci."
 
 /** As many as the backend stores (`MAX_ROOMMATE_WISHES`). */
 const MAX_WISHES = 20
-
-/** A failed save, worded by what helps next; the selection stays either way. */
-function saveErrorMessage(error: unknown): string {
-  const { code, message } = readApiError(error)
-  if (code === "roommate_wishes_unavailable") {
-    return "Přání na spolubydlící jsou dostupná jen s potvrzenou účastí."
-  }
-  // Someone picked stopped being confirmed meanwhile: the list is reloaded.
-  if (code === "roommate_invalid") {
-    return `${message ?? "Výběr už neplatí."} Seznam účastníků je aktualizovaný, upravte výběr.`
-  }
-  return "Spolubydlící se nepodařilo uložit. Výběr zůstává, zkuste to prosím znovu."
-}
 
 function normalizeSearch(value: string): string {
   return value
@@ -61,30 +43,58 @@ function normalizeSearch(value: string): string {
 
 type RoommateWishesCardProps = {
   registrationId: string
+  organizerScope?: { organizationId: string; eventId: string }
   isReadOnly?: boolean
-  /** Inside the change of the registration, say that the wish has its own save. */
+  headingWeight?: "normal" | "semibold"
+  /** Inside the participant form, apply the dialog selection to its unsaved draft. */
   isInsideChange?: boolean
+  selectedIds?: string[]
+  onSelectedIdsChange?: (ids: string[]) => void
+  expectedVersion?: number
+  onReload?: () => void
 }
 
-// The confirmed participant's wish to share a room with other confirmed
-// participants of the event. It is saved at once, apart from the change of the
-// registration, and needs no approval.
+// Moje přihlášky → Detail přihlášky → Ubytování (S4-05): the confirmed
+// participant's wish to share a room with other confirmed participants of the
+// event. Within the edit form, this is a draft included in its final submission.
 export function RoommateWishesCard({
   registrationId,
+  organizerScope,
   isReadOnly = false,
+  headingWeight = "semibold",
   isInsideChange = false,
+  selectedIds,
+  onSelectedIdsChange,
+  expectedVersion,
+  onReload,
 }: RoommateWishesCardProps) {
-  const query = useQuery(roommateWishesQueryOptions(registrationId))
+  const participantQuery = useQuery({
+    ...roommateWishesQueryOptions(registrationId),
+    enabled: organizerScope === undefined,
+  })
+  const organizerQuery = useQuery({
+    ...organizerRoommateWishesQueryOptions(
+      organizerScope?.organizationId ?? "",
+      organizerScope?.eventId ?? "",
+      registrationId,
+    ),
+    enabled: organizerScope !== undefined,
+  })
+  const query = organizerScope ? organizerQuery : participantQuery
   const [draft, setDraft] = useState<string[] | null>(null)
+  const [prepared, setPrepared] = useState<string[] | null>(null)
+  const [isReviewOpen, setIsReviewOpen] = useState(false)
   const isEditing = draft !== null
   const { data } = query
-  // Also after a failed save: the reload refuses, the kept list must not stay editable.
+  const chosenIds = selectedIds ?? prepared ?? data?.wishes.map((wish) => wish.registrationId) ?? []
+  // The registration stopped being confirmed: no retry helps.
   const isUnavailable =
     query.isError && readApiError(query.error).code === "roommate_wishes_unavailable"
 
   const action =
     !isReadOnly &&
     data &&
+    (onSelectedIdsChange !== undefined || expectedVersion !== undefined) &&
     !isEditing &&
     !isUnavailable &&
     (data.wishes.length > 0 || data.candidates.length > 0) ? (
@@ -92,24 +102,37 @@ export function RoommateWishesCard({
         type="button"
         variant="secondary"
         size="sm"
-        onClick={() => setDraft(data.wishes.map((wish) => wish.registrationId))}
+        onClick={() => setDraft(chosenIds ?? data.wishes.map((wish) => wish.registrationId))}
       >
-        {data.wishes.length > 0 ? "Upravit výběr" : "Vybrat spolubydlící"}
+        {chosenIds && chosenIds.length > 0 ? "Upravit výběr" : "Vybrat spolubydlící"}
       </Button>
     ) : null
 
   return (
-    <div className="space-y-3">
+    <div className={isReadOnly ? "space-y-1" : "space-y-3"}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <h2 className="text-sm font-semibold">Přání na spolubydlící</h2>
+          <h2
+            className={`text-sm ${headingWeight === "normal" ? "font-normal!" : "font-semibold"}`}
+          >
+            Přání na spolubydlící
+          </h2>
           {isInsideChange && !isReadOnly ? (
             <p className="text-sm text-muted-foreground">
-              Ukládá se samostatně, ne přes Zkontrolovat změny.
+              Jde o přání, společný pokoj není zaručen.
             </p>
           ) : null}
         </div>
         {!isEditing ? action : null}
+        {prepared && !isReviewOpen ? (
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => setIsReviewOpen(true)}
+          >
+            Zkontrolovat změny
+          </Button>
+        ) : null}
       </div>
       {isUnavailable ? (
         // The registration stopped being confirmed: no retry helps.
@@ -119,14 +142,32 @@ export function RoommateWishesCard({
       ) : data ? (
         isEditing ? (
           <WishesForm
-            registrationId={registrationId}
             data={data}
             selected={draft}
             onChange={setDraft}
-            onDone={() => setDraft(null)}
+            onDone={(isApplied) => {
+              if (isApplied && draft !== null) {
+                if (onSelectedIdsChange) onSelectedIdsChange(draft)
+                else {
+                  setPrepared(draft)
+                  setIsReviewOpen(true)
+                }
+              }
+              setDraft(null)
+            }}
           />
         ) : (
-          <StoredWishes data={data} />
+          <StoredWishes
+            data={data}
+            selectedIds={chosenIds ?? undefined}
+            emptyMessage={
+              data.candidates.length === 0 && data.wishes.length === 0
+                ? NO_CANDIDATES
+                : isReadOnly
+                  ? "Zatím nemáte nikoho vybraného."
+                  : undefined
+            }
+          />
         )
       ) : query.isError ? (
         <LoadError
@@ -139,6 +180,31 @@ export function RoommateWishesCard({
           <Skeleton className="h-12 w-full" />
         </LoadingBlock>
       )}
+      {isReviewOpen && prepared && data && expectedVersion !== undefined ? (
+        <ChangeReviewDialog
+          target={{ kind: "own", registrationId }}
+          proposal={{ moves: [], cancelledTermIds: [] }}
+          openedVersion={expectedVersion}
+          roommateRegistrationIds={prepared}
+          originalRoommates={data.wishes}
+          proposedRoommates={[...data.wishes, ...data.candidates]
+            .filter(
+              (person, index, list) =>
+                list.findIndex((other) => other.registrationId === person.registrationId) === index,
+            )
+            .filter((person) => prepared.includes(person.registrationId))}
+          onClose={() => setIsReviewOpen(false)}
+          onReload={() => {
+            setIsReviewOpen(false)
+            onReload?.()
+          }}
+          onDone={() => {
+            toast.success("Přání na spolubydlící je uložené.")
+            setIsReviewOpen(false)
+            setPrepared(null)
+          }}
+        />
+      ) : null}
     </div>
   )
 }
@@ -149,40 +215,59 @@ function NotConfirmedMark() {
   return <span className="text-muted-foreground"> · už není potvrzený účastník</span>
 }
 
-function StoredWishes({ data }: { data: RoommateWishes }) {
-  if (data.wishes.length > 0) {
+function StoredWishes({
+  data,
+  selectedIds,
+  emptyMessage = "Zatím jste nikoho nevybrali",
+}: {
+  data: RoommateWishes
+  selectedIds?: string[]
+  emptyMessage?: string
+}) {
+  const isDraft = selectedIds !== undefined
+  const selected = isDraft
+    ? selectedIds
+        .map(
+          (id) =>
+            [...data.wishes, ...data.candidates].find((person) => person.registrationId === id) ??
+            data.wishes.find((person) => person.registrationId === id),
+        )
+        .filter((person): person is Roommate => person !== undefined)
+    : data.wishes
+  if (selected.length > 0) {
     const candidateIds = new Set(data.candidates.map((person) => person.registrationId))
     return (
-      <ul
-        aria-label="Vybraní spolubydlící"
-        className="flex flex-wrap gap-x-4 gap-y-1 text-sm"
-      >
-        {data.wishes.map((wish) => (
-          <li
-            key={wish.registrationId}
-            className="wrap-break-word"
-          >
-            {wish.name}
-            {candidateIds.has(wish.registrationId) ? null : <NotConfirmedMark />}
-          </li>
-        ))}
-      </ul>
+      <div className="space-y-1">
+        {isDraft ? <p className="text-sm font-medium">Vybráno: {selected.length}</p> : null}
+        <ul
+          aria-label="Vybraní spolubydlící"
+          className="flex flex-wrap gap-x-4 gap-y-1 text-sm"
+        >
+          {selected.map((wish) => (
+            <li
+              key={wish.registrationId}
+              className="wrap-break-word"
+            >
+              {wish.name}
+              {candidateIds.has(wish.registrationId) ? null : <NotConfirmedMark />}
+            </li>
+          ))}
+        </ul>
+      </div>
     )
   }
-  return <p className="text-sm text-muted-foreground">Zatím jste nikoho nevybrali</p>
+  return <p className="text-sm text-muted-foreground">{emptyMessage}</p>
 }
 
 type WishesFormProps = {
-  registrationId: string
   data: RoommateWishes
   /** Registration ids of the people picked so far, in the order they were added. */
   selected: string[]
   onChange: (selected: string[]) => void
-  onDone: () => void
+  onDone: (isApplied: boolean) => void
 }
 
-function WishesForm({ registrationId, data, selected, onChange, onDone }: WishesFormProps) {
-  const save = useSaveRoommateWishes(registrationId)
+function WishesForm({ data, selected, onChange, onDone }: WishesFormProps) {
   const [search, setSearch] = useState("")
 
   // A stored wish may name someone who is no longer a candidate; it can still be
@@ -203,8 +288,6 @@ function WishesForm({ registrationId, data, selected, onChange, onDone }: Wishes
     normalizeSearch(person.name).includes(normalizeSearch(search.trim())),
   )
   const toggle = (registrationId: string) => {
-    // A changed selection is a new attempt: the last error no longer applies.
-    save.reset()
     if (selected.includes(registrationId)) {
       onChange(selected.filter((id) => id !== registrationId))
     } else if (!isFull) {
@@ -216,15 +299,23 @@ function WishesForm({ registrationId, data, selected, onChange, onDone }: Wishes
     <Dialog
       open
       onOpenChange={(isOpen) => {
-        if (!isOpen && !save.isPending) onDone()
+        if (!isOpen) onDone(false)
       }}
     >
       <DialogContent
-        className="flex max-h-dvh min-h-0 flex-col overflow-hidden"
+        className="flex max-h-dialog min-h-0 w-full flex-col overflow-hidden sm:max-w-lg"
         showCloseButton={false}
       >
-        <DialogHeader className="text-left">
-          <DialogTitle>Výběr spolubydlících</DialogTitle>
+        <DialogHeader className="shrink-0 text-left">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <DialogTitle>Výběr spolubydlících</DialogTitle>
+            <span
+              aria-live="polite"
+              className="text-sm font-normal text-muted-foreground"
+            >
+              Vybráno: {selected.length}
+            </span>
+          </div>
           <DialogDescription>
             Vyberte potvrzené účastníky akce, se kterými chcete bydlet.
           </DialogDescription>
@@ -235,122 +326,110 @@ function WishesForm({ registrationId, data, selected, onChange, onDone }: Wishes
           className="flex min-h-0 flex-1 flex-col"
           onSubmit={(event) => {
             event.preventDefault()
-            // The selection stays in the dialog when saving fails, ready for another try.
-            save.mutate(
-              { registrationIds: selected },
-              {
-                onError: () => setSearch(""),
-                onSuccess: () => {
-                  toast.success("Přání na spolubydlící je uložené")
-                  onDone()
-                },
-              },
-            )
+            onDone(true)
           }}
         >
-          {selected.length > 0 ? (
-            <ul
-              aria-label="Vybraní spolubydlící"
-              className="flex max-h-24 flex-wrap gap-1 overflow-y-auto px-4 py-3 sm:px-6"
-            >
-              {selected.map((id) => {
-                const name = people.get(id)?.name ?? ""
-                return (
-                  <li key={id}>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      className="max-w-full whitespace-normal"
-                      aria-label={`Odebrat ${name}`}
-                      disabled={save.isPending}
-                      onClick={() => toggle(id)}
-                    >
-                      <span className="break-words">
-                        {name}
-                        {candidateIds.has(id) ? null : <NotConfirmedMark />}
-                      </span>
-                      <IconX aria-hidden />
-                    </Button>
-                  </li>
-                )
-              })}
-            </ul>
-          ) : null}
+          <div className="min-h-0 pb-4">
+            {selected.length > 0 ? (
+              <ul
+                aria-label="Vybraní spolubydlící"
+                className="flex flex-wrap gap-1"
+              >
+                {selected.map((id) => {
+                  const name = people.get(id)?.name ?? ""
+                  return (
+                    <li key={id}>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="xs"
+                        className="h-auto min-h-7 max-w-full whitespace-normal"
+                        aria-label={`Odebrat ${name}`}
+                        onClick={() => toggle(id)}
+                      >
+                        <span className="flex items-center gap-1">
+                          <span className="leading-tight break-words">
+                            {name}
+                            {candidateIds.has(id) ? null : <NotConfirmedMark />}
+                          </span>
+                          <IconX
+                            aria-hidden
+                            className="size-4"
+                          />
+                        </span>
+                      </Button>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : null}
+          </div>
           {isFull ? (
-            <p className="px-4 pt-3 text-sm text-muted-foreground sm:px-6">
+            <p className="pb-3 text-sm text-muted-foreground">
               Vybrat lze nejvýš {MAX_WISHES} spolubydlících.
             </p>
           ) : null}
           {data.candidates.length === 0 ? (
-            <p className="px-4 py-4 text-center text-sm text-muted-foreground sm:px-6">
-              {NO_CANDIDATES}
-            </p>
+            <p className="py-4 text-center text-sm text-muted-foreground">{NO_CANDIDATES}</p>
           ) : (
-            <Command
-              shouldFilter={false}
-              className="h-auto min-h-0 flex-1"
-            >
-              <CommandInput
-                placeholder="Hledat účastníka…"
-                value={search}
-                onValueChange={setSearch}
-              />
-              <CommandList className="min-h-0 flex-1">
-                <CommandGroup>
+            <div className="-mx-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-md bg-popover text-popover-foreground">
+              <div className="flex h-10 shrink-0 items-center gap-2 rounded-md px-3 focus-within:ring-2 focus-within:ring-ring focus-within:ring-inset">
+                <IconSearch
+                  aria-hidden
+                  className="size-4 shrink-0 opacity-50"
+                />
+                <Input
+                  type="search"
+                  variant="search"
+                  aria-label="Hledat účastníka"
+                  placeholder="Hledat účastníka…"
+                  value={search}
+                  onChange={(event) => setSearch(event.currentTarget.value)}
+                />
+              </div>
+              <div className="min-h-0 flex-1 scroll-py-1 overflow-y-auto">
+                <fieldset
+                  aria-label="Potvrzení účastníci"
+                  className="flex flex-col gap-0 p-1"
+                >
+                  <legend className="sr-only">Potvrzení účastníci</legend>
                   {filteredCandidates.length === 0 ? (
-                    <CommandItem
-                      value="no-results"
-                      disabled
-                    >
-                      Nikdo nenalezen.
-                    </CommandItem>
+                    <p className="py-6 text-center text-sm">Nikdo nenalezen.</p>
                   ) : (
                     filteredCandidates.map((candidate) => {
                       const isSelected = selected.includes(candidate.registrationId)
+                      const isDisabled = isFull && !isSelected
                       return (
-                        <CommandItem
+                        <label
                           key={candidate.registrationId}
-                          value={candidate.registrationId}
-                          keywords={[candidate.name]}
-                          aria-checked={isSelected}
-                          disabled={save.isPending || (isFull && !isSelected)}
-                          onSelect={() => toggle(candidate.registrationId)}
+                          htmlFor={`roommate-${candidate.registrationId}`}
+                          className={`flex min-w-0 items-start gap-3 rounded-sm px-2 py-2 text-sm ${isDisabled ? "cursor-default" : "cursor-pointer hover:bg-muted has-[:focus-visible]:bg-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-inset"}`}
                         >
-                          <IconCheck
-                            aria-hidden
-                            className={cn(isSelected ? "opacity-100" : "opacity-0")}
+                          <Checkbox
+                            id={`roommate-${candidate.registrationId}`}
+                            checked={isSelected}
+                            disabled={isDisabled}
+                            onCheckedChange={() => toggle(candidate.registrationId)}
                           />
-                          {candidate.name}
-                        </CommandItem>
+                          <span className="min-w-0 flex-1 wrap-break-word">{candidate.name}</span>
+                        </label>
                       )
                     })
                   )}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          )}
-          {save.isError ? (
-            <div className="px-4 pt-3 sm:px-6">
-              <FormError message={saveErrorMessage(save.error)} />
+                </fieldset>
+              </div>
             </div>
-          ) : null}
-          <DialogFooter className="mt-3">
-            <div className="flex gap-4 pt-3">
+          )}
+          <DialogFooter className="mt-3 shrink-0">
+            <div className="flex gap-2 pt-3">
               <Button
                 type="button"
                 variant="outline"
-                disabled={save.isPending}
-                onClick={onDone}
+                onClick={() => onDone(false)}
               >
                 Zrušit
               </Button>
-              <PendingButton
-                type="submit"
-                isPending={save.isPending}
-              >
-                {save.isPending ? "Ukládám…" : "Uložit výběr"}
-              </PendingButton>
+              <Button type="submit">Použít výběr</Button>
             </div>
           </DialogFooter>
         </form>

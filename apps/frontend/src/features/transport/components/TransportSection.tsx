@@ -9,8 +9,9 @@ import { LoadingBlock } from "@/components/LoadingBlock"
 import { Notice } from "@/components/Notice"
 import { PageSection } from "@/components/PageSection"
 import { RefreshButton } from "@/components/RefreshButton"
+import { StatCard } from "@/components/StatCard"
+import { StatGrid } from "@/components/StatGrid"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatCalendarDate, formatCalendarRange } from "@/lib/date"
@@ -87,7 +88,7 @@ export function TransportSection({
               />
               {trip && trip.shared > 0 ? (
                 <Button
-                  variant="outline"
+                  variant="default"
                   onClick={() => window.print()}
                 >
                   <IconPrinter aria-hidden="true" />
@@ -168,23 +169,27 @@ function TripView({
   // full width. The counts only inform; nothing filters the list.
   return (
     <div className="space-y-4">
-      <section aria-label="Souhrn dopravy">
-        <Card padding="none">
-          <dl className="grid gap-2 p-3 md:grid-cols-3">
-            <TripCount
-              label="Společná doprava"
-              value={trip.shared}
-            />
-            <TripCount
-              label="Vlastní doprava"
-              value={trip.own}
-            />
-            <TripCount
-              label="Doprava neuvedena"
-              value={trip.unanswered}
-            />
-          </dl>
-        </Card>
+      <section
+        aria-label="Souhrn dopravy"
+        className="min-w-0"
+      >
+        <StatGrid maxColumns={3}>
+          <StatCard
+            label="Společná doprava"
+            value={trip.shared}
+            isZero={trip.shared === 0}
+          />
+          <StatCard
+            label="Vlastní doprava"
+            value={trip.own}
+            isZero={trip.own === 0}
+          />
+          <StatCard
+            label="Doprava neuvedena"
+            value={trip.unanswered}
+            isZero={trip.unanswered === 0}
+          />
+        </StatGrid>
       </section>
       {trip.shared > 0 ? (
         <TravellersTable
@@ -200,15 +205,6 @@ function TripView({
           title="Společnou dopravou zatím nikdo nezvolil."
         />
       )}
-    </div>
-  )
-}
-
-function TripCount({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="min-w-0 rounded-md border p-2.5">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="mt-1 font-mono text-lg font-semibold tabular-nums">{value}</dd>
     </div>
   )
 }

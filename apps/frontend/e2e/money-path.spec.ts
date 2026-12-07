@@ -165,6 +165,7 @@ test("an organizer opens an event, participants register and payments settle the
   })
 
   const recordPayment = async (amount: string) => {
+    await page.getByRole("tab", { name: "Platby" }).click()
     await page.getByRole("button", { name: "Zaznamenat platbu" }).click()
     const dialog = page.getByRole("dialog", { name: "Zaznamenat platbu" })
     await type(dialog.getByLabel("Přijatá částka (Kč)"), amount)

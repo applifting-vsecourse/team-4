@@ -27,6 +27,8 @@ export type RegistrationNeedsSummaryProps = {
   action?: ReactNode
   /** `grid` puts the values side by side on a wide page, e.g. the organizer's detail. */
   layout?: "stacked" | "grid"
+  /** Tighter card spacing for the participant's registration detail only. */
+  compact?: boolean
 }
 
 // Detail přihlášky, participant and organizer: the stored transport, diet and
@@ -35,16 +37,19 @@ export function RegistrationNeedsSummary({
   values,
   action,
   layout = "stacked",
+  compact: isCompact = false,
 }: RegistrationNeedsSummaryProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitleRow
-          title="Doprava, strava a zdraví"
-          action={action}
-        />
+    <Card padding={isCompact ? "compact" : "default"}>
+      <CardHeader className={isCompact ? "mt-2" : undefined}>
+        <div className={isCompact ? "mb-2" : undefined}>
+          <CardTitleRow
+            title="Doprava, strava a zdraví"
+            action={action}
+          />
+        </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className={isCompact ? "mb-2" : undefined}>
         <RegistrationNeedsList
           values={values}
           layout={layout}

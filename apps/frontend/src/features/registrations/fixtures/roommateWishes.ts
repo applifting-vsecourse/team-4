@@ -39,5 +39,6 @@ export const NO_CANDIDATES: RoommateWishes = roommateWishesSchema.parse({
 
 /** The stored wishes as the event's organizer sees them. */
 export const ORGANIZER_WISHES: OrganizerRoommateWishes = organizerRoommateWishesSchema.parse({
+  candidates: STORED_WISHES.candidates,
   wishes: STORED_WISHES.wishes,
 })

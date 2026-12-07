@@ -1,5 +1,6 @@
 import { useState } from "react"
 
+import { RequiredMark } from "@/components/RequiredMark"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -21,7 +22,6 @@ import {
   type RegistrationNeeds,
   type TransportDirection,
 } from "@/features/registrations/api/registrationSchemas"
-import { RequiredMark } from "@/features/registrations/components/RequiredMark"
 import {
   DIET_CHOICES,
   DIET_LABELS,
@@ -89,18 +89,21 @@ export function RegistrationNeedsFields({
       </FieldSet>
 
       <FieldSet>
-        <FieldLegend>Strava</FieldLegend>
-        {hasDietSelection ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="self-start"
-            onClick={() => update({ hasNoDietRestriction: false, diet: [] })}
-          >
-            Zrušit výběr
-          </Button>
-        ) : null}
+        <FieldLegend className="flex w-full justify-between">
+          Strava{" "}
+          {hasDietSelection ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="self-start"
+              onClick={() => update({ hasNoDietRestriction: false, diet: [] })}
+            >
+              Zrušit výběr
+            </Button>
+          ) : null}
+        </FieldLegend>
+
         <div className="grid gap-3 sm:grid-cols-2">
           <Field
             orientation="horizontal"
@@ -221,7 +224,7 @@ function TransportDirectionField({
       </RadioGroup>
       {choiceError ? <FieldError id={`${id}-error`}>{choiceError}</FieldError> : null}
       <Field data-invalid={noteError ? true : undefined}>
-        <FieldLabel htmlFor={`${id}-note`}>Poznámka (nepovinná)</FieldLabel>
+        <FieldLabel htmlFor={`${id}-note`}>Poznámka</FieldLabel>
         <Input
           id={`${id}-note`}
           aria-label={`Poznámka k dopravě ${label.toLowerCase()}`}

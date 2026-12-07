@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { IconChevronDown, IconMapPin } from "@tabler/icons-react"
+import { IconMapPin } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { Link, useRouterState } from "@tanstack/react-router"
 
 import { ROUTES, SECTIONS } from "@/app/routes"
 import { BackLink } from "@/components/BackLink"
+import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
+import { HorizontalOverflowViewport } from "@/components/HorizontalOverflowViewport"
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { PageHeader } from "@/components/PageHeader"
@@ -13,9 +15,14 @@ import { RefreshButton } from "@/components/RefreshButton"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Skeleton } from "@/components/ui/skeleton"
-import { formatCalendarDate, formatCalendarRange, formatPragueDateTime } from "@/lib/date"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import {
+  formatCalendarDate,
+  formatCalendarRange,
+  formatPragueDate,
+  formatPragueDateTime,
+} from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 
 import {
@@ -24,26 +31,29 @@ import {
 } from "@/features/registrations/api/participantRegistrationQueryOptions"
 import { type ParticipantRegistration } from "@/features/registrations/api/participantRegistrationSchemas"
 import { type ChangeProposal } from "@/features/registrations/api/registrationChangeSchemas"
-import { AccommodationCard } from "@/features/registrations/components/AccommodationCard"
 import { ChangeRequestCard } from "@/features/registrations/components/ChangeRequestCard"
 import { ChangeReviewDialog } from "@/features/registrations/components/ChangeReviewDialog"
+import { CopyPaymentValue } from "@/features/registrations/components/CopyPaymentValue"
 import { ParticipantBalanceCallout } from "@/features/registrations/components/ParticipantBalanceCallout"
 import { ParticipantPaymentSummary } from "@/features/registrations/components/ParticipantPaymentSummary"
 import { PaymentQrCard } from "@/features/registrations/components/PaymentQrCard"
 import { QuestionAnswersList } from "@/features/registrations/components/QuestionAnswersList"
 import { RegistrationChangeActions } from "@/features/registrations/components/RegistrationChangeActions"
 import { RegistrationHistory } from "@/features/registrations/components/RegistrationHistory"
-import { RegistrationNeedsSummary } from "@/features/registrations/components/RegistrationNeedsSummary"
+import { RegistrationNeedsList } from "@/features/registrations/components/RegistrationNeedsSummary"
 import { RegistrationTermStates } from "@/features/registrations/components/RegistrationTermStates"
 import { RoommateWishesCard } from "@/features/registrations/components/RoommateWishesCard"
 import { SimulatedPaymentHistory } from "@/features/registrations/components/SimulatedPaymentHistory"
+import { formatBankAccount } from "@/features/registrations/lib/bankAccount"
 import {
   describeKinds,
   formatChangeTime,
   historyEntryOf,
   toSummaryProps,
 } from "@/features/registrations/lib/changeSummary"
+import { genderText } from "@/features/registrations/lib/gender"
 import { paymentLinkUrl } from "@/features/registrations/lib/paymentLink"
+import { paymentOverview } from "@/features/registrations/lib/paymentOverview"
 import {
   isRegistrationUnavailable,
   isSessionRefused,
@@ -51,62 +61,106 @@ import {
 
 const BackToList = () => <BackLink to={ROUTES.myRegistrations}>Moje přihlášky</BackLink>
 
-// One own registration: terms, payment summary with the stored instructions,
-// and the history of received payments.
+export const PARTICIPANT_REGISTRATION_TABS = [
+  "stay",
+  "payments",
+  "program",
+  "details",
+  "history",
+] as const
+export type ParticipantRegistrationTab = (typeof PARTICIPANT_REGISTRATION_TABS)[number]
+
+export function participantRegistrationTabForHash(
+  hash: string,
+): ParticipantRegistrationTab | undefined {
+  const anchor = hash.replace(/^#/, "")
+  if (!anchor) return undefined
+  if (anchor === SECTIONS.registrationTerms) return "stay"
+  if (anchor === SECTIONS.payment || anchor === SECTIONS.receivedPayments) return "payments"
+  const detailsAnchors: string[] = [SECTIONS.registrationDiet, SECTIONS.registrationQuestions]
+  if (detailsAnchors.includes(anchor)) {
+    return "details"
+  }
+  return "history"
+}
+
+// One own registration: stay, payments, selected-term programme, details,
+// and history, including the received-payment summary.
 type ParticipantRegistrationDetailProps = {
   registrationId: string
   /** What replaces the detail when the session has ended. */
   sessionEnded: ReactNode
-  /** The programme of the confirmed terms, owned by another feature. */
-  renderProgramme?: (registration: ParticipantRegistration) => ReactNode
-  /** The own rooms of the confirmed terms, owned by another feature. */
-  renderRooms?: (registration: ParticipantRegistration) => ReactNode
+  /** The own rooms of the confirmed terms (S4-02), owned by another feature. */
+  renderRooms?: (registration: ParticipantRegistration, termId: string) => ReactNode
+  /** The selected term's programme (F65), owned by another feature. */
+  renderProgramme?: (registration: ParticipantRegistration, termId: string) => ReactNode
+  selectedProgrammeTermId?: string
+  activeTab: ParticipantRegistrationTab
+  onTabChange: (tab: ParticipantRegistrationTab, programmeTermId?: string) => void
+  onProgrammeTermChange: (termId: string, options?: { replace?: boolean }) => void
 }
 
 export function ParticipantRegistrationDetail({
   registrationId,
   sessionEnded,
-  renderProgramme,
   renderRooms,
+  renderProgramme,
+  selectedProgrammeTermId,
+  activeTab,
+  onTabChange,
+  onProgrammeTermChange,
 }: ParticipantRegistrationDetailProps) {
   const query = useQuery(participantRegistrationQueryOptions(registrationId))
   const changesQuery = useQuery(participantChangesQueryOptions(registrationId))
   const [cancelProposal, setCancelProposal] = useState<ChangeProposal | null>(null)
-  const [changeRequestsOpenOverride, setChangeRequestsOpenOverride] = useState<{
-    hash: string
-    open: boolean
-  } | null>(null)
   const { data } = query
   const hash = useRouterState({ select: (state) => state.location.hash })
+  const anchor = hash.replace(/^#/, "")
+  const hashTab = participantRegistrationTabForHash(hash)
   const isLoaded = data !== undefined
   const lastScrolledHash = useRef<string | null>(null)
   const changes = changesQuery.data ?? []
+  const historyChanges = [...changes].sort(
+    (a, b) =>
+      new Date(b.decidedAt ?? b.createdAt).getTime() -
+      new Date(a.decidedAt ?? a.createdAt).getTime(),
+  )
   const pendingRequest = changes.find((change) => change.status === "pending")
   const hasConfirmedTerm = data?.terms.some((term) => term.status === "confirmed") ?? false
-  const resolvedRequests = changes.filter(
-    (change) => change.status === "approved" || change.status === "rejected",
-  )
-  const isChangeRequestTarget =
-    hash !== SECTIONS.registrationTerms &&
-    hash !== SECTIONS.receivedPayments &&
-    hash !== SECTIONS.payment &&
-    hash !== SECTIONS.changeRequests &&
-    hash.length > 0
-  const isTargetRequestLoaded = resolvedRequests.some((request) => request.id === hash)
-  const isChangeRequestsOpen =
-    changeRequestsOpenOverride?.hash === hash
-      ? changeRequestsOpenOverride.open
-      : isChangeRequestTarget && isTargetRequestLoaded
+  const programmeTerms = data?.terms.filter((term) => term.status !== "cancelled") ?? []
+  const selectedProgrammeTerm =
+    programmeTerms.find((term) => term.termId === selectedProgrammeTermId) ?? programmeTerms[0]
+  const payment = data
+    ? paymentOverview({
+        terms: data.terms,
+        selectedPriceMinor: data.selectedPriceMinor,
+        amountDueMinor: data.amountDueMinor,
+        paidMinor: data.paidMinor,
+      })
+    : null
+  const isPaymentNeeded = payment?.kind === "confirmed" && payment.remainingMinor > 0
+  const isChangeRequestTarget = hashTab === "history" && anchor !== SECTIONS.changeRequests
+  const isTargetRequestLoaded = changes.some((change) => change.id === anchor)
 
-  // Hash navigation can run before async content exists. Keep the hash in the
-  // URL, expand a matching request, then scroll once the rendered target is visible.
   useEffect(() => {
-    if (lastScrolledHash.current !== hash) lastScrolledHash.current = null
-    if (!isLoaded || !hash || lastScrolledHash.current === hash) return
+    if (
+      activeTab === "program" &&
+      selectedProgrammeTerm &&
+      selectedProgrammeTermId !== selectedProgrammeTerm.termId
+    ) {
+      onProgrammeTermChange(selectedProgrammeTerm.termId, { replace: true })
+    }
+  }, [activeTab, onProgrammeTermChange, selectedProgrammeTerm, selectedProgrammeTermId])
+
+  // Hash navigation can run before async content exists. Wait for its tab and
+  // entry to render before scrolling to the target.
+  useEffect(() => {
+    if (lastScrolledHash.current !== anchor) lastScrolledHash.current = null
+    if (!isLoaded || !anchor || activeTab !== hashTab || lastScrolledHash.current === anchor) return
     if (isChangeRequestTarget && changesQuery.isPending) return
 
     const target =
-      document.getElementById(hash) ??
+      document.getElementById(anchor) ??
       (isChangeRequestTarget ? document.getElementById(SECTIONS.changeRequests) : null)
     if (!target?.isConnected || target.getClientRects().length === 0) return
 
@@ -114,12 +168,13 @@ export function ParticipantRegistrationDetail({
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       block: "start",
     })
-    lastScrolledHash.current = hash
+    lastScrolledHash.current = anchor
   }, [
+    activeTab,
+    anchor,
     changesQuery.isPending,
-    hash,
+    hashTab,
     isChangeRequestTarget,
-    isChangeRequestsOpen,
     isLoaded,
     isTargetRequestLoaded,
   ])
@@ -143,9 +198,9 @@ export function ParticipantRegistrationDetail({
   return (
     <section
       aria-busy={query.isFetching}
-      className="space-y-6"
+      className="space-y-3 md:space-y-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-nowrap items-center justify-between gap-2 md:gap-4">
         <BackToList />
         <div className="flex flex-wrap items-center gap-2">
           <RefreshButton
@@ -169,6 +224,7 @@ export function ParticipantRegistrationDetail({
       {data ? (
         <>
           <PageHeader
+            compactOnMobile
             title={data.event.name}
             badge={data.isCancelled ? <Badge variant="secondary">Odhlášená přihláška</Badge> : null}
             description={
@@ -202,6 +258,333 @@ export function ParticipantRegistrationDetail({
 
           <ParticipantBalanceCallout registration={data} />
 
+          <Tabs
+            variant="attached"
+            mobileVariant="flush"
+            mobileTabStyle="quiet"
+            value={activeTab}
+            className="min-w-0"
+            onValueChange={(value) => {
+              if (PARTICIPANT_REGISTRATION_TABS.includes(value as ParticipantRegistrationTab)) {
+                onTabChange(
+                  value as ParticipantRegistrationTab,
+                  value === "program" ? selectedProgrammeTerm?.termId : undefined,
+                )
+              }
+            }}
+          >
+            <TabsList aria-label="Části přihlášky">
+              <TabsTrigger value="stay">Pobyt</TabsTrigger>
+              <TabsTrigger value="payments">Platby</TabsTrigger>
+              <TabsTrigger value="program">Program</TabsTrigger>
+              <TabsTrigger value="details">Údaje přihlášky</TabsTrigger>
+              <TabsTrigger value="history">Historie</TabsTrigger>
+            </TabsList>
+
+            <TabsContent
+              value="stay"
+              forceMount
+              className="mt-0 min-w-0 data-[state=inactive]:hidden"
+            >
+              <div className="min-w-0">
+                <Card
+                  id={SECTIONS.registrationTerms}
+                  padding="compact"
+                  className="scroll-mt-20"
+                >
+                  <CardHeader className="md:mt-2">
+                    <div className="-mx-2 pb-2 md:mx-0">
+                      <CardTitle>Termíny</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="md:mb-2">
+                    <div className="-mx-2 md:mx-0">
+                      <RegistrationTermStates
+                        compact
+                        terms={data.terms.map((term) => ({
+                          id: term.termId,
+                          label: term.label,
+                          details: formatCalendarRange(term.startDate, term.endDate),
+                          state: term.status,
+                          accommodation:
+                            term.status === "confirmed"
+                              ? (renderRooms?.(data, term.termId) ?? (
+                                  <span className="text-muted-foreground">
+                                    Údaje o ubytování nejsou dostupné.
+                                  </span>
+                                ))
+                              : undefined,
+                        }))}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+
+            <TabsContent
+              value="payments"
+              forceMount
+              className="mt-0 min-w-0 data-[state=inactive]:hidden"
+            >
+              <section
+                aria-label="Platba"
+                className="min-w-0 space-y-4"
+              >
+                <Card
+                  id={SECTIONS.payment}
+                  padding="compact"
+                  className="scroll-mt-20"
+                >
+                  <CardHeader className="md:mt-2">
+                    <div className="-mx-2 pb-2 md:mx-0">
+                      <CardTitle>Platba</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="md:mb-2">
+                    <div className="-mx-2 space-y-4 md:mx-0">
+                      <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                        <div className="min-w-0 flex-1">
+                          <ParticipantPaymentSummary
+                            terms={data.terms}
+                            selectedPriceMinor={data.selectedPriceMinor}
+                            amountDueMinor={data.amountDueMinor}
+                            paidMinor={data.paidMinor}
+                            instructions={data.paymentInstructions}
+                            presentation="detail-card"
+                          />
+                        </div>
+                        {!data.isCancelled && isPaymentNeeded && data.paymentLinkToken ? (
+                          <Button
+                            className="w-full md:w-auto"
+                            asChild
+                          >
+                            <a href={paymentLinkUrl(data.paymentLinkToken)}>Otevřít platbu</a>
+                          </Button>
+                        ) : null}
+                      </div>
+
+                      {data.paymentInstructions ? (
+                        <div className="grid min-w-0 gap-4 lg:grid-cols-3 lg:items-start">
+                          <DefinitionList
+                            layout="stacked"
+                            className="col-span-1 grid max-w-none grid-cols-1 space-y-0 gap-x-8 gap-y-3 lg:col-span-2 lg:grid-cols-2"
+                          >
+                            <DefinitionRow label="Číslo účtu">
+                              <div className="flex min-w-0 items-center gap-1">
+                                <span className="min-w-0 font-mono break-all tabular-nums">
+                                  {formatBankAccount(data.paymentInstructions.account)}
+                                </span>
+                                <CopyPaymentValue
+                                  label="Číslo účtu"
+                                  value={formatBankAccount(data.paymentInstructions.account)}
+                                  successMessage="Číslo účtu bylo zkopírováno."
+                                />
+                              </div>
+                            </DefinitionRow>
+                            <DefinitionRow label="Variabilní symbol">
+                              <div className="flex min-w-0 items-center gap-1">
+                                <span className="min-w-0 font-mono break-all tabular-nums">
+                                  {data.paymentInstructions.variableSymbol}
+                                </span>
+                                <CopyPaymentValue
+                                  label="Variabilní symbol"
+                                  value={data.paymentInstructions.variableSymbol}
+                                  successMessage="Variabilní symbol byl zkopírován."
+                                />
+                              </div>
+                            </DefinitionRow>
+                            <DefinitionRow label="Datum připomenutí platby">
+                              {formatPragueDate(data.paymentInstructions.reminderAt)}
+                            </DefinitionRow>
+                          </DefinitionList>
+                          {!data.isCancelled && hasConfirmedTerm && data.paymentLinkToken ? (
+                            <div className="min-w-0 pt-3 lg:pt-0">
+                              <PaymentQrCard
+                                link={paymentLinkUrl(data.paymentLinkToken)}
+                                presentation="payment-card"
+                              />
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card
+                  id={SECTIONS.receivedPayments}
+                  padding="compact"
+                  className="scroll-mt-20"
+                >
+                  <CardHeader className="md:mt-2">
+                    <div className="-mx-2 pb-2 md:mx-0">
+                      <CardTitle>Přijaté platby</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="md:mb-2">
+                    <div className="-mx-2 md:mx-0">
+                      <SimulatedPaymentHistory
+                        payments={data.payments.map((payment) => ({
+                          id: payment.id,
+                          date: formatCalendarDate(payment.receivedOn),
+                          amount: formatCzk(payment.amountMinor),
+                          isSimulated: payment.source === "qr_link",
+                        }))}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              </section>
+            </TabsContent>
+
+            <TabsContent
+              value="program"
+              forceMount
+              className="mt-0 min-w-0 data-[state=inactive]:hidden"
+            >
+              {selectedProgrammeTerm ? (
+                <Tabs
+                  value={selectedProgrammeTerm.termId}
+                  className="min-w-0"
+                  onValueChange={onProgrammeTermChange}
+                >
+                  <HorizontalOverflowViewport>
+                    <TabsList
+                      aria-label="Termín programu"
+                      className="w-max min-w-full"
+                    >
+                      {programmeTerms.map((term) => (
+                        <TabsTrigger
+                          key={term.termId}
+                          value={term.termId}
+                        >
+                          {term.label}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                  </HorizontalOverflowViewport>
+                  <TabsContent
+                    value={selectedProgrammeTerm.termId}
+                    className="mt-0 min-w-0"
+                  >
+                    <div className="pt-1">
+                      <p className="mb-3 text-sm text-muted-foreground">
+                        {formatCalendarRange(
+                          selectedProgrammeTerm.startDate,
+                          selectedProgrammeTerm.endDate,
+                        )}
+                      </p>
+                      {renderProgramme?.(data, selectedProgrammeTerm.termId)}
+                    </div>
+                  </TabsContent>
+                </Tabs>
+              ) : (
+                <p className="text-sm text-muted-foreground">Zatím nejsou vybrané žádné termíny.</p>
+              )}
+            </TabsContent>
+
+            <TabsContent
+              value="details"
+              forceMount
+              className="mt-0 min-w-0 data-[state=inactive]:hidden"
+            >
+              <Card padding="compact">
+                <CardContent className="md:my-2">
+                  <div className="-mx-2 space-y-4 md:mx-0 md:space-y-6">
+                    <section className="space-y-3">
+                      <h2 className="text-h4">Osobní a kontaktní údaje</h2>
+                      <DefinitionList layout="grid">
+                        <DefinitionRow label="Jméno">{data.contact.firstName}</DefinitionRow>
+                        <DefinitionRow label="Příjmení">{data.contact.lastName}</DefinitionRow>
+                        <DefinitionRow label="E-mail">{data.contact.email}</DefinitionRow>
+                        <DefinitionRow label="Telefon">{data.contact.phone}</DefinitionRow>
+                        <DefinitionRow label="Pohlaví pro ubytování">
+                          <div className="space-y-1">
+                            <p>{genderText(data.contact.gender)}</p>
+                            {data.contact.genderOther ? (
+                              <p className="wrap-break-word">{data.contact.genderOther}</p>
+                            ) : null}
+                          </div>
+                        </DefinitionRow>
+                      </DefinitionList>
+                    </section>
+
+                    <section className="space-y-3">
+                      <h2 className="text-h4">Doprava, strava a zdraví</h2>
+                      <RegistrationNeedsList
+                        values={data.needs}
+                        layout="grid"
+                      />
+                    </section>
+
+                    {data.questions.length > 0 ? (
+                      <section
+                        id={SECTIONS.registrationQuestions}
+                        className="space-y-3"
+                      >
+                        <h2 className="text-h4">Odpovědi na otázky pořadatele</h2>
+                        <QuestionAnswersList
+                          layout="stacked"
+                          answers={data.questions.map((question) => ({
+                            questionId: question.id,
+                            question: question.label,
+                            option:
+                              question.options.find(
+                                (option) =>
+                                  option.id ===
+                                  data.answers.find((answer) => answer.questionId === question.id)
+                                    ?.optionId,
+                              )?.label ?? null,
+                          }))}
+                        />
+                      </section>
+                    ) : null}
+
+                    {!data.isCancelled ? (
+                      hasConfirmedTerm ? (
+                        <RoommateWishesCard
+                          registrationId={registrationId}
+                          isReadOnly
+                          headingWeight="normal"
+                        />
+                      ) : (
+                        <section className="space-y-2">
+                          <h2 className="text-h4">Přání na spolubydlící</h2>
+                          <p className="text-sm text-muted-foreground">
+                            Spolubydlící si můžete vybrat po potvrzení účasti.
+                          </p>
+                        </section>
+                      )
+                    ) : null}
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent
+              value="history"
+              forceMount
+              className="mt-0 min-w-0 data-[state=inactive]:hidden"
+            >
+              <section
+                id={SECTIONS.changeRequests}
+                className="scroll-mt-20 space-y-3 rounded-xl bg-card p-4 text-card-foreground shadow-sm md:p-6"
+              >
+                <h2 className="text-lg font-semibold">Historie změn ({historyChanges.length})</h2>
+                {historyChanges.length > 0 ? (
+                  <RegistrationHistory
+                    entries={historyChanges.map(historyEntryOf)}
+                    compact
+                    openId={isTargetRequestLoaded ? anchor : undefined}
+                  />
+                ) : (
+                  <p className="text-sm text-muted-foreground">Zatím tu nejsou žádné změny.</p>
+                )}
+              </section>
+            </TabsContent>
+          </Tabs>
+
           {changesQuery.isError ? (
             <LoadError
               title="Změny přihlášky se nepodařilo načíst"
@@ -219,190 +602,11 @@ export function ParticipantRegistrationDetail({
             />
           ) : null}
 
-          {/* Two DOM blocks, so reading, Tab and the eye follow one order; one column below lg. */}
-          <div className="grid items-start gap-6 lg:grid-cols-3">
-            <div className="min-w-0 space-y-6 lg:col-span-2">
-              <Card
-                id={SECTIONS.registrationTerms}
-                className="scroll-mt-20"
-              >
-                <CardHeader>
-                  <CardTitle>Termíny</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <RegistrationTermStates
-                    terms={data.terms.map((term) => ({
-                      id: term.termId,
-                      label: term.label,
-                      details: `${formatCalendarRange(term.startDate, term.endDate)} · ${formatCzk(term.priceMinor)}`,
-                      state: term.status,
-                    }))}
-                  />
-                </CardContent>
-              </Card>
-
-              {renderProgramme?.(data)}
-
-              <AccommodationCard
-                answer={data.contact}
-                extra={
-                  <>
-                    {!data.isCancelled ? (
-                      <section
-                        aria-label="Přání na spolubydlící"
-                        className="space-y-3 border-t border-border pt-4"
-                      >
-                        {hasConfirmedTerm ? (
-                          <RoommateWishesCard
-                            registrationId={registrationId}
-                            isReadOnly
-                          />
-                        ) : (
-                          <>
-                            <h2 className="text-sm font-semibold">Přání na spolubydlící</h2>
-                            <p className="text-sm text-muted-foreground">
-                              Spolubydlící si můžete vybrat po potvrzení účasti.
-                            </p>
-                          </>
-                        )}
-                      </section>
-                    ) : null}
-                    {renderRooms?.(data)}
-                  </>
-                }
-              />
-              <RegistrationNeedsSummary values={data.needs} />
-              {data.questions.length > 0 ? (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Otázky pořadatele</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <QuestionAnswersList
-                      answers={data.questions.map((question) => ({
-                        questionId: question.id,
-                        question: question.label,
-                        option:
-                          question.options.find(
-                            (option) =>
-                              option.id ===
-                              data.answers.find((answer) => answer.questionId === question.id)
-                                ?.optionId,
-                          )?.label ?? null,
-                      }))}
-                    />
-                  </CardContent>
-                </Card>
-              ) : null}
-
-              {/* The decided requests compare old and new values in tables: too wide for the aside. */}
-              {resolvedRequests.length > 0 ? (
-                <Collapsible
-                  open={isChangeRequestsOpen}
-                  onOpenChange={(isOpen) => setChangeRequestsOpenOverride({ hash, open: isOpen })}
-                >
-                  <section
-                    id={SECTIONS.changeRequests}
-                    aria-labelledby="change-requests-heading"
-                    className="scroll-mt-20"
-                  >
-                    <h2 id="change-requests-heading">
-                      <CollapsibleTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          className="group w-full justify-between"
-                        >
-                          <span>Žádosti o změnu ({resolvedRequests.length})</span>
-                          <IconChevronDown
-                            aria-hidden
-                            className="transition-transform group-data-[state=open]:rotate-180"
-                          />
-                        </Button>
-                      </CollapsibleTrigger>
-                    </h2>
-                    <CollapsibleContent>
-                      <ul className="space-y-4 pt-4">
-                        {resolvedRequests.map((request) => (
-                          <li
-                            key={request.id}
-                            id={request.id}
-                            className="scroll-mt-20"
-                          >
-                            <ChangeRequestCard
-                              status={request.status === "approved" ? "approved" : "rejected"}
-                              kind={describeKinds(request.kinds)}
-                              submittedAt={formatChangeTime(request.createdAt)}
-                              decidedAt={
-                                request.decidedAt ? formatChangeTime(request.decidedAt) : undefined
-                              }
-                              summary={toSummaryProps(request.summary)}
-                            />
-                          </li>
-                        ))}
-                      </ul>
-                    </CollapsibleContent>
-                  </section>
-                </Collapsible>
-              ) : null}
-            </div>
-
-            <aside
-              aria-label="Platby a změny"
-              className="min-w-0 space-y-6"
-            >
-              <Card
-                id={SECTIONS.payment}
-                className="scroll-mt-20"
-              >
-                <CardHeader>
-                  <CardTitle>Platba</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ParticipantPaymentSummary
-                    terms={data.terms}
-                    selectedPriceMinor={data.selectedPriceMinor}
-                    amountDueMinor={data.amountDueMinor}
-                    paidMinor={data.paidMinor}
-                    instructions={data.paymentInstructions}
-                  />
-                  {data.paymentLinkToken ? (
-                    <PaymentQrCard link={paymentLinkUrl(data.paymentLinkToken)} />
-                  ) : null}
-                </CardContent>
-              </Card>
-
-              <Card
-                id={SECTIONS.receivedPayments}
-                className="scroll-mt-20"
-              >
-                <CardHeader>
-                  <CardTitle>Přijaté platby</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <SimulatedPaymentHistory
-                    payments={data.payments.map((payment) => ({
-                      id: payment.id,
-                      date: formatCalendarDate(payment.receivedOn),
-                      amount: formatCzk(payment.amountMinor),
-                      isSimulated: payment.source === "qr_link",
-                    }))}
-                  />
-                </CardContent>
-              </Card>
-
-              {changes.length > 0 ? (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Historie změn</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <RegistrationHistory entries={changes.map(historyEntryOf)} />
-                  </CardContent>
-                </Card>
-              ) : null}
-            </aside>
-          </div>
+          {query.isError ? null : (
+            <p className="text-sm text-muted-foreground">
+              Aktualizováno {formatPragueDateTime(new Date(query.dataUpdatedAt).toISOString())}
+            </p>
+          )}
 
           {cancelProposal ? (
             <ChangeReviewDialog
@@ -418,12 +622,6 @@ export function ParticipantRegistrationDetail({
               }}
             />
           ) : null}
-
-          {query.isError ? null : (
-            <p className="text-sm text-muted-foreground">
-              Aktualizováno {formatPragueDateTime(new Date(query.dataUpdatedAt).toISOString())}
-            </p>
-          )}
         </>
       ) : query.isPending ? (
         <LoadingBlock
@@ -431,10 +629,7 @@ export function ParticipantRegistrationDetail({
           className="space-y-4"
         >
           <Skeleton className="h-10 w-2/3" />
-          <div className="grid items-start gap-6 lg:grid-cols-3">
-            <Skeleton className="h-72 w-full lg:col-span-2" />
-            <Skeleton className="h-48 w-full" />
-          </div>
+          <Skeleton className="h-72 w-full" />
         </LoadingBlock>
       ) : null}
     </section>

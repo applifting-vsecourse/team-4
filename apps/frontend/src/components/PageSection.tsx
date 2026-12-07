@@ -14,6 +14,8 @@ type PageSectionProps = {
   isBusy?: boolean
   /** Only when a link points at the section (`#publication-heading`); otherwise generated. */
   headingId?: string
+  /** Accessible heading name when the visible title includes interactive help. */
+  headingLabel?: string
   /** Layout only, e.g. a top margin. */
   className?: string
 }
@@ -27,6 +29,7 @@ export function PageSection({
   children,
   isBusy,
   headingId: givenId,
+  headingLabel,
   className,
 }: PageSectionProps) {
   const generatedId = useId()
@@ -41,6 +44,7 @@ export function PageSection({
         <div className="min-w-0">
           <h2
             id={headingId}
+            aria-label={headingLabel}
             className="text-h4"
           >
             {title}

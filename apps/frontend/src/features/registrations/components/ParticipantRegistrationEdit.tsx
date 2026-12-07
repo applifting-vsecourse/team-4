@@ -11,6 +11,14 @@ import { PageHeader } from "@/components/PageHeader"
 import { RecordUnavailable } from "@/components/RecordUnavailable"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatCalendarRange } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
@@ -45,6 +53,8 @@ export function ParticipantRegistrationEdit({
   const { data } = query
   // An asked-for reload starts the form again; a background one keeps the edits.
   const [reloads, setReloads] = useState(0)
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
+  const [isLeaveWarningOpen, setIsLeaveWarningOpen] = useState(false)
 
   if (query.isError && isSessionRefused(query.error)) return sessionEnded
   if (query.isError && isRegistrationUnavailable(query.error)) {
@@ -67,6 +77,12 @@ export function ParticipantRegistrationEdit({
       <BackLink
         to={ROUTES.myRegistration}
         params={{ registrationId }}
+        onClick={(event) => {
+          if (hasUnsavedChanges) {
+            event.preventDefault()
+            setIsLeaveWarningOpen(true)
+          }
+        }}
       >
         Detail přihlášky
       </BackLink>
@@ -82,7 +98,7 @@ export function ParticipantRegistrationEdit({
       {data ? (
         <>
           <PageHeader
-            title="Správa přihlášky"
+            title="Upravit přihlášku"
             description={data.event.name}
           />
           {data.canChange ? (
@@ -92,11 +108,12 @@ export function ParticipantRegistrationEdit({
               key={reloads}
               target={{ kind: "own", registrationId }}
               registration={data}
-              accommodationContent={
+              accommodationContent={(draft) =>
                 data.terms.some((term) => term.status === "confirmed") ? (
                   <RoommateWishesSection
                     registrationId={registrationId}
                     isInsideChange
+                    {...draft}
                   />
                 ) : (
                   <p className="text-sm text-muted-foreground">
@@ -105,7 +122,14 @@ export function ParticipantRegistrationEdit({
                 )
               }
               onReload={() => void query.refetch().then(() => setReloads((n) => n + 1))}
-              onLeave={onLeave}
+              onDirtyChange={setHasUnsavedChanges}
+              onLeave={(result) => {
+                if (!result && hasUnsavedChanges) {
+                  setIsLeaveWarningOpen(true)
+                  return
+                }
+                onLeave()
+              }}
             />
           ) : data.isCancelled ? (
             <Notice
@@ -141,7 +165,12 @@ export function ParticipantRegistrationEdit({
                 answer={data.contact}
                 extra={
                   data.terms.some((term) => term.status === "confirmed") ? (
-                    <RoommateWishesSection registrationId={registrationId} />
+                    <RoommateWishesSection
+                      registrationId={registrationId}
+                      isInsideChange
+                      expectedVersion={data.version}
+                      onReload={() => void query.refetch()}
+                    />
                   ) : (
                     <p className="text-sm text-muted-foreground">
                       Spolubydlící si můžete vybrat po potvrzení účasti.
@@ -161,6 +190,32 @@ export function ParticipantRegistrationEdit({
           <Skeleton className="h-48 w-full" />
         </LoadingBlock>
       ) : null}
+      <Dialog
+        open={isLeaveWarningOpen}
+        onOpenChange={setIsLeaveWarningOpen}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Změny ještě nejsou uložené</DialogTitle>
+            <DialogDescription>Chcete přesto odejít z úpravy přihlášky?</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsLeaveWarningOpen(false)}
+            >
+              Zůstat v úpravách
+            </Button>
+            <Button
+              type="button"
+              onClick={onLeave}
+            >
+              Odejít bez uložení
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   )
 }
@@ -168,18 +223,30 @@ export function ParticipantRegistrationEdit({
 function RoommateWishesSection({
   registrationId,
   isInsideChange = false,
+  selectedIds,
+  onSelectedIdsChange,
+  expectedVersion,
+  onReload,
 }: {
   registrationId: string
   isInsideChange?: boolean
+  selectedIds?: string[]
+  onSelectedIdsChange?: (ids: string[]) => void
+  expectedVersion?: number
+  onReload?: () => void
 }) {
   return (
     <section
       aria-label="Přání na spolubydlící"
-      className="space-y-3 border-t border-border pt-4"
+      className="space-y-3"
     >
       <RoommateWishesCard
         registrationId={registrationId}
         isInsideChange={isInsideChange}
+        selectedIds={selectedIds}
+        onSelectedIdsChange={onSelectedIdsChange}
+        expectedVersion={expectedVersion}
+        onReload={onReload}
       />
     </section>
   )

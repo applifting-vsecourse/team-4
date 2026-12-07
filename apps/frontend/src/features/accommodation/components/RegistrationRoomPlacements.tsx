@@ -36,7 +36,7 @@ export function RegistrationRoomPlacements({
     return (
       <section
         aria-label="Přiřazení pokojů"
-        className="space-y-3 border-t border-border pt-4"
+        className="space-y-3 pt-4"
       >
         <h2 className="text-sm font-semibold">Přiřazení pokojů</h2>
         <p className="text-sm text-muted-foreground">
@@ -49,7 +49,7 @@ export function RegistrationRoomPlacements({
   return (
     <section
       aria-label="Přiřazení pokojů"
-      className="space-y-3 border-t border-border pt-4"
+      className="space-y-3 pt-4"
     >
       <h2 className="text-sm font-semibold">Přiřazení pokojů</h2>
       <DefinitionList>

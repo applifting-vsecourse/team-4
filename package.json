@@ -8,6 +8,8 @@
     "env:check": "node scripts/check-env.js",
     "storybook": "pnpm frontend storybook",
     "demo:reset": "pnpm --filter backend exec prisma db execute --file prisma/demo/demo-create.sql && DEMO_URL=http://localhost:4050 node apps/backend/prisma/demo/demo-photos.mjs upload",
+    "demo:seed:s5": "pnpm --filter backend exec ts-node -r dotenv/config -r tsconfig-paths/register src/scripts/seed/sprint5.script.ts",
+    "demo:reset:s5": "pnpm --filter backend exec ts-node -r dotenv/config -r tsconfig-paths/register src/scripts/seed/sprint5.script.ts --reset",
     "dev": "run-s env:check \"backend docker:up:wait\" \"backend migrate\" \"backend seed\" dev:servers",
     "dev:servers": "run-p \"backend start:dev\" \"frontend dev\"",
     "dev:down": "pnpm backend docker:down",
@@ -44,7 +46,10 @@
       "prisma",
       "sharp",
       "unrs-resolver"
-    ]
+    ],
+    "patchedDependencies": {
+      "@shadcn/lint@0.2.5": "patches/@shadcn__lint@0.2.5.patch"
+    }
   },
   "engines": {
     "node": ">=24"

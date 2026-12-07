@@ -113,7 +113,9 @@ test("places confirmed participants, confirms a mixed room with a lock, unlocks 
   await placeWithMenu(page, "Tereza Nováková", "Chatka A")
   await expect(page.getByText("Umístění bylo uloženo.").first()).toBeVisible()
   await placeWithMenu(page, "Jana Nováková", "Chatka A")
-  await expect((await openRoom(page, "Chatka A")).getByText("2 / 2")).toBeVisible()
+  const chatkaAAfterPlacement = await openRoom(page, "Chatka A")
+  await expect(chatkaAAfterPlacement.getByText("2 / 2")).toBeVisible()
+  await expect(chatkaAAfterPlacement.getByText("0 volných míst")).toHaveCount(0)
 
   // A man into the full room of women: mixed and over capacity.
   await placeWithMenu(page, "Petr Nováková", "Chatka A")
@@ -133,8 +135,11 @@ test("places confirmed participants, confirms a mixed room with a lock, unlocks 
   await expect(chatkaA.getByText("Petr Nováková")).toBeVisible()
   await expect(chatkaA.getByLabel("Zamčené umístění")).toHaveCount(1)
   await expect(
-    zone(page, /^Bez pokoje \(0\)$/).getByRole("heading", { name: "Bez pokoje (0)" }),
+    zone(page, /^Bez pokoje \(0\)$/).getByRole("heading", { name: "Všichni mají pokoj" }),
   ).toBeVisible()
+  await expect(zone(page, /^Bez pokoje \(0\)$/)).toContainText(
+    "Přetažením sem odeberete účastníka z pokoje.",
+  )
 
   // A locked placement only unlocks; then it can be removed.
   await revealPerson(page, "Petr Nováková")
@@ -147,7 +152,9 @@ test("places confirmed participants, confirms a mixed room with a lock, unlocks 
   await board(page).getByRole("button", { name: "Akce: Petr Nováková" }).click()
   await page.getByRole("menuitem", { name: "Odebrat z pokoje" }).click()
   await expect(zone(page, /^Bez pokoje/).getByText("Petr Nováková")).toBeVisible()
-  await expect((await openRoom(page, "Chatka A")).getByText("2 / 2")).toBeVisible()
+  const chatkaAAfterRemoval = await openRoom(page, "Chatka A")
+  await expect(chatkaAAfterRemoval.getByText("2 / 2")).toBeVisible()
+  await expect(chatkaAAfterRemoval.getByText("0 volných míst")).toHaveCount(0)
 
   // Each term has its own rooms; the selected one is kept in the URL.
   await termTabs(page).getByRole("tab", { name: "2. turnus" }).click()

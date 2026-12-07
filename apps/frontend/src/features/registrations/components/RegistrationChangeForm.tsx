@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 
 import { SECTIONS } from "@/app/routes"
 import { FormError } from "@/components/FormError"
@@ -6,11 +6,11 @@ import { HorizontalOverflowViewport } from "@/components/HorizontalOverflowViewp
 import { Notice } from "@/components/Notice"
 import { ParticipationBadge } from "@/components/ParticipationBadge"
 import { PhoneField } from "@/components/PhoneField"
-import { Badge } from "@/components/ui/badge"
+import { RequiredMark } from "@/components/RequiredMark"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldError, FieldGroup, FieldLabel, FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { type TermParticipation } from "@/lib/participation"
 
@@ -26,7 +26,6 @@ import {
   type AnswerValues,
 } from "@/features/registrations/components/QuestionAnswersFields"
 import { RegistrationNeedsFields } from "@/features/registrations/components/RegistrationNeedsFields"
-import { RequiredMark } from "@/features/registrations/components/RequiredMark"
 import { CHANGE_COPY, type ChangeAudience } from "@/features/registrations/lib/changeCopy"
 import {
   hasAdjacentTerms,
@@ -155,7 +154,7 @@ export function RegistrationChangeForm({
     <form
       noValidate
       aria-label="Úprava přihlášky"
-      className="space-y-6"
+      className="space-y-4 pb-2"
       onSubmit={(event) => {
         event.preventDefault()
         const form = event.currentTarget
@@ -180,7 +179,7 @@ export function RegistrationChangeForm({
         className={PART_CLASS}
       >
         <CardHeader>
-          <CardTitle>Osobní a kontaktní údaje</CardTitle>
+          <CardTitle>Osobní údaje</CardTitle>
         </CardHeader>
         <CardContent>
           <FieldGroup>
@@ -220,20 +219,10 @@ export function RegistrationChangeForm({
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
-                <FieldLabel
-                  htmlFor="change-email"
-                  className="h-6 items-center"
-                >
-                  E-mail přihlášení
-                  <Badge variant="outline">Neměnný</Badge>
-                </FieldLabel>
-                <Input
-                  id="change-email"
-                  type="email"
-                  autoComplete="email"
-                  defaultValue={contact.email}
-                  disabled
-                />
+                <FieldTitle className="h-6 items-center">E-mail přihlášení</FieldTitle>
+                <p className="min-h-9 cursor-not-allowed rounded-md bg-muted px-3 py-2 text-sm break-all">
+                  {contact.email}
+                </p>
               </Field>
               <Field data-invalid={errors.phone ? true : undefined}>
                 <FieldLabel
@@ -255,9 +244,13 @@ export function RegistrationChangeForm({
                 <FieldError id="change-phone-error">{errors.phone}</FieldError>
               </Field>
             </div>
-            <p className="text-sm text-muted-foreground">
-              Pole označená <RequiredMark /> jsou povinná.
-            </p>
+            <GenderField
+              id="change-gender"
+              isRequired={isGenderRequired}
+              error={genderError}
+              value={gender}
+              onChange={chooseGender}
+            />
           </FieldGroup>
         </CardContent>
       </Card>
@@ -299,21 +292,29 @@ export function RegistrationChangeForm({
               return (
                 <div
                   key={term.id}
-                  className="rounded-lg border border-border bg-background p-3"
+                  className="relative rounded-xl bg-muted px-3 py-2 has-data-[state=checked]:bg-accent"
                 >
                   <Field orientation="horizontal">
                     <Checkbox
                       id={`term-${term.id}`}
+                      className="relative z-10"
                       defaultChecked={term.status !== null}
                       onCheckedChange={(checked) => toggle(term.id, checked === true)}
                     />
-                    <FieldLabel htmlFor={`term-${term.id}`}>
+                    <FieldLabel
+                      htmlFor={`term-${term.id}`}
+                      className="min-w-0 flex-1 after:absolute after:inset-0"
+                    >
                       <span className="flex flex-col gap-1">
                         <span>{term.label}</span>
                         <span className="font-normal text-muted-foreground">{term.details}</span>
                       </span>
                     </FieldLabel>
-                    {term.status ? <ParticipationBadge status={term.status} /> : null}
+                    {term.status ? (
+                      <span className="relative z-10">
+                        <ParticipationBadge status={term.status} />
+                      </span>
+                    ) : null}
                   </Field>
                   {isChangeNoticeVisible ? (
                     <div className="pt-3">
@@ -362,20 +363,9 @@ export function RegistrationChangeForm({
         className={PART_CLASS}
       >
         <CardHeader>
-          <CardTitle>Ubytování</CardTitle>
+          <CardTitle>Ubytování a spolubydlící</CardTitle>
         </CardHeader>
-        <CardContent>
-          <FieldGroup>
-            <GenderField
-              id="change-gender"
-              isRequired={isGenderRequired}
-              error={genderError}
-              value={gender}
-              onChange={chooseGender}
-            />
-            {accommodationContent}
-          </FieldGroup>
-        </CardContent>
+        <CardContent>{accommodationContent}</CardContent>
       </Card>
 
       <Card
@@ -397,13 +387,13 @@ export function RegistrationChangeForm({
 
       {errorMessage ? <FormError message={errorMessage} /> : null}
 
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="sticky bottom-0 z-30 -mx-4 flex flex-wrap justify-end gap-2 bg-background/95 px-4 py-3 backdrop-blur supports-backdrop-filter:bg-background/80 sm:-mx-6 sm:px-6">
         <Button
           type="button"
           variant="outline"
           onClick={onCancel}
         >
-          Zrušit
+          Zpět bez uložení
         </Button>
         <Button type="submit">Zkontrolovat změny</Button>
       </div>
@@ -412,23 +402,56 @@ export function RegistrationChangeForm({
 }
 
 /** A part a link lands on: its title clears the sticky header. */
-const PART_CLASS = "scroll-mt-24"
+const PART_CLASS = "scroll-mt-32"
 
 // The parts of a long form at a glance: a participant jumps to the one to change instead of
 // scrolling through the others.
 function PartLinks({ hasQuestions }: { hasQuestions: boolean }) {
+  const [activeHash, setActiveHash] = useState<string>(SECTIONS.changeContact)
+  useEffect(() => {
+    const hash = window.location.hash.slice(1)
+    if (!hash) return
+    requestAnimationFrame(() => {
+      document.getElementById(hash)?.scrollIntoView({ block: "start" })
+    })
+  }, [])
+  useEffect(() => {
+    const ids = [
+      SECTIONS.changeContact,
+      ...(hasQuestions ? [SECTIONS.changeQuestions] : []),
+      SECTIONS.changeTerms,
+      SECTIONS.changeAccommodation,
+      SECTIONS.changeNeeds,
+    ]
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
+        if (visible) setActiveHash(visible.target.id)
+      },
+      { rootMargin: "-120px 0px -65% 0px" },
+    )
+    ids.forEach((id) => {
+      const section = document.getElementById(id)
+      if (section) observer.observe(section)
+    })
+    return () => observer.disconnect()
+  }, [hasQuestions])
   const parts = [
     { hash: SECTIONS.changeContact, label: "Osobní údaje" },
-    ...(hasQuestions ? [{ hash: SECTIONS.changeQuestions, label: "Otázky" }] : []),
+    ...(hasQuestions ? [{ hash: SECTIONS.changeQuestions, label: "Otázky pořadatele" }] : []),
     { hash: SECTIONS.changeTerms, label: "Termíny" },
-    // Names the roommate wishes too, so the card's „Ubytování“ title stays the one such text.
     { hash: SECTIONS.changeAccommodation, label: "Ubytování a spolubydlící" },
     { hash: SECTIONS.changeNeeds, label: "Doprava, strava a zdraví" },
   ]
   return (
-    <nav aria-label="Části přihlášky">
+    <nav
+      aria-label="Části přihlášky"
+      className="sticky top-18 z-30 bg-background/95 py-2 backdrop-blur"
+    >
       <HorizontalOverflowViewport>
-        <ul className="flex gap-2">
+        <ul className="flex min-w-max gap-2">
           {parts.map((part) => (
             <li
               key={part.hash}
@@ -436,11 +459,16 @@ function PartLinks({ hasQuestions }: { hasQuestions: boolean }) {
             >
               <Button
                 asChild
-                variant="outline"
+                variant={activeHash === part.hash ? "secondary" : "outline"}
                 size="sm"
               >
                 {/* A jump within the page: a router link would mark every part as the current page. */}
-                <a href={`#${part.hash}`}>{part.label}</a>
+                <a
+                  href={`#${part.hash}`}
+                  aria-current={activeHash === part.hash ? "location" : undefined}
+                >
+                  {part.label}
+                </a>
               </Button>
             </li>
           ))}

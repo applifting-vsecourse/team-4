@@ -56,7 +56,7 @@ export const MobileParticipantAccount: Story = {
     ])
     await expect(menu.getByRole("link", { name: "Správa akcí", current: "page" })).toHaveAttribute(
       "data-variant",
-      "secondary",
+      "navigation",
     )
     await expect(
       context.canvasElement.ownerDocument.documentElement.scrollWidth,

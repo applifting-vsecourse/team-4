@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 
 import {
   newParticipant,
@@ -28,6 +28,7 @@ const rooms = [{ label: "Chatka", baseBeds: 4, terms: [0] }]
 const ANSWER = "Pohlaví pro ubytování"
 const OWN_WORDS = "Vlastní odpověď"
 const OWN_WORDS_FIELD = "Vlastní odpověď (nepovinné)"
+const openDetails = (page: Page) => page.getByRole("tab", { name: "Údaje přihlášky" }).click()
 
 test.afterAll(closeDb)
 
@@ -60,10 +61,11 @@ test("the answer from the form is shown to both sides, changed and corrected", a
     .first()
     .click()
   await expect(participant.getByRole("heading", { name: event.name, level: 1 })).toBeVisible()
+  await openDetails(participant)
   await expect(definition(participant, ANSWER)).toHaveText("Nechci uvést")
 
   // The participant changes it; no approval threshold, so it is made at once.
-  await participant.getByRole("link", { name: "Spravovat přihlášku" }).click()
+  await participant.getByRole("link", { name: "Upravit přihlášku" }).click()
   await participant.getByRole("radio", { name: "Žena" }).check()
   await participant.getByRole("button", { name: "Zkontrolovat změny" }).click()
   const review = participant.getByRole("dialog", { name: "Kontrola změn přihlášky" })
@@ -72,6 +74,7 @@ test("the answer from the form is shown to both sides, changed and corrected", a
   await review.getByRole("button", { name: "Potvrdit změnu" }).click()
   await expect(participant.getByRole("heading", { name: event.name, level: 1 })).toBeVisible()
   await participant.reload()
+  await openDetails(participant)
   await expect(definition(participant, ANSWER)).toHaveText("Žena")
 
   // The organizer sees the same answer and corrects it.
@@ -95,8 +98,8 @@ test("the answer from the form is shown to both sides, changed and corrected", a
   await expect(definition(page, OWN_WORDS)).toHaveText("nebinární")
 
   await participant.reload()
-  await expect(definition(participant, ANSWER)).toHaveText("Jiná odpověď")
-  await expect(definition(participant, OWN_WORDS)).toHaveText("nebinární")
+  await openDetails(participant)
+  await expect(definition(participant, ANSWER)).toHaveText(/Jiná odpověď\s*nebinární/)
   await context.close()
 })
 
@@ -129,9 +132,10 @@ test("the own words of Jiná odpověď are sent from the form and changed in the
     .getByRole("link", { name: new RegExp(event.name) })
     .first()
     .click()
-  await expect(definition(participant, OWN_WORDS)).toHaveText("nebinární")
+  await openDetails(participant)
+  await expect(definition(participant, ANSWER)).toHaveText(/Jiná odpověď\s*nebinární/)
 
-  await participant.getByRole("link", { name: "Spravovat přihlášku" }).click()
+  await participant.getByRole("link", { name: "Upravit přihlášku" }).click()
   const words = participant.getByRole("textbox", { name: OWN_WORDS_FIELD })
   await expect(words).toHaveValue("nebinární")
   await words.fill("agender")
@@ -142,7 +146,8 @@ test("the own words of Jiná odpověď are sent from the form and changed in the
   await review.getByRole("button", { name: "Potvrdit změnu" }).click()
   await expect(participant.getByRole("heading", { name: event.name, level: 1 })).toBeVisible()
   await participant.reload()
-  await expect(definition(participant, OWN_WORDS)).toHaveText("agender")
+  await openDetails(participant)
+  await expect(definition(participant, ANSWER)).toHaveText(/Jiná odpověď\s*agender/)
   await context.close()
 })
 

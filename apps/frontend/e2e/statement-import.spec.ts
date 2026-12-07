@@ -101,7 +101,7 @@ test("the organizer imports a statement once; it pairs by VS, the rest is paired
   await expect(dialog).toBeHidden()
   await expect(page.getByRole("heading", { name: "Žádné nespárované transakce" })).toBeVisible()
   await page.getByRole("tab", { name: "Přihlášky" }).click()
-  await expect(balance).toHaveText(/[-−]\s*900\s*Kč$/)
+  await expect(balance).toHaveText(/Přeplatek\s+900\s*Kč$/)
   await page.getByRole("tab", { name: "Přijaté platby" }).click()
   const payments = page.getByRole("region", { name: "Tabulka přijatých plateb" })
   await expect(payments.getByRole("row")).toHaveCount(3)

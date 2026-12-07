@@ -20,6 +20,8 @@ import {
   type ChangeProposal,
   type RegistrationChange,
 } from "@/features/registrations/api/registrationChangeSchemas"
+import type { Roommate } from "@/features/registrations/api/roommateWishSchemas"
+import type { ChangedValue } from "@/features/registrations/components/ChangeSummary"
 import {
   PENDING_REQUEST,
   PendingRequestLink,
@@ -47,10 +49,17 @@ type ChangeReviewDialogProps = {
   openedVersion: number
   /** The terms the registration holds now; the review lists those that stay as well. */
   heldTerms?: HeldTerm[]
+  roommateRegistrationIds?: string[]
+  expectedRoommateRegistrationIds?: string[]
+  originalRoommates?: Roommate[]
+  proposedRoommates?: Roommate[]
   /** The review is closed without sending anything. */
   onClose: () => void
   /** The change was made or the request was filed. */
-  onDone: (result: { outcome: "applied" | "requested"; change: RegistrationChange }) => void
+  onDone: (result: {
+    outcome: "applied" | "requested" | "roommates_applied"
+    change?: RegistrationChange
+  }) => void
   /** The registration changed meanwhile and must be loaded again. */
   onReload: () => void
 }
@@ -69,6 +78,10 @@ export function ChangeReviewDialog({
   proposal,
   openedVersion,
   heldTerms,
+  roommateRegistrationIds,
+  expectedRoommateRegistrationIds,
+  originalRoommates = [],
+  proposedRoommates = [],
   onClose,
   onDone,
   onReload,
@@ -80,9 +93,22 @@ export function ChangeReviewDialog({
   const [stale, setStale] = useState<"registration" | "questions" | null>(null)
   const [isPending, setIsPending] = useState(false)
   const [isApprovalNewlyRequired, setIsApprovalNewlyRequired] = useState(false)
+  const isRoommateOnly =
+    roommateRegistrationIds !== undefined &&
+    proposal.firstName === undefined &&
+    proposal.lastName === undefined &&
+    proposal.phone === undefined &&
+    proposal.gender === undefined &&
+    proposal.genderOther === undefined &&
+    proposal.needs === undefined &&
+    (proposal.answers?.length ?? 0) === 0 &&
+    (proposal.addedTermIds?.length ?? 0) === 0 &&
+    proposal.cancelledTermIds.length === 0 &&
+    proposal.moves.length === 0
 
   const { mutate: requestPreview } = previewChange
   useEffect(() => {
+    if (isRoommateOnly) return
     requestPreview(proposal, {
       onSuccess: (next) => {
         // Saved by someone else since the form opened: shown, never confirmed.
@@ -90,11 +116,61 @@ export function ChangeReviewDialog({
         setPreview(next)
       },
     })
-  }, [requestPreview, proposal, openedVersion])
+  }, [requestPreview, proposal, openedVersion, isRoommateOnly])
 
   const previewError = previewChange.isError ? describeChangeError(previewChange.error) : null
   // The questions changed since the form opened: only a reload helps.
   const isPreviewOutdated = previewError?.kind === "questions_changed"
+
+  const names = (people: Roommate[]) => people.map((person) => person.name).join(", ") || "Nikdo"
+  const roommateValue: ChangedValue | null =
+    roommateRegistrationIds !== undefined
+      ? {
+          label: "Spolubydlící",
+          original: names(originalRoommates),
+          proposed: names(proposedRoommates),
+        }
+      : null
+  const submitRoommates = () => {
+    setError(null)
+    submitChange.mutate(
+      {
+        ...proposal,
+        expectedVersion: openedVersion,
+        expectsApproval: false,
+        roommateRegistrationIds,
+        ...(target.kind === "managed"
+          ? { expectedRoommateRegistrationIds: expectedRoommateRegistrationIds ?? [] }
+          : {}),
+      },
+      {
+        onSuccess: onDone,
+        onError: (failure) => setError(describeChangeError(failure)),
+      },
+    )
+  }
+
+  if (isRoommateOnly) {
+    return (
+      <RegistrationChangeDialog
+        isOpen
+        summary={{ values: roommateValue ? [roommateValue] : [] }}
+        isSubmitting={submitChange.isPending}
+        isStale={error?.kind === "stale"}
+        onReload={onReload}
+        errorMessage={
+          error
+            ? error.kind === "message"
+              ? error.message
+              : "Výběr spolubydlících se nepodařilo uložit. Zkontrolujte výběr a zkuste to znovu."
+            : undefined
+        }
+        onOpenChange={(isOpen) => (isOpen ? undefined : onClose())}
+        onConfirm={submitRoommates}
+        audience={target.kind === "own" ? "participant" : "organizer"}
+      />
+    )
+  }
 
   if (!preview) {
     return (
@@ -152,6 +228,7 @@ export function ChangeReviewDialog({
   }
 
   const summary = toSummaryProps(preview.summary, heldTerms)
+  if (roommateValue) summary.values = [...(summary.values ?? []), roommateValue]
   const isCancellation = preview.kinds.every((kind) => kind.startsWith("cancel"))
   const consentMoves = preview.moves.filter((move) => move.requiresReleaseConsent)
   const labelsOf = (termIds: string[]) =>
@@ -184,6 +261,10 @@ export function ChangeReviewDialog({
         moves: proposal.moves.map((move) => ({ ...move, acceptRelease: isReleaseAccepted })),
         expectedVersion: openedVersion,
         expectsApproval: preview.requiresApproval,
+        ...(roommateRegistrationIds === undefined ? {} : { roommateRegistrationIds }),
+        ...(target.kind === "managed" && roommateRegistrationIds !== undefined
+          ? { expectedRoommateRegistrationIds: expectedRoommateRegistrationIds ?? [] }
+          : {}),
       },
       {
         onSuccess: onDone,

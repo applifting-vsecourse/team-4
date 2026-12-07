@@ -1,6 +1,6 @@
 import { useState } from "react"
 import type { ReactNode } from "react"
-import { IconChevronDown, IconClipboardList } from "@tabler/icons-react"
+import { IconArrowRight, IconChevronDown, IconClipboardList } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 
@@ -15,6 +15,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatPragueDateTime, todayInPrague } from "@/lib/date"
+
+import "./participant-registration-list.css"
 
 import { participantRegistrationsQueryOptions } from "@/features/registrations/api/participantRegistrationQueryOptions"
 import { type ParticipantRegistration } from "@/features/registrations/api/participantRegistrationSchemas"
@@ -156,7 +158,7 @@ export function ParticipantRegistrationList({
 
 function RegistrationCard({ registration }: { registration: ParticipantRegistration }) {
   return (
-    <Card>
+    <Card padding="compact">
       <CardHeader>
         <div className="flex items-start justify-between gap-3">
           <CardTitle>
@@ -172,22 +174,26 @@ function RegistrationCard({ registration }: { registration: ParticipantRegistrat
               params={{ registrationId: registration.id }}
               aria-label={`Detail přihlášky ${registration.event.name}`}
             >
-              Detail
+              Detail přihlášky
+              <IconArrowRight aria-hidden />
             </Link>
           </Button>
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          <ParticipantTermList terms={registration.terms} />
-          <div className="border-t border-border pt-4">
+      <CardContent className="@container">
+        <div className="registration-card-grid grid gap-4">
+          <ParticipantTermList
+            terms={registration.terms}
+            compact
+          />
+          <div className="min-w-0">
             <ParticipantPaymentSummary
               terms={registration.terms}
               selectedPriceMinor={registration.selectedPriceMinor}
               amountDueMinor={registration.amountDueMinor}
               paidMinor={registration.paidMinor}
               instructions={registration.paymentInstructions}
-              shouldShowAccount={false}
+              presentation="registration-card"
             />
           </div>
         </div>

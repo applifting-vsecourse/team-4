@@ -11,6 +11,7 @@ import { FormError } from "@/components/FormError"
 import { Notice } from "@/components/Notice"
 import { PendingButton } from "@/components/PendingButton"
 import { PhoneField } from "@/components/PhoneField"
+import { RequiredMark } from "@/components/RequiredMark"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -47,7 +48,6 @@ import {
 import { RegistrationNeedsFields } from "@/features/registrations/components/RegistrationNeedsFields"
 import { RegistrationNeedsList } from "@/features/registrations/components/RegistrationNeedsSummary"
 import { RegistrationStepRail } from "@/features/registrations/components/RegistrationStepRail"
-import { RequiredMark } from "@/features/registrations/components/RequiredMark"
 import { genderText } from "@/features/registrations/lib/gender"
 import {
   CONDITIONS_MESSAGE,
@@ -719,21 +719,7 @@ export function RegistrationForm({
         </Card>
 
         {/* The price and the way on stay on screen while the step scrolls. */}
-        <div className="sticky bottom-3 z-10 flex items-center gap-3 rounded-full bg-sidebar py-2 pr-2 pl-5 text-sidebar-foreground shadow-lg">
-          <section
-            aria-labelledby="registration-total-heading"
-            aria-live="polite"
-            className="min-w-0 flex-1"
-          >
-            {/* Only the amount shows; the name stays for assistive tech. */}
-            <p
-              id="registration-total-heading"
-              className="sr-only"
-            >
-              Cena vybraných termínů
-            </p>
-            <p className="font-mono text-base font-semibold">{formatCzk(totalMinor)}</p>
-          </section>
+        <div className="sticky bottom-3 z-10 flex items-center gap-3 rounded-full bg-sidebar p-2 text-sidebar-foreground shadow-lg">
           {step > 0 ? (
             <Button
               type="button"
@@ -745,6 +731,20 @@ export function RegistrationForm({
               <IconArrowLeft aria-hidden />
             </Button>
           ) : null}
+          <section
+            aria-labelledby="registration-total-heading"
+            aria-live="polite"
+            className="min-w-0 flex-1 text-right"
+          >
+            {/* Only the amount shows; the name stays for assistive tech (S5-T08). */}
+            <p
+              id="registration-total-heading"
+              className="sr-only"
+            >
+              Cena vybraných termínů
+            </p>
+            <p className="font-mono text-base font-semibold">{formatCzk(totalMinor)}</p>
+          </section>
           {step < LAST_STEP ? (
             <Button
               type="button"

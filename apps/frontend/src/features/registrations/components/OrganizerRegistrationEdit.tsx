@@ -16,6 +16,7 @@ import {
   PendingRequestLink,
 } from "@/features/registrations/components/PendingRequestLink"
 import { RegistrationEditor } from "@/features/registrations/components/RegistrationEditor"
+import { RoommateWishesCard } from "@/features/registrations/components/RoommateWishesCard"
 
 type OrganizerRegistrationEditProps = {
   organizationId: string
@@ -108,6 +109,23 @@ export function OrganizerRegistrationEdit({
           terms: registration.terms,
           ...form.data,
         }}
+        accommodationContent={({ selectedIds, onSelectedIdsChange }) =>
+          registration.terms.some((term) => term.status === "confirmed") ? (
+            <section aria-label="Přání na spolubydlící">
+              <RoommateWishesCard
+                registrationId={registrationId}
+                organizerScope={{ organizationId, eventId }}
+                isInsideChange
+                selectedIds={selectedIds}
+                onSelectedIdsChange={onSelectedIdsChange}
+              />
+            </section>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Spolubydlící lze upravit při potvrzené účasti.
+            </p>
+          )
+        }
         onReload={() =>
           void Promise.all([detail.refetch(), form.refetch(), changes.refetch()]).then(() =>
             setReloads((n) => n + 1),

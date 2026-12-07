@@ -2,23 +2,22 @@ import { IconBulb } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
-import { PageSection } from "@/components/PageSection"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 
 import { type EventDetail } from "@/features/events/api/eventSchemas"
-
-type EventTipsProps = {
-  organizationId: string
-  event: EventDetail
-  evaluationMode?: "automatic" | "manual"
-}
 
 type EventTip = {
   title: string
   description: string
   action: string
   hash: string
+}
+
+type EventTipsProps = {
+  organizationId: string
+  event: EventDetail
+  tips: EventTip[]
 }
 
 const missingPresentation = (event: EventDetail) => {
@@ -32,7 +31,10 @@ const missingPresentation = (event: EventDetail) => {
 const formatList = (items: string[]) =>
   items.length > 1 ? `${items.slice(0, -1).join(", ")} a ${items.at(-1)}` : items[0]
 
-export function EventTips({ organizationId, event, evaluationMode }: EventTipsProps) {
+export function getEventTips(
+  event: EventDetail,
+  evaluationMode?: "automatic" | "manual",
+): EventTip[] {
   const missing = missingPresentation(event)
   const tips: EventTip[] = []
 
@@ -56,30 +58,37 @@ export function EventTips({ organizationId, event, evaluationMode }: EventTipsPr
 
   if (evaluationMode === "manual") {
     tips.push({
-      title: "Zapněte automatické přepočítání návrhu",
-      description:
-        "Návrh ubytování se pak aktualizuje po změně vstupů. O potvrzení účasti rozhodujete dál vy.",
-      action: "Upravit automatizaci",
+      title: "Automatické přepočítávání návrhu",
+      description: "Návrh přijetí se přepočítá při změně údajů. Účast dál potvrzujete vy.",
+      action: "Nastavit automatizaci",
       hash: "automation-heading",
     })
   }
 
+  return tips
+}
+
+export function EventTips({ organizationId, event, tips }: EventTipsProps) {
   if (tips.length === 0) return null
 
   return (
-    <PageSection title="Tipy pro akci">
-      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+    <section
+      aria-label="Tipy pro akci"
+      className="w-full"
+    >
+      <h2 className="mb-3 text-h4">Tipy pro akci</h2>
+      <ul className="flex flex-col gap-3">
         {tips.map((tip) => (
           <li key={tip.hash}>
-            <Card className="h-full">
-              <CardContent className="h-full">
-                <div className="flex h-full flex-col gap-3">
-                  <div className="flex items-start gap-3">
+            <Card padding="compact">
+              <CardContent>
+                <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
                     <IconBulb
                       aria-hidden
                       className="mt-0.5 size-4 shrink-0 text-muted-foreground"
                     />
-                    <div className="space-y-1">
+                    <div className="min-w-0 flex-1 space-y-1">
                       <h3 className="text-sm font-semibold">{tip.title}</h3>
                       <p className="text-sm text-muted-foreground">{tip.description}</p>
                     </div>
@@ -88,7 +97,7 @@ export function EventTips({ organizationId, event, evaluationMode }: EventTipsPr
                     asChild
                     variant="link"
                     size="sm"
-                    className="mt-auto self-start"
+                    className="self-start sm:shrink-0"
                   >
                     <Link
                       to={ROUTES.eventSettings}
@@ -104,6 +113,6 @@ export function EventTips({ organizationId, event, evaluationMode }: EventTipsPr
           </li>
         ))}
       </ul>
-    </PageSection>
+    </section>
   )
 }

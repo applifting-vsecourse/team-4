@@ -3,11 +3,13 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { TooltipProvider } from "@/components/ui/tooltip"
+
 import { eventKeys } from "@/features/events/api/eventQueryOptions"
 import { type EventDetail } from "@/features/events/api/eventSchemas"
 import { PresentationSection } from "@/features/events/components/PresentationSection"
 
-const { put, post, get, FakeHTTPError } = vi.hoisted(() => {
+const { put, post, get, remove, FakeHTTPError } = vi.hoisted(() => {
   class FakeHTTPError extends Error {
     constructor(
       public response: { status: number },
@@ -16,7 +18,7 @@ const { put, post, get, FakeHTTPError } = vi.hoisted(() => {
       super("HTTP error")
     }
   }
-  return { put: vi.fn(), post: vi.fn(), get: vi.fn(), FakeHTTPError }
+  return { put: vi.fn(), post: vi.fn(), get: vi.fn(), remove: vi.fn(), FakeHTTPError }
 })
 
 vi.mock("@/lib/api-client", () => ({
@@ -24,7 +26,7 @@ vi.mock("@/lib/api-client", () => ({
     put: (...args: unknown[]) => put(...args) as unknown,
     post: (...args: unknown[]) => post(...args) as unknown,
     get: (...args: unknown[]) => get(...args) as unknown,
-    delete: vi.fn(),
+    delete: (...args: unknown[]) => remove(...args) as unknown,
   },
   HTTPError: FakeHTTPError,
 }))
@@ -68,9 +70,11 @@ function renderPage(event: EventDetail) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   queryClient.setQueryData(eventKeys.detail(ORGANIZATION_ID, EVENT_ID), event)
   render(
-    <QueryClientProvider client={queryClient}>
-      <Page />
-    </QueryClientProvider>,
+    <TooltipProvider>
+      <QueryClientProvider client={queryClient}>
+        <Page />
+      </QueryClientProvider>
+    </TooltipProvider>,
   )
 }
 
@@ -82,6 +86,7 @@ describe("PresentationSection", () => {
     put.mockReset()
     post.mockReset()
     get.mockReset()
+    remove.mockReset()
   })
 
   it("saves conditions and the public contact and shows what the server saved", async () => {
@@ -123,7 +128,10 @@ describe("PresentationSection", () => {
     })
     renderPage(EVENT)
 
-    expect(screen.getByLabelText("Popis akce")).toHaveAttribute("aria-required", "true")
+    expect(screen.getByRole("textbox", { name: "Popis akce" })).toHaveAttribute(
+      "aria-required",
+      "true",
+    )
     expect(screen.getByLabelText("Podmínky účasti")).toHaveAttribute("aria-required", "false")
     const name = screen.getByLabelText("Jméno nebo název")
     const email = screen.getByLabelText("E-mail")
@@ -154,21 +162,93 @@ describe("PresentationSection", () => {
     })
     renderPage({ ...EVENT, isLocked: true })
 
-    await user.clear(screen.getByLabelText("Popis akce"))
-    await user.type(screen.getByLabelText("Popis akce"), "Nový popis")
+    await user.clear(screen.getByRole("textbox", { name: "Popis akce" }))
+    await user.type(screen.getByRole("textbox", { name: "Popis akce" }), "Nový popis")
     await user.click(save())
 
     expect(put).toHaveBeenCalledWith(expect.any(String), {
       json: expect.objectContaining({ description: "Nový popis" }) as unknown,
     })
-    expect(await screen.findByLabelText("Popis akce")).toHaveValue("Nový popis")
+    expect(await screen.findByRole("textbox", { name: "Popis akce" })).toHaveValue("Nový popis")
   })
 
-  it("keeps save disabled until a form value changes", async () => {
+  it("shows the clean state only until a form value changes", async () => {
     renderPage(EVENT)
     expect(save()).toBeDisabled()
+    expect(screen.getByText("Žádné neuložené změny")).toBeVisible()
     await user.type(screen.getByLabelText("Podmínky účasti"), "Plavky")
     expect(save()).toBeEnabled()
+    expect(screen.queryByText("Žádné neuložené změny")).not.toBeInTheDocument()
+  })
+
+  it("keeps section headings, field descriptions and required semantics connected", () => {
+    renderPage(EVENT)
+
+    expect(screen.getByRole("heading", { name: "O akci", level: 3 })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "Veřejný kontakt", level: 3 })).toBeVisible()
+    const description = screen.getByRole("textbox", { name: "Popis akce" })
+    expect(description).toHaveAttribute("aria-required", "true")
+    expect(screen.getByText("*", { selector: "span[aria-hidden='true']" })).toBeVisible()
+    const contact = screen.getByRole("region", { name: "Veřejný kontakt" })
+    expect(
+      screen.queryByText("Všechny údaje jsou nepovinné. Vyplněné údaje budou veřejné."),
+    ).not.toBeInTheDocument()
+    expect(contact.querySelectorAll("[data-variant='secondary']")).toHaveLength(0)
+
+    const conditions = screen.getByLabelText("Podmínky účasti")
+    expect(conditions).toHaveAttribute("aria-required", "false")
+    const conditionsHelp = screen.getByText("Každou podmínku napište na samostatný řádek.")
+    expect(conditions).toHaveAttribute("aria-describedby", conditionsHelp.id)
+    expect(
+      conditionsHelp.compareDocumentPosition(conditions) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it("shows the description error for invalid edits without claiming there are no changes", async () => {
+    renderPage(EVENT)
+
+    await user.clear(screen.getByRole("textbox", { name: "Popis akce" }))
+    await user.click(save())
+
+    expect(await screen.findByText("Vyplňte popis.")).toBeVisible()
+    expect(save()).toBeEnabled()
+    expect(screen.queryByText("Žádné neuložené změny")).not.toBeInTheDocument()
+    expect(put).not.toHaveBeenCalled()
+  })
+
+  it("hides the clean state while a save is in progress", async () => {
+    let finishSave: ((event: EventDetail) => void) | undefined
+    put.mockReturnValue({
+      json: () => new Promise<EventDetail>((resolve) => (finishSave = resolve)),
+    })
+    renderPage(EVENT)
+
+    await user.type(screen.getByLabelText("Podmínky účasti"), "Plavky")
+    await user.click(save())
+
+    expect(screen.getByRole("button", { name: "Ukládám…" })).toBeDisabled()
+    expect(screen.queryByText("Žádné neuložené změny")).not.toBeInTheDocument()
+    finishSave?.({ ...EVENT, conditions: "Plavky" })
+    expect(await screen.findByText("Žádné neuložené změny")).toBeVisible()
+  })
+
+  it("removes a photo by keyboard with an accessible action name", async () => {
+    const photoId = "0190c0de-0000-7000-8000-000000000401"
+    remove.mockReturnValue({ json: () => Promise.resolve({ ...EVENT, photos: [] }) })
+    get.mockReturnValue({ blob: () => Promise.resolve(new Blob(["photo"])) })
+    renderPage({ ...EVENT, photos: [{ id: photoId }] })
+
+    const removePhoto = await screen.findByRole("button", {
+      name: "Odebrat fotografii 1: Fotka 1 akce Tábor",
+    })
+    // The unit DOM does not load Tailwind's `hidden` rule for the file input.
+    await user.tab()
+    await user.tab()
+    expect(removePhoto).toHaveFocus()
+    await user.keyboard("{Enter}")
+
+    expect(remove).toHaveBeenCalledWith(expect.stringContaining(`/photos/${photoId}`))
+    expect(await screen.findByText("Zatím nejsou nahrané žádné fotky.")).toBeVisible()
   })
 
   it("opens the existing public detail from the published presentation", () => {
@@ -190,14 +270,14 @@ describe("PresentationSection", () => {
     })
     renderPage(EVENT)
 
-    await user.clear(screen.getByLabelText("Popis akce"))
-    await user.type(screen.getByLabelText("Popis akce"), "Rozepsaný nový popis")
+    await user.clear(screen.getByRole("textbox", { name: "Popis akce" }))
+    await user.type(screen.getByRole("textbox", { name: "Popis akce" }), "Rozepsaný nový popis")
     await user.click(save())
 
     expect(
       await screen.findByText("Veřejnou prezentaci se nepodařilo uložit. Zkuste to prosím znovu."),
     ).toBeVisible()
-    expect(screen.getByLabelText("Popis akce")).toHaveValue("Rozepsaný nový popis")
+    expect(screen.getByRole("textbox", { name: "Popis akce" })).toHaveValue("Rozepsaný nový popis")
   })
 
   it("refuses a file that is not a photo before uploading it", async () => {
@@ -227,7 +307,7 @@ describe("PresentationSection", () => {
     expect(post).toHaveBeenCalledWith(expect.stringContaining(`/events/${EVENT_ID}/photos`), {
       body: expect.any(FormData) as unknown,
     })
-    expect(await screen.findAllByRole("button", { name: /^Odebrat/ })).toHaveLength(4)
+    expect(await screen.findAllByRole("button", { name: /^Odebrat fotografii/ })).toHaveLength(4)
     expect(screen.getByRole("button", { name: "Přidat fotku" })).toBeDisabled()
   })
 })

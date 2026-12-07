@@ -8,6 +8,8 @@ import type { TripDirection } from "@/features/transport/api/transportSchemas"
 import { TravellersTable } from "@/features/transport/components/TravellersTable"
 import { DIRECTION_TITLES } from "@/features/transport/lib/directions"
 
+import "./transport-print-list.css"
+
 type TransportPrintListProps = {
   organizationId: string
   eventId: string
@@ -36,6 +38,7 @@ export function TransportPrintList({
     <article
       aria-label="Seznam společné dopravy"
       data-print-light
+      data-transport-print-list
       className="hidden space-y-4 bg-background text-foreground print:block"
     >
       <BrandMark isLarge />

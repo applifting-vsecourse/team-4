@@ -1,7 +1,9 @@
 import { z } from "zod"
 
+import { dietChoiceSchema } from "@/lib/registrationNeeds"
+
 /** The fixed offer of diets; several can be combined in one portion. */
-export const mealDietSchema = z.enum(["vegetarian", "vegan", "gluten_free", "lactose_free"])
+export const mealDietSchema = dietChoiceSchema
 
 /** The diets of one meal category; empty is the basic meal. */
 export const mealCategorySchema = z.object({

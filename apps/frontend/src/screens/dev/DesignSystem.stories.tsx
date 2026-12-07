@@ -37,6 +37,28 @@ export const DesignSystem: Story = {
   },
 }
 
+export const InformationHelp: Story = {
+  play: async (context) => {
+    await showsHeading("akc.io design system")(context)
+    const help = await context.canvas.findByRole("button", {
+      name: "Jak funguje zveřejnění rozdělení",
+    })
+    await userEvent.hover(help)
+    await expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Účastníci uvidí své pokoje podle uloženého rozdělení tohoto termínu.",
+    )
+    await userEvent.unhover(help)
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument())
+    await userEvent.click(help)
+    await waitFor(() => expect(screen.getByRole("tooltip")).toBeVisible())
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument())
+    help.focus()
+    await waitFor(() => expect(screen.getByRole("tooltip")).toBeVisible())
+    await userEvent.keyboard("{Escape}")
+  },
+}
+
 /** The colour a computed shadow or border gets from `var(--ring)` on this page. */
 function ringColors() {
   const probe = document.createElement("div")

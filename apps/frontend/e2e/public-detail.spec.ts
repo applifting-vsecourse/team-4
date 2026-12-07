@@ -43,9 +43,13 @@ test("the organizer's presentation is shown on the public detail, which leads to
     mimeType: "image/png",
     buffer: PHOTO,
   })
-  await expect(presentation.getByRole("button", { name: /^Odebrat/ })).toHaveCount(1)
+  await expect(
+    presentation.getByRole("button", {
+      name: `Odebrat fotografii 1: Fotka 1 akce ${event.name}`,
+    }),
+  ).toBeVisible()
   const updatedDescription = "Společný týden v lesích, u vody a s novými kamarády."
-  await presentation.getByLabel("Popis akce").fill(updatedDescription)
+  await presentation.getByRole("textbox", { name: "Popis akce" }).fill(updatedDescription)
   await presentation.getByLabel("Podmínky účasti").fill("Věk 11 až 15 let.\nVlastní spacák.")
   await presentation.getByLabel("Jméno nebo název").fill("Jana Nováková")
   await presentation.getByRole("button", { name: "Uložit" }).click()

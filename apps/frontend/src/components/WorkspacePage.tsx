@@ -1,5 +1,7 @@
 import type { ReactNode } from "react"
 
+import { cn } from "@/lib/utils"
+
 type WorkspacePageProps = {
   children: ReactNode
   /**
@@ -7,6 +9,8 @@ type WorkspacePageProps = {
    * readable width, at the same left edge.
    */
   width?: "full" | "form"
+  /** Reduce outer vertical padding for dense workspace screens. */
+  compact?: boolean
 }
 
 /**
@@ -16,9 +20,15 @@ type WorkspacePageProps = {
  * px, so tables and charts get the extra width; a page of forms sits inside at a readable
  * width, aligned to the same left edge.
  */
-export function WorkspacePage({ children, width = "full" }: WorkspacePageProps) {
+export function WorkspacePage({
+  children,
+  width = "full",
+  compact: isCompact = false,
+}: WorkspacePageProps) {
   return (
-    <section className="mx-auto w-full max-w-440 px-6 py-8 md:py-10">
+    <section
+      className={cn("mx-auto w-full max-w-440 px-6", isCompact ? "py-6 md:py-8" : "py-8 md:py-10")}
+    >
       {width === "form" ? <div className="max-w-6xl">{children}</div> : children}
     </section>
   )

@@ -15,6 +15,7 @@ import { EventRegistrationsRepository } from '@/modules/registrations/repositori
 import { ParticipantRegistrationsRepository } from '@/modules/registrations/repositories/participant-registrations.repository';
 import { RegistrationChangesRepository } from '@/modules/registrations/repositories/registration-changes.repository';
 import { RegistrationsRepository } from '@/modules/registrations/repositories/registrations.repository';
+import { RoommateWishesRepository } from '@/modules/registrations/repositories/roommate-wishes.repository';
 import { EventRegistrationsService } from '@/modules/registrations/services/event-registrations.service';
 import { ParticipantRegistrationsService } from '@/modules/registrations/services/participant-registrations.service';
 import { RegistrationChangesService } from '@/modules/registrations/services/registration-changes.service';
@@ -111,6 +112,7 @@ beforeAll(async () => {
       ParticipantRegistrationsRepository,
       RegistrationChangesService,
       RegistrationChangesRepository,
+      RoommateWishesRepository,
       EventRegistrationsService,
       EventRegistrationsRepository,
       ...confirmationProviders(mailbox),

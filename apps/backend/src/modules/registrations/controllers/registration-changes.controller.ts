@@ -156,12 +156,22 @@ export class RegistrationChangesController {
     @Param('registrationId', ParseUUIDPipe) registrationId: string,
     @Body() body: ManagedChangeDto,
   ): Promise<RegistrationChangeDto> {
-    const { expectedVersion, ...proposal } = body;
+    const {
+      expectedVersion,
+      roommateRegistrationIds,
+      expectedRoommateRegistrationIds,
+      ...proposal
+    } = body;
     return RegistrationChangeDto.from(
       await this.changes.submitManaged(
         { organizationId, ownerId: user.id, eventId },
         registrationId,
-        { proposal, expectedVersion },
+        {
+          proposal,
+          expectedVersion,
+          roommateRegistrationIds,
+          expectedRoommateRegistrationIds,
+        },
         user.id,
       ),
       true,

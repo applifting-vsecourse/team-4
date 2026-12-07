@@ -88,7 +88,8 @@ export const Registrations: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("tab", { name: "Ke schválení 1" })).toBeVisible()
-    await expect(canvas.getByRole("heading", { name: "Seznam přihlášek" })).toBeVisible()
+    await expect(canvas.getByRole("heading", { name: "Přihlášky" })).toBeVisible()
+    await expect(canvas.getByRole("tab", { name: "Seznam přihlášek" })).toBeVisible()
   },
 }
 

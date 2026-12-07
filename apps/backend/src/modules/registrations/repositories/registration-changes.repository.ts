@@ -27,6 +27,7 @@ import {
   EventTermInfo,
   InvalidChangeError,
   planChange,
+  RoommateWishChange,
 } from '@/modules/registrations/domain/registration-change';
 import {
   needsOf,
@@ -97,6 +98,9 @@ export type PreviewOutcome =
 export type SubmitOutcome =
   | { kind: 'applied'; change: RegistrationChangeModel }
   | { kind: 'requested'; change: RegistrationChangeModel }
+  | { kind: 'roommates_applied' }
+  | { kind: 'roommate_stale' }
+  | { kind: 'roommate_invalid'; message: string }
   | { kind: 'not_found' }
   | { kind: 'stale' }
   | { kind: 'change_pending' }
@@ -198,6 +202,32 @@ const subjectOf = (row: Snapshot): ChangeSubject => ({
   })),
 });
 
+const roommatesOnlyPlan = (snapshot: Snapshot): ChangePlan => {
+  const paidMinor = snapshot.payments.reduce(
+    (sum, payment) => sum + payment.amountMinor,
+    0,
+  );
+  const dueMinor = snapshot.terms
+    .filter((term) => term.status === 'confirmed')
+    .reduce((sum, term) => sum + term.priceMinor, 0);
+  const money = { dueMinor, paidMinor, balanceMinor: dueMinor - paidMinor };
+  return {
+    kinds: ['roommates'],
+    requiresApproval: false,
+    moves: [],
+    health: null,
+    summary: {
+      values: [],
+      answers: [],
+      needs: null,
+      health: null,
+      terms: [],
+      original: money,
+      proposed: money,
+    },
+  };
+};
+
 const toModel = (
   row: ChangeRow,
   live: ChangePlan | null = null,
@@ -218,6 +248,7 @@ const toModel = (
       // Summaries stored before F63 have no needs.
       needs: summary.needs ?? null,
       health: summary.health ?? null,
+      roommates: summary.roommates ?? null,
       terms: summary.terms,
       original: summary.original,
       proposed: summary.proposed,
@@ -468,6 +499,12 @@ export class RegistrationChangesRepository {
       proposal: ChangeProposal;
       expectedVersion: number;
       expectsApproval: boolean;
+      roommateRegistrationIds?: readonly string[];
+      saveRoommates?: (
+        tx: Prisma.TransactionClient,
+      ) => Promise<
+        { result: 'saved' } | { result: 'invalid'; message: string } | null
+      >;
     },
     now: Date,
   ): Promise<SubmitOutcome> {
@@ -486,6 +523,28 @@ export class RegistrationChangesRepository {
       if (snapshot.version !== input.expectedVersion) return { kind: 'stale' };
       const isPending = await this.hasPending(tx, registrationId);
 
+      const hasOnlyRoommates =
+        input.roommateRegistrationIds !== undefined &&
+        input.proposal.firstName === undefined &&
+        input.proposal.lastName === undefined &&
+        input.proposal.phone === undefined &&
+        input.proposal.gender === undefined &&
+        input.proposal.genderOther === undefined &&
+        input.proposal.needs === undefined &&
+        (input.proposal.answers?.length ?? 0) === 0 &&
+        (input.proposal.addedTermIds?.length ?? 0) === 0 &&
+        input.proposal.cancelledTermIds.length === 0 &&
+        input.proposal.moves.length === 0;
+      if (hasOnlyRoommates) {
+        if (!input.saveRoommates)
+          return { kind: 'roommate_invalid', message: 'Výběr nelze uložit.' };
+        const saved = await input.saveRoommates(tx);
+        if (!saved) return { kind: 'not_found' };
+        if (saved.result === 'invalid')
+          return { kind: 'roommate_invalid', message: saved.message };
+        return { kind: 'roommates_applied' };
+      }
+
       let plan: ChangePlan;
       try {
         await this.lockTerms(tx, snapshot, input.proposal);
@@ -498,6 +557,14 @@ export class RegistrationChangesRepository {
       // saved at once and leaves the request to its approval (#561).
       if (isPending) {
         if (!changesOnlyHealth(plan)) return { kind: 'change_pending' };
+        if (input.roommateRegistrationIds !== undefined) {
+          if (!input.saveRoommates)
+            return { kind: 'roommate_invalid', message: 'Výběr nelze uložit.' };
+          const saved = await input.saveRoommates(tx);
+          if (!saved) return { kind: 'not_found' };
+          if (saved.result === 'invalid')
+            return { kind: 'roommate_invalid', message: saved.message };
+        }
         const change = await this.saveHealth(tx, snapshot, plan, now, null);
         return { kind: 'applied', change };
       }
@@ -506,6 +573,15 @@ export class RegistrationChangesRepository {
       }
       if (plan.requiresApproval !== input.expectsApproval) {
         return { kind: 'approval_changed', plan };
+      }
+
+      if (input.roommateRegistrationIds !== undefined) {
+        if (!input.saveRoommates)
+          return { kind: 'roommate_invalid', message: 'Výběr nelze uložit.' };
+        const saved = await input.saveRoommates(tx);
+        if (!saved) return { kind: 'not_found' };
+        if (saved.result === 'invalid')
+          return { kind: 'roommate_invalid', message: saved.message };
       }
 
       if (plan.requiresApproval) {
@@ -605,14 +681,36 @@ export class RegistrationChangesRepository {
   async submitManaged(
     scope: EventScope,
     registrationId: string,
-    input: { proposal: ChangeProposal; expectedVersion: number },
+    input: {
+      proposal: ChangeProposal;
+      expectedVersion: number;
+      roommateRegistrationIds?: readonly string[];
+      expectedRoommateRegistrationIds?: readonly string[];
+      saveRoommates?: (
+        tx: Db,
+        ids: readonly string[],
+        expectedIds: readonly string[],
+      ) => Promise<
+        | { result: 'saved'; change: RoommateWishChange }
+        | { result: 'invalid'; message: string }
+        | { result: 'stale' | 'unchanged' }
+        | null
+      >;
+    },
     authorId: string,
     now: Date,
   ): Promise<
     Extract<
       SubmitOutcome,
       {
-        kind: 'applied' | 'not_found' | 'stale' | 'change_pending' | 'invalid';
+        kind:
+          | 'applied'
+          | 'not_found'
+          | 'stale'
+          | 'roommate_stale'
+          | 'change_pending'
+          | 'invalid'
+          | 'roommate_invalid';
       }
     >
   > {
@@ -634,14 +732,60 @@ export class RegistrationChangesRepository {
       if (await this.hasPending(tx, registrationId)) {
         return { kind: 'change_pending' };
       }
+
+      const roommatesOnly =
+        input.roommateRegistrationIds !== undefined &&
+        input.proposal.firstName === undefined &&
+        input.proposal.lastName === undefined &&
+        input.proposal.phone === undefined &&
+        input.proposal.gender === undefined &&
+        input.proposal.genderOther === undefined &&
+        input.proposal.needs === undefined &&
+        (input.proposal.answers?.length ?? 0) === 0 &&
+        (input.proposal.addedTermIds?.length ?? 0) === 0 &&
+        input.proposal.cancelledTermIds.length === 0 &&
+        input.proposal.moves.length === 0;
       let plan: ChangePlan;
-      try {
-        await this.lockTerms(tx, snapshot, input.proposal);
-        plan = await this.plan(tx, snapshot, input.proposal, now, 'organizer');
-      } catch (error) {
-        return invalid(error);
+      if (roommatesOnly) {
+        plan = roommatesOnlyPlan(snapshot);
+      } else {
+        try {
+          await this.lockTerms(tx, snapshot, input.proposal);
+          plan = await this.plan(
+            tx,
+            snapshot,
+            input.proposal,
+            now,
+            'organizer',
+          );
+        } catch (error) {
+          return invalid(error);
+        }
       }
-      await this.apply(tx, snapshot, plan, now);
+
+      let roommateChange: RoommateWishChange | undefined;
+      if (input.roommateRegistrationIds !== undefined) {
+        if (!input.saveRoommates)
+          return invalid(new InvalidChangeError('no_change'));
+        const saved = await input.saveRoommates(
+          tx,
+          input.roommateRegistrationIds,
+          input.expectedRoommateRegistrationIds ?? [],
+        );
+        if (!saved) return { kind: 'not_found' };
+        if (saved.result === 'stale') return { kind: 'roommate_stale' };
+        if (saved.result === 'invalid')
+          return { kind: 'roommate_invalid', message: saved.message };
+        if (saved.result === 'saved') roommateChange = saved.change;
+        if (roommatesOnly && saved.result === 'unchanged')
+          return invalid(new InvalidChangeError('no_change'));
+      }
+
+      if (!roommatesOnly) await this.apply(tx, snapshot, plan, now);
+      const summary: ChangeSummary = {
+        ...plan.summary,
+        roommates: roommateChange ?? null,
+      };
       const row = await tx.registrationChange.create({
         data: {
           registrationId,
@@ -650,7 +794,10 @@ export class RegistrationChangesRepository {
           decidedAt: now,
           authorId,
           proposal: storedProposal(input.proposal, snapshot.version),
-          summary: storedSummary(plan),
+          summary: storedSummary({
+            kinds: roommatesOnly ? ['roommates'] : plan.kinds,
+            summary,
+          }),
         },
         select: changeSelect,
       });

@@ -87,7 +87,7 @@ describe("evaluationView", () => {
     }
     expect(toHistoryRun(run, "Turnus 1")).toMatchObject({
       author: "Automaticky",
-      summary: "Vhodní 3 · neubytovatelní 1 · ruční určení 0",
+      summary: "Navržení k přijetí 3 · neubytovatelní 1 · ruční určení 0",
     })
     expect(
       toHistoryRun({ ...run, triggeredBy: { id: "u", name: "Marie Králová" } }, "Turnus 1").author,

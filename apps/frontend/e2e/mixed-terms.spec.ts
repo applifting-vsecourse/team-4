@@ -75,6 +75,7 @@ test("occupancy and K vyřízení count each term by its own status", async ({ p
 
   // K vyřízení (F36): the confirmed participation has no saved room yet.
   await page.goto(`/organizations/${event.organizationId}/events/${event.eventId}`)
+  await page.getByRole("tab", { name: /K vyřízení/ }).click()
   await page
     .getByRole("region", { name: "K vyřízení" })
     .getByRole("link", { name: /Bez pokoje · 1\. turnus/ })

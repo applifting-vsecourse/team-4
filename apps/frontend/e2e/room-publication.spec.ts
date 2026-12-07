@@ -50,26 +50,27 @@ test("participants see their rooms only while the organizer publishes them", asy
   await portal.goto(`/my-registrations/verify?token=${await createMagicLink(jana.email)}`)
   await expect(portal.getByRole("heading", { name: "Moje přihlášky", level: 1 })).toBeVisible()
   await portal.goto(`/my-registrations/${janaId}`)
-  const roomsCard = portal
-    .locator('[data-slot="card"]')
-    .filter({ has: portal.getByRole("heading", { name: "Rozdělení pokojů" }) })
-  await expect(roomsCard.getByText("Rozdělení pokojů zatím není zveřejněné.")).toBeVisible()
-  await expect(roomsCard.getByText("Chatka A")).toHaveCount(0)
+  const termGroup = portal
+    .getByRole("list", { name: "Termíny přihlášky" })
+    .getByRole("listitem")
+    .filter({ hasText: /^1\. turnus/ })
+  await expect(termGroup.getByText("Rozdělení pokojů zatím není zveřejněné.")).toBeVisible()
+  await expect(termGroup.getByText("Chatka A")).toHaveCount(0)
 
   await toggle.click()
   await expect(page.getByText("Rozdělení je zveřejněné účastníkům.")).toBeVisible()
   await expect(toggle).toBeChecked()
 
   await portal.reload()
-  await expect(roomsCard.getByText("Chatka A")).toBeVisible()
-  const wish = roomsCard.getByRole("listitem").filter({ hasText: "Eva Nováková" })
+  await expect(termGroup.getByText("Ubytování: Chatka A")).toBeVisible()
+  const wish = termGroup.getByRole("list").getByRole("listitem").filter({ hasText: "Eva Nováková" })
   await expect(wish.getByText("Splněno")).toBeVisible()
 
   await toggle.click()
   await expect(page.getByText("Zveřejnění rozdělení je zrušené.")).toBeVisible()
 
   await portal.reload()
-  await expect(roomsCard.getByText("Rozdělení pokojů zatím není zveřejněné.")).toBeVisible()
-  await expect(roomsCard.getByText("Chatka A")).toHaveCount(0)
+  await expect(termGroup.getByText("Rozdělení pokojů zatím není zveřejněné.")).toBeVisible()
+  await expect(termGroup.getByText("Chatka A")).toHaveCount(0)
   await participant.close()
 })

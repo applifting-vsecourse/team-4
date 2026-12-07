@@ -66,7 +66,8 @@ async function signIn(page: Page, event: OpenEvent, email: string) {
 }
 
 async function openProgramme(page: Page) {
-  await page.getByRole("button", { name: /^Program – Turnus 1/ }).click()
+  await page.getByRole("tab", { name: "Program" }).click()
+  await expect(page.getByRole("tablist", { name: "Termín programu" })).toBeVisible()
 }
 
 /** Jana is confirmed for Turnus 1, Bea (same term, one bed) is waitlisted. */
@@ -182,13 +183,15 @@ test("the organizer edits a term's programme and the confirmed participant reads
   await expect(page.getByText("Slavnostní večeře")).toBeVisible()
   await expect(page.getByText("Společná večeře")).toBeHidden()
 
-  // The confirmed participant reads it at the next load, with the term named.
+  // The confirmed participant reads it from the Program tab, with the term selected.
   const participantContext = await browser.newContext()
   const participant = await participantContext.newPage()
   await signIn(participant, event, jana.email)
-  // One Program card, a row per term (S5-T08).
-  await expect(participant.getByRole("button", { name: /^Program – Turnus 1/ })).toBeVisible()
   await openProgramme(participant)
+  await expect(participant).toHaveURL(
+    new RegExp(`/my-registrations/${janaRegistration.id}\\?tab=program&term=${event.termIds[0]}$`),
+  )
+  await expect(participant.getByRole("tab", { name: "Turnus 1", selected: true })).toBeVisible()
   await participant.getByRole("button", { name: /Pondělí 2\. 8\. 2027/ }).click()
   await expect(participant.getByText("Slavnostní večeře")).toBeVisible()
   await expect(participant.getByText("19:00 – 21:00")).toBeVisible()

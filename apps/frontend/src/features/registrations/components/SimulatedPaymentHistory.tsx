@@ -17,11 +17,11 @@ export function SimulatedPaymentHistory({ payments }: { payments: HistoryPayment
     return <p className="text-sm text-muted-foreground">Zatím nebyla zaznamenána žádná platba.</p>
   }
   return (
-    <ul className="divide-y divide-border text-sm">
+    <ul className="space-y-2 text-sm">
       {payments.map((payment) => (
         <li
           key={payment.id}
-          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 first:pt-0 last:pb-0"
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
         >
           <span className="flex items-center gap-2">
             <span className="text-muted-foreground">{payment.date}</span>

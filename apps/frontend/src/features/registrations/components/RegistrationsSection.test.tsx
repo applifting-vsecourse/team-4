@@ -71,8 +71,20 @@ beforeEach(() => {
 const T1 = "0190c0de-0000-7000-8000-000000000001"
 const T2 = "0190c0de-0000-7000-8000-000000000002"
 const TERMS = [
-  { id: T1, label: "1. turnus", capacity: 10 },
-  { id: T2, label: "2. turnus", capacity: 4 },
+  {
+    id: T1,
+    label: "1. turnus",
+    startDate: "2027-07-01",
+    endDate: "2027-07-07",
+    capacity: 10,
+  },
+  {
+    id: T2,
+    label: "2. turnus",
+    startDate: "2027-07-15",
+    endDate: "2027-07-21",
+    capacity: 4,
+  },
 ]
 
 const registration = (overrides: Partial<RegistrationSummary> = {}): RegistrationSummary => ({
@@ -130,8 +142,8 @@ describe("RegistrationsSection", () => {
     renderSection()
 
     await screen.findAllByText("Eliška Svobodová")
-    const july = screen.getByRole("columnheader", { name: /1\. turnus/ })
-    const august = screen.getByRole("columnheader", { name: /2\. turnus/ })
+    const july = screen.getByRole("rowheader", { name: /1\. turnus/ })
+    const august = screen.getByRole("rowheader", { name: /2\. turnus/ })
     expect(july).toHaveTextContent("1 přihláška · volno 9 míst")
     // The waitlisted registration does not take a place.
     expect(august).toHaveTextContent("1 přihláška · volno 4 místa")
@@ -147,7 +159,11 @@ describe("RegistrationsSection", () => {
       expect(within(row).getByText("6 000 Kč")).toBeInTheDocument()
       expect(within(row).getByText("z 7 900 Kč")).toBeInTheDocument()
     }
-    expect(screen.getByText("Zobrazeno 1 z 1 · od nejstarší přihlášky")).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        "Zobrazeno 1 unikátní přihláška · 2 výskyty v termínech · celkem 1 přihláška v akci",
+      ),
+    ).toBeInTheDocument()
   })
 
   it("shows both unpaid and partially paid registrations under K doplacení", async () => {
@@ -188,8 +204,8 @@ describe("RegistrationsSection", () => {
     const [row, ...others] = await screen.findAllByText("Eliška Svobodová")
     expect(others).toHaveLength(0)
     expect(within(row!.closest("tr")!).getByText("Náhradník")).toBeInTheDocument()
-    expect(screen.queryByRole("columnheader", { name: /1\. turnus/ })).not.toBeInTheDocument()
-    expect(screen.getByRole("columnheader", { name: /2\. turnus/ })).not.toHaveTextContent(/volno/)
+    expect(screen.queryByRole("rowheader", { name: /1\. turnus/ })).not.toBeInTheDocument()
+    expect(screen.getByRole("rowheader", { name: /2\. turnus/ })).not.toHaveTextContent(/volno/)
   })
 
   it("links each row to its detail", async () => {

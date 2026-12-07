@@ -47,6 +47,15 @@ export function NotificationCard({ notification, onOpen, onDismiss }: Notificati
                 <Link
                   to={ROUTES.myRegistration}
                   params={{ registrationId: notification.registrationId }}
+                  search={{
+                    tab:
+                      notification.kind === "changeApproved" ||
+                      notification.kind === "changeRejected"
+                        ? "history"
+                        : notification.kind === "payment"
+                          ? "payments"
+                          : "stay",
+                  }}
                   hash={
                     notification.kind === "payment"
                       ? SECTIONS.receivedPayments

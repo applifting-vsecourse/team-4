@@ -156,7 +156,7 @@ describe("TermEvaluationSection", () => {
     expect(within(order).getByText("Ruční určení")).toBeInTheDocument()
     // Everyone can be decided. Moving needs a queue with someone else in it:
     // Alex has no queue yet, Jakub is alone in his.
-    expect(screen.getByRole("button", { name: "Potvrdit všechny vhodné (3)" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Potvrdit navržené (3)" })).toBeEnabled()
     expect(within(order).getAllByRole("button", { name: /^Akce:/ })).toHaveLength(5)
     expect(within(order).getByText("Přesunuto ručně")).toBeInTheDocument()
     await userEvent.click(within(order).getByRole("button", { name: "Akce: Alex Šimek" }))
@@ -313,7 +313,7 @@ describe("TermEvaluationSection", () => {
     expect(within(dialog).getByLabelText("Důvod")).toHaveValue("Dohoda")
   })
 
-  describe("Potvrdit všechny vhodné", () => {
+  describe("Potvrdit navržené", () => {
     const CONFIRM_PATH = `organizations/org/events/event/accommodation/terms/${EVALUATED_TERM.id}/confirmations`
     const confirmed = [
       {
@@ -338,10 +338,8 @@ describe("TermEvaluationSection", () => {
       post.mockReturnValue(answer({ confirmed, isReplay: false }))
       renderSection()
 
-      await userEvent.click(
-        await screen.findByRole("button", { name: "Potvrdit všechny vhodné (3)" }),
-      )
-      const dialog = await screen.findByRole("dialog", { name: "Potvrdit všechny vhodné" })
+      await userEvent.click(await screen.findByRole("button", { name: "Potvrdit navržené (3)" }))
+      const dialog = await screen.findByRole("dialog", { name: "Potvrdit navržené" })
       expect(within(dialog).getByText(/Turnus 1/)).toBeInTheDocument()
       expect(
         within(dialog)
@@ -360,9 +358,7 @@ describe("TermEvaluationSection", () => {
         },
       })
       expect(await screen.findByText("Potvrzeno 3 účasti v termínu Turnus 1.")).toBeInTheDocument()
-      expect(
-        screen.queryByRole("dialog", { name: "Potvrdit všechny vhodné" }),
-      ).not.toBeInTheDocument()
+      expect(screen.queryByRole("dialog", { name: "Potvrdit navržené" })).not.toBeInTheDocument()
     })
 
     it("explains an old proposal, confirms nobody and offers the current one", async () => {
@@ -375,9 +371,7 @@ describe("TermEvaluationSection", () => {
       )
       renderSection()
 
-      await userEvent.click(
-        await screen.findByRole("button", { name: "Potvrdit všechny vhodné (3)" }),
-      )
+      await userEvent.click(await screen.findByRole("button", { name: "Potvrdit navržené (3)" }))
       await userEvent.click(await screen.findByRole("button", { name: "Potvrdit 3 účasti" }))
 
       expect(
@@ -385,9 +379,7 @@ describe("TermEvaluationSection", () => {
       ).toBeInTheDocument()
       expect(screen.getByText(/Nikdo nebyl potvrzen, načtěte/)).toBeInTheDocument()
       await userEvent.click(screen.getByRole("button", { name: "Načíst nový návrh" }))
-      expect(
-        screen.queryByRole("dialog", { name: "Potvrdit všechny vhodné" }),
-      ).not.toBeInTheDocument()
+      expect(screen.queryByRole("dialog", { name: "Potvrdit navržené" })).not.toBeInTheDocument()
     })
 
     it("keeps the confirmation retryable after a failed write", async () => {
@@ -397,9 +389,7 @@ describe("TermEvaluationSection", () => {
         .mockReturnValueOnce(answer({ confirmed, isReplay: true }))
       renderSection()
 
-      await userEvent.click(
-        await screen.findByRole("button", { name: "Potvrdit všechny vhodné (3)" }),
-      )
+      await userEvent.click(await screen.findByRole("button", { name: "Potvrdit navržené (3)" }))
       await userEvent.click(await screen.findByRole("button", { name: "Potvrdit 3 účasti" }))
       expect(await screen.findByText("Potvrzení se nepodařilo uložit")).toBeInTheDocument()
 

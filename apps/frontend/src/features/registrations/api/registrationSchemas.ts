@@ -1,6 +1,16 @@
 import { z } from "zod"
 
 import { TERM_PARTICIPATIONS } from "@/lib/participation"
+import { type RegistrationNeeds } from "@/lib/registrationNeeds"
+
+export {
+  dietChoiceSchema,
+  registrationNeedsSchema,
+  transportChoiceSchema,
+  type DietChoice,
+  type RegistrationNeeds,
+  type TransportChoice,
+} from "@/lib/registrationNeeds"
 
 /** What the organizer filters by; a released term is no participation. */
 export const activeParticipationStatusSchema = z.enum(["pending", "confirmed", "waitlisted"])
@@ -50,13 +60,7 @@ export type ReceivedPayment = z.infer<typeof receivedPaymentSchema>
 
 export type PaymentInstructions = z.infer<typeof paymentInstructionsSchema>
 
-export const transportChoiceSchema = z.enum(["own", "shared"])
-export const dietChoiceSchema = z.enum(["vegetarian", "vegan", "gluten_free", "lactose_free"])
-
-export type TransportChoice = z.infer<typeof transportChoiceSchema>
-export type DietChoice = z.infer<typeof dietChoiceSchema>
-
-/** The two journeys of a stay. */
+/** The two journeys of a stay (S5-03). */
 export const transportDirectionSchema = z.enum(["there", "back"])
 export type TransportDirection = z.infer<typeof transportDirectionSchema>
 
@@ -66,20 +70,6 @@ export type TransportDirection = z.infer<typeof transportDirectionSchema>
  * it was asked. Empty text and no choice mean "not provided", never an explicit
  * "Bez omezení".
  */
-export const registrationNeedsSchema = z.object({
-  transportThere: transportChoiceSchema.nullable(),
-  transportThereNote: z.string(),
-  transportBack: transportChoiceSchema.nullable(),
-  transportBackNote: z.string(),
-  /** Explicit "Bez omezení"; never together with a diet choice. */
-  hasNoDietRestriction: z.boolean(),
-  diet: z.array(dietChoiceSchema),
-  dietNote: z.string(),
-  health: z.string(),
-})
-
-export type RegistrationNeeds = z.infer<typeof registrationNeedsSchema>
-
 export const NO_NEEDS: RegistrationNeeds = {
   transportThere: null,
   transportThereNote: "",

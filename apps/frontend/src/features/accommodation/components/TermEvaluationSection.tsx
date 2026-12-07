@@ -72,12 +72,11 @@ function participations(count: number) {
 /** The confirmation the organizer is shown: one proposal, one key. */
 type BulkAttempt = { runId: string; submissionKey: string; people: string[]; remaining?: string }
 
-// The proposal of the selected term, its queues and order, the history of its
-// runs with their evidence, and the determination of the accommodation of
-// whoever needs one, the decisions on participation: confirming the suitable of
-// the current proposal at once, or one person at a time, and the manual order
-// of a queue. Reading never evaluates; "Přepočítat" queues a run and the term
-// is read again until it is stored.
+// Přihlášky → Vyhodnocení (S3-01): the selected term's proposal, queues and
+// order, run history and evidence, accommodation determinations, and
+// participation decisions (S3-02), including manual queue order (S3-03).
+// Reading never evaluates; creating or recalculating a proposal queues a run
+// and the term is read again until the result is stored.
 export function TermEvaluationSection({
   organizationId,
   eventId,
@@ -235,6 +234,8 @@ export function TermEvaluationSection({
     bulkError?.code === "proposal_stale" ||
     bulkError?.code === "proposal_unavailable" ||
     bulkError?.code === "nothing_to_confirm"
+  const confirmableRunId =
+    data.status === "current" && data.proposalRun?.isCurrent ? data.proposalRun.id : undefined
   const closeBulk = () => {
     confirmProposal.reset()
     setBulk(null)
@@ -268,6 +269,7 @@ export function TermEvaluationSection({
         evaluatedAt={
           data.proposalRun ? formatPragueDateTime(data.proposalRun.finishedAt) : undefined
         }
+        proposalIsCurrent={data.proposalRun?.isCurrent}
         conflict={toConflict(data, labels)}
         attribute={data.hardAttribute ? labels.attribute(data.hardAttribute.attribute) : null}
         capacity={toCapacity(data)}
@@ -278,16 +280,19 @@ export function TermEvaluationSection({
         renderName={renderName}
         selectedQueue={shownQueue}
         confirmedResult={confirmedResult}
-        onConfirmAll={() => {
-          if (!data.proposalRun) return
-          // The list is frozen with the run it belongs to.
-          setBulk({
-            runId: data.proposalRun.id,
-            submissionKey: crypto.randomUUID(),
-            people: suitableNames,
-            remaining: remaining || undefined,
-          })
-        }}
+        onConfirmAll={
+          confirmableRunId
+            ? () => {
+                // The list is frozen with the run it belongs to.
+                setBulk({
+                  runId: confirmableRunId,
+                  submissionKey: crypto.randomUUID(),
+                  people: suitableNames,
+                  remaining: remaining || undefined,
+                })
+              }
+            : undefined
+        }
         decisions={{
           onConfirm: (person) => openDecision(person, "confirm"),
           onWaitlist: (person) => openDecision(person, "waitlist"),

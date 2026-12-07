@@ -85,6 +85,9 @@ const zoneOf = async (canvas: Canvas, name: string | RegExp) => {
   return region
 }
 
+const roomHeader = async (canvas: Canvas, name: string | RegExp) =>
+  within(await zone(canvas, name)).getByRole("button")
+
 /** Unfolds a long "Bez pokoje" list. */
 const showAllUnplaced = async (canvas: Canvas) => {
   const unplaced = within(await zone(canvas, /^Bez pokoje/))
@@ -146,16 +149,16 @@ const findDialog = async (room: string) => {
   return within(dialog)
 }
 
-/** Rooms with their occupancy and free places, the people without a room, a locked mixed room. */
+/** Room occupancy, people without a room, and a locked mixed room. */
 export const Placements: Story = {
   globals: { viewport: { value: "organizer1024", isRotated: false } },
   play: async ({ canvas }) => {
     await expect(window.innerWidth).toBe(1024)
-    const board = await section(canvas)
-    await expect(await board.findByText("Rozdělení podle pohlaví")).toBeVisible()
+    const proposal = within(await canvas.findByRole("region", { name: "Návrh pokojů" }))
+    await expect(await proposal.findByText("Rozdělení podle pohlaví")).toBeVisible()
     const chatka1 = await zoneOf(canvas, "Chatka 1")
-    await expect(await chatka1.findByText("4 / 4 + 1")).toBeVisible()
-    await expect(chatka1.getByText(/volná místa 1/i)).toBeVisible()
+    await expect(await chatka1.findByText("4 / 5")).toBeVisible()
+    await expect(chatka1.queryByText("1 volné místo")).not.toBeInTheDocument()
     await expect((await zoneOf(canvas, "Chatka 3")).getByText("Volný")).toBeVisible()
     const srub = await zoneOf(canvas, "Srub u lesa")
     await expect(srub.getAllByLabelText("Zamčené umístění")).toHaveLength(2)
@@ -198,6 +201,26 @@ export const PlacementsAt1440: Story = {
     ).toBeVisible()
     const srub = await zone(canvas, /Srub u lesa – horní patro/)
     await expect(srub.scrollWidth).toBeLessThanOrEqual(srub.clientWidth)
+    const chatka1Header = await roomHeader(canvas, "Chatka 1")
+    const chatka2Header = await roomHeader(canvas, "Chatka 2")
+    await expect(chatka1Header.getBoundingClientRect().height).toBe(
+      chatka2Header.getBoundingClientRect().height,
+    )
+    const chatka1Occupancy = chatka1Header.querySelector<HTMLElement>("[data-room-occupancy]")
+    const chatka2Occupancy = chatka2Header.querySelector<HTMLElement>("[data-room-occupancy]")
+    if (!chatka1Occupancy || !chatka2Occupancy) throw new Error("Room occupancy is missing")
+    const firstOccupancyInset =
+      chatka1Header.getBoundingClientRect().right - chatka1Occupancy.getBoundingClientRect().right
+    const secondOccupancyInset =
+      chatka2Header.getBoundingClientRect().right - chatka2Occupancy.getBoundingClientRect().right
+    await expect(firstOccupancyInset).toBeCloseTo(secondOccupancyInset, 1)
+    const longHeader = await roomHeader(canvas, /Srub u lesa – horní patro/)
+    const longTitle = longHeader.querySelector<HTMLElement>("[data-room-title]")
+    const longOccupancy = longHeader.querySelector<HTMLElement>("[data-room-occupancy]")
+    if (!longTitle || !longOccupancy) throw new Error("Long room header is incomplete")
+    await expect(longTitle.getBoundingClientRect().right).toBeLessThanOrEqual(
+      longOccupancy.getBoundingClientRect().left,
+    )
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
   },
 }
@@ -288,11 +311,13 @@ const workOnCrowdedBoard =
       await expect(fold.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight)
 
       // The drop outline goes round the whole card: nothing around it clips.
+      const dataTransfer = new DataTransfer()
+      dataTransfer.setData("text/plain", "participant")
       unplaced.element.dispatchEvent(
         new DragEvent("dragover", {
           bubbles: true,
           cancelable: true,
-          dataTransfer: new DataTransfer(),
+          dataTransfer,
         }),
       )
       await waitFor(() => expect(getComputedStyle(unplaced.element).outlineStyle).toBe("solid"))
@@ -330,7 +355,7 @@ const workOnCrowdedBoard =
   }
 
 /**
- * Many participants without a room: the list shows five and folds the rest, so
+ * Many participants without a room: the list shows seven and folds the rest, so
  * it no longer pushes the sections below the board down; it unfolds and folds again on request.
  */
 export const ManyUnplacedFolded: Story = {
@@ -340,13 +365,12 @@ export const ManyUnplacedFolded: Story = {
     const board = await section(canvas)
     await expect(await board.findByRole("heading", { name: "Bez pokoje (30)" })).toBeVisible()
     const unplaced = await unplacedList(canvas)
-    await expect(unplaced.items()).toHaveLength(5)
+    await expect(unplaced.items()).toHaveLength(7)
     await expect(unplaced.list.scrollHeight).toBeLessThanOrEqual(unplaced.list.clientHeight)
     // The rooms, not the list, set the board's height.
-    const lastRoom = await zone(canvas, "Pokoj 12")
-    await expect(unplaced.element.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-      lastRoom.getBoundingClientRect().bottom,
-    )
+    const rooms = canvas.getAllByRole("region", { name: /^Pokoj / })
+    const roomsBottom = Math.max(...rooms.map((room) => room.getBoundingClientRect().bottom))
+    await expect(unplaced.element.getBoundingClientRect().bottom).toBeLessThanOrEqual(roomsBottom)
 
     const toggle = within(unplaced.element).getByRole("button", {
       name: "Zobrazit všechny (30)",
@@ -357,7 +381,7 @@ export const ManyUnplacedFolded: Story = {
     await expect(toggle).toHaveAttribute("aria-expanded", "true")
     await expect(toggle).toHaveAccessibleName("Zobrazit méně")
     await userEvent.click(toggle)
-    await expect(unplaced.items()).toHaveLength(5)
+    await expect(unplaced.items()).toHaveLength(7)
     await expect(toggle).toHaveFocus()
 
     // A room still takes a participant straight from the folded list.
@@ -365,7 +389,7 @@ export const ManyUnplacedFolded: Story = {
     await drag(canvas, mover, "Pokoj 12")
     await expect(await (await zoneOf(canvas, "Pokoj 12")).findByText(mover)).toBeVisible()
     await expect(await board.findByRole("heading", { name: "Bez pokoje (29)" })).toBeVisible()
-    await expect(unplaced.items()).toHaveLength(5)
+    await expect(unplaced.items()).toHaveLength(7)
   },
 }
 
@@ -453,7 +477,9 @@ export const MoveWithMenu: Story = {
     await expect(await (await zoneOf(canvas, "Chatka 3")).findByText("Jakub Novák")).toBeVisible()
     const chatka2 = await zoneOf(canvas, "Chatka 2")
     await expect(await chatka2.findByText("1 / 4")).toBeVisible()
-    await expect(chatka2.getByText(/volná místa 3/i)).toBeVisible()
+    await expect(
+      chatka2.getByRole("button", { name: "Chatka 2, 1 ze 4, 3 volná místa" }),
+    ).toHaveAccessibleName("Chatka 2, 1 ze 4, 3 volná místa")
   },
 }
 
@@ -501,7 +527,7 @@ export const ConfirmAndLock: Story = {
     await userEvent.click(dialog.getByRole("button", { name: "Umístit i přesto" }))
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).not.toBeInTheDocument())
     const chatka1 = await zoneOf(canvas, "Chatka 1")
-    await expect(await chatka1.findByText("5 / 4 + 1")).toBeVisible()
+    await expect(await chatka1.findByText("5 / 5")).toBeVisible()
     await expect(chatka1.getByLabelText("Zamčené umístění")).toBeVisible()
     await expect(chatka1.getByText("Smíšený, výjimka")).toBeVisible()
     await expect(chatka1.getByText("Přistýlka")).toBeVisible()
@@ -711,7 +737,6 @@ export const NotSplit: Story = {
   parameters: { placements: NOT_SPLIT_STORE },
   play: async ({ canvas }) => {
     const board = await section(canvas)
-    await expect(await board.findByText("Bez tvrdého pravidla")).toBeVisible()
     await expect(await board.findByText("Matěj Procházka")).toBeVisible()
     await expect(board.queryByText("Muž")).not.toBeInTheDocument()
     await drag(canvas, "Matěj Procházka", "Chatka 3")

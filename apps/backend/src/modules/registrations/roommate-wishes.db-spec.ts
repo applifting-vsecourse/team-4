@@ -386,7 +386,7 @@ describe('who can use and read the wishes', () => {
 
     expect(await call('GET', path, { userId: f.owner.id })).toMatchObject({
       status: 200,
-      body: { wishes: [roommate(anna)] },
+      body: { candidates: [roommate(anna)], wishes: [roommate(anna)] },
     });
     const other = await setup();
     expect((await call('GET', path, { userId: other.owner.id })).status).toBe(

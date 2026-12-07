@@ -11,8 +11,8 @@ type OrganizerBarProps = {
   switchers: ReactNode
   /** Theme and account, at the end of the first row. */
   actions: ReactNode
-  /** The navigation of the organization or of the event, the second row. */
-  navigation: ReactNode
+  /** The navigation of the organization or event, when the current page needs it. */
+  navigation?: ReactNode
 }
 
 /**
@@ -28,7 +28,8 @@ export function OrganizerBar({ switchers, actions, navigation }: OrganizerBarPro
     const bar = ref.current
     if (!bar || typeof ResizeObserver === "undefined") return
     const root = document.documentElement
-    const publish = () => root.style.setProperty("--organizer-bar-height", `${bar.offsetHeight}px`)
+    const publish = () =>
+      root.style.setProperty("--organizer-bar-height", `${bar.getBoundingClientRect().height}px`)
     publish()
     const observer = new ResizeObserver(publish)
     observer.observe(bar)
@@ -42,9 +43,13 @@ export function OrganizerBar({ switchers, actions, navigation }: OrganizerBarPro
     <header
       ref={ref}
       data-slot="organizer-bar"
-      className="sticky top-0 z-40 bg-sidebar text-sidebar-foreground print:hidden"
+      className="sticky top-0 z-40 min-h-15 bg-sidebar text-sidebar-foreground print:hidden"
     >
-      <div className="mx-auto flex w-full max-w-440 flex-wrap items-center gap-x-6 gap-y-2 px-6 pt-3 pb-2">
+      <div
+        className={cn(
+          "mx-auto flex w-full max-w-440 flex-wrap items-center gap-x-6 gap-y-2 px-6 py-2.5",
+        )}
+      >
         <Link
           to={ROUTES.home}
           className="flex shrink-0 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring"
@@ -54,8 +59,10 @@ export function OrganizerBar({ switchers, actions, navigation }: OrganizerBarPro
         <div className="flex min-w-0 flex-1 items-center gap-1">{switchers}</div>
         <div className="flex shrink-0 items-center gap-1">{actions}</div>
       </div>
-      {/* Each navigation item adds px-3, aligning its icon with the brand's px-6 inset. */}
-      <div className="mx-auto w-full max-w-440 px-3 pb-3">{navigation}</div>
+      {navigation ? (
+        /* Each navigation item adds px-3, aligning its icon with the brand's px-6 inset. */
+        <div className="mx-auto w-full max-w-440 px-3 pb-3">{navigation}</div>
+      ) : null}
     </header>
   )
 }

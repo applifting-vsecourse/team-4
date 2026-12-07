@@ -100,6 +100,10 @@ const preview: Preview = {
           name: "Organizer 1024 × 900",
           styles: { width: "1024px", height: "900px" },
         },
+        organizer1024x560: {
+          name: "Organizer 1024 × 560",
+          styles: { width: "1024px", height: "560px" },
+        },
         // The organizer's wide desktops (S5-T07).
         organizer1440: { name: "Organizer 1440", styles: { width: "1440px", height: "900px" } },
         // The narrowest wide desktop (Tailwind `2xl`), where wide layouts are tightest.
@@ -107,6 +111,9 @@ const preview: Preview = {
         organizer1920: { name: "Organizer 1920", styles: { width: "1920px", height: "900px" } },
         // Public and participant screens are designed at 360 px first (DESIGN.md).
         mobile: { name: "Mobile 360", styles: { width: "360px", height: "740px" } },
+        mobile360x520: { name: "Mobile 360 × 520", styles: { width: "360px", height: "520px" } },
+        mobile390: { name: "Mobile 390", styles: { width: "390px", height: "844px" } },
+        mobile430: { name: "Mobile 430", styles: { width: "430px", height: "932px" } },
       },
     },
     options: {

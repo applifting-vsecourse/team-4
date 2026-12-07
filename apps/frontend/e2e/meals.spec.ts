@@ -36,6 +36,15 @@ test("the CSV export holds the table's daily counts and no personal data", async
   await page.goto(`/organizations/${event.organizationId}/events/${event.eventId}/meals`)
   const table = page.getByRole("region", { name: "Tabulka stravování po dnech" })
   await expect(table.getByRole("row")).toHaveCount(4)
+  const notes = page.getByRole("region", { name: "Poznámky ke stravě" })
+  await expect(notes.getByRole("row")).toHaveCount(2)
+  const noteRow = notes.getByRole("row").nth(1)
+  await expect(noteRow.getByRole("link", { name: "Petr Svoboda" })).toHaveAttribute(
+    "href",
+    new RegExp(`/registrations/${petrRegistration.id}#strava$`),
+  )
+  await expect(noteRow.getByText("VEG + BLK")).toBeVisible()
+  await expect(noteRow.getByText("Alergie na ořechy")).toBeVisible()
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),

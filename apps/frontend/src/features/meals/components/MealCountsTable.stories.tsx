@@ -51,9 +51,13 @@ const checksDataset = async ({ canvas, args }: StoryContext<MealTableMockArgs>) 
     "data-variant",
     "muted",
   )
-  await expect(Math.abs(table.clientWidth - table.parentElement!.clientWidth)).toBeLessThanOrEqual(
-    2,
-  )
+  if (args.categoryCount <= 5) {
+    await expect(table.clientWidth).toBeLessThan(table.parentElement!.parentElement!.clientWidth)
+  } else {
+    await expect(
+      Math.abs(table.clientWidth - table.parentElement!.clientWidth),
+    ).toBeLessThanOrEqual(2)
+  }
   await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
 }
 

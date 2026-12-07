@@ -31,11 +31,18 @@ function textLeft(element: HTMLElement) {
   return range.getBoundingClientRect().left
 }
 
+function textRight(element: HTMLElement) {
+  const range = document.createRange()
+  range.selectNodeContents(element)
+  return range.getBoundingClientRect().right
+}
+
 /** Přihlášky → Vyhodnocení: the current proposal of Turnus 1 with its queues and order (S3-01). */
 export const Evaluation: StoryObj<typeof meta> = {
   play: async (context) => {
     await showsHeading("Pořadí")(context)
     const { canvas } = context
+    await expect(canvas.getByRole("columnheader", { name: "Navržení k přijetí" })).toBeVisible()
     const row = within(canvas.getByRole("row", { name: /Anna Procházková/ }))
     const status = within(row.getByRole("cell", { name: /^Náhradník$/ })).getByText("Náhradník")
     const proposal = within(row.getByRole("cell", { name: /^Vhodný$/ })).getByText("Vhodný")
@@ -45,6 +52,21 @@ export const Evaluation: StoryObj<typeof meta> = {
     await expect(
       Math.abs(textLeft(proposal) - textLeft(canvas.getByRole("columnheader", { name: "Návrh" }))),
     ).toBeLessThanOrEqual(1)
+
+    const queues = within(canvas.getByRole("region", { name: "Fronty" }))
+    const queueRow = within(queues.getByRole("row", { name: /Žena/ }))
+    const queueHeadings = [
+      "Čekají na rozhodnutí",
+      "Náhradníci",
+      "Navržení k přijetí",
+      "Neubytovatelní",
+    ]
+    for (const [index, label] of queueHeadings.entries()) {
+      const heading = queues.getByRole("columnheader", { name: label })
+      const count = within(queueRow.getAllByRole("cell")[index + 1]!).getByText(/^\d+$/)
+      await expect(count).toHaveClass("font-mono", "tabular-nums")
+      await expect(Math.abs(textRight(count) - textRight(heading))).toBeLessThanOrEqual(1)
+    }
 
     const rank = canvas.getByRole("columnheader", { name: "Pořadí" })
     const inset = textLeft(rank) - rank.getBoundingClientRect().left
@@ -129,7 +151,19 @@ export const NeverEvaluated: Story = {
   beforeEach: ({ msw }) => {
     msw.use(...accommodationHandlers.termEvaluation(makeUnevaluatedTerm()))
   },
-  play: () => showsText("Termín zatím nebyl vyhodnocen"),
+  play: async ({ canvas }) => {
+    await showsText("Návrh zatím není vytvořen")
+    await expect(
+      canvas.getByText(
+        "Návrh doporučí, koho přijmout podle kapacity a pravidel. Účast potvrdíte vy.",
+      ),
+    ).toBeVisible()
+    await expect(canvas.getByRole("button", { name: "Vytvořit návrh" })).toBeEnabled()
+    await expect(canvas.queryByRole("columnheader", { name: "Návrh" })).not.toBeInTheDocument()
+    await expect(
+      canvas.queryByRole("columnheader", { name: "Navržení k přijetí" }),
+    ).not.toBeInTheDocument()
+  },
 }
 
 export const Recalculating: Story = {
@@ -142,7 +176,10 @@ export const Recalculating: Story = {
 /** The inputs changed since the run: no bulk confirmation until recalculated. */
 export const StaleProposal: Story = {
   ...evaluation({ status: "stale" }),
-  play: () => showsText("Podklady se od výpočtu změnily"),
+  play: () =>
+    showsText(
+      "Podklady se od výpočtu změnily. Návrh nelze hromadně potvrdit, dokud se nepřepočítá.",
+    ),
 }
 
 export const RunFailed: Story = {
@@ -200,11 +237,7 @@ export const RunEvidence: Story = {
 
 export const BulkConfirmReview: Story = {
   play: async ({ canvas }) => {
-    const dialog = await openDialog(
-      canvas,
-      "Potvrdit všechny vhodné (3)",
-      "Potvrdit všechny vhodné",
-    )
+    const dialog = await openDialog(canvas, "Potvrdit navržené (3)", "Potvrdit navržené")
     await expect(within(dialog).getByRole("button", { name: "Potvrdit 3 účasti" })).toBeVisible()
   },
 }
@@ -214,11 +247,7 @@ export const BulkConfirmFailed: Story = {
     msw.use(...failOn("post", `${TERM}/confirmations`))
   },
   play: async ({ canvas }) => {
-    const dialog = await openDialog(
-      canvas,
-      "Potvrdit všechny vhodné (3)",
-      "Potvrdit všechny vhodné",
-    )
+    const dialog = await openDialog(canvas, "Potvrdit navržené (3)", "Potvrdit navržené")
     await userEvent.click(within(dialog).getByRole("button", { name: "Potvrdit 3 účasti" }))
     await showsText("Potvrzení se nepodařilo uložit")
   },
@@ -234,11 +263,7 @@ export const BulkConfirmStale: Story = {
     )
   },
   play: async ({ canvas }) => {
-    const dialog = await openDialog(
-      canvas,
-      "Potvrdit všechny vhodné (3)",
-      "Potvrdit všechny vhodné",
-    )
+    const dialog = await openDialog(canvas, "Potvrdit navržené (3)", "Potvrdit navržené")
     await userEvent.click(within(dialog).getByRole("button", { name: "Potvrdit 3 účasti" }))
     await showsText("Návrh je neaktuální, nikdo nebyl potvrzen")
   },
@@ -290,7 +315,7 @@ export const NoneSuitable: Story = {
   ...evaluation({
     order: makeTermEvaluation().order.map((entry) => ({ ...entry, result: "unsuitable" })),
   }),
-  play: () => showsText("Nikdo z čekajících se nyní nevejde"),
+  play: () => showsText("Zatím není nikdo navržen k přijetí"),
 }
 
 export const NobodyWaiting: Story = {

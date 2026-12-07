@@ -212,6 +212,21 @@ const READY_DRAFT = {
   paymentSettings: OPEN_EVENT.paymentSettings,
   openingBlockers: [],
 }
+const PRESENTATION_PHOTO_ID = "0190c0de-0000-7000-8000-000000000401"
+const PRESENTATION_LONG_CONTENT = {
+  ...DRAFT_EVENT,
+  description: Array.from(
+    { length: 20 },
+    () => "Čekají vás výlety, společný program, večery u ohně a dost času na odpočinek.",
+  ).join(" "),
+  conditions: [
+    "Věk účastníků 11 až 15 let a zdravotní způsobilost potvrzená rodičem při přihlášce.",
+    "Účastníci si přivezou vlastní spacák a pevnou obuv vhodnou do lesa.",
+    "Záloha 2 000 Kč je splatná do 7 dnů od přihlášení.",
+  ].join("\n"),
+  contact: null,
+  photos: [{ id: PRESENTATION_PHOTO_ID }],
+}
 
 const region = async (canvas: Canvas, name: string) =>
   within(await canvas.findByRole("region", { name }, { timeout: 5000 }))
@@ -316,9 +331,80 @@ export const PresentationInvalid: Story = {
   args: { url: `${draftUrl}?tab=event` },
   play: async ({ canvas }) => {
     const presentation = await region(canvas, "Veřejná prezentace")
-    await userEvent.clear(presentation.getByLabelText("Popis akce"))
+    await userEvent.clear(presentation.getByRole("textbox", { name: "Popis akce" }))
     await userEvent.click(presentation.getByRole("button", { name: "Uložit" }))
     await showsText("Vyplňte popis.")
+    await expect(presentation.queryByText("Žádné neuložené změny")).not.toBeInTheDocument()
+  },
+}
+
+/** Long copy, an empty contact and a removable photo on a wide desktop. */
+export const PresentationCompactLayout: Story = {
+  args: { url: `${draftUrl}?tab=event` },
+  globals: AT_1440,
+  beforeEach: ({ msw }) => {
+    msw.use(...eventHandlers.detail(PRESENTATION_LONG_CONTENT))
+  },
+  play: async ({ canvas, userEvent }) => {
+    const presentation = await region(canvas, "Veřejná prezentace")
+    const about = presentation.getByRole("region", { name: "O akci" })
+    const contact = presentation.getByRole("region", { name: "Veřejný kontakt" })
+    const description = presentation.getByRole("textbox", { name: "Popis akce" })
+    const conditions = presentation.getByLabelText("Podmínky účasti")
+    const contactFields = within(contact)
+    const name = contactFields.getByLabelText("Jméno nebo název")
+    const email = contactFields.getByLabelText("E-mail")
+    const phone = contactFields.getByLabelText("Telefon")
+    const removePhoto = presentation.getByRole("button", {
+      name: `Odebrat fotografii 1: Fotka 1 akce ${PRESENTATION_LONG_CONTENT.name}`,
+    })
+    const addPhoto = presentation.getByRole("button", { name: "Přidat fotku" })
+
+    await expect(description).toHaveValue(PRESENTATION_LONG_CONTENT.description)
+    await expect(conditions).toHaveValue(PRESENTATION_LONG_CONTENT.conditions)
+    await expect(name).toHaveValue("")
+    await expect(email).toHaveValue("")
+    await expect(phone).toHaveValue("")
+    await expect(addPhoto).toBeVisible()
+    await expect(presentation.getByText("Žádné neuložené změny")).toBeVisible()
+    await expect(removePhoto).toBeVisible()
+
+    await waitFor(async () => {
+      const aboutTop = about.getBoundingClientRect().top
+      const contactTop = contact.getBoundingClientRect().top
+      const nameTop = name.getBoundingClientRect().top
+      const emailTop = email.getBoundingClientRect().top
+      const phoneTop = phone.getBoundingClientRect().top
+
+      await expect(Math.abs(aboutTop - contactTop)).toBeLessThanOrEqual(1)
+      await expect(Math.abs(emailTop - nameTop - (phoneTop - emailTop))).toBeLessThanOrEqual(1)
+      await expect(emailTop - nameTop).toBeLessThan(100)
+    })
+
+    for (let index = 0; index < 100 && document.activeElement !== removePhoto; index += 1) {
+      await userEvent.tab()
+    }
+    await expect(removePhoto).toHaveFocus()
+  },
+}
+
+/** The same public fields stack on a phone without widening the page. */
+export const PresentationCompactLayoutMobile: Story = {
+  ...PresentationCompactLayout,
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  play: async ({ canvas }) => {
+    const presentation = await region(canvas, "Veřejná prezentace")
+    const about = presentation.getByRole("region", { name: "O akci" })
+    const contact = presentation.getByRole("region", { name: "Veřejný kontakt" })
+    const aboutBox = about.getBoundingClientRect()
+    const contactBox = contact.getBoundingClientRect()
+
+    await fitsTheWindow()
+    await expect(contactBox.top).toBeGreaterThan(aboutBox.top)
+    await expect(Math.abs(contactBox.left - aboutBox.left)).toBeLessThanOrEqual(1)
+    await expect(contactBox.width).toBeCloseTo(aboutBox.width, 0)
+    await expect(presentation.getByRole("textbox", { name: "Popis akce" })).toBeVisible()
+    await expect(presentation.getByLabelText("Telefon")).toBeVisible()
   },
 }
 

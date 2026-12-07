@@ -20,9 +20,8 @@ import { programmeHandlers } from "@/features/programme/fixtures/handlers"
 import { registrationHandlers } from "@/features/registrations/fixtures/handlers"
 import { OWN_REGISTRATION } from "@/features/registrations/fixtures/participantRegistrations"
 
-// Moje přihlášky → Detail přihlášky → Rozdělení pokojů (S4-02): the own room
-// and the state of the own roommate wishes of each confirmed term, once the
-// organizer published its rooms.
+// Moje přihlášky → Detail přihlášky → Pobyt a platba (S4-02): the own room
+// and the state of the own roommate wishes inside each confirmed term.
 
 const DETAIL = "/participant/registrations/:registrationId"
 const MOBILE = { viewport: { value: "mobile", isRotated: false } }
@@ -49,11 +48,11 @@ type Story = StoryObj<typeof meta>
 
 type Canvas = StoryContext["canvas"]
 
-/** The card, so labels elsewhere on the page don't match. */
+/** The term card, so labels elsewhere on the page don't match. */
 const card = async (canvas: Canvas) => {
-  const heading = await canvas.findByRole("heading", { name: "Rozdělení pokojů" }, TIMEOUT)
-  const element = heading.closest<HTMLElement>('[data-slot="card"]')
-  if (!element) throw new Error("No card Rozdělení pokojů")
+  const title = await canvas.findByText("Termíny", { exact: true }, TIMEOUT)
+  const element = title.closest<HTMLElement>('[data-slot="card"]')
+  if (!element) throw new Error("No term card")
   return within(element)
 }
 
@@ -62,7 +61,7 @@ export const Published: Story = {
   play: async ({ canvas }) => {
     const rooms = await card(canvas)
     await expect(await rooms.findByText("Chatka 2")).toBeVisible()
-    const wishes = within(rooms.getByRole("list", { name: "Přání na spolubydlící" }))
+    const wishes = within(rooms.getByRole("list", { name: "Stav přání pro tento termín" }))
     const state = (name: string) => within(wishes.getByText(name).closest("li")!)
     await expect(state("Anna Procházková").getByText("Splněno")).toBeVisible()
     await expect(state("Petr Dvořák").getByText("Nesplněno")).toBeVisible()
@@ -92,7 +91,7 @@ export const WithoutRoom: Story = {
   },
   play: async ({ canvas }) => {
     const rooms = await card(canvas)
-    await expect(await rooms.findByText("Pokoj zatím není přidělen")).toBeVisible()
+    await expect(await rooms.findByText("Pokoj zatím nepřiřazen")).toBeVisible()
     await expect(rooms.getByText("Čeká na umístění")).toBeVisible()
   },
 }
@@ -114,14 +113,21 @@ export const WithoutWishes: Story = {
 /** Each term is published on its own. */
 export const OneOfTwoPublished: Story = {
   beforeEach: ({ msw }) => {
-    msw.use(...participantPlacementHandlers(ONE_OF_TWO_PUBLISHED))
+    msw.use(
+      ...registrationHandlers.ownRegistration({
+        ...OWN_REGISTRATION,
+        terms: OWN_REGISTRATION.terms.map((term) => ({ ...term, status: "confirmed" })),
+      }),
+      ...participantPlacementHandlers(ONE_OF_TWO_PUBLISHED),
+    )
   },
   play: async ({ canvas }) => {
     const rooms = await card(canvas)
+    const termList = within(rooms.getByRole("list", { name: "Termíny přihlášky" }))
     const term = (label: string) =>
-      within(rooms.getByRole("heading", { name: label }).closest("section")!)
-    await expect(await rooms.findByRole("heading", { name: "Turnus 1" })).toBeVisible()
-    await expect(term("Turnus 1").getByText("Chatka 2")).toBeVisible()
+      within(termList.getByText(label, { exact: true }).closest("li")!)
+    await expect(termList.getByText("Turnus 1", { exact: true })).toBeVisible()
+    await expect(await term("Turnus 1").findByText("Chatka 2", undefined, TIMEOUT)).toBeVisible()
     await expect(
       term("Turnus 2").getByText("Rozdělení pokojů zatím není zveřejněné."),
     ).toBeVisible()
@@ -159,9 +165,7 @@ export const ForeignRegistration: Story = {
   },
   play: async ({ canvas }) => {
     await showsText("Záznam není dostupný")
-    await expect(
-      canvas.queryByRole("heading", { name: "Rozdělení pokojů" }),
-    ).not.toBeInTheDocument()
+    await expect(canvas.queryByText("Termíny", { exact: true })).not.toBeInTheDocument()
     await expect(canvas.queryByText("Chatka 2")).not.toBeInTheDocument()
   },
 }
@@ -171,8 +175,8 @@ export const Mobile: Story = {
   globals: MOBILE,
   play: async ({ canvas }) => {
     const rooms = await card(canvas)
-    await expect(rooms.getByText("Ubytování", { exact: true })).toBeVisible()
-    await expect(await rooms.findByText("Barbora Kučerová")).toBeVisible()
+    await expect(await rooms.findByText(/Ubytování:/, undefined, TIMEOUT)).toBeVisible()
+    await expect(await rooms.findByText("Eva Malá")).toBeVisible()
     await expect(await rooms.findByText("Anna Procházková")).toBeVisible()
     await waitFor(() =>
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth),

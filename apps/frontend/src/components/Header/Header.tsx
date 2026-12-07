@@ -127,9 +127,7 @@ function NavigationLink({
   return (
     <Button
       asChild
-      variant={
-        isActive ? "secondary" : isInMenu || to === ROUTES.organizations ? "outline" : "ghost"
-      }
+      variant="navigation"
       size={isInMenu ? "default" : "sm"}
     >
       {isInMenu ? <SheetClose asChild>{link}</SheetClose> : link}

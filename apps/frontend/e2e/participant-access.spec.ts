@@ -2,7 +2,6 @@ import { expect, test, type Browser } from "@playwright/test"
 
 import { newParticipant, recordPayment, register, setUpEvent } from "./support/api"
 import { closeDb, createMagicLink, decideTerms } from "./support/db"
-import { definition } from "./support/ui"
 
 // The participant's own view after a magic link (S2-13, S2-14), showing what
 // the organizer recorded. The link is created in the database: no e-mail is
@@ -39,13 +38,11 @@ test("the participant sees the payment the organizer recorded", async ({ browser
   await page.getByRole("link", { name: `Detail přihlášky ${event.name}` }).click()
 
   await expect(page.getByRole("heading", { name: event.name, level: 1 })).toBeVisible()
-  await expect(page.getByRole("listitem").filter({ hasText: "400 Kč" })).toBeVisible()
-  await expect(definition(page, "Zbývá zaplatit")).toHaveText("600 Kč")
-  // The short status under the header repeats the amount and leads to the payment details.
-  const status = page.getByRole("region", { name: "Stav platby" })
-  await expect(status).toContainText("Zbývá zaplatit")
-  await expect(status).toContainText("600 Kč")
-  await expect(status.getByRole("link", { name: "Platební údaje" })).toBeVisible()
+  await page.getByRole("tab", { name: "Platby" }).click()
+  const payment = page.getByRole("tabpanel", { name: "Platby" })
+  await expect(payment).toContainText("Zaplaceno 400 Kč z 1 000 Kč za potvrzené termíny.")
+  await expect(payment.getByText(/^600\s*Kč$/)).toBeVisible()
+  await expect(payment.getByRole("link", { name: "Otevřít platbu" })).toBeVisible()
 })
 
 test("a link works only once", async ({ browser, page }) => {

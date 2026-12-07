@@ -86,6 +86,14 @@ export function DataDisplaySection() {
             Sdílená sekce zachovává obsah při sbalení a animuje změnu výšky.
           </p>
         </CollapsibleSection>
+        <CollapsibleSection
+          headingId="design-system-inline-count"
+          title="K vyřízení"
+          badgePlacement="title"
+          badge={<Badge variant="warning">5</Badge>}
+        >
+          <p className="text-sm">Počet zůstává u názvu i při sbalení.</p>
+        </CollapsibleSection>
       </ShowcaseSection>
 
       <ShowcaseSection
@@ -103,6 +111,12 @@ export function DataDisplaySection() {
           <Badge variant="warning">Náhradník</Badge>
           <Badge variant="destructive-subtle">Chyba</Badge>
         </div>
+        <ShowcaseItem label="Stavy akce">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="secondary">Přihlašování otevřeno</Badge>
+            <Badge variant="secondary">V katalogu</Badge>
+          </div>
+        </ShowcaseItem>
       </ShowcaseSection>
 
       <ShowcaseSection
@@ -222,12 +236,20 @@ export function DataDisplaySection() {
           <TableBody>
             {APPLICATIONS.map((application) => (
               <TableRow key={application.id}>
-                <TableCell className="font-mono">{application.id}</TableCell>
-                <TableCell className="max-w-56 truncate font-medium">{application.name}</TableCell>
+                <TableCell>
+                  <span className="font-mono">{application.id}</span>
+                </TableCell>
+                <TableCell>
+                  <span className="inline-block max-w-56 truncate align-middle font-medium">
+                    {application.name}
+                  </span>
+                </TableCell>
                 <TableCell>{application.term}</TableCell>
                 <TableCell>{application.status}</TableCell>
                 <TableCell>{application.payment}</TableCell>
-                <TableCell className="text-right font-mono">{application.amount}</TableCell>
+                <TableCell>
+                  <span className="block text-right font-mono">{application.amount}</span>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -306,13 +328,28 @@ export function DataDisplaySection() {
             <CardTitle>Letní tábor 2027</CardTitle>
             <CardDescription>5.–19. 7. 2027 · Chata Javor</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <p>Obsazeno 32 z 40 lůžek, 3 náhradníci.</p>
+          <CardContent>
+            <div className="space-y-2 text-sm">
+              <p>Obsazeno 32 z 40 lůžek, 3 náhradníci.</p>
+            </div>
           </CardContent>
-          <CardFooter className="gap-2">
-            <Button>Přihlášky</Button>
-            <Button variant="outline">Upravit</Button>
+          <CardFooter>
+            <div className="flex gap-2">
+              <Button>Přihlášky</Button>
+              <Button variant="outline">Upravit</Button>
+            </div>
           </CardFooter>
+        </Card>
+        <Card
+          padding="compact"
+          className="max-w-sm"
+        >
+          <CardHeader>
+            <CardTitle>Kompaktní karta</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm">Menší odsazení pro stručné souhrny.</p>
+          </CardContent>
         </Card>
       </ShowcaseSection>
     </>

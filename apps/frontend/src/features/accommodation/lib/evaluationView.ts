@@ -145,7 +145,7 @@ export function toConflict(
 
 const runSummary = (run: RunListItem): string | undefined =>
   run.summary
-    ? `Vhodní ${run.summary.suitable} · neubytovatelní ${run.summary.unsuitable} · ruční určení ${run.summary.manual}`
+    ? `Navržení k přijetí ${run.summary.suitable} · neubytovatelní ${run.summary.unsuitable} · ruční určení ${run.summary.manual}`
     : undefined
 
 export const toHistoryRun = (run: RunListItem, termLabel: string): HistoryRun => ({

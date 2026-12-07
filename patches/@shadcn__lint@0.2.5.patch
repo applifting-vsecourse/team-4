@@ -1,0 +1,40 @@
+diff --git a/dist/index.js b/dist/index.js
+index 29ca94cb8d8abaf5c3d5d559f65b795469f734ce..0fc9c053a3ef929ed1c88acdbd6b6eb3a3dec5b5 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1064,6 +1064,25 @@ function styleClassesOf(source) {
+ 	for (const match of source.matchAll(STYLE_RE)) for (const name of parseClassSelectors(match[1])) out.add(name);
+ 	return out;
+ }
++function importedCssClassesOf(context, filename) {
++	const out = /* @__PURE__ */ new Set();
++	const body = context.sourceCode?.ast?.body ?? [];
++	const project = projectFor(filename);
++	for (const node of body) {
++		if (node.type !== "ImportDeclaration" || typeof node.source?.value !== "string") continue;
++		const specifier = node.source.value;
++		let cssFile = null;
++		if (specifier.startsWith(".")) cssFile = path.resolve(path.dirname(filename), specifier);
++		else if (specifier.startsWith("@/")) cssFile = resolveFile(specifier, path.dirname(filename), project.root, [".css"]);
++		if (!cssFile || path.extname(cssFile).toLowerCase() !== ".css") continue;
++		const relative = path.relative(project.root, cssFile);
++		if (relative.startsWith("..") || path.isAbsolute(relative) || !isFile(cssFile)) continue;
++		try {
++			for (const name of parseClassSelectors(readFileSync(cssFile, "utf-8"))) out.add(name);
++		} catch {}
++	}
++	return out;
++}
+ function scriptOf(source) {
+ 	let out = "";
+ 	let last = 0;
+@@ -5483,7 +5502,8 @@ const noUnknownClasses = {
+ 		}
+ 		const { groupOf } = projectClassifierFor(filename);
+ 		const known = knownClassesFor(filename);
+-		const ownClasses = isSfc(filename) ? styleClassesOf(context.sourceCode?.text ?? "") : /* @__PURE__ */ new Set();
++		const ownClasses = new Set(isSfc(filename) ? styleClassesOf(context.sourceCode?.text ?? "") : []);
++		for (const name of importedCssClassesOf(context, filename)) ownClasses.add(name);
+ 		const themeFile = themeFileFor(filename);
+ 		const file = themeFile ? displayPath(themeFile, context) : "your theme CSS";
+ 		const entry = tailwindEntryFor(filename);

@@ -114,8 +114,6 @@ const failWith = (status: number) => ({
   json: () => Promise.reject(new FakeHTTPError({ status }, { statusCode: status })),
 })
 
-const plain = (text: string | null | undefined) => text?.replace(/\u00a0/g, " ")
-
 function renderList() {
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -142,13 +140,17 @@ describe("ParticipantRegistrationList", () => {
     const terms = within(mixed).getAllByRole("listitem")
     expect(within(terms[0]!).getByText("Potvrzeno")).toBeInTheDocument()
     expect(within(terms[1]!).getByText("Náhradník")).toBeInTheDocument()
-    const value = (label: string) =>
-      plain(within(mixed).getByText(label, { selector: "dt" }).nextElementSibling?.textContent)
-    expect(within(mixed).queryByText("Cena celkem")).not.toBeInTheDocument()
-    expect(value("Cena potvrzených termínů")).toBe("4 500 Kč")
-    expect(value("Zaplaceno")).toBe("0 Kč")
-    expect(value("Zbývá zaplatit")).toBe("4 500 Kč")
-    expect(value("Datum připomenutí platby")).toBe("28. 6. 2027")
+    const remainingAmount = within(mixed).getByText("Zbývá zaplatit").parentElement!
+    expect(remainingAmount).toHaveTextContent(/Zbývá zaplatit\s*4\s500\sKč/)
+    expect(
+      within(mixed).getByText(
+        (_, element) => element?.tagName === "P" && element.textContent?.includes("Zaplaceno"),
+      ),
+    ).toHaveTextContent(/Zaplaceno\s+0\sKč z 4\s500\sKč za potvrzené termíny/)
+    expect(within(mixed).queryByText("Datum připomenutí platby")).not.toBeInTheDocument()
+    expect(within(mixed).getByRole("link", { name: /Detail přihlášky/ })).toHaveTextContent(
+      "Detail přihlášky",
+    )
     expect(within(mixed).getByRole("link", { name: /Detail přihlášky/ })).toHaveAttribute(
       "href",
       `/my-registrations/${MIXED.id}`,

@@ -31,6 +31,12 @@ const evaluationUrl = (event: OpenEvent) =>
 const orderRow = (page: Page, name: string) =>
   page.getByRole("tabpanel").getByRole("row").filter({ hasText: name }).first()
 
+const startEvaluation = (page: Page) =>
+  page
+    .getByRole("button", { name: /^(Vytvořit návrh|Přepočítat)$/ })
+    .first()
+    .click()
+
 async function setUp(page: Page) {
   const event = await setUpEvent(page.request, { terms, rooms })
   await setHardAttribute(page.request, event, "gender")
@@ -67,13 +73,18 @@ test("the manual mode evaluates a term only on request, with queues, reasons and
   ).not.toBeChecked()
 
   await page.goto(evaluationUrl(event))
-  await expect(page.getByText("Termín zatím nebyl vyhodnocen")).toBeVisible()
+  await expect(page.getByText("Návrh zatím není vytvořen")).toBeVisible()
   await expect(page.getByRole("alert")).toContainText(
-    "V ručním režimu vytvořte návrh tlačítkem Přepočítat",
+    "Návrh doporučí, koho přijmout podle kapacity a pravidel. Účast potvrdíte vy.",
   )
+  await expect(orderRow(page, "Tereza")).toContainText("Čeká na rozhodnutí")
+  await expect(page.getByRole("columnheader", { name: "Návrh" })).toHaveCount(0)
+  await expect(page.getByRole("columnheader", { name: "Navržení k přijetí" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Potvrdit navržené", exact: true })).toHaveCount(0)
 
-  await page.getByRole("button", { name: "Přepočítat" }).click()
+  await page.getByRole("button", { name: "Vytvořit návrh" }).click()
   await expect(page.getByText("Aktuální návrh", { exact: true })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole("columnheader", { name: "Navržení k přijetí" })).toBeVisible()
 
   // Two women fill the only room; the man has no free bed of his value, and
   // the undisclosed answer needs a manual determination.
@@ -110,7 +121,7 @@ test("the automatic mode makes a changed proposal stale and evaluates it again o
   const event = await setUp(page)
   await page.goto(evaluationUrl(event))
   await page.getByRole("tab", { name: "2. turnus" }).click()
-  await page.getByRole("button", { name: "Přepočítat" }).click()
+  await startEvaluation(page)
   await expect(page.getByText("Aktuální návrh", { exact: true })).toBeVisible({ timeout: 20_000 })
 
   await register(page.request, event.publicId, newParticipant("Eva"), [event.termIds[1]!], {
@@ -129,7 +140,7 @@ test("the organizer determines the accommodation from the order and the detail; 
 }) => {
   const event = await setUp(page)
   await page.goto(evaluationUrl(event))
-  await page.getByRole("button", { name: "Přepočítat" }).click()
+  await startEvaluation(page)
   await expect(orderRow(page, "Alex")).toContainText("Ruční určení", { timeout: 20_000 })
 
   // From the order: Alex counts as Muž for every term, the answer stays.
@@ -155,6 +166,7 @@ test("the organizer determines the accommodation from the order and the detail; 
   await expect(page.getByText("Ubytovat jako", { exact: true })).toBeVisible()
   await expect(page.getByText("Muž, všechny termíny", { exact: true })).toBeVisible()
   await expect(page.getByText("Ubytování je potřeba určit ručně")).toBeHidden()
+  await page.getByRole("tab", { name: "Historie" }).click()
   const history = page
     .getByText("Historie vyhodnocení")
     .locator("xpath=ancestor::*[@data-slot='card'][1]")
@@ -162,6 +174,7 @@ test("the organizer determines the accommodation from the order and the detail; 
   await expect(history).toContainText("Důvod: Domluva s rodiči")
 
   // Changed from the detail: a second record.
+  await page.getByRole("tab", { name: "Pobyt" }).click()
   await page.getByRole("button", { name: "Změnit určení" }).click()
   const change = page.getByRole("dialog", { name: "Změnit určení ubytování" })
   await change.getByRole("combobox").click()
@@ -169,15 +182,18 @@ test("the organizer determines the accommodation from the order and the detail; 
   await change.getByLabel("Důvod").fill("Oprava po hovoru")
   await change.getByRole("button", { name: "Uložit určení" }).click()
   await expect(page.getByText("Žena, všechny termíny", { exact: true })).toBeVisible()
+  await page.getByRole("tab", { name: "Historie" }).click()
   await expect(history.getByRole("listitem")).toHaveCount(2)
 
   // A corrected answer cancels it: the notice and "Určit ubytování" are back.
   await editAsOrganizer(page, async () => {
     await page.getByRole("radio", { name: "Jiná odpověď" }).check()
   })
+  await page.getByRole("tab", { name: "Historie" }).click()
+  await expect(history.getByRole("listitem")).toHaveCount(2)
+  await page.getByRole("tab", { name: "Pobyt" }).click()
   await expect(page.getByText("Ubytování je potřeba určit ručně")).toBeVisible()
   await expect(page.getByRole("button", { name: "Určit ubytování" })).toBeVisible()
-  await expect(history.getByRole("listitem")).toHaveCount(2)
   // The terms follow: the old place is not shown, the new evaluation needs a determination.
   const termsCard = page
     .locator('[data-slot="card"]')
@@ -197,7 +213,7 @@ test("switching the term and the queue keeps the scroll position and the URL res
   // Both terms evaluated, so both render the same kind of content.
   for (const term of ["2. turnus", "1. turnus"]) {
     await termTabs.getByRole("tab", { name: term }).click()
-    await page.getByRole("button", { name: "Přepočítat" }).click()
+    await startEvaluation(page)
     await expect(page.getByText("Aktuální návrh", { exact: true })).toBeVisible({ timeout: 20_000 })
   }
   const scrollY = () => page.evaluate(() => window.scrollY)
@@ -269,12 +285,12 @@ test("switching the term and the queue keeps the scroll position and the URL res
 test("the organizer confirms the proposal of a term, then decides one person", async ({ page }) => {
   const event = await setUp(page)
   await page.goto(evaluationUrl(event))
-  await page.getByRole("button", { name: "Přepočítat" }).click()
+  await startEvaluation(page)
   await expect(page.getByText("Aktuální návrh", { exact: true })).toBeVisible({ timeout: 20_000 })
 
   // Before: the term, the count and the people in the batch.
-  await page.getByRole("button", { name: "Potvrdit všechny vhodné (2)" }).click()
-  const dialog = page.getByRole("dialog", { name: "Potvrdit všechny vhodné" })
+  await page.getByRole("button", { name: "Potvrdit navržené (2)" }).click()
+  const dialog = page.getByRole("dialog", { name: "Potvrdit navržené" })
   await expect(dialog).toContainText("1. turnus")
   await expect(dialog.getByRole("listitem")).toHaveText([/Tereza/, /Jana/])
   await dialog.getByRole("button", { name: "Potvrdit 2 účasti" }).click()
@@ -307,5 +323,6 @@ test("the organizer confirms the proposal of a term, then decides one person", a
 
   // The history of the registration shows the decisions.
   await orderRow(page, "Petr").getByRole("link").click()
+  await page.getByRole("tab", { name: "Historie" }).click()
   await expect(page.getByText("Čeká na rozhodnutí organizátora → Náhradník")).toBeVisible()
 })

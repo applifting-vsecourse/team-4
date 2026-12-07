@@ -10,10 +10,7 @@ import { participantPlacementHandlers } from "@/features/accommodation/fixtures/
 import { participantHandlers } from "@/features/participant-access/fixtures/handlers"
 import { programmeHandlers } from "@/features/programme/fixtures/handlers"
 import { participantRegistrationDetailSchema } from "@/features/registrations/api/participantRegistrationSchemas"
-import {
-  roommateWishesInputSchema,
-  roommateWishesSchema,
-} from "@/features/registrations/api/roommateWishSchemas"
+import { roommateWishesSchema } from "@/features/registrations/api/roommateWishSchemas"
 import { registrationHandlers } from "@/features/registrations/fixtures/handlers"
 import { OWN_REGISTRATION } from "@/features/registrations/fixtures/participantRegistrations"
 import { NO_QUESTIONS } from "@/features/registrations/fixtures/questions"
@@ -23,8 +20,8 @@ import {
   STORED_WISHES,
 } from "@/features/registrations/fixtures/roommateWishes"
 
-// Moje přihlášky → Detail přihlášky → Spravovat přihlášku → Ubytování (S4-05).
-// Wishes are independently saved, including while another change is pending.
+// Moje přihlášky → Detail přihlášky → Upravit přihlášku → Ubytování (S4-05).
+// Wishes are drafted in the form and included in its final confirmation.
 
 const WISHES = `/participant/registrations/:registrationId/roommate-wishes`
 let wishRequests = 0
@@ -67,7 +64,7 @@ async function pick(dialog: Canvas, query: string, name: string) {
   const search = dialog.getByPlaceholderText("Hledat účastníka…")
   await userEvent.clear(search)
   await userEvent.type(search, query)
-  await userEvent.click(dialog.getByRole("option", { name }))
+  await userEvent.click(dialog.getByRole("checkbox", { name }))
 }
 
 /** The stored choice, read-only. */
@@ -147,7 +144,9 @@ export const NotConfirmed: Story = {
     )
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Ubytování", undefined, TIMEOUT)).toBeVisible()
+    await expect(
+      await canvas.findByRole("link", { name: "Ubytování a spolubydlící" }, TIMEOUT),
+    ).toBeVisible()
     await expect(
       await canvas.findByText(
         "Spolubydlící si můžete vybrat po potvrzení účasti.",
@@ -167,15 +166,26 @@ export const NotConfirmed: Story = {
 /** The management page with accommodation and its edit action. */
 export const Editing: Story = {
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Správa přihlášky")).toBeVisible()
+    await expect(await canvas.findByText("Upravit přihlášku")).toBeVisible()
     const dialog = await startEditing(canvas)
-    await waitFor(
-      () => expect(dialog.getByPlaceholderText("Hledat účastníka…")).toBeVisible(),
-      TIMEOUT,
-    )
-    await expect(dialog.getByRole("option", { name: "Adéla Horáková" })).toBeVisible()
+    const search = dialog.getByPlaceholderText("Hledat účastníka…")
+    await waitFor(() => expect(search).toBeVisible(), TIMEOUT)
+    const candidate = dialog.getByRole("checkbox", { name: "Adéla Horáková" })
+    await expect(candidate).toBeVisible()
+    await expect(candidate).not.toBeChecked()
+    await expect(dialog.getByRole("button", { name: "Odebrat Barbora Kučerová" })).toHaveFocus()
+    await userEvent.tab()
+    await expect(dialog.getByRole("button", { name: "Odebrat Kristýna Dvořáková" })).toHaveFocus()
+    await userEvent.tab()
+    await expect(search).toHaveFocus()
+    await userEvent.tab()
+    await expect(candidate).toHaveFocus()
+    await userEvent.keyboard(" ")
+    await expect(candidate).toBeChecked()
+    await userEvent.keyboard(" ")
+    await expect(candidate).not.toBeChecked()
     await expect(dialog.getByRole("button", { name: "Zrušit" })).toBeVisible()
-    await expect(dialog.getByRole("button", { name: "Uložit výběr" })).toBeVisible()
+    await expect(dialog.getByRole("button", { name: "Použít výběr" })).toBeVisible()
   },
 }
 
@@ -183,7 +193,7 @@ export const Editing: Story = {
 // hidden from the Storybook sidebar, which shows only the states.
 const FLOW = ["!dev"]
 
-/** Several people picked by searching, then saved at once. */
+/** Several people picked by searching, then included in the shared review. */
 export const ChooseSeveral: Story = {
   tags: FLOW,
   beforeEach: ({ msw }) => {
@@ -194,9 +204,9 @@ export const ChooseSeveral: Story = {
     const search = dialog.getByPlaceholderText("Hledat účastníka…")
     await userEvent.type(search, "Nov")
     await waitFor(() =>
-      expect(dialog.queryByRole("option", { name: "Adéla Horáková" })).not.toBeInTheDocument(),
+      expect(dialog.queryByRole("checkbox", { name: "Adéla Horáková" })).not.toBeInTheDocument(),
     )
-    await userEvent.click(dialog.getByRole("option", { name: "Eliška Novotná" }))
+    await userEvent.click(dialog.getByRole("checkbox", { name: "Eliška Novotná" }))
     await expect(dialog.getByRole("list", { name: "Vybraní spolubydlící" })).toHaveTextContent(
       "Eliška Novotná",
     )
@@ -204,13 +214,18 @@ export const ChooseSeveral: Story = {
     await expect(dialog.getByRole("list", { name: "Vybraní spolubydlící" })).toHaveTextContent(
       "Adéla Horáková",
     )
-    await userEvent.click(dialog.getByRole("button", { name: "Uložit výběr" }))
+    await userEvent.click(dialog.getByRole("button", { name: "Použít výběr" }))
     const stored = within(await storedList(canvas))
     await expect(stored.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Eliška Novotná",
       "Adéla Horáková",
     ])
-    await showsText("Přání na spolubydlící je uložené")
+    await userEvent.click(canvas.getByRole("button", { name: "Zkontrolovat změny" }))
+    const review = within(await screen.findByRole("dialog", { name: "Kontrola změn přihlášky" }))
+    const roommateRow = review.getByRole("row", { name: /Spolubydlící.*Eliška Novotná/ })
+    await waitFor(() => expect(roommateRow).toBeVisible())
+    await userEvent.click(review.getByRole("button", { name: "Zpět k úpravám" }))
+    await expect(within(await storedList(canvas)).getByText("Eliška Novotná")).toBeVisible()
   },
 }
 
@@ -222,9 +237,9 @@ export const Change: Story = {
     const search = dialog.getByPlaceholderText("Hledat účastníka…")
     await userEvent.type(search, "Marešová")
     await userEvent.click(dialog.getByRole("button", { name: "Odebrat Barbora Kučerová" }))
-    await expect(dialog.getByRole("option", { name: "Tereza Marešová" })).toBeVisible()
-    await userEvent.click(dialog.getByRole("option", { name: "Tereza Marešová" }))
-    await userEvent.click(dialog.getByRole("button", { name: "Uložit výběr" }))
+    await expect(dialog.getByRole("checkbox", { name: "Tereza Marešová" })).toBeVisible()
+    await userEvent.click(dialog.getByRole("checkbox", { name: "Tereza Marešová" }))
+    await userEvent.click(dialog.getByRole("button", { name: "Použít výběr" }))
     const stored = within(await storedList(canvas))
     await expect(stored.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Kristýna Dvořáková",
@@ -240,7 +255,7 @@ export const RemoveAll: Story = {
     const form = await startEditing(canvas)
     await userEvent.click(form.getByRole("button", { name: "Odebrat Barbora Kučerová" }))
     await userEvent.click(form.getByRole("button", { name: "Odebrat Kristýna Dvořáková" }))
-    await userEvent.click(form.getByRole("button", { name: "Uložit výběr" }))
+    await userEvent.click(form.getByRole("button", { name: "Použít výběr" }))
     await showsText("Zatím jste nikoho nevybrali")
   },
 }
@@ -251,7 +266,7 @@ export const NoCandidates: Story = {
     msw.use(...registrationHandlers.roommateWishes(NO_CANDIDATES))
   },
   play: async ({ canvas }) => {
-    await showsText("Zatím jste nikoho nevybrali")
+    await showsText("Na akci zatím nejsou další potvrzení účastníci.")
     await expect(canvas.queryByRole("button", { name: /Vybrat|Upravit/ })).not.toBeInTheDocument()
   },
 }
@@ -277,52 +292,51 @@ export const LoadFailed: Story = {
   },
 }
 
-export const Saving: Story = {
+export const ApplyingSelection: Story = {
   beforeEach: ({ msw }) => {
-    msw.use(...neverAnswer("put", WISHES))
-  },
-  play: async ({ canvas }) => {
-    const form = await startEditing(canvas)
-    await userEvent.click(form.getByRole("button", { name: "Uložit výběr" }))
-    await expect(await form.findByRole("button", { name: "Ukládám…" })).toBeDisabled()
-  },
-}
-
-/** A failed save keeps the selection in the dialog for a successful retry. */
-export const SaveFailed: Story = {
-  tags: FLOW,
-  beforeEach: ({ msw }) => {
-    let attempts = 0
+    wishRequests = 0
     msw.use(
-      http.put(apiUrl(WISHES), async ({ request }) => {
-        attempts += 1
-        if (attempts === 1) return apiError(500)
-        const { registrationIds } = roommateWishesInputSchema.parse(await request.json())
-        const byId = new Map(
-          STORED_WISHES.candidates.map((person) => [person.registrationId, person]),
-        )
-        return HttpResponse.json(
-          roommateWishesSchema.parse({
-            ...STORED_WISHES,
-            wishes: registrationIds
-              .map((id) => byId.get(id))
-              .filter((person) => person !== undefined),
-          }),
-        )
+      http.put(apiUrl(WISHES), () => {
+        wishRequests += 1
+        return HttpResponse.json(STORED_WISHES)
       }),
     )
   },
   play: async ({ canvas }) => {
     const form = await startEditing(canvas)
     await pick(form, "Pokorná", "Veronika Pokorná")
-    await userEvent.click(form.getByRole("button", { name: "Uložit výběr" }))
-    await showsText("Spolubydlící se nepodařilo uložit. Výběr zůstává, zkuste to prosím znovu.")
-    const selected = within(form.getByRole("list", { name: "Vybraní spolubydlící" }))
-    await expect(selected.getByText("Veronika Pokorná")).toBeVisible()
-    await expect(screen.getByRole("dialog", { name: "Výběr spolubydlících" })).toBeVisible()
-    await userEvent.click(form.getByRole("button", { name: "Uložit výběr" }))
+    await userEvent.click(form.getByRole("button", { name: "Použít výběr" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument(), TIMEOUT)
     await expect(within(await storedList(canvas)).getByText("Veronika Pokorná")).toBeVisible()
+    await expect(canvas.queryByText("Přání na spolubydlící je uložené.")).not.toBeInTheDocument()
+    await expect(wishRequests).toBe(0)
+  },
+}
+
+/** A failed final confirmation keeps the applied draft for a successful retry. */
+export const SaveFailed: Story = {
+  tags: FLOW,
+  beforeEach: ({ msw }) => {
+    let attempts = 0
+    msw.use(
+      http.post(apiUrl("/participant/registrations/:registrationId/changes"), () => {
+        attempts += 1
+        if (attempts === 1) return apiError(500)
+        return HttpResponse.json({ outcome: "roommates_applied" })
+      }),
+    )
+  },
+  play: async ({ canvas }) => {
+    const form = await startEditing(canvas)
+    await pick(form, "Pokorná", "Veronika Pokorná")
+    await userEvent.click(form.getByRole("button", { name: "Použít výběr" }))
+    await userEvent.click(canvas.getByRole("button", { name: "Zkontrolovat změny" }))
+    const review = within(await screen.findByRole("dialog", { name: "Kontrola změn přihlášky" }))
+    await userEvent.click(review.getByRole("button", { name: "Potvrdit změnu" }))
+    await showsText("Změnu se nepodařilo odeslat. Zkuste to prosím znovu.")
+    await expect(review.getByRole("row", { name: /Spolubydlící.*Veronika Pokorná/ })).toBeVisible()
+    await userEvent.click(review.getByRole("button", { name: "Potvrdit změnu" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument(), TIMEOUT)
   },
 }
 
@@ -343,8 +357,7 @@ export const CancelChanges: Story = {
 
 /**
  * Refused: someone picked stopped being confirmed meanwhile. The server's
- * reason shows, the candidates reload without that person, and the pick keeps
- * its name, marked as the one to remove.
+ * reason is shown and the form draft stays available for correction.
  */
 export const SaveRefused: Story = {
   beforeEach: ({ msw }) => {
@@ -360,7 +373,7 @@ export const SaveRefused: Story = {
           }),
         ),
       ),
-      http.put(apiUrl(WISHES), () => {
+      http.post(apiUrl("/participant/registrations/:registrationId/changes"), () => {
         isRefused = true
         return apiError(400, {
           code: "roommate_invalid",
@@ -372,19 +385,13 @@ export const SaveRefused: Story = {
   play: async ({ canvas }) => {
     const form = await startEditing(canvas)
     await pick(form, "Pokorná", "Veronika Pokorná")
-    await userEvent.click(form.getByRole("button", { name: "Uložit výběr" }))
-    await showsText(
-      "Vyberte potvrzené účastníky této akce. Seznam účastníků je aktualizovaný, upravte výběr.",
-    )
-    const selected = within(form.getByRole("list", { name: "Vybraní spolubydlící" }))
-    await expect(
-      selected.getByRole("button", { name: "Odebrat Veronika Pokorná" }),
-    ).toHaveTextContent("už není potvrzený účastník")
-    await expect(selected.getByText("Veronika Pokorná")).toBeVisible()
-    await waitFor(
-      () => expect(form.getByRole("button", { name: "Odebrat Veronika Pokorná" })).toBeVisible(),
-      TIMEOUT,
-    )
+    await userEvent.click(form.getByRole("button", { name: "Použít výběr" }))
+    await userEvent.click(canvas.getByRole("button", { name: "Zkontrolovat změny" }))
+    const review = within(await screen.findByRole("dialog", { name: "Kontrola změn přihlášky" }))
+    await userEvent.click(review.getByRole("button", { name: "Potvrdit změnu" }))
+    await showsText("Vyberte potvrzené účastníky této akce.")
+    await userEvent.click(review.getByRole("button", { name: "Zpět k úpravám" }))
+    await expect(within(await storedList(canvas)).getByText("Veronika Pokorná")).toBeVisible()
   },
 }
 
@@ -407,9 +414,6 @@ export const FullList: Story = {
       () => expect(form.getByText("Vybrat lze nejvýš 20 spolubydlících.")).toBeVisible(),
       TIMEOUT,
     )
-    await expect(form.getByRole("option", { name: "Účastník 21" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    )
+    await expect(form.getByRole("checkbox", { name: "Účastník 21" })).toBeDisabled()
   },
 }

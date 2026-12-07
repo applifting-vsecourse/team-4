@@ -49,7 +49,7 @@ function textLeft(element: HTMLElement) {
 /** Registrations of an event with filters (S2-11). */
 export const Registrations: StoryObj<typeof meta> = {
   play: async (context) => {
-    await showsHeading("Seznam přihlášek")(context)
+    await showsHeading("Přihlášky")(context)
     const { canvas } = context
     const paymentHeader = await canvas.findByRole("columnheader", { name: "Stav platby" })
     await expect(paymentHeader.closest("thead")).toHaveAttribute("data-variant", "muted")
@@ -155,7 +155,7 @@ export const AttendeeOnBothTerms: Story = {
   play: async ({ canvas }) => {
     const links = await canvas.findAllByRole("link", { name: /^Přihláška / })
     await expect(links).toHaveLength(2)
-    await expect(canvas.getAllByRole("columnheader", { name: /přihláška/ })).toHaveLength(2)
+    await expect(canvas.getAllByRole("rowheader", { name: /přihláška/ })).toHaveLength(2)
     await expect(canvas.getAllByText("2 500 Kč")).toHaveLength(2)
   },
   beforeEach: ({ msw }) => {
@@ -201,7 +201,7 @@ export const SwitchingFilter: Story = {
     )
   },
   play: async (context) => {
-    await showsHeading("Seznam přihlášek")(context)
+    await showsHeading("Přihlášky")(context)
     const { canvas } = context
     const [row] = await canvas.findAllByRole("row", { name: /Zaplaceno|Nevyžadována/ })
     const term = within(canvas.getByRole("radiogroup", { name: "Termín" }))
@@ -244,7 +244,7 @@ export const RefreshFailed: Story = {
     msw.use(...failsOnRefresh("get", LIST, makeRegistrationList()))
   },
   play: async (context) => {
-    await showsHeading("Seznam přihlášek")(context)
+    await showsHeading("Přihlášky")(context)
     await refresh(context.canvas)
     await showsText(/Zobrazené údaje jsou z posledního úspěšného načtení/)
   },

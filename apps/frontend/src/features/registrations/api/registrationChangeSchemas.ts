@@ -13,7 +13,14 @@ import {
 // Amounts and outcomes are worked out by the server; the client only shows them
 // and sends back what the participant confirmed.
 
-export const changeKindSchema = z.enum(["data", "move", "add_terms", "cancel_terms", "cancel_all"])
+export const changeKindSchema = z.enum([
+  "data",
+  "move",
+  "add_terms",
+  "cancel_terms",
+  "cancel_all",
+  "roommates",
+])
 
 export type ChangeKind = z.infer<typeof changeKindSchema>
 
@@ -51,6 +58,13 @@ export const healthChangeSchema = z.enum(["added", "changed", "cleared"])
 export type HealthChange = z.infer<typeof healthChangeSchema>
 
 export const changeSummarySchema = z.object({
+  roommates: z
+    .object({
+      original: z.array(z.object({ registrationId: z.string().uuid(), name: z.string() })),
+      proposed: z.array(z.object({ registrationId: z.string().uuid(), name: z.string() })),
+    })
+    .nullable()
+    .optional(),
   values: z.array(
     z.discriminatedUnion("field", [
       z.object({
@@ -137,10 +151,10 @@ export const registrationChangeListSchema = z.object({
   changes: z.array(registrationChangeSchema),
 })
 
-export const submittedChangeSchema = z.object({
-  outcome: z.enum(["applied", "requested"]),
-  change: registrationChangeSchema,
-})
+export const submittedChangeSchema = z.discriminatedUnion("outcome", [
+  z.object({ outcome: z.enum(["applied", "requested"]), change: registrationChangeSchema }),
+  z.object({ outcome: z.literal("roommates_applied") }),
+])
 
 /** What the participant proposes; a field left out stays as it is. */
 export type ChangeProposal = {
@@ -166,4 +180,8 @@ export type ChangeProposal = {
 export type SubmitChangeInput = ChangeProposal & {
   expectedVersion: number
   expectsApproval: boolean
+  /** Saved atomically with the participant's change, without organizer approval. */
+  roommateRegistrationIds?: string[]
+  /** Wishes loaded when the organizer opened the form, used for conflict detection. */
+  expectedRoommateRegistrationIds?: string[]
 }

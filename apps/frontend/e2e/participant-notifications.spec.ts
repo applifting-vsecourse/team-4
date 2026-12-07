@@ -54,8 +54,12 @@ test("a recorded payment is a notification the participant opens and hides", asy
 
   // Opening it lands on the received payments and marks it read.
   await main.getByRole("link", { name: "Nepřečteno: Přijatá platba" }).click()
-  await expect(page).toHaveURL(new RegExp(`/my-registrations/${registrationId}#prijate-platby$`))
+  await expect(page).toHaveURL(
+    new RegExp(`/my-registrations/${registrationId}\\?tab=payments#prijate-platby$`),
+  )
+  await expect(page.getByRole("tab", { name: "Platby" })).toHaveAttribute("data-state", "active")
   await expect(page.locator("#prijate-platby")).toBeInViewport()
+  await expect(page.locator("#prijate-platby")).toContainText("Přijaté platby")
 
   await page.goto("/my-notifications")
   await expect(main.getByRole("link", { name: "Přijatá platba", exact: true })).toBeVisible()
@@ -103,7 +107,7 @@ test("an approved change notification waits for its request before scrolling", a
   await expect(participant.getByRole("heading", { name: "Moje přihlášky", level: 1 })).toBeVisible()
   await participant.goto(`/my-registrations/${registrationId}`)
   await expect(participant.getByRole("heading", { name: event.name, level: 1 })).toBeVisible()
-  await participant.getByRole("link", { name: "Spravovat přihlášku" }).click()
+  await participant.getByRole("link", { name: "Upravit přihlášku" }).click()
   await participant.getByLabel("Telefon").fill("+420 731 987 654")
   await participant.getByRole("button", { name: "Zkontrolovat změny" }).click()
   await participant
@@ -121,7 +125,9 @@ test("an approved change notification waits for its request before scrolling", a
   )
   await organizerPage.getByRole("link", { name: "Přihláška Jana Nováková" }).click()
   await organizerPage.getByRole("button", { name: "Schválit" }).click()
-  await expect(organizerPage.getByText(/– schváleno$/)).toBeVisible()
+  await organizerPage.getByRole("tab", { name: "Historie" }).click()
+  const history = organizerPage.getByRole("tabpanel", { name: "Historie" })
+  await expect(history.getByText(/– schváleno$/)).toBeVisible()
 
   let isChangesLoaded = false
   await participant.route(
@@ -139,15 +145,16 @@ test("an approved change notification waits for its request before scrolling", a
   if (!href) throw new Error("Notification link has no destination")
   const targetId = new URL(href, "http://localhost").hash.slice(1)
   await notification.click()
-  await expect(participant).toHaveURL(new RegExp(`#${targetId}$`))
+  await expect(participant).toHaveURL(new RegExp(`\\?tab=history#${targetId}$`))
+  await expect(participant.getByRole("tab", { name: "Historie" })).toHaveAttribute(
+    "data-state",
+    "active",
+  )
   await expect.poll(() => isChangesLoaded).toBe(true)
   const target = participant.locator(`[id="${targetId}"]`)
   await expect(target).toBeVisible()
   await expect(target).toBeInViewport()
-  await expect(participant.locator("#zadosti-o-zmenu").locator("xpath=..")).toHaveAttribute(
-    "data-state",
-    "open",
-  )
+  await expect(target.getByRole("table").first()).toBeVisible()
 
   // The same hash also resolves after a direct reload with a fresh query cache.
   isChangesLoaded = false

@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { type Control } from "react-hook-form"
 
+import { RequiredMark } from "@/components/RequiredMark"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -8,7 +9,6 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/comp
 import { splitConditions } from "@/lib/conditions"
 
 import { type RegistrationFormValues } from "@/features/registrations/components/RegistrationForm"
-import { RequiredMark } from "@/features/registrations/components/RequiredMark"
 
 type ParticipationConditionsFieldProps = {
   control: Control<RegistrationFormValues>
@@ -48,9 +48,10 @@ export function ParticipationConditionsField({
           name="conditionsConfirmed"
           render={({ field }) => (
             <FormItem>
-              <div className="flex items-center gap-3">
+              <div className="flex items-start gap-3">
                 <FormControl>
                   <Checkbox
+                    className="mt-1"
                     aria-required="true"
                     checked={field.value}
                     onCheckedChange={(checked) => field.onChange(checked === true)}
@@ -59,16 +60,19 @@ export function ParticipationConditionsField({
                 <FormLabel className="min-w-0 flex-1 break-words">
                   <span>
                     Potvrzuji, že jsem si přečetl/a{" "}
-                    <CollapsibleTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="link"
-                        size="inline"
-                      >
-                        podmínky účasti
-                      </Button>
-                    </CollapsibleTrigger>
-                    . <RequiredMark />
+                    <span className="whitespace-nowrap">
+                      <CollapsibleTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="link"
+                          size="inline"
+                        >
+                          podmínky účasti
+                        </Button>
+                      </CollapsibleTrigger>
+                      .{"\u00a0"}
+                      <RequiredMark />
+                    </span>
                   </span>
                 </FormLabel>
               </div>
