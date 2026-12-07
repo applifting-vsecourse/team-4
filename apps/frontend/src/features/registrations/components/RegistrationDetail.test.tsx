@@ -93,20 +93,21 @@ function valueOf(label: string) {
 }
 
 describe("RegistrationDetail", () => {
-  it("shows contacts and each term with its dates, price and own status", () => {
+  it("shows contacts and each term with its dates, price and own status", async () => {
     renderDetail(MIXED)
-    expect(valueOf("E-mail")).toBe("eliska@example.test")
-    expect(valueOf("Telefon")).toBe("+420601234567")
-
     const terms = screen.getByText("1. turnus").closest("ul")!
     const [first, second] = within(terms).getAllByRole("listitem")
     expect(first).toHaveTextContent("1. 7. – 7. 7. 2027 · 7 900 Kč")
     expect(first).toHaveTextContent("Potvrzeno")
     expect(second).toHaveTextContent("Náhradník")
+    await userEvent.click(screen.getByRole("tab", { name: "Údaje přihlášky" }))
+    expect(valueOf("E-mail")).toBe("eliska@example.test")
+    expect(valueOf("Telefon")).toBe("+420601234567")
   })
 
-  it("summarises the amount due, the paid amount and the balance once", () => {
+  it("summarises the amount due, the paid amount and the balance once", async () => {
     renderDetail(MIXED)
+    await userEvent.click(screen.getByRole("tab", { name: "Platby" }))
     expect(valueOf("Celkem k úhradě")).toBe("7 900 Kč")
     expect(valueOf("Zaplaceno")).toBe("1 900 Kč")
     expect(valueOf("Zbývá zaplatit")).toBe("6 000 Kč")
@@ -119,6 +120,7 @@ describe("RegistrationDetail", () => {
 
   it("lists received payments newest first and sorts them by column", async () => {
     renderDetail(MIXED)
+    await userEvent.click(screen.getByRole("tab", { name: "Platby" }))
     const amounts = () =>
       screen
         .getAllByRole("row")
@@ -142,7 +144,7 @@ describe("RegistrationDetail", () => {
     expect(amounts()).toEqual(["14. 10. 20261 000 Kč", "12. 10. 2026900 Kč"])
   })
 
-  it("says settled or overpaid instead of a remaining amount", () => {
+  it("says settled or overpaid instead of a remaining amount", async () => {
     const { unmount } = render(
       <RegistrationDetail
         registration={{ ...MIXED, paidMinor: 790_000, balanceMinor: 0, paymentState: "paid" }}
@@ -152,14 +154,16 @@ describe("RegistrationDetail", () => {
         onRefresh={vi.fn()}
       />,
     )
+    await userEvent.click(screen.getByRole("tab", { name: "Platby" }))
     expect(valueOf("Zbývá zaplatit")).toBe("0 Kč")
     unmount()
 
     renderDetail({ ...MIXED, paidMinor: 800_000, balanceMinor: -10_000, paymentState: "overpaid" })
+    await userEvent.click(screen.getByRole("tab", { name: "Platby" }))
     expect(valueOf("Přeplatek")).toBe("100 Kč")
   })
 
-  it("has no amounts, reminder date or VS without an obligation", () => {
+  it("has no amounts, reminder date or VS without an obligation", async () => {
     renderDetail({
       ...MIXED,
       terms: [{ ...MIXED.terms[1]! }],
@@ -172,6 +176,7 @@ describe("RegistrationDetail", () => {
       variableSymbol: null,
       payments: [],
     })
+    await userEvent.click(screen.getByRole("tab", { name: "Platby" }))
     expect(screen.getByText("Nevyžadována")).toBeInTheDocument()
     expect(screen.queryByText("Celkem k úhradě")).not.toBeInTheDocument()
     expect(screen.queryByText("Zbývá zaplatit")).not.toBeInTheDocument()
@@ -191,6 +196,7 @@ describe("RegistrationDetail", () => {
     const { onRefresh } = renderDetail(MIXED, { hasRefreshFailed: true })
     expect(screen.getByText("Data se nepodařilo načíst")).toBeInTheDocument()
     expect(screen.queryByText(/aktualizováno/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole("tab", { name: "Platby" }))
     expect(valueOf("Zbývá zaplatit")).toBe("6 000 Kč")
     await userEvent.click(screen.getByRole("button", { name: "Zkusit znovu" }))
     expect(onRefresh).toHaveBeenCalledTimes(1)
@@ -201,20 +207,27 @@ describe("RegistrationDetail", () => {
     expect(screen.getByRole("button", { name: "Aktualizuji…" })).toBeDisabled()
   })
 
-  it("puts the payment and the contact in the aside, the terms in the main column", () => {
+  it("separates stay, contact and history while preserving payment actions", async () => {
     renderDetail(MIXED)
-    expect(screen.queryByRole("tablist")).not.toBeInTheDocument()
-    const aside = within(screen.getByRole("complementary", { name: "Platba a kontakt" }))
-    expect(aside.getByText("6 000 Kč", { selector: ".text-h2" })).toBeInTheDocument()
-    expect(aside.getByRole("link", { name: "eliska@example.test" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "Pobyt" })).toHaveAttribute("aria-selected", "true")
+    await userEvent.click(screen.getByRole("tab", { name: "Platby" }))
+    const payment = within(screen.getByRole("region", { name: "Platby" }))
+    expect(payment.getByText("6 000 Kč", { selector: ".text-h2" })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("tab", { name: "Údaje přihlášky" }))
+    expect(screen.getByRole("tab", { name: "Údaje přihlášky" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    const contact = within(screen.getByRole("region", { name: "Kontakt" }))
+    expect(contact.getByRole("link", { name: "eliska@example.test" })).toHaveAttribute(
       "href",
       "mailto:eliska@example.test",
     )
-    expect(aside.getByRole("link", { name: "+420601234567" })).toHaveAttribute(
+    expect(contact.getByRole("link", { name: "+420601234567" })).toHaveAttribute(
       "href",
       "tel:+420601234567",
     )
-    expect(aside.queryByText("Termíny")).not.toBeInTheDocument()
-    expect(screen.getByText("Termíny")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("tab", { name: "Historie" }))
+    expect(screen.getByRole("tab", { name: "Historie" })).toHaveAttribute("aria-selected", "true")
   })
 })

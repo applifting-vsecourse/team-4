@@ -4,9 +4,8 @@ import { newParticipant, register, setUpEvent, type TermSpec } from "./support/a
 import { closeDb } from "./support/db"
 import { definition } from "./support/ui"
 
-// The organizer's registration detail on one page (S5-T03-2): the payment and
-// the contact in the aside, a link to the payments lands on them, and a
-// recorded payment updates the remaining amount in place.
+// Organizer detail: payment links open the stay tab, contact has its own
+// details tab, and recording a payment updates the balance in place.
 
 const terms: TermSpec[] = [
   { label: "Turnus", startDate: "2027-08-01", endDate: "2027-08-07", priceMinor: 100000 },
@@ -15,19 +14,32 @@ const rooms = [{ label: "Chatka", baseBeds: 2, terms: [0] }]
 
 test.afterAll(closeDb)
 
-test("one page with the payment aside; a payment updates it", async ({ page }) => {
+test("tabbed detail preserves deep links, navigation and payment recording", async ({ page }) => {
   const event = await setUpEvent(page.request, { terms, rooms })
   const jana = newParticipant("Jana")
   const registration = await register(page.request, event.publicId, jana, event.termIds)
   const detail = `/organizations/${event.organizationId}/events/${event.eventId}/registrations/${registration.id}`
 
   await page.goto(`${detail}#platby`)
-  await expect(page.getByRole("tab")).toHaveCount(0)
-  const aside = page.getByRole("complementary", { name: "Platba a kontakt" })
-  await expect(aside.getByRole("link", { name: jana.email })).toHaveAttribute(
+  await expect(page.getByRole("tab", { name: "Platby" })).toHaveAttribute("aria-selected", "true")
+  await page.getByRole("tab", { name: "Údaje přihlášky" }).click()
+  await expect(page).toHaveURL(/\?tab=details$/)
+  const contact = page.getByRole("region", { name: "Kontakt" })
+  await expect(contact.getByRole("link", { name: jana.email })).toHaveAttribute(
     "href",
     `mailto:${jana.email}`,
   )
+  await page.reload()
+  await expect(page.getByRole("tab", { name: "Údaje přihlášky" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  )
+  await page.getByRole("tab", { name: "Historie" }).click()
+  await page.goBack()
+  await expect(contact).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole("tab", { name: "Platby" })).toHaveAttribute("aria-selected", "true")
+  const aside = page.getByRole("region", { name: "Platby" })
   await expect(page.locator("#platby")).toBeInViewport()
 
   await aside.getByRole("button", { name: "Zaznamenat platbu" }).click()

@@ -81,6 +81,7 @@ async function openOrganizerDetail(page: Page, event: OpenEvent) {
     .first()
     .click()
   await expect(page.getByRole("heading", { name: "Jana Nováková", level: 1 })).toBeVisible()
+  await openDetails(page)
 }
 
 test("the needs entered in the form reach the participant and the organizer, who corrects them", async ({
@@ -164,7 +165,7 @@ test("the participant changes the needs through the registration change", async 
   const own = needsCard(participant)
   await expect(definition(own, "Strava")).toHaveText("Bez omezení")
   // An emptied health field is "Neuvedeno", not a confirmation of no limits.
-  await expect(own.getByText("Neuvedeno")).toBeVisible()
+  await expect(definition(own, "Zdravotní omezení")).toHaveText("Neuvedeno")
   await participant.getByRole("tab", { name: "Historie" }).click()
   await expect(participant.getByRole("cell", { name: "Smazáno" })).toBeVisible()
   await expect(participant.getByText(HEALTH)).toHaveCount(0)

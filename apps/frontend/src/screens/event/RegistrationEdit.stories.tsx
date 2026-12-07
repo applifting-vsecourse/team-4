@@ -70,11 +70,13 @@ export const RegistrationEdit: Story = {
       "+420",
     )
     await expect(canvas.getByRole("textbox", { name: "Jméno" })).toBeRequired()
-    await expect(canvas.getByText("Neměnný")).toBeVisible()
+    await expect(canvas.getByText("E-mail přihlášení")).toBeVisible()
+    await expect(canvas.getByText(makeRegistrationDetail().email)).toBeVisible()
+    await expect(canvas.queryByRole("textbox", { name: /E-mail/ })).not.toBeInTheDocument()
     await expect(canvas.getByRole("checkbox", { name: /Turnus 1/ })).toBeChecked()
     await expect(canvas.getByRole("checkbox", { name: /Turnus 3/ })).not.toBeChecked()
     await expect(canvas.getByText("Pohlaví pro ubytování")).toBeVisible()
-    await expect(canvas.getByRole("button", { name: "Zrušit" })).toBeVisible()
+    await expect(canvas.getByRole("button", { name: "Zpět bez uložení" })).toBeVisible()
   },
 }
 
@@ -133,6 +135,7 @@ export const PhoneFormatting: Story = {
 
 /** An added term waits for the evaluation from now; the participant is mailed. */
 export const ReviewAddTerm: Story = {
+  args: { url: eventUrl(`/registrations/${REGISTRATION_ID}/edit?tab=details`) },
   beforeEach: ({ msw }) => {
     msw.use(...registrationHandlers.managedChange(ADD_TERM_PREVIEW))
   },
@@ -317,5 +320,18 @@ export const MissingAnswerDataCorrection: Story = {
     await userEvent.type(firstName, "-Marie")
     await userEvent.click(canvas.getByRole("button", { name: "Zkontrolovat změny" }))
     await review()
+  },
+}
+
+/** Leaving the editor returns to the tab from which the organizer opened it. */
+export const CancelReturnsToDetails: Story = {
+  args: { url: eventUrl(`/registrations/${REGISTRATION_ID}/edit?tab=details`) },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Zpět bez uložení" }))
+    await expect(await canvas.findByRole("tab", { name: "Údaje přihlášky" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await expect(await canvas.findByRole("region", { name: "Kontakt" })).toBeVisible()
   },
 }

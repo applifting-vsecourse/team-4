@@ -1,5 +1,6 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
+import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
 import { PageHeader } from "@/components/PageHeader"
@@ -12,10 +13,14 @@ import { EventBreadcrumb } from "@/features/events/components/EventBreadcrumb"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { eventRegistrationQueryOptions } from "@/features/registrations/api/eventRegistrationQueryOptions"
 import { OrganizerRegistrationEdit } from "@/features/registrations/components/OrganizerRegistrationEdit"
+import { ORGANIZER_REGISTRATION_TABS } from "@/features/registrations/components/RegistrationDetail"
 
 export const Route = createFileRoute(
   "/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/$registrationId_/edit",
 )({
+  validateSearch: z.object({
+    tab: z.enum(ORGANIZER_REGISTRATION_TABS).optional().catch(undefined),
+  }),
   loader: ({ context, params }) =>
     Promise.all([
       context.queryClient.ensureQueryData(organizationQueryOptions(params.organizationId)),
@@ -30,6 +35,7 @@ export const Route = createFileRoute(
 function EditRegistrationPage() {
   const { organizationId, eventId, registrationId } = Route.useParams()
   const navigate = Route.useNavigate()
+  const { tab } = Route.useSearch()
   const queryClient = useQueryClient()
   const { data: registration } = useSuspenseQuery(
     eventRegistrationQueryOptions(organizationId, eventId, registrationId),
@@ -47,6 +53,7 @@ function EditRegistrationPage() {
               <Link
                 to={ROUTES.registration}
                 params={detail}
+                search={{ tab }}
               >
                 {name}
               </Link>
@@ -66,7 +73,7 @@ function EditRegistrationPage() {
           void queryClient.invalidateQueries({
             queryKey: evaluationKeys.event(organizationId, eventId),
           })
-          void navigate({ to: ROUTES.registration, params: detail })
+          void navigate({ to: ROUTES.registration, params: detail, search: { tab } })
         }}
       />
     </WorkspacePage>

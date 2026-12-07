@@ -36,7 +36,10 @@ import {
   RegistrationChangeDecision,
   RegistrationChangeHistory,
 } from "@/features/registrations/components/RegistrationChangeDecision"
-import { RegistrationDetail } from "@/features/registrations/components/RegistrationDetail"
+import {
+  ORGANIZER_REGISTRATION_TABS,
+  RegistrationDetail,
+} from "@/features/registrations/components/RegistrationDetail"
 import { RegistrationNeedsSummary } from "@/features/registrations/components/RegistrationNeedsSummary"
 
 // The organizer's view of one registration, not the participant's account.
@@ -45,6 +48,7 @@ export const Route = createFileRoute(
 )({
   // Opened from Vyhodnocení: the way back returns to the same term and queue.
   validateSearch: z.object({
+    tab: z.enum(ORGANIZER_REGISTRATION_TABS).optional().catch(undefined),
     fromTerm: z.string().uuid().optional().catch(undefined),
     fromQueue: z.string().max(100).optional().catch(undefined),
     // The term the terms point at.
@@ -63,7 +67,8 @@ export const Route = createFileRoute(
 
 function RegistrationPage() {
   const { organizationId, eventId, registrationId } = Route.useParams()
-  const { fromTerm, fromQueue, term } = Route.useSearch()
+  const { fromTerm, fromQueue, term, tab } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const queryClient = useQueryClient()
   const { data: event } = useSuspenseQuery(eventQueryOptions(organizationId, eventId))
   const registration = useSuspenseQuery(
@@ -72,8 +77,10 @@ function RegistrationPage() {
   const name = `${registration.data.firstName} ${registration.data.lastName}`
   const hash = useLocation({ select: (location) => location.hash })
 
+  const activeTab = tab ?? (hash === "strava" ? "details" : hash === "platby" ? "payments" : "stay")
+
   // The router's own hash scroll may run before the sections below the loaded
-  // data exist (a link to the diet or the payments): scroll again.
+  // data exist, so scroll again after the selected tab renders.
   useEffect(() => {
     if (!hash) return
     let firstFrame = 0
@@ -94,7 +101,7 @@ function RegistrationPage() {
       window.cancelAnimationFrame(firstFrame)
       window.cancelAnimationFrame(secondFrame)
     }
-  }, [hash])
+  }, [hash, activeTab])
 
   return (
     <WorkspacePage>
@@ -133,6 +140,7 @@ function RegistrationPage() {
               <Link
                 to={ROUTES.registrationEdit}
                 params={{ organizationId, eventId, registrationId }}
+                search={{ tab: activeTab }}
               >
                 <IconPencil aria-hidden />
                 Upravit přihlášku
@@ -143,6 +151,14 @@ function RegistrationPage() {
       />
       <RegistrationDetail
         registration={registration.data}
+        activeTab={activeTab}
+        onTabChange={(nextTab) => {
+          void navigate({
+            search: (previous) => ({ ...previous, tab: nextTab }),
+            hash: "",
+            resetScroll: false,
+          })
+        }}
         notice={
           <RegistrationChangeDecision
             organizationId={organizationId}
