@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
+import { InfoTooltip } from "@/components/InfoTooltip"
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { czechCountForm, OverviewCard, OverviewMetric } from "@/components/OverviewCard"
@@ -113,10 +114,15 @@ export function EventOverviewSummary({
     const registrations = query.data.registrations
     const summary = summarizeEvent(registrations, terms)
     const params = { organizationId, eventId }
-    const link = (label: string, to: string, search?: { payment: "owing" }) => (
+    const link = (
+      label: string,
+      to: string,
+      search?: { payment: "owing" },
+      variant: "secondary" | "link" = "secondary",
+    ) => (
       <Button
         asChild
-        variant="secondary"
+        variant={variant}
         size="sm"
       >
         <Link
@@ -164,17 +170,23 @@ export function EventOverviewSummary({
             summary.debtMinor > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {link("Zobrazit k doplacení", ROUTES.eventRegistrations, { payment: "owing" })}
-                {link("Platby a salda", ROUTES.eventPayments)}
+                {link("Platby a salda", ROUTES.eventPayments, undefined, "link")}
               </div>
             ) : (
               link("Zobrazit platby", ROUTES.eventPayments)
             )
           }
         >
-          <p className="text-muted-foreground">
-            K úhradě {formatCzk(summary.amountDueMinor)}, přijato celkem{" "}
-            {formatCzk(summary.paidMinor)} včetně zrušených přihlášek.
-          </p>
+          <div className="text-muted-foreground">
+            <p>K úhradě {formatCzk(summary.amountDueMinor)}</p>
+            <div className="flex flex-wrap items-center gap-1">
+              <p>Přijato celkem {formatCzk(summary.paidMinor)}</p>
+              <InfoTooltip
+                label="Co zahrnuje přijatá částka"
+                text="Přijatá částka zahrnuje i platby ke zrušeným přihláškám."
+              />
+            </div>
+          </div>
         </OverviewCard>
 
         {accommodationCard}

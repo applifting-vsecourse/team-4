@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { TooltipProvider } from "@/components/ui/tooltip"
+
 import {
   EventOverviewSummary,
   type OverviewTab,
@@ -40,18 +42,20 @@ function renderSummary({
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <EventOverviewSummary
-        organizationId="org"
-        eventId="event"
-        terms={TERMS}
-        placed={{ placed: 0, isLoading: false, hasFailed: false }}
-        tab={tab}
-        onTabChange={onTabChange}
-        tips={<p>Obsah tipů</p>}
-        accommodationCard={null}
-        programmeCard={null}
-        mealsCard={null}
-      />
+      <TooltipProvider>
+        <EventOverviewSummary
+          organizationId="org"
+          eventId="event"
+          terms={TERMS}
+          placed={{ placed: 0, isLoading: false, hasFailed: false }}
+          tab={tab}
+          onTabChange={onTabChange}
+          tips={<p>Obsah tipů</p>}
+          accommodationCard={null}
+          programmeCard={null}
+          mealsCard={null}
+        />
+      </TooltipProvider>
     </QueryClientProvider>,
   )
 }
@@ -142,8 +146,11 @@ describe("EventOverviewSummary", () => {
     })
     renderSummary()
     expect(await screen.findByText("zbývá doplatit")).toBeInTheDocument()
-    expect(
-      await screen.findByText("K úhradě 9 000 Kč, přijato celkem 4 500 Kč", { exact: false }),
-    ).toBeInTheDocument()
+    expect(await screen.findByText("K úhradě 9 000 Kč")).toBeInTheDocument()
+    expect(screen.getByText("Přijato celkem 4 500 Kč")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Co zahrnuje přijatá částka" }))
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Přijatá částka zahrnuje i platby ke zrušeným přihláškám.",
+    )
   })
 })

@@ -1,6 +1,6 @@
 import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
 import { http, HttpResponse } from "msw"
-import { expect, waitFor, within } from "storybook/test"
+import { expect, screen, waitFor, within } from "storybook/test"
 
 import { env } from "@/config/env"
 import { failOn, neverAnswer } from "@/screens/msw"
@@ -110,7 +110,14 @@ export const OverviewCharts: StoryObj<typeof meta> = {
       )
     }
     await expect(await cards.findByText(/přihlášených osob/)).toBeVisible()
-    await expect(await cards.findByText(/termíny bez programu/)).toBeVisible()
+    const programme = within(
+      cards
+        .getByText("Program", { selector: '[data-slot="card-title"]' })
+        .closest<HTMLElement>('[data-slot="card"]')!,
+    )
+    await expect(programme.getByText("0", { exact: true })).toBeVisible()
+    await expect(programme.getByText("bodů programu")).toBeVisible()
+    await expect(programme.getByText("Termíny s programem: 0 z 2.")).toBeVisible()
     await expect(await cards.findByText("potvrzené účasti bez pokoje")).toBeVisible()
     await expect(await cards.findByText(/Termín Turnus 1/)).toBeVisible()
     await expect(
@@ -615,6 +622,9 @@ export const OverviewAt1440Dark: StoryObj<typeof meta> = {
     const cards = sectionCardTitles(summary).map((title) =>
       title.closest<HTMLElement>("[data-slot=card]")!,
     )
+    for (const card of cards) {
+      await expect(card.getBoundingClientRect().height).toBeLessThan(window.innerHeight / 2)
+    }
     for (const row of [cards.slice(0, 3), cards.slice(3)]) {
       for (const measure of [
         (card: HTMLElement) => card.getBoundingClientRect().height,
@@ -794,11 +804,11 @@ export const OverviewTotals: StoryObj<typeof meta> = {
       ),
     )
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const summary = within(await canvas.findByRole("tabpanel", { name: "Souhrn" }))
     const spaces = (text: string) => text.replace(/\s/g, " ")
     await expect(
-      await summary.findByText(/přijato celkem 3 000 Kč/, { normalizer: spaces }),
+      await summary.findByText(/Přijato celkem 3 000 Kč/, { normalizer: spaces }),
     ).toBeVisible()
     const card = (title: string) =>
       within(
@@ -812,17 +822,75 @@ export const OverviewTotals: StoryObj<typeof meta> = {
       `${eventUrl()}/payments`,
     )
 
-    const terms = await card("Ubytování").findByRole("list", { name: "Ubytování po termínech" })
-    await expect(card("Ubytování").getByText("12")).toBeVisible()
-    const rows = within(terms).getAllByRole("listitem")
-    const values = (row: HTMLElement) =>
-      within(row)
-        .getAllByRole("definition")
-        .map((value) => value.textContent)
-    // Beds with extra beds, confirmed, with a room, without one.
-    await expect(rows[0]).toHaveTextContent("Turnus 1")
-    await expect(values(rows[0]!)).toEqual(["15", "10", "8", "2"])
-    await expect(rows[1]).toHaveTextContent("Turnus 2")
-    await expect(values(rows[1]!)).toEqual(["15", "10", "0", "10"])
+    await expect(await card("Ubytování").findByText("12")).toBeVisible()
+    await expect(
+      card("Ubytování").queryByRole("list", { name: "Ubytování po termínech" }),
+    ).not.toBeInTheDocument()
+    await expect(
+      card("Ubytování").getByRole("link", { name: "Zobrazit ubytování" }),
+    ).toHaveAttribute("href", `${eventUrl()}/rooms`)
+    await expect(card("Platby").getByRole("link", { name: "Platby a salda" })).toHaveAttribute(
+      "data-variant",
+      "link",
+    )
+    await userEvent.click(
+      card("Platby").getByRole("button", { name: "Co zahrnuje přijatá částka" }),
+    )
+    await expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Přijatá částka zahrnuje i platby ke zrušeným přihláškám.",
+    )
+    await userEvent.keyboard("{Escape}")
+  },
+}
+
+/** The overview uses programme counts already included in the event response. */
+export const ProgrammeCounts: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...eventHandlers.detail(
+        eventDetailSchema.parse({
+          ...OPEN_EVENT,
+          terms: OPEN_EVENT.terms.map((term, index) => ({
+            ...term,
+            programmeItemCount: index === 0 ? 3 : 5,
+          })),
+        }),
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    const title = await canvas.findByText("Program", { selector: '[data-slot="card-title"]' })
+    const programme = within(title.closest<HTMLElement>('[data-slot="card"]')!)
+    await expect(await programme.findByText("8", { exact: true })).toBeVisible()
+    await expect(programme.getByText("bodů programu")).toBeVisible()
+    await expect(programme.getByText("Termíny s programem: 2 z 2.")).toBeVisible()
+    await expect(programme.queryByText(/připraven|zveřejněn/i)).not.toBeInTheDocument()
+    await expect(programme.getByRole("link", { name: "Zobrazit program" })).toHaveAttribute(
+      "href",
+      `${eventUrl()}/programme`,
+    )
+  },
+}
+
+export const ProgrammePartiallyFilled: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...eventHandlers.detail(
+        eventDetailSchema.parse({
+          ...OPEN_EVENT,
+          terms: OPEN_EVENT.terms.map((term, index) => ({
+            ...term,
+            programmeItemCount: index === 0 ? 1 : 0,
+          })),
+        }),
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    const title = await canvas.findByText("Program", { selector: '[data-slot="card-title"]' })
+    const programme = within(title.closest<HTMLElement>('[data-slot="card"]')!)
+    await expect(await programme.findByText("1", { exact: true })).toBeVisible()
+    await expect(programme.getByText("bod programu")).toBeVisible()
+    await expect(programme.getByText("Termíny s programem: 1 z 2.")).toBeVisible()
   },
 }

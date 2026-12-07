@@ -13,8 +13,7 @@ type AccommodationOverviewCardProps = {
   terms: { id: string; label: string }[]
 }
 
-// How many confirmed participants still have no room, then each term's beds and
-// saved rooms, so the figures match Ubytování after a refresh.
+// Confirmed participations without a room, summed across the event terms.
 export function AccommodationOverviewCard({
   organizationId,
   eventId,
@@ -62,36 +61,6 @@ export function AccommodationOverviewCard({
       ) : (
         <p className="text-muted-foreground">Součet za všechny termíny akce.</p>
       )}
-      {placements.terms && placements.terms.length > 0 ? (
-        <ul
-          aria-label="Ubytování po termínech"
-          className="space-y-2"
-        >
-          {placements.terms.map((use) => (
-            <li key={use.termId}>
-              <p className="font-medium">{terms.find((term) => term.id === use.termId)?.label}</p>
-              <dl className="text-muted-foreground">
-                <div className="flex justify-between gap-2">
-                  <dt>Lůžka vč. přistýlek</dt>
-                  <dd>{use.beds}</dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt>Potvrzení</dt>
-                  <dd>{use.confirmed}</dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt>S pokojem</dt>
-                  <dd>{use.placed}</dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt>Bez pokoje</dt>
-                  <dd>{use.unplaced}</dd>
-                </div>
-              </dl>
-            </li>
-          ))}
-        </ul>
-      ) : null}
     </OverviewCard>
   )
 }

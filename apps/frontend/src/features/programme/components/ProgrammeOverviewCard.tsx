@@ -10,35 +10,28 @@ type ProgrammeOverviewCardProps = {
   terms: { programmeItemCount: number }[]
 }
 
-// The terms that have nothing planned yet.
+// Přehled → Program: item counts come from the event response and cover every term.
 export function ProgrammeOverviewCard({
   organizationId,
   eventId,
   terms,
 }: ProgrammeOverviewCardProps) {
-  const empty = terms.filter((term) => term.programmeItemCount === 0).length
-  const headline =
-    terms.length === 0 ? (
-      <span className="text-base leading-6 font-semibold">Akce zatím nemá žádný termín</span>
-    ) : empty === 0 ? (
-      <span className="text-base leading-6 font-semibold">
-        Program připraven pro všechny termíny
-      </span>
-    ) : (
-      <OverviewMetric
-        value={empty}
-        label={czechCountForm(empty, {
-          one: "termín bez programu",
-          few: "termíny bez programu",
-          other: "termínů bez programu",
-        })}
-      />
-    )
+  const itemCount = terms.reduce((total, term) => total + term.programmeItemCount, 0)
+  const termsWithProgramme = terms.filter((term) => term.programmeItemCount > 0).length
 
   return (
     <OverviewCard
       title="Program"
-      headline={headline}
+      headline={
+        <OverviewMetric
+          value={itemCount}
+          label={czechCountForm(itemCount, {
+            one: "bod programu",
+            few: "body programu",
+            other: "bodů programu",
+          })}
+        />
+      }
       action={
         <Button
           asChild
@@ -53,6 +46,12 @@ export function ProgrammeOverviewCard({
           </Link>
         </Button>
       }
-    />
+    >
+      <p className="text-muted-foreground">
+        {terms.length === 0
+          ? "Akce zatím nemá žádný termín."
+          : `Termíny s programem: ${termsWithProgramme} z ${terms.length}.`}
+      </p>
+    </OverviewCard>
   )
 }
