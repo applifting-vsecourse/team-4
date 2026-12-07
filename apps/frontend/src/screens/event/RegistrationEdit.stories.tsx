@@ -3,7 +3,16 @@ import { http, HttpResponse } from "msw"
 import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 
 import { apiUrl, failOn, neverAnswer } from "@/screens/msw"
-import { eventUrl, organizerBackend, screenMeta, showsHeading } from "@/screens/screenMeta"
+import {
+  AT_1024,
+  AT_1440,
+  AT_1920,
+  eventUrl,
+  fitsTheWindow,
+  organizerBackend,
+  screenMeta,
+  showsHeading,
+} from "@/screens/screenMeta"
 import { showsText } from "@/screens/steps"
 
 import { registrationHandlers } from "@/features/registrations/fixtures/handlers"
@@ -82,6 +91,20 @@ export const RegistrationEdit: Story = {
   play: async (context) => {
     await showsHeading("Upravit přihlášku")(context)
     const { canvas } = context
+    const breadcrumb = within(canvas.getByRole("navigation", { name: "breadcrumb" }))
+    const listLink = breadcrumb.getByRole("link", { name: "Přihlášky" })
+    const participantLink = breadcrumb.getByRole("link", { name: NAME })
+    const currentPage = breadcrumb.getByText("Upravit přihlášku", {
+      selector: '[aria-current="page"]',
+    })
+    await expect(listLink).toHaveAttribute("href", eventUrl("/registrations"))
+    await expect(participantLink).toHaveAttribute(
+      "href",
+      eventUrl(`/registrations/${REGISTRATION_ID}`),
+    )
+    await expect(currentPage.tagName).toBe("SPAN")
+    await expect(currentPage.closest("a")).toBeNull()
+    await expect(canvas.getAllByText(NAME)).toHaveLength(1)
     await expect(await canvas.findByRole("textbox", { name: "Jméno" })).toHaveValue("Anna")
     // The shared phone control: the country apart, the number as the participant reads it.
     await expect(canvas.getByRole("textbox", { name: "Telefon" })).toHaveValue("601 234 567")
@@ -96,6 +119,176 @@ export const RegistrationEdit: Story = {
     await expect(canvas.getByRole("checkbox", { name: /Turnus 3/ })).not.toBeChecked()
     await expect(canvas.getByText("Pohlaví pro ubytování")).toBeVisible()
     await expect(canvas.getByRole("button", { name: "Zpět bez uložení" })).toBeVisible()
+  },
+}
+
+const LONG_PARTICIPANT_NAME =
+  "Alexandria Konstantinopoulou von Hohenberg de Vries s mimořádně dlouhým jménem"
+
+/** A long participant name wraps inside the breadcrumb on a narrow screen. */
+export const LongNameOnNarrowViewport: Story = {
+  globals: { viewport: { value: "mobile", isRotated: false }, theme: "light" },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(apiUrl(DETAIL), () =>
+        HttpResponse.json(
+          makeRegistrationDetail({
+            firstName: "Alexandria Konstantinopoulou von Hohenberg de Vries",
+            lastName: "s mimořádně dlouhým jménem",
+          }),
+        ),
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    await showsHeading("Upravit přihlášku")({ canvas })
+    const breadcrumb = within(canvas.getByRole("navigation", { name: "breadcrumb" }))
+    const participantLink = await breadcrumb.findByRole("link", { name: LONG_PARTICIPANT_NAME })
+    await expect(participantLink).toBeVisible()
+    const currentPage = breadcrumb.getByText("Upravit přihlášku", {
+      selector: '[aria-current="page"]',
+    })
+    await expect(currentPage.tagName).toBe("SPAN")
+    await expect(canvas.getAllByText(LONG_PARTICIPANT_NAME)).toHaveLength(1)
+    await expect(participantLink.getBoundingClientRect().right).toBeLessThanOrEqual(
+      window.innerWidth,
+    )
+    await fitsTheWindow()
+  },
+}
+
+/** Organizer cards, fields and actions share the left-aligned form width. */
+async function checkFormLayout({ canvas }: StoryContext, isMobile = false) {
+  await showsHeading("Upravit přihlášku")({ canvas })
+  await canvas.findByText("E-mail přihlášení")
+  const form = canvas.getByRole("form", { name: "Úprava přihlášky" })
+  const pageTitle = canvas.getByRole("heading", { level: 1, name: "Upravit přihlášku" })
+  const cards = Array.from(form.querySelectorAll<HTMLElement>(":scope > [data-slot='card']"))
+  await expect(cards.length).toBeGreaterThanOrEqual(4)
+  const formRight = cards[0]!.getBoundingClientRect().right
+  const formWidth = cards[0]!.getBoundingClientRect().width
+  if (window.innerWidth >= 1440) {
+    await expect(Math.abs(formWidth - 1152)).toBeLessThanOrEqual(1)
+  } else {
+    await expect(formWidth).toBeLessThanOrEqual(window.innerWidth - 48)
+  }
+  for (const card of cards) {
+    await expect(Math.abs(card.getBoundingClientRect().width - formWidth)).toBeLessThanOrEqual(1)
+    await expect(
+      Math.abs(card.getBoundingClientRect().left - pageTitle.getBoundingClientRect().left),
+    ).toBeLessThanOrEqual(1)
+  }
+
+  const emailLabel = canvas
+    .getByText("E-mail přihlášení")
+    .closest<HTMLElement>("[data-slot='field-label']")!
+  const phoneField = canvas
+    .getByRole("textbox", { name: "Telefon" })
+    .closest<HTMLElement>("[data-slot='field']")!
+  const phoneLabel = phoneField.querySelector<HTMLElement>("[data-slot='field-label']")!
+  const emailControl = emailLabel.nextElementSibling as HTMLElement
+  const phoneControl = phoneLabel.nextElementSibling as HTMLElement
+  const emailRect = emailControl.getBoundingClientRect()
+  const phoneRect = phoneControl.getBoundingClientRect()
+  if (isMobile) {
+    await expect(emailRect.bottom).toBeLessThanOrEqual(phoneLabel.getBoundingClientRect().top)
+  } else {
+    await expect(
+      Math.abs(emailLabel.getBoundingClientRect().top - phoneLabel.getBoundingClientRect().top),
+    ).toBeLessThanOrEqual(1)
+    await expect(
+      Math.abs(
+        emailLabel.getBoundingClientRect().height - phoneLabel.getBoundingClientRect().height,
+      ),
+    ).toBeLessThanOrEqual(1)
+    await expect(Math.abs(emailRect.top - phoneRect.top)).toBeLessThanOrEqual(1)
+    await expect(Math.abs(emailRect.height - phoneRect.height)).toBeLessThanOrEqual(1)
+  }
+
+  const pairGrid = emailLabel.closest("[data-slot='field']")!.parentElement!
+  await expect(getComputedStyle(pairGrid).gridTemplateColumns.split(" ").length).toBe(
+    isMobile ? 1 : 2,
+  )
+
+  const submit = canvas.getByRole("button", { name: "Zkontrolovat změny" })
+  await expect(Math.abs(submit.getBoundingClientRect().right - formRight)).toBeLessThanOrEqual(1)
+  await fitsTheWindow()
+}
+
+/** The narrowest organizer desktop keeps both contact pairs side by side. */
+export const LayoutAt1024: Story = {
+  globals: { ...AT_1024, theme: "light" },
+  play: (context) => checkFormLayout(context),
+}
+
+/** The organizer form retains its standard shell width at 1440 px. */
+export const LayoutAt1440: Story = {
+  globals: { ...AT_1440, theme: "light" },
+  play: (context) => checkFormLayout(context),
+}
+
+/** The standard form width stays left-aligned on a wide desktop. */
+export const LayoutAt1920: Story = {
+  globals: { ...AT_1920, theme: "light" },
+  play: (context) => checkFormLayout(context),
+}
+
+/** A narrow dark layout stacks the contact pairs without clipping the page. */
+export const LayoutMobileDark: Story = {
+  globals: { viewport: { value: "mobile", isRotated: false }, theme: "dark" },
+  play: (context) => checkFormLayout(context, true),
+}
+
+/** The optional gender clear action stays on the label's row. */
+export const GenderClearActionNearby: Story = {
+  globals: { ...AT_1024, theme: "light" },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(apiUrl(`${DETAIL}/change-form`), () =>
+        HttpResponse.json(makeChangeForm({ isGenderRequired: false })),
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    await showsHeading("Upravit přihlášku")({ canvas })
+    await canvas.findByText("Pohlaví pro ubytování")
+    const genderField = canvas.getByText("Pohlaví pro ubytování").closest("fieldset")!
+    const clear = await canvas.findByRole("button", { name: "Zrušit výběr" })
+    const label = genderField.querySelector<HTMLElement>('[data-slot="field-legend"] > span')!
+    const labelRect = label.getBoundingClientRect()
+    const clearRect = clear.getBoundingClientRect()
+    await expect(
+      Math.abs(labelRect.top + labelRect.height / 2 - (clearRect.top + clearRect.height / 2)),
+    ).toBeLessThanOrEqual(1)
+  },
+}
+
+const LONG_EMAIL = `${"very-long-address-segment-".repeat(4)}@example.com`
+
+/** Long login email wraps, the Slovak prefix stays selected, and phone errors remain visible. */
+export const LongEmailAndPhoneErrorMobileDark: Story = {
+  globals: { viewport: { value: "mobile", isRotated: false }, theme: "dark" },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(apiUrl(DETAIL), () =>
+        HttpResponse.json(makeRegistrationDetail({ email: LONG_EMAIL, phone: "+421 905 123 456" })),
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    await showsHeading("Upravit přihlášku")({ canvas })
+    const email = await canvas.findByText(LONG_EMAIL)
+    await expect(email).toBeVisible()
+    await expect(email.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth)
+    await expect(canvas.getByRole("combobox", { name: "Země a předvolba" })).toHaveTextContent(
+      "+421",
+    )
+    const phone = canvas.getByRole("textbox", { name: "Telefon" })
+    await expect(phone).toHaveValue("905 123 456")
+    await userEvent.clear(phone)
+    await userEvent.click(canvas.getByRole("button", { name: "Zkontrolovat změny" }))
+    await expect(await canvas.findByText("Vyplňte telefon.")).toBeVisible()
+    await fitsTheWindow()
   },
 }
 

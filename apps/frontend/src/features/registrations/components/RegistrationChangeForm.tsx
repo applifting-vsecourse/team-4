@@ -10,7 +10,7 @@ import { RequiredMark } from "@/components/RequiredMark"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldError, FieldGroup, FieldLabel, FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { type TermParticipation } from "@/lib/participation"
 
@@ -219,8 +219,8 @@ export function RegistrationChangeForm({
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
-                <p className="text-sm font-medium">E-mail přihlášení</p>
-                <p className="min-h-9 cursor-not-allowed rounded-md bg-muted px-3 py-2 text-sm">
+                <FieldTitle className="h-6 items-center">E-mail přihlášení</FieldTitle>
+                <p className="min-h-9 cursor-not-allowed rounded-md bg-muted px-3 py-2 text-sm break-all">
                   {contact.email}
                 </p>
               </Field>

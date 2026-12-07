@@ -49,6 +49,14 @@ function EditRegistrationPage() {
       <PageHeader
         breadcrumb={
           <EventBreadcrumb
+            ancestor={
+              <Link
+                to={ROUTES.eventRegistrations}
+                params={{ organizationId, eventId }}
+              >
+                Přihlášky
+              </Link>
+            }
             parent={
               <Link
                 to={ROUTES.registration}
@@ -62,7 +70,6 @@ function EditRegistrationPage() {
           />
         }
         title="Upravit přihlášku"
-        description={name}
       />
       <OrganizerRegistrationEdit
         organizationId={organizationId}

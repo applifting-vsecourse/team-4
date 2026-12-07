@@ -54,7 +54,6 @@ export function GenderField({
             type="button"
             variant="ghost"
             size="sm"
-            className=""
             disabled={isDisabled}
             onClick={() => onChange(NO_GENDER_ANSWER)}
           >
