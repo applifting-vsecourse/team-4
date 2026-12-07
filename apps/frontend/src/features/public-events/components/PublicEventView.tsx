@@ -9,9 +9,9 @@ import { type PublicEvent } from "@/features/public-events/api/publicEventSchema
 import { eventDates } from "@/features/public-events/lib/publicEventDetail"
 
 // Content of an open event: a sage panel with the name, dates, place and description, then the
-// registration form (S2-07) the route puts in. Availability is deliberately not shown: the server
-// decides each term when saving (S2-08). A published event links back to its catalog detail (F55)
-// above the panel; the typed values survive the visit.
+// registration form the route puts in. Availability is deliberately not shown: the server decides
+// each term when saving. A published event links back to its catalog detail above the panel; the
+// typed values survive the visit.
 export function PublicEventView({
   publicId,
   event,

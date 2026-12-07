@@ -11,7 +11,7 @@ import { HardAttributeSettings } from "@/features/accommodation/components/HardA
 import { useSaveHardAttribute } from "@/features/accommodation/hooks/useSaveHardAttribute"
 import { attributeLabels, type AttributeLabels } from "@/features/accommodation/lib/evaluationView"
 
-/** Where the Nastavení buttons of Přihlášky and Ubytování lead (#384). */
+/** Where the Nastavení buttons of Přihlášky and Ubytování lead. */
 export const ACCOMMODATION_RULES_HEADING = "accommodation-rules-heading"
 
 const stillApplies = (hardAttribute: string | null, labels: AttributeLabels) =>
@@ -19,9 +19,8 @@ const stillApplies = (hardAttribute: string | null, labels: AttributeLabels) =>
     ? "Pokoje se dál nedělí."
     : `Pokoje se dál dělí podle: ${labels.attribute(hardAttribute)}.`
 
-// Nastavení → Pravidla ubytování (#384): the saved hard attribute of the
-// event. A failed save says which choice still applies and keeps the chosen
-// one in the form.
+// The saved hard attribute of the event. A failed save says which choice still
+// applies and keeps the chosen one in the form.
 export function HardAttributeSection({
   organizationId,
   eventId,
@@ -32,7 +31,7 @@ export function HardAttributeSection({
   eventId: string
   /**
    * Reloaded after a save: the registrations show who needs a determination,
-   * the questions which of them the rules use (#485).
+   * the questions which of them the rules use.
    */
   invalidate?: readonly (readonly unknown[])[]
   presentation?: "section" | "dialog"

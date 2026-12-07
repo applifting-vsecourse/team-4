@@ -14,7 +14,7 @@ export const roomSchema = z.object({
   terms: z.array(roomTermSchema),
 })
 
-/** A term's capacity and how it is taken up (S2-05, S2-10, F11-1). */
+/** A term's capacity and how it is taken up. */
 export const termOccupancySchema = z.object({
   id: z.string().uuid(),
   label: z.string(),

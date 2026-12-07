@@ -20,13 +20,13 @@ import { UnreadDot } from "@/features/participant-access/components/UnreadDot"
 import { useParticipantLogout } from "@/features/participant-access/hooks/useParticipantLogout"
 
 type ParticipantAccountMenuProps = {
-  /** The sign-in address, shown only inside the menu (S4-08). */
+  /** The sign-in address, shown only inside the menu. */
   email: string
 }
 
 // The participant's account under their avatar: the sign-in e-mail, the
-// notifications (S4-06), the profile and the end of the session. A dot on
-// the icon and on Oznámení says that a notification was not opened yet.
+// notifications, the profile and the end of the session. A dot on the icon and
+// on Oznámení says that a notification was not opened yet.
 export function ParticipantAccountMenu({ email }: ParticipantAccountMenuProps) {
   const logout = useParticipantLogout()
   const notifications = useQuery(participantNotificationsQueryOptions())

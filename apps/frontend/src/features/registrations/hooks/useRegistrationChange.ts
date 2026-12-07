@@ -14,8 +14,8 @@ import {
 import { roommateWishesKey } from "@/features/registrations/api/roommateWishQueryOptions"
 
 /**
- * Whose change it is: the participant's own (F35-2a) or the organizer's for
- * them (F10-1). The same review runs against either side's endpoints.
+ * Whose change it is: the participant's own or the organizer's for them. The
+ * same review runs against either side's endpoints.
  */
 export type ChangeTarget =
   | { kind: "own"; registrationId: string }
@@ -50,7 +50,7 @@ export function useSubmitChange(target: ChangeTarget) {
           await api.post(changesPath(target), { json: input }).json(),
         )
       }
-      // Made at once: there is no approval to expect (F10-1).
+      // Made at once: there is no approval to expect.
       const change = registrationChangeSchema.parse(
         await api
           .post(changesPath(target), { json: { ...input, expectsApproval: undefined } })

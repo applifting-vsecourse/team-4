@@ -51,7 +51,7 @@ export function MagicLinkRequest({ notice, registrationId }: MagicLinkRequestPro
           >
             <div className="space-y-2">
               <h1 className="text-h2">Moje přihlášky</h1>
-              {/* A participant has no password: the way in is the address of the registration (S5-T08). */}
+              {/* A participant has no password: the way in is the address of the registration. */}
               <p className="text-muted-foreground">
                 Zadejte e-mail z přihlášky a pošleme vám na něj odkaz pro přihlášení.
               </p>

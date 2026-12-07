@@ -23,10 +23,10 @@ import { cn } from "@/lib/utils"
 
 import { ProductTour } from "./ProductTour"
 
-// Landing page in brand direction G (S5-T03): what akc.io is, how an event runs in it, its two
-// audiences, the catalog, and a way in for each. Colours come only from tokens; the illustrations
-// fit every kind of event (PO: not only camps). Every catalog entry leads to the public catalog
-// (F54-2a); the page shows a preview of it.
+// Landing page in brand direction G: what akc.io is, how an event runs in it, its two audiences,
+// the catalog, and a way in for each. Colours come only from tokens; the illustrations fit every
+// kind of event (PO: not only camps). Every catalog entry leads to the public catalog; the page
+// shows a preview of it.
 
 const WRAP = "mx-auto w-full max-w-6xl px-4 md:px-8"
 
@@ -332,7 +332,7 @@ export function LandingPage({
   )
 }
 
-// A text link, set apart from the entry buttons; it takes the panel's text colour (F58/F59).
+// A text link, set apart from the entry buttons; it takes the panel's text colour.
 function AudienceLink({
   to,
   children,

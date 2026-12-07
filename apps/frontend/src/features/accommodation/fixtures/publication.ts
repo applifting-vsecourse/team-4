@@ -7,9 +7,9 @@ import {
   type RoomPublication,
 } from "@/features/accommodation/api/publicationSchemas"
 
-// MSW handlers for the publication of a term's room placements (S4-02,
-// #341), kept in memory per term: publishing a published term keeps its
-// date, taking it back clears it. Install with `msw.use(...)`.
+// MSW handlers for the publication of a term's room placements, kept in memory
+// per term: publishing a published term keeps its date, taking it back clears
+// it. Install with `msw.use(...)`.
 
 export const PUBLICATION =
   "/organizations/:organizationId/events/:eventId/accommodation/terms/:termId/publication"

@@ -16,10 +16,10 @@ type TransportPrintListProps = {
   eventName: string
 }
 
-// The list for the bus on paper (S5-03): the event, the term, the day and
-// direction of the journey, and the shared travellers with their phones and
-// notes. No payments or health data, and no app navigation; it is on the
-// page only while printing.
+// The list for the bus on paper: the event, the term, the day and direction of
+// the journey, and the shared travellers with their phones and notes. No
+// payments or health data, and no app navigation; it is on the page only while
+// printing.
 export function TransportPrintList({
   organizationId,
   eventId,

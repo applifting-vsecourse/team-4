@@ -50,7 +50,7 @@ describe("toPublicEventDetail", () => {
       priceMinor: 120_000,
     }
     const detail = toPublicEventDetail("abc", { ...EVENT, terms: [...EVENT.terms, second] })
-    // A range from the first to the last term would read as one continuous stay (S5-T08).
+    // A range from the first to the last term would read as one continuous stay.
     expect(detail.dates).toBe("2 termíny")
     expect(detail.priceFrom?.amount.replace(/\s/g, " ")).toBe("1 200 Kč")
     expect(detail.priceFrom?.isRange).toBe(true)

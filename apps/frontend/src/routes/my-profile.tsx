@@ -9,8 +9,8 @@ import { ParticipantLayout } from "@/features/participant-access/components/Part
 import { ParticipantProfile } from "@/features/participant-access/components/ParticipantProfile"
 import { ParticipantSessionEnded } from "@/features/participant-access/components/ParticipantSessionEnded"
 
-// Můj profil from the participant's account menu (S4-08). Bound to the
-// verified session; without one the visitor can ask for a new link.
+// Můj profil from the participant's account menu. Bound to the verified
+// session; without one the visitor can ask for a new link.
 export const Route = createFileRoute("/my-profile")({
   loader: ({ context }) => context.queryClient.ensureQueryData(participantSessionQueryOptions()),
   component: MyProfilePage,

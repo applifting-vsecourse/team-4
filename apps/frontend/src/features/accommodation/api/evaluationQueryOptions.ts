@@ -89,7 +89,7 @@ export const termRunsQueryOptions = (organizationId: string, eventId: string, te
       ).runs,
   })
 
-/** The manual changes of the term's order (F39-1), newest first. */
+/** The manual changes of the term's order, newest first. */
 export const termMovesQueryOptions = (organizationId: string, eventId: string, termId: string) =>
   queryOptions({
     queryKey: evaluationKeys.moves(organizationId, eventId, termId),

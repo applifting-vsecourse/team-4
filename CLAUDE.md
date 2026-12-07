@@ -95,6 +95,12 @@ Frontend stack (`apps/frontend`): Vite + React 19, Tailwind v4, shadcn/ui, TypeS
 - In a story's `play`, read anything that appears after a request — a load, a save, a reload — with `findBy…` or `waitFor`, never `getBy…`. Story tests answer every API request 300 ms late, so a story that doesn't wait fails every time.
 - After any UI change, run `pnpm check` and the story files you touched (`pnpm frontend test:stories <path>`) and fix every error before finishing. CI runs every story on the PR.
 
+### Components and comments
+
+- A component or hook does one thing. Past roughly 100–150 lines, ask what it is responsible for, and split in this order: derived values and helpers into pure functions outside it (the feature's `lib/`), state with its own lifecycle into a hook (`src/hooks/` when more features use it), each visual part into its own component. The length is a signal, not a limit; ESLint warns at 150 (`max-lines-per-function`).
+- One exported component per file, named after it. A small private wrapper used only by that file may stay next to it; ESLint warns on more (`react/no-multi-comp`). Stories, tests and `src/components/ui` are exempt.
+- A comment says what the code cannot: a reason, a constraint, an accessibility need or an API contract. Do not repeat the name or the place in the app, and do not cite story or issue numbers (`#485`, `S2-03`, `F14-2`): the PR links the issue and `git blame` finds the PR.
+
 ### UI controls come from the kit
 
 Need a control that isn't in `src/components/ui/`? Add it with `pnpm dlx shadcn@latest add <name>` — don't hand-roll one in a feature folder, even where a native input would do the job. One accessibility implementation to reason about beats a per-control judgement call.

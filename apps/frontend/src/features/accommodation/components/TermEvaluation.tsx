@@ -71,7 +71,7 @@ export type OrderPerson = {
   /** Missing without a valid proposal (conflict, never evaluated). */
   result?: ProposalResult
   reason?: ReasonCode
-  /** An organizer moved the person in the order (F39-1). */
+  /** An organizer moved the person in the order. */
   isMovedByHand?: boolean
 }
 
@@ -107,10 +107,10 @@ export type TermEvaluationProps = {
   isLoading?: boolean
   /**
    * Another term is loading: the previous one stays shown, so the page keeps
-   * its height, but it cannot be acted on until the new term arrives (S4-01).
+   * its height, but it cannot be acted on until the new term arrives.
    */
   isSwitching?: boolean
-  /** Below the order: the history of the term (F39-1). */
+  /** Below the order: the history of the term. */
   children?: ReactNode
   onSelectTerm?: (termId: string) => void
   /** With it the queue tabs follow `selectedQueue`, e.g. kept in the URL. */
@@ -119,7 +119,7 @@ export type TermEvaluationProps = {
   /** Creating or recalculating the proposal was refused; the shown data stay. */
   recalculateError?: string
   onRetryLoad?: () => void
-  /** The bulk confirmation (F14-1); without it the button is not offered. */
+  /** The bulk confirmation; without it the button is not offered. */
   onConfirmAll?: () => void
   /** The decisions per person; a missing one is not offered. */
   decisions?: PersonDecisions
@@ -129,12 +129,10 @@ export type TermEvaluationProps = {
 
 /** What the organizer may do with one person of the order. */
 export type PersonDecisions = {
-  /** F14-1. */
   onConfirm?: (person: OrderPerson) => void
   onWaitlist?: (person: OrderPerson) => void
   /** Spec v4 §4; offered to someone needing or having a determination. */
   onDetermine?: (person: OrderPerson) => void
-  /** F39-1. */
   onMove?: (person: OrderPerson) => void
   /** Whether the person can be placed next to someone of the queue; all can without it. */
   canMove?: (person: OrderPerson) => boolean
@@ -349,10 +347,9 @@ function StatusAlert({
   }
 }
 
-// Správa akce → Přihlášky → Vyhodnocení → vybraný termín (F13-1, F14-1, F16-1,
-// F17-1, F39-1): the proposal of one term with its status, the bulk
-// confirmation, capacity, the queues and the whole term order with the
-// decisions per person. Design only: every value is passed in.
+// The proposal of one term with its status, the bulk confirmation, capacity,
+// the queues and the whole term order with the decisions per person. Design
+// only: every value is passed in.
 export function TermEvaluation({
   terms,
   selectedTermId,
@@ -428,7 +425,7 @@ export function TermEvaluation({
             />
           ) : isLoading ? (
             // The first load of the section: at least a screen tall, so the
-            // page does not shrink under the term tabs (S4-01).
+            // page does not shrink under the term tabs.
             <LoadingBlock
               label="Načítání vyhodnocení termínu"
               className="mt-2"

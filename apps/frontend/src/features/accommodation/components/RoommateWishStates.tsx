@@ -45,8 +45,7 @@ const PROPOSAL_NOTE = {
   stale: "Podle návrhu: poslední dokončený návrh, podklady se od něj změnily.",
 }
 
-// Správa akce → Ubytování → vybraný termín → Přání na spolubydlící (#317): the
-// state of every usable one-sided wish between two people confirmed in the
+// The state of every usable one-sided wish between two people confirmed in the
 // term, in the saved placements and, apart from it, in the proposal. A state
 // never blocks or changes a placement. Design only: every value is passed in.
 export function RoommateWishStates({

@@ -161,13 +161,19 @@ export function EventOverviewSummary({
             />
           }
           action={
-            summary.debtMinor > 0
-              ? link("Zobrazit k doplacení", ROUTES.eventRegistrations, { payment: "owing" })
-              : link("Zobrazit platby", ROUTES.eventPayments)
+            summary.debtMinor > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {link("Zobrazit k doplacení", ROUTES.eventRegistrations, { payment: "owing" })}
+                {link("Platby a salda", ROUTES.eventPayments)}
+              </div>
+            ) : (
+              link("Zobrazit platby", ROUTES.eventPayments)
+            )
           }
         >
           <p className="text-muted-foreground">
-            Zaplaceno {formatCzk(summary.paidMinor)} z {formatCzk(summary.amountDueMinor)}.
+            K úhradě {formatCzk(summary.amountDueMinor)}, přijato celkem{" "}
+            {formatCzk(summary.paidMinor)} včetně zrušených přihlášek.
           </p>
         </OverviewCard>
 

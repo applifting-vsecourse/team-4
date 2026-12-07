@@ -10,9 +10,8 @@ import { type ParticipantRegistration } from "@/features/registrations/api/parti
 import { paymentOverview } from "@/features/registrations/lib/paymentOverview"
 
 // The money that needs the participant's attention, at the top of the own
-// registration (S5-T03-2): a debt or an overpayment. Everything
-// else is in the Platba card, so a settled, free or preliminary registration
-// shows nothing here.
+// registration: a debt or an overpayment. Everything else is in the Platba
+// card, so a settled, free or preliminary registration shows nothing here.
 export function ParticipantBalanceCallout({
   registration,
 }: {

@@ -9,8 +9,8 @@ type QuestionAnswersListProps = {
   layout?: "inline" | "stacked" | "grid"
 }
 
-// The answers to the organizer's questions (#485) on a detail page: each
-// question in form order with the chosen option, or "Neuvedeno".
+// The answers to the organizer's questions on a detail page: each question in
+// form order with the chosen option, or "Neuvedeno".
 export function QuestionAnswersList({ answers, layout = "inline" }: QuestionAnswersListProps) {
   return (
     <DefinitionList layout={layout}>

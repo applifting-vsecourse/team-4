@@ -57,10 +57,10 @@ type RegistrationsSectionProps = {
   onFilterChange: (filter: RegistrationFilter) => void
 }
 
-// The registrations of one event in brand G (S2-11, S5-T03-2): the filters in a
-// card beside the table, the rows grouped by term, oldest first. "Aktualizovat"
-// reloads with the same filters; a failed reload keeps the last list and says
-// so, and a failed first load is never shown as an empty one.
+// The registrations of one event in brand G: the filters in a card beside the
+// table, the rows grouped by term, oldest first. "Aktualizovat" reloads with
+// the same filters; a failed reload keeps the last list and says so, and a
+// failed first load is never shown as an empty one.
 export function RegistrationsSection({
   organizationId,
   eventId,
@@ -69,7 +69,7 @@ export function RegistrationsSection({
   onFilterChange,
 }: RegistrationsSectionProps) {
   // Another filter keeps the previous rows until its own arrive, so the page
-  // does not shrink and move the organizer away from the filters (S4-01).
+  // does not shrink and move the organizer away from the filters.
   const query = useQuery({
     ...eventRegistrationsQueryOptions(organizationId, eventId, filter),
     placeholderData: keepPreviousData,

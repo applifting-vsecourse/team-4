@@ -57,7 +57,6 @@ export function RegistrationTermStates({
       </ul>
     )
   }
-
   return (
     <ul className="divide-y divide-border text-sm">
       {terms.map((term) => (

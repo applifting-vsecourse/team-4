@@ -18,9 +18,9 @@ export type ParticipantProgrammeTerm = {
   isLoading?: boolean
 }
 
-// Moje přihlášky → Detail přihlášky → Program (F65), participant.
-// The selected term's programme is shown directly; an unconfirmed term never
-// requests or reveals programme items.
+// Moje přihlášky → Detail přihlášky → Program (F65): the selected term's
+// programme is shown directly; an unconfirmed term never requests or reveals
+// programme items.
 type ParticipantProgrammeProps = {
   term: ParticipantProgrammeTerm
   onRetry?: () => void

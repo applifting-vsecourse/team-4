@@ -150,6 +150,11 @@ describe("ParticipantRegistrationDetail", () => {
 
     const value = (label: string) =>
       plain(within(payment).getByText(label, { selector: "dt" }).nextElementSibling?.textContent)
+    // The short status under the header offers the way to the payment details.
+    const status = screen.getByRole("region", { name: "Stav platby" })
+    expect(within(status).getByText("Zbývá zaplatit")).toBeInTheDocument()
+    expect(within(status).getByText("2 500 Kč")).toBeInTheDocument()
+    expect(within(status).getByRole("link", { name: "Platební údaje" })).toBeInTheDocument()
     expect(value("Číslo účtu")).toBe("2501234567/2010")
     expect(value("Variabilní symbol")).toBe("2610190042")
     expect(value("Datum připomenutí platby")).toBe("28. 6. 2027")

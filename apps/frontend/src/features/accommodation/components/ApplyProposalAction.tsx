@@ -36,11 +36,11 @@ export type ApplyProposalActionProps = {
   onApplied?: () => void
 }
 
-// "Použít návrh" of a current room proposal (#390): the button, the review of
-// the changes and the one explicit step. A stale proposal or nothing to
-// change, no button. The dialog stays mounted while open, so the refetch
-// after applying (which makes the proposal stale) cannot close it before it
-// shows the result. The key is new for every opening and kept for retries.
+// "Použít návrh" of a current room proposal: the button, the review of the
+// changes and the one explicit step. A stale proposal or nothing to change, no
+// button. The dialog stays mounted while open, so the refetch after applying
+// (which makes the proposal stale) cannot close it before it shows the result.
+// The key is new for every opening and kept for retries.
 export function ApplyProposalAction({
   organizationId,
   eventId,

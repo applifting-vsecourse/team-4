@@ -25,8 +25,8 @@ export const getPublicEventRegistrationStatus = (
 }
 
 /**
- * The dates of a single term, or how many terms there are (S5-T08): a range from the first to the
- * last of several terms would read as one continuous stay. Nothing without terms.
+ * The dates of a single term, or how many terms there are: a range from the first to the last of
+ * several terms would read as one continuous stay. Nothing without terms.
  */
 export function eventDates(terms: { startDate: string; endDate: string }[]) {
   if (terms.length === 0) return null

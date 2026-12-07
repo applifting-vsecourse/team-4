@@ -29,12 +29,12 @@ import {
 } from "@/features/registrations/components/EventOverviewSummary"
 import { EventToDo, EventToDoTabLabel } from "@/features/registrations/components/EventToDo"
 
-// The selected tab of the overview; an unknown value falls back to Souhrn (S5-T07-6).
+// The selected tab of the overview; an unknown value falls back to Souhrn.
 const searchSchema = z.object({
   tab: z.enum(OVERVIEW_TABS).optional().catch(undefined),
 })
 
-// Management of one event: its details, terms (S2-04), rooms (S2-05) and payments (S2-09).
+// Management of one event: its details, terms, rooms and payments.
 export const Route = createFileRoute(
   "/_ProtectedPages/organizations/$organizationId/events/$eventId/",
 )({
@@ -115,7 +115,7 @@ function EventPage() {
             onTermAdded={showTerms}
           />
         ) : null}
-        {/* Without a term there is nothing to sum up or chart, so only workflow sections remain. */}
+        {/* Without a term there is nothing to sum up or chart, so workflow sections remain. */}
         {event.terms.length > 0 ? (
           <EventOverviewSummary
             organizationId={organizationId}

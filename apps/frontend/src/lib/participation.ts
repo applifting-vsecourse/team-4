@@ -1,6 +1,6 @@
 /**
  * The state of one term of a registration: "pending" waits for the organizer's
- * decision (S3-01), "cancelled" is a term the participant released (F35-2a).
+ * decision, "cancelled" is a term the participant released.
  */
 export const TERM_PARTICIPATIONS = ["pending", "confirmed", "waitlisted", "cancelled"] as const
 

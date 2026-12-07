@@ -28,8 +28,6 @@ import { toE164 } from "@/lib/phone"
 
 import { type PresentationInput, type PublicContact } from "@/features/events/api/eventSchemas"
 
-// Správa akce → Nastavení → Veřejná prezentace (F55).
-
 export const MAX_PHOTOS = 4
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"]

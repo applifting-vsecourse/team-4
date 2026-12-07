@@ -21,9 +21,9 @@ type RegistrationSectionProps = {
   event: EventDetail
 }
 
-// Subsection "Přihlašování" of public event access (S2-06): the
-// state, the permanent public link and the one-way opening. Closing and
-// reopening are deferred by the PM.
+// Subsection "Přihlašování" of public event access: the state, the permanent
+// public link and the one-way opening. Closing and reopening are deferred by
+// the PM.
 export function RegistrationSection({ organizationId, event }: RegistrationSectionProps) {
   const open = useOpenRegistration(organizationId, event.id)
   const refreshEvent = useRefreshEvent(organizationId, event.id)

@@ -46,7 +46,6 @@ export function RegistrationHistory({
   openId?: string
 }) {
   const [expandedEntries, setExpandedEntries] = useState<Record<string, boolean>>({})
-
   return (
     <ul className={`${isCompact ? "space-y-5" : "divide-y divide-border"} text-sm`}>
       {entries.map((entry) => (

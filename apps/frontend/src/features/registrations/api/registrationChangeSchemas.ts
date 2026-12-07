@@ -9,9 +9,9 @@ import {
   type RegistrationNeeds,
 } from "@/features/registrations/api/registrationSchemas"
 
-// Participant changes of an own registration and the organizer's approval
-// (F35-2a). Amounts and outcomes are worked out by the server; the client only
-// shows them and sends back what the participant confirmed.
+// Participant changes of an own registration and the organizer's approval.
+// Amounts and outcomes are worked out by the server; the client only shows them
+// and sends back what the participant confirmed.
 
 export const changeKindSchema = z.enum(["data", "move", "add_terms", "cancel_terms", "cancel_all"])
 
@@ -40,12 +40,12 @@ const moneySchema = z.object({
   balanceMinor: z.number().int(),
 })
 
-/** Transport and diet as a change keeps them: never the health text (#561). */
+/** Transport and diet as a change keeps them: never the health text. */
 const changeNeedsSchema = registrationNeedsSchema.omit({ health: true })
 
 export type ChangeNeeds = z.infer<typeof changeNeedsSchema>
 
-/** How the health note changed; the text is saved at once and never kept in a change (#561). */
+/** How the health note changed; the text is saved at once and never kept in a change. */
 export const healthChangeSchema = z.enum(["added", "changed", "cleared"])
 
 export type HealthChange = z.infer<typeof healthChangeSchema>
@@ -58,7 +58,7 @@ export const changeSummarySchema = z.object({
         original: z.string(),
         proposed: z.string(),
       }),
-      // F64: null is "not answered".
+      // Null is "not answered".
       z.object({
         field: z.literal("gender"),
         original: genderSchema.nullable(),
@@ -72,7 +72,7 @@ export const changeSummarySchema = z.object({
       }),
     ]),
   ),
-  /** Changed answers to the organizer's questions (#485). */
+  /** Changed answers to the organizer's questions. */
   answers: z.array(
     z.object({
       questionId: z.string().uuid(),
@@ -81,7 +81,7 @@ export const changeSummarySchema = z.object({
       proposed: z.object({ optionId: z.string().uuid(), label: z.string() }).nullable(),
     }),
   ),
-  /** Transport and diet (F63); null when they stay. */
+  /** Transport and diet; null when they stay. */
   needs: z.object({ original: changeNeedsSchema, proposed: changeNeedsSchema }).nullable(),
   /** Null when the health note stays. */
   health: healthChangeSchema.nullable(),
@@ -102,7 +102,7 @@ export const changePreviewSchema = z.object({
     z.object({
       fromTermId: z.string().uuid(),
       toTermId: z.string().uuid(),
-      /** Always "pending": the organizer decides the new term (S3-01). */
+      /** Always "pending": the organizer decides the new term. */
       resultStatus: participationStatusSchema,
       /** The move gives up a confirmed place: send `acceptRelease: true`. */
       requiresReleaseConsent: z.boolean(),
@@ -124,7 +124,7 @@ export const registrationChangeSchema = z.object({
   /** Waiting, and the registration changed after the proposal was made. */
   isStale: z.boolean(),
   participant: z.object({ firstName: z.string(), lastName: z.string(), email: z.string() }),
-  /** Who made it (F10-1); the organizer's name only in the organizer's view. */
+  /** Who made it; the organizer's name only in the organizer's view. */
   author: z.object({
     role: z.enum(["participant", "organizer"]),
     name: z.string().nullable(),
@@ -147,7 +147,7 @@ export type ChangeProposal = {
   firstName?: string
   lastName?: string
   phone?: string
-  /** Transport, diet and health as a whole (F63). */
+  /** Transport, diet and health as a whole. */
   needs?: RegistrationNeeds
   /** Null clears the answer back to "not answered". */
   gender?: Gender | null
@@ -155,11 +155,11 @@ export type ChangeProposal = {
   genderOther?: string | null
   moves: { fromTermId: string; toTermId: string; acceptRelease: boolean }[]
   cancelledTermIds: string[]
-  /** Terms of the event added next to the current ones (F35-2c); left out is none. */
+  /** Terms of the event added next to the current ones; left out is none. */
   addedTermIds?: string[]
-  /** Answers to the organizer's questions (#485); null removes one, left out keeps it. */
+  /** Answers to the organizer's questions; null removes one, left out keeps it. */
   answers?: { questionId: string; optionId: string | null }[]
-  /** The questions version the form showed (#485); another one is refused. */
+  /** The questions version the form showed; another one is refused. */
   questionsVersion?: string
 }
 

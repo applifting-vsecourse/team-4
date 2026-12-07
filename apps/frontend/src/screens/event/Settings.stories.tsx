@@ -12,7 +12,7 @@ import {
   screenMeta,
   showsHeading,
 } from "@/screens/screenMeta"
-import { openDialog, showsText } from "@/screens/steps"
+import { dragOnto, openDialog, showsText } from "@/screens/steps"
 
 import { GENDER_ATTRIBUTE, SCHOOL_ATTRIBUTE } from "@/features/accommodation/fixtures/evaluation"
 import { accommodationHandlers } from "@/features/accommodation/fixtures/handlers"
@@ -833,6 +833,14 @@ export const RankedPreferences: Story = {
     await expect(section.getByRole("status")).toHaveTextContent(
       "Přání na spolubydlící, pozice 1 z 2.",
     )
+    const gender = section.getByRole("button", { name: "Přesunout Pohlaví" })
+    await userEvent.click(gender)
+    await userEvent.keyboard(" {ArrowUp}")
+    await expect(rankedItems(section)[0]).toMatch(/^1\.Pohlaví/)
+    await userEvent.keyboard("{Escape}")
+    await expect(rankedItems(section)[0]).toMatch(/^1\.Přání/)
+    await expect(gender).toHaveFocus()
+    await expect(section.getByRole("status")).toHaveTextContent("Přesun Pohlaví zrušen.")
     await userEvent.click(section.getByRole("checkbox", { name: "Jiná odpověď" }))
     await userEvent.click(section.getByRole("button", { name: "Uložit preference" }))
     await showsText("Preference návrhu pokojů byly uloženy.")
@@ -872,6 +880,14 @@ export const NoPreferences: Story = {
     await userEvent.click(handle)
     await userEvent.keyboard(" {ArrowUp} ")
     await expect(rankedItems(section)[0]).toMatch(/^1\.Přání na spolubydlící/)
+    // The mouse puts Pohlaví back on top by its handle.
+    await dragOnto(
+      section.getByRole("button", { name: "Přesunout Pohlaví" }),
+      within(section.getByRole("list")).getAllByRole("listitem")[0]!,
+      "upper",
+    )
+    await expect(rankedItems(section)[0]).toMatch(/^1\.Pohlaví/)
+    await expect(section.getByRole("status")).toHaveTextContent("Pohlaví, pozice 1 z 2.")
     await userEvent.click(section.getByRole("button", { name: /Ignorované odpovědi/ }))
     await expect(
       section.getByText("Vybrané odpovědi ani prázdné odpovědi neovlivní návrh."),

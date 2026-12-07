@@ -20,9 +20,8 @@ type RegistrationEvaluationHistoryProps = {
   person: string
 }
 
-// Detail přihlášky → Historie vyhodnocení (F39-1): the immutable record of the
-// determinations, the decisions on participation and the moves in the terms'
-// orders (S3-03) of this registration, newest first.
+// The immutable record of the determinations, the decisions on participation
+// and the moves in the terms' orders of this registration, newest first.
 export function RegistrationEvaluationHistory({
   organizationId,
   eventId,

@@ -51,7 +51,7 @@ export type RoomAssignmentProps = {
   /** Places the participant in the room, or removes the placement with `null`. */
   onMove: (personId: string, roomId: string | null) => unknown
   onLock: (personId: string, isLocked: boolean) => unknown
-  /** Beside the heading, e.g. the publication of the placements (S4-02). */
+  /** Beside the heading, e.g. the publication of the placements. */
   actions?: ReactNode
   /** Above the board, e.g. a failed load of the publication. */
   notice?: ReactNode
@@ -62,10 +62,10 @@ const DRAG_TYPE = "text/plain"
 /** More unplaced participants than this fold away, so the sections below stay in reach. */
 const UNPLACED_PREVIEW = 7
 
-// Správa akce → Ubytování → Rozdělení do pokojů (F14-2): the confirmed
-// participants of the selected term, its rooms with their occupancy, and the
-// participants without a room. A participant is dragged to a room or to
-// "Bez pokoje"; the menu of each participant does the same from the keyboard.
+// The confirmed participants of the selected term, its rooms with their
+// occupancy, and the participants without a room. A participant is dragged to a
+// room or to "Bez pokoje"; the menu of each participant does the same from the
+// keyboard.
 export function RoomAssignment({
   board,
   isLoadFailed = false,

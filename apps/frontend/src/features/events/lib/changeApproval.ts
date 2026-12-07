@@ -1,4 +1,4 @@
-// The largest value the stored 32-bit column holds; no business limit (F35-1a).
+// The largest value the stored 32-bit column holds; no business limit.
 const MAX_CHANGE_APPROVAL_DAYS = 2_147_483_647
 
 export const CHANGE_APPROVAL_INVALID = "Zadejte nezáporné celé číslo dní."

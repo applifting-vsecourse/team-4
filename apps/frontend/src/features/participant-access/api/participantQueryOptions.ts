@@ -35,7 +35,7 @@ export const participantSessionQueryOptions = () =>
     retry: false,
   })
 
-/** The signed-in account's profile (S4-08); `null` without a valid session. */
+/** The signed-in account's profile; `null` without a valid session. */
 export const participantProfileQueryOptions = () =>
   queryOptions({
     queryKey: participantKeys.profile(),
@@ -45,8 +45,8 @@ export const participantProfileQueryOptions = () =>
   })
 
 /**
- * The signed-in account's notifications (S4-06), shared by Oznámení and the
- * unread dot of the account menu; `null` without a valid session.
+ * The signed-in account's notifications, shared by Oznámení and the unread dot
+ * of the account menu; `null` without a valid session.
  */
 export const participantNotificationsQueryOptions = () =>
   queryOptions({

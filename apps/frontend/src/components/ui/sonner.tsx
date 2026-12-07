@@ -29,7 +29,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
           // Rich colours from the status tokens, the pairs of the status badges,
-          // which pass WCAG AA in both themes; Sonner's own greens do not (#400).
+          // which pass WCAG AA in both themes; Sonner's own greens do not.
           "--success-bg": "var(--success-subtle)",
           "--success-text": "var(--success)",
           "--success-border": "var(--success)",

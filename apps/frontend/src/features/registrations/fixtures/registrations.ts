@@ -127,7 +127,7 @@ export function makeRegistrationDetail(
   })
 }
 
-/** A term the registration does not hold yet, open for adding (F10-1). */
+/** A term the registration does not hold yet, open for adding. */
 export const TERM_SEPTEMBER = {
   termId: uuid(103),
   label: "Turnus 3",
@@ -136,7 +136,7 @@ export const TERM_SEPTEMBER = {
   priceMinor: 390_000,
 } as const
 
-/** What the organizer's edit form offers beside the detail (F10-1). */
+/** What the organizer's edit form offers beside the detail. */
 export function makeChangeForm(overrides: Partial<ChangeForm> = {}): ChangeForm {
   const available = ({ status: _status, ...term }: typeof TERM_JULY | typeof TERM_AUGUST) => term
   return changeFormSchema.parse({
@@ -150,8 +150,8 @@ export function makeChangeForm(overrides: Partial<ChangeForm> = {}): ChangeForm 
   })
 }
 
-// The payments overview (S4-09) is derived from the list above, so its amounts
-// and links match what the registration list and detail show. Variable symbols
+// The payments overview is derived from the list above, so its amounts and
+// links match what the registration list and detail show. Variable symbols
 // match the bank transaction fixtures.
 const paymentRegistration = (registration: RegistrationSummary, index: number) => ({
   id: registration.id,
@@ -234,7 +234,7 @@ export function makeEventWithoutPayments(): EventPayments {
 }
 
 /**
- * K vyřízení of the summer camp (F36): Turnus 1 has someone waiting for the
+ * K vyřízení of the summer camp: Turnus 1 has someone waiting for the
  * evaluation and a confirmed person without a room; Turnus 2 is settled.
  */
 export function makeEventToDo(overrides: Partial<EventToDo> = {}): EventToDo {

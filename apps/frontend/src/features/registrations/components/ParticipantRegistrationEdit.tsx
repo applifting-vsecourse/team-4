@@ -41,10 +41,9 @@ type ParticipantRegistrationEditProps = {
   onLeave: () => void
 }
 
-// Moje přihlášky → Detail přihlášky → Úprava přihlášky (F35-2a): personal and
-// contact data in the scope of the registration form (not the e-mail), one
-// list of the event's terms to add or cancel terms (F35-2c), and transport,
-// diet and health (F63). While a request waits, only health can change (#561).
+// Personal and contact data in the scope of the registration form (not the
+// e-mail), one list of the event's terms to add or cancel terms, and transport,
+// diet and health. While a request waits, only health can change.
 export function ParticipantRegistrationEdit({
   registrationId,
   sessionEnded,

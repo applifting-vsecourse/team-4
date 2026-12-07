@@ -15,10 +15,10 @@ type RoomPublicationControlProps = {
   onChange: (isPublished: boolean) => unknown
 }
 
-// Správa akce → Ubytování → Rozdělení do pokojů (S4-02): a switch for whether
-// the participants of the selected term see their rooms. It shows the saved
-// state only, so a failed change leaves it where it was and a second click
-// retries. A failed load is reported by the section, never as unpublished.
+// A switch for whether the participants of the selected term see their rooms.
+// It shows the saved state only, so a failed change leaves it where it was and
+// a second click retries. A failed load is reported by the section, never as
+// unpublished.
 export function RoomPublicationControl({
   publication,
   isSwitching = false,

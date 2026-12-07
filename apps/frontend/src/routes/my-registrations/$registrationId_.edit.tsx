@@ -9,8 +9,8 @@ import { ParticipantLayout } from "@/features/participant-access/components/Part
 import { ParticipantSessionEnded } from "@/features/participant-access/components/ParticipantSessionEnded"
 import { ParticipantRegistrationEdit } from "@/features/registrations/components/ParticipantRegistrationEdit"
 
-// Úprava přihlášky (F35-2a). Bound to the verified session on the server; a
-// registration of someone else looks the same as a missing one.
+// Úprava přihlášky. Bound to the verified session on the server; a registration
+// of someone else looks the same as a missing one.
 export const Route = createFileRoute("/my-registrations/$registrationId_/edit")({
   loader: ({ context }) => context.queryClient.ensureQueryData(participantSessionQueryOptions()),
   component: EditRegistrationPage,

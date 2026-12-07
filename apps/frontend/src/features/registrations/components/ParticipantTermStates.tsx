@@ -9,10 +9,10 @@ export type ParticipantTermStatesItem = {
   state: Exclude<TermParticipation, "cancelled">
 }
 
-// Výsledek odeslání přihlášky and Moje přihlášky → Detail přihlášky → Termíny
-// (F13-1, F14-1): each term with its own state, including the new pending
-// state until the organizer decides. The design of ParticipantTermList with
-// "pending" added. Design only: every value is passed in.
+// Výsledek odeslání přihlášky and Moje přihlášky → Detail přihlášky → Termíny:
+// each term with its own state, including the new pending state until the
+// organizer decides. The design of ParticipantTermList with "pending" added.
+// Design only: every value is passed in.
 export function ParticipantTermStates({ terms }: { terms: ParticipantTermStatesItem[] }) {
   return (
     <ul className="divide-y divide-border text-sm">

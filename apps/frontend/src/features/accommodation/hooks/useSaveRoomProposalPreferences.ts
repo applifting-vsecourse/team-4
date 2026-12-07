@@ -10,13 +10,13 @@ import {
 } from "@/features/accommodation/api/roomProposalSchemas"
 
 /**
- * Nastavení → Návrh pokojů (#389): a new list makes every room proposal of
- * the event stale; the evaluation of participation stays as it is.
+ * A new list makes every room proposal of the event stale; the evaluation of
+ * participation stays as it is.
  */
 export function useSaveRoomProposalPreferences(
   organizationId: string,
   eventId: string,
-  /** Also reloaded on success, e.g. the questions the preferences use (#485). */
+  /** Also reloaded on success, e.g. the questions the preferences use. */
   invalidate: readonly (readonly unknown[])[] = [],
 ) {
   const queryClient = useQueryClient()

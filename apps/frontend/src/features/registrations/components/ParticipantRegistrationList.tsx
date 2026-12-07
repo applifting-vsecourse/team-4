@@ -24,13 +24,12 @@ import { ParticipantPaymentSummary } from "@/features/registrations/components/P
 import { ParticipantTermList } from "@/features/registrations/components/ParticipantTermList"
 import { isSessionRefused } from "@/features/registrations/lib/sessionExpired"
 
-// "Moje přihlášky" (S2-14): every registration of the verified
-// participant, with the status of each term and the payment summary. A failed
-// refresh keeps the last data and says so; a failed first load is never shown
-// as "no registrations".
+// "Moje přihlášky": every registration of the verified participant, with the
+// status of each term and the payment summary. A failed refresh keeps the last
+// data and says so; a failed first load is never shown as "no registrations".
 type ParticipantRegistrationListProps = {
   email: string
-  /** What replaces the list when the session has ended (S2-13). */
+  /** What replaces the list when the session has ended. */
   sessionEnded: ReactNode
 }
 

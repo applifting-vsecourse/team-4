@@ -10,12 +10,11 @@ import {
 import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
+import { EventKindsIllustration } from "@/components/Illustrations"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-
-import participantsImage from "@/features/landing/images/event-types.webp"
 
 import { AudiencePage, type AudienceBenefit } from "./AudiencePage"
 
@@ -101,8 +100,7 @@ export function ForParticipantsPage({ header }: { header: ReactNode }) {
       header={header}
       title="Pro účastníky"
       lead="Najdete akci, přihlásíte se a pak na jednom místě vidíte, na čem jste."
-      imageSrc={participantsImage}
-      imageAlt="Ilustrace různých typů akcí: tábor, sportovní soustředění, workshop a výjezd"
+      illustration={<EventKindsIllustration />}
       actions={
         <>
           <Button

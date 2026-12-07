@@ -11,10 +11,10 @@ import { ParticipantTermList } from "@/features/registrations/components/Partici
 import { PaymentQrCard } from "@/features/registrations/components/PaymentQrCard"
 import { paymentLinkUrl } from "@/features/registrations/lib/paymentLink"
 
-// What the server saved for the registration just submitted, term by term
-// (S2-08, S2-14): the event, every term with its own status and the payment
-// summary, all from the POST response. It opens no session, so other
-// registrations of the e-mail stay out of reach until the magic link (S2-13).
+// What the server saved for the registration just submitted, term by term: the
+// event, every term with its own status and the payment summary, all from the
+// POST response. It opens no session, so other registrations of the e-mail stay
+// out of reach until the magic link.
 export function RegistrationResult({ result }: { result: Result }) {
   const hasWaitlisted = result.terms.some((term) => term.status === "waitlisted")
 

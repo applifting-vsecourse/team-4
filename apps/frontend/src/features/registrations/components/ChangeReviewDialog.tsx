@@ -39,7 +39,7 @@ import { describeChangeError, type ChangeError } from "@/features/registrations/
 import { toSummaryProps, type HeldTerm } from "@/features/registrations/lib/changeSummary"
 
 type ChangeReviewDialogProps = {
-  /** The participant's own registration or the organizer's managed one (F10-1). */
+  /** The participant's own registration or the organizer's managed one. */
   target: ChangeTarget
   proposal: ChangeProposal
   /**
@@ -67,11 +67,11 @@ const PREVIEW_FAILED = "Kontrolu změn se nepodařilo načíst. Zkuste to prosí
 const QUESTIONS_CHANGED =
   "Pořadatel mezitím změnil otázky přihlášky. Načtěte ji znovu a odpovědi zkontrolujte."
 
-// The review before a change is made (F35-2a): the server works out the
-// original and proposed registration, the participant confirms it, and the
-// server checks the capacity and the approval threshold again on submit. A
-// result that differs from what was confirmed is shown for a new confirmation;
-// nothing is reported as success until the server has saved it.
+// The review before a change is made: the server works out the original and
+// proposed registration, the participant confirms it, and the server checks the
+// capacity and the approval threshold again on submit. A result that differs
+// from what was confirmed is shown for a new confirmation; nothing is reported
+// as success until the server has saved it.
 export function ChangeReviewDialog({
   target,
   proposal,
@@ -117,7 +117,7 @@ export function ChangeReviewDialog({
   }, [requestPreview, proposal, openedVersion, isRoommateOnly])
 
   const previewError = previewChange.isError ? describeChangeError(previewChange.error) : null
-  // The questions changed since the form opened (#485): only a reload helps.
+  // The questions changed since the form opened: only a reload helps.
   const isPreviewOutdated = previewError?.kind === "questions_changed"
 
   const names = (people: Roommate[]) => people.map((person) => person.name).join(", ") || "Nikdo"
@@ -239,7 +239,7 @@ export function ChangeReviewDialog({
         }
       : undefined
 
-  // Terms added next to the current ones, not the targets of a move (F35-2c).
+  // Terms added next to the current ones, not the targets of a move.
   const added = preview.summary.terms.filter(
     (term) =>
       preview.kinds.includes("add_terms") &&

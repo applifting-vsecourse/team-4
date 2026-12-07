@@ -15,8 +15,7 @@ import { catalogEventQueryOptions } from "@/features/public-events/api/publicEve
 import { PublicEventDetail } from "@/features/public-events/components/PublicEventDetail"
 import { toPublicEventDetail } from "@/features/public-events/lib/publicEventDetail"
 
-// Veřejný katalog akcí → Detail akce (F55): published events only, whatever
-// their registration status; no sign-in.
+// Published events only, whatever their registration status; no sign-in.
 export const Route = createFileRoute("/e/$publicId/")({
   loader: ({ context, params }) =>
     context.queryClient.ensureQueryData(catalogEventQueryOptions(params.publicId)),

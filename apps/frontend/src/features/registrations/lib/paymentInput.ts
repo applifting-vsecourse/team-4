@@ -4,9 +4,9 @@ export type ParsedPaymentAmount =
   { minor: number; error?: never } | { minor?: never; error: string }
 
 /**
- * Reads a received amount typed in CZK ("2 000", "600,5", "600.50") into
- * haléře with string arithmetic. It must be positive with at most two decimals
- * (S2-12), the same rules the server applies.
+ * Reads a received amount typed in CZK ("2 000", "600,5", "600.50") into haléře
+ * with string arithmetic. It must be positive with at most two decimals, the
+ * same rules the server applies.
  */
 export function parsePaymentAmount(input: string): ParsedPaymentAmount {
   const value = input.replace(/\s/g, "").replace(",", ".")

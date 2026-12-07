@@ -5,8 +5,8 @@ import { api } from "@/lib/api-client"
 import { eventKeys, eventPath } from "@/features/events/api/eventQueryOptions"
 import { eventDetailSchema } from "@/features/events/api/eventSchemas"
 
-// The answer is the event read back from the database, so the page shows
-// "open" and the lock only once they are saved (S2-06).
+// The answer is the event read back from the database, so the page shows "open"
+// and the lock only once they are saved.
 export function useOpenRegistration(organizationId: string, eventId: string) {
   const queryClient = useQueryClient()
   return useMutation({

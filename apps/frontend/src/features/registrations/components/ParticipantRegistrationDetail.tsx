@@ -34,6 +34,7 @@ import { type ParticipantRegistration } from "@/features/registrations/api/parti
 import { type ChangeProposal } from "@/features/registrations/api/registrationChangeSchemas"
 import { ChangeRequestCard } from "@/features/registrations/components/ChangeRequestCard"
 import { ChangeReviewDialog } from "@/features/registrations/components/ChangeReviewDialog"
+import { ParticipantBalanceCallout } from "@/features/registrations/components/ParticipantBalanceCallout"
 import { ParticipantPaymentSummary } from "@/features/registrations/components/ParticipantPaymentSummary"
 import { PaymentQrCard } from "@/features/registrations/components/PaymentQrCard"
 import { QuestionAnswersList } from "@/features/registrations/components/QuestionAnswersList"
@@ -83,10 +84,11 @@ export function participantRegistrationTabForHash(
   return "history"
 }
 
-// One own registration (S2-14): stay and payment, programme, details, and history.
+// One own registration: terms and payment, selected-term programme, details,
+// and history, including the received-payment summary.
 type ParticipantRegistrationDetailProps = {
   registrationId: string
-  /** What replaces the detail when the session has ended (S2-13). */
+  /** What replaces the detail when the session has ended. */
   sessionEnded: ReactNode
   /** The own rooms of the confirmed terms (S4-02), owned by another feature. */
   renderRooms?: (registration: ParticipantRegistration, termId: string) => ReactNode
@@ -261,6 +263,8 @@ export function ParticipantRegistrationDetail({
               ) : null
             }
           />
+
+          <ParticipantBalanceCallout registration={data} />
 
           <Tabs
             variant="attached"

@@ -37,16 +37,16 @@ export type ContactValues = {
   lastName: string
   email: string
   phone: string
-  /** Voluntary answer for accommodation (F64); null is "not answered". */
+  /** Voluntary answer for accommodation; null is "not answered". */
   gender: Gender | null
   /** Own words for "Jiná odpověď"; null when none. */
   genderOther: string | null
 }
 
 /**
- * A term of the event in the one list of terms (F35-2c). A held term is
- * preselected and carries its participation; unticking it cancels it. Another
- * term is ticked to add it next to the held ones.
+ * A term of the event in the one list of terms. A held term is preselected and
+ * carries its participation; unticking it cancels it. Another term is ticked to
+ * add it next to the held ones.
  */
 export type FormTerm = {
   id: string
@@ -65,7 +65,7 @@ export type RegistrationChangeFormProps = {
   contact: ContactValues
   /** Every term of the event, by start. */
   terms: FormTerm[]
-  /** Transport, diet and health (F63), for the whole registration. */
+  /** Transport, diet and health, for the whole registration. */
   needs: RegistrationNeeds
   /** Fields are uncontrolled; these report every edit to the page that owns the state. */
   onContactChange?: (field: "firstName" | "lastName" | "phone", value: string) => void
@@ -81,7 +81,7 @@ export type RegistrationChangeFormProps = {
   needsErrors?: RegistrationNeedsErrors
   /** Shown above the buttons, e.g. "Nic jste nezměnili". */
   errorMessage?: string
-  /** The organizer's categorical questions (#485), in form order. */
+  /** The organizer's categorical questions, in form order. */
   questions?: FormQuestion[]
   /** The answers given now, by question; the form starts on them. */
   answers?: AnswerValues
@@ -92,15 +92,14 @@ export type RegistrationChangeFormProps = {
   isGenderRequired?: boolean
   /** E.g. a required gender answer still missing. */
   genderError?: string
-  /** Who edits: the sentences speak to the participant or to the organizer (F10-1). */
+  /** Who edits: the sentences speak to the participant or to the organizer. */
   audience?: ChangeAudience
 }
 
-// Moje přihlášky → Detail přihlášky → Úprava přihlášky (F35-2a): personal and
-// contact data in the scope of the registration form, one list of the event's
-// terms (held ones preselected: untick to cancel, tick another to add it,
-// F35-2c), and transport, diet and health (F63).
-// "Zkontrolovat změny" opens the review. Every value is passed in.
+// Personal and contact data in the scope of the registration form, one list of
+// the event's terms (held ones preselected: untick to cancel, tick another to
+// add it), and transport, diet and health. "Zkontrolovat změny" opens
+// the review. Every value is passed in.
 export function RegistrationChangeForm({
   contact,
   terms,
@@ -147,8 +146,8 @@ export function RegistrationChangeForm({
     onSelectedTermsChange?.(next)
   }
   const isEveryTermHeld = terms.every((term) => term.status !== null)
-  // What the selection does, shown as soon as it differs from the held terms;
-  // a registration already without terms has nothing left to cancel (F10-1).
+  // What the selection does, shown as soon as it differs from the held terms; a
+  // registration already without terms has nothing left to cancel.
   const isEverythingRemoved = selected.length === 0 && terms.some((term) => term.status !== null)
 
   return (
@@ -405,7 +404,7 @@ export function RegistrationChangeForm({
 /** A part a link lands on: its title clears the sticky header. */
 const PART_CLASS = "scroll-mt-32"
 
-// The parts of a long form at a glance (S5-T08): a participant jumps to the one to change instead of
+// The parts of a long form at a glance: a participant jumps to the one to change instead of
 // scrolling through the others.
 function PartLinks({ hasQuestions }: { hasQuestions: boolean }) {
   const [activeHash, setActiveHash] = useState<string>(SECTIONS.changeContact)

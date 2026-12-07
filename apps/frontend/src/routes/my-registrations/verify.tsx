@@ -11,8 +11,8 @@ import { ParticipantLayout } from "@/features/participant-access/components/Part
 import { useOpenSession } from "@/features/participant-access/hooks/useOpenSession"
 
 // Where the link in the e-mail lands. Opening it exchanges the token for the
-// session once; the page never shows private data itself. A link from an
-// update e-mail goes on to the registration it is about (F10-1).
+// session once; the page never shows private data itself. A link from an update
+// e-mail goes on to the registration it is about.
 export const Route = createFileRoute("/my-registrations/verify")({
   validateSearch: z.object({
     token: z.string().optional(),

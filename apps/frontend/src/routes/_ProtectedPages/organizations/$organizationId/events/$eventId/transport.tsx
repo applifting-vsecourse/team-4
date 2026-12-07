@@ -20,7 +20,7 @@ import { tripDirectionSchema } from "@/features/transport/api/transportSchemas"
 import { TransportPrintList } from "@/features/transport/components/TransportPrintList"
 import { TransportSection } from "@/features/transport/components/TransportSection"
 
-// Správa akce → Doprava (S5-03): one page with the term and direction in the URL.
+// One page with the term and direction in the URL.
 export const Route = createFileRoute(
   "/_ProtectedPages/organizations/$organizationId/events/$eventId/transport",
 )({
@@ -110,7 +110,7 @@ function TransportPage() {
   )
 }
 
-// A foreign and a missing event look the same (S2-03).
+// A foreign and a missing event look the same.
 function Unavailable() {
   const { user } = useSession()
   const { organizationId } = Route.useParams()

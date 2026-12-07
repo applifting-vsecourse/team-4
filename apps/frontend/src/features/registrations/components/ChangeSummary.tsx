@@ -12,7 +12,7 @@ import {
 import { type TermParticipation } from "@/lib/participation"
 import { cn } from "@/lib/utils"
 
-/** A personal or contact value, or a part of the needs (F63), the change replaces. */
+/** A personal or contact value, or a part of the needs, the change replaces. */
 export type ChangedValue = { label: string; original: string; proposed: string }
 
 /** A term the change touches; null on the side where the term is not part of the registration. */
@@ -40,11 +40,11 @@ export type ChangeSummaryProps = {
   compact?: boolean
 }
 
-// Original and proposed registration side by side (F35-2a): changed personal
-// and contact values, the affected terms with their resulting participation,
-// and the price of participation with the balance. Shared by the participant's
-// review, the participant's request and the organizer's decision.
-// Design only: every value is passed in, already formatted.
+// Original and proposed registration side by side: changed personal and contact
+// values, the affected terms with their resulting participation, and the price
+// of participation with the balance. Shared by the participant's review, the
+// participant's request and the organizer's decision. Design only: every value
+// is passed in, already formatted.
 export function ChangeSummary({
   values = [],
   terms = [],

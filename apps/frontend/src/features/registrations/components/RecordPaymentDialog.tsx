@@ -31,11 +31,11 @@ type RecordPaymentDialogProps = {
   returnFocusTo?: HTMLElement | null
 }
 
-// "Zaznamenat platbu" in the registration detail (S2-12). The form is mounted
-// only while the dialog is open, so it starts empty every time. A failed save
-// keeps the dialog and the values. The submission key belongs to the content:
-// a retry of the same values reuses it, so a double click or a repeat after a
-// lost answer records one payment; changed values get a new key. Reopening the
+// "Zaznamenat platbu" in the registration detail. The form is mounted only
+// while the dialog is open, so it starts empty every time. A failed save keeps
+// the dialog and the values. The submission key belongs to the content: a retry
+// of the same values reuses it, so a double click or a repeat after a lost
+// answer records one payment; changed values get a new key. Reopening the
 // dialog starts a new payment.
 export function RecordPaymentDialog({
   organizationId,

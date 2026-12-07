@@ -58,9 +58,9 @@ export type RoomProposalProps = {
   isSwitching?: boolean
   onPropose?: () => void
   /**
-   * "Použít návrh" (#390) beside "Navrhnout pokoje". Always rendered: the
-   * action hides its own button, so its dialog outlives a refetch that makes
-   * the proposal stale.
+   * "Použít návrh" beside "Navrhnout pokoje". Always rendered: the action hides
+   * its own button, so its dialog outlives a refetch that makes the proposal
+   * stale.
    */
   applyAction?: ReactNode
   /** "Navrhnout pokoje" was refused or failed, already worded; the shown data stay. */
@@ -447,11 +447,10 @@ function StatusNotice({
   }
 }
 
-// Správa akce → Ubytování → vybraný termín (#385, phase-2 spec §6–7): the room
-// proposal of one term, kept apart from the saved placements: who goes to
-// which room, who has no room and why, and what would change. Proposing never
-// changes a saved placement or a participation. Design only: every value is
-// passed in.
+// The room proposal of one term, kept apart from the saved placements: who goes
+// to which room, who has no room and why, and what would change. Proposing
+// never changes a saved placement or a participation. Design only: every value
+// is passed in.
 export function RoomProposal({
   terms,
   selectedTermId,

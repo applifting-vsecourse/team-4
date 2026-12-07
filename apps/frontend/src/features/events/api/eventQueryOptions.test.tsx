@@ -47,7 +47,7 @@ const answer = async (organizationId: string, events: unknown[]) => {
   await act(() => Promise.resolve(resolve(events)))
 }
 
-// S2-03: data belong to the organization of the URL, cached under its id.
+// Data belong to the organization of the URL, cached under its id.
 describe("events of an organization", () => {
   it("never shows A1's events under A2, even when A1's request finishes last", async () => {
     const queryClient = new QueryClient()

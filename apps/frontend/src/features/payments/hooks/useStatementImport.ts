@@ -7,8 +7,8 @@ import { statementImportSchema } from "@/features/payments/api/paymentSchemas"
 
 /**
  * Uploads a bank statement; the queue is reloaded afterwards. Transactions
- * paired by their variable symbol became payments, so `onPaymentsChanged`
- * lets the page reload what shows them (F24).
+ * paired by their variable symbol became payments, so `onPaymentsChanged` lets
+ * the page reload what shows them.
  */
 export function useStatementImport(
   organizationId: string,

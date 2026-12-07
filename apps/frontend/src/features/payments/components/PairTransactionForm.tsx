@@ -38,8 +38,8 @@ type PairTransactionFormProps = {
   onSubmit: (pairing: ManualPairing) => void
 }
 
-// The registration of the same event and the reason (F24). Nothing is sent
-// without both, and the values stay after a failed save.
+// The registration of the same event and the reason. Nothing is sent without
+// both, and the values stay after a failed save.
 export function PairTransactionForm({
   options,
   isLoading,

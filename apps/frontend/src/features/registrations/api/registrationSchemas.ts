@@ -17,7 +17,7 @@ export const activeParticipationStatusSchema = z.enum(["pending", "confirmed", "
 
 export const participationStatusSchema = z.enum(TERM_PARTICIPATIONS)
 
-/** The voluntary answer for accommodation (F64); null elsewhere is "not answered". */
+/** The voluntary answer for accommodation; null elsewhere is "not answered". */
 export const genderSchema = z.enum(["female", "male", "other", "undisclosed"])
 
 export type Gender = z.infer<typeof genderSchema>
@@ -44,8 +44,8 @@ export const paymentInstructionsSchema = z.object({
 })
 
 /**
- * Entered by the organizer, paid through the QR link (F21-1), or an imported
- * bank transaction paired with the registration (F24).
+ * Entered by the organizer, paid through the QR link, or an imported bank
+ * transaction paired with the registration.
  */
 export const paymentSourceSchema = z.enum(["organizer", "qr_link", "bank_transfer"])
 
@@ -65,10 +65,10 @@ export const transportDirectionSchema = z.enum(["there", "back"])
 export type TransportDirection = z.infer<typeof transportDirectionSchema>
 
 /**
- * Transport each way (S5-03), diet and health (F63), once for the whole
- * registration. Transport is required on a new registration; null only on one
- * received before it was asked. Empty text and no choice mean "not provided",
- * never an explicit "Bez omezení".
+ * Transport each way, diet and health, once for the whole registration.
+ * Transport is required on a new registration; null only on one received before
+ * it was asked. Empty text and no choice mean "not provided", never an explicit
+ * "Bez omezení".
  */
 export const NO_NEEDS: RegistrationNeeds = {
   transportThere: null,
@@ -81,8 +81,8 @@ export const NO_NEEDS: RegistrationNeeds = {
   health: "",
 }
 
-// The stored outcome of the registration just submitted (S2-08). Nothing of
-// other registrations, and no capacity.
+// The stored outcome of the registration just submitted. Nothing of other
+// registrations, and no capacity.
 export const registrationResultSchema = z.object({
   id: z.string().uuid(),
   receivedAt: z.string(),
@@ -113,7 +113,7 @@ export const registrationResultSchema = z.object({
 
 export type RegistrationResult = z.infer<typeof registrationResultSchema>
 
-/** A term offered in the form, as the public event lists it (S2-06). */
+/** A term offered in the form, as the public event lists it. */
 export type SelectableTerm = {
   id: string
   label: string
@@ -135,10 +135,10 @@ export type RegistrationInput = {
   gender: Gender | null
   /** Own words for `other` only; null when none. */
   genderOther: string | null
-  /** Ticked "I have read the participation terms" (F07); sent, never stored. */
+  /** Ticked "I have read the participation terms"; sent, never stored. */
   conditionsConfirmed: boolean
-  /** One option per answered question of the event (#485). */
+  /** One option per answered question of the event. */
   answers: { questionId: string; optionId: string }[]
-  /** The questions version the form showed; another one is refused (#485). */
+  /** The questions version the form showed; another one is refused. */
   questionsVersion?: string
 }

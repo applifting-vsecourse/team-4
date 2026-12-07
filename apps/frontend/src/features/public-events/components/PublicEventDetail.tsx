@@ -21,10 +21,9 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 
-// Veřejný katalog akcí → Detail akce (F55), in brand direction G (S5-T03): the page before the
-// registration carries the akc.io identity with illustrations that fit any kind of event; the
-// organizer supplies only the text and the photos. Every value is passed in already formatted; see
-// `toPublicEventDetail` for the API mapping.
+// The page before the registration carries the akc.io identity with illustrations that fit any
+// kind of event; the organizer supplies only the text and the photos. Every value is passed in
+// already formatted; see `toPublicEventDetail` for the API mapping.
 
 export type PublicEventPhoto = { src: string; alt: string }
 
@@ -247,7 +246,7 @@ export function PublicEventDetail({
         registrationStatus={registrationStatus}
       />
 
-      {/* The terms and prices decide first, then the description; the photos follow (S5-T08). */}
+      {/* The terms and prices decide first, then the description; the photos follow. */}
       <div className="grid gap-6 md:grid-cols-3">
         <div className="min-w-0 space-y-6 md:col-span-2">
           {terms.length > 0 ? (

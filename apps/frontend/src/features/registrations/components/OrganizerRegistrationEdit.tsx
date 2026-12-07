@@ -25,8 +25,7 @@ type OrganizerRegistrationEditProps = {
   onLeave: () => void
 }
 
-// Správa akce → Přihlášky → Detail účastníka → Upravit přihlášku (F10-1): the
-// organizer edits the registration for the participant in the same form and
+// The organizer edits the registration for the participant in the same form and
 // review as the participant's own Úprava přihlášky. Saved at once, without
 // approval or the self-service deadline; a waiting request is decided first,
 // while the form keeps what was entered.

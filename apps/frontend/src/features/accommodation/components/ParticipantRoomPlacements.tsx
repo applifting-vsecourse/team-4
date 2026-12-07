@@ -22,10 +22,9 @@ type ParticipantRoomPlacementsProps = {
   compact?: boolean
 }
 
-// Moje přihlášky → Detail přihlášky → Ubytování (S4-02): the own room
-// and the state of the own roommate wishes of each confirmed term. A term
-// whose rooms the organizer has not published shows neither; a failed load
-// is an error, never "not published" or "no room".
+// The own room and the state of the own roommate wishes of each confirmed term.
+// A term whose rooms the organizer has not published shows neither; a failed
+// load is an error, never "not published" or "no room".
 export function ParticipantRoomPlacements({
   registrationId,
   confirmedTermIds,

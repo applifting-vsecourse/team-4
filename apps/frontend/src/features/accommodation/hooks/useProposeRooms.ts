@@ -7,9 +7,9 @@ import { roomProposalKeys } from "@/features/accommodation/api/roomProposalQuery
 import { termRoomProposalSchema } from "@/features/accommodation/api/roomProposalSchemas"
 
 /**
- * "Navrhnout pokoje" (#365): queues the room proposal of a term in either
- * mode. The answer is the term in `running`; its query then polls until the
- * proposal is stored. No saved placement changes.
+ * "Navrhnout pokoje": queues the room proposal of a term in either mode. The
+ * answer is the term in `running`; its query then polls until the proposal is
+ * stored. No saved placement changes.
  */
 export function useProposeRooms(organizationId: string, eventId: string, termId: string) {
   const queryClient = useQueryClient()

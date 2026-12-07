@@ -10,7 +10,7 @@ type RecordUnavailableProps = {
   icon?: TablerIcon
 }
 
-// A foreign and a missing record look the same (S2-03).
+// A foreign and a missing record look the same.
 export function RecordUnavailable({
   action,
   title = "Záznam není dostupný",

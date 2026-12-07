@@ -28,7 +28,6 @@ const REGISTRATION_STATUS_LABEL: Record<PublicEventRegistrationStatus, string> =
   "no-terms": "Připravujeme",
 }
 
-// Veřejný katalog akcí → mřížka karet akcí s odkazem na veřejný detail (F54-2).
 // Every value is passed in. Shows no capacity or private data.
 export function EventCatalogList({ events }: { events: CatalogEventItem[] }) {
   return (
@@ -68,7 +67,7 @@ export function EventCatalogCard({
       padding="none"
       className="relative flex-1"
     >
-      {/* The status sits over the image, leaving the title and dates their full width (S5-T08). */}
+      {/* The status sits over the image, leaving the title and dates their full width. */}
       <EventImage
         imageUrl={event.imageUrl}
         overlay={

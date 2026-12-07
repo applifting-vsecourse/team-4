@@ -12,7 +12,6 @@ export const questionKeys = {
 export const questionsPath = (organizationId: string, eventId: string) =>
   `organizations/${organizationId}/events/${eventId}/questions`
 
-/** Nastavení → Otázky v přihlášce (#485). */
 export const eventQuestionsQueryOptions = (organizationId: string, eventId: string) =>
   queryOptions({
     queryKey: questionKeys.event(organizationId, eventId),

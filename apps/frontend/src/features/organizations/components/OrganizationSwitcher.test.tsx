@@ -28,7 +28,7 @@ function renderSwitcher(organizationId: string) {
   )
 }
 
-// S2-03: the active organization is the one of the URL, so a direct link or a
+// The active organization is the one of the URL, so a direct link or a
 // second tab with another organization shows that one.
 describe("OrganizationSwitcher", () => {
   it("shows the own organization of the URL as active", () => {

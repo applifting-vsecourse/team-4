@@ -5,8 +5,8 @@ import { api } from "@/lib/api-client"
 import { eventKeys, eventPath } from "@/features/events/api/eventQueryOptions"
 import { eventDetailSchema, type PresentationInput } from "@/features/events/api/eventSchemas"
 
-// Writes of the public presentation (F55). Each answers with the saved event,
-// which replaces the cached detail.
+// Writes of the public presentation. Each answers with the saved event, which
+// replaces the cached detail.
 function useStore(organizationId: string, eventId: string) {
   const queryClient = useQueryClient()
   return (event: unknown) =>

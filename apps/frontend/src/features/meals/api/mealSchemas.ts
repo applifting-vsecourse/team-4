@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import { dietChoiceSchema } from "@/lib/registrationNeeds"
 
-/** The fixed offer of diets (F63); several can be combined in one portion. */
+/** The fixed offer of diets; several can be combined in one portion. */
 export const mealDietSchema = dietChoiceSchema
 
 /** The diets of one meal category; empty is the basic meal. */
@@ -25,7 +25,7 @@ export const mealNoteSchema = z.object({
   note: z.string(),
 })
 
-/** Daily meal counts of a term by diet category (S5-04). */
+/** Daily meal counts of a term by diet category. */
 export const mealOverviewSchema = z.object({
   termId: z.string().uuid(),
   termLabel: z.string(),

@@ -17,8 +17,8 @@ import {
   participantRegistrationTabForHash,
 } from "@/features/registrations/components/ParticipantRegistrationDetail"
 
-// Detail of one own registration (S2-14). Reading is bound to the verified
-// session on the server; without one the visitor can ask for a new link.
+// Detail of one own registration. Reading is bound to the verified session on
+// the server; without one the visitor can ask for a new link.
 export const Route = createFileRoute("/my-registrations/$registrationId")({
   validateSearch: z.object({
     tab: z.enum(PARTICIPANT_REGISTRATION_TABS).optional().catch(undefined),

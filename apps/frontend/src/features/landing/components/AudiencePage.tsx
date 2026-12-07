@@ -12,8 +12,8 @@ export type AudienceBenefit = { icon: TablerIcon; title: string; text: string }
 type AudiencePageProps = {
   title: string
   lead: string
-  imageSrc: string
-  imageAlt: string
+  /** A decorative illustration from `@/components/Illustrations`, hidden from assistive tech. */
+  illustration: ReactNode
   actions: ReactNode
   benefits: AudienceBenefit[]
   /** Static sample of the app with made-up data, never real personal data. */
@@ -22,12 +22,11 @@ type AudiencePageProps = {
   otherAudience: { to: typeof ROUTES.forOrganizers | typeof ROUTES.forParticipants; label: string }
 }
 
-/** Public presentation page for one audience (F58/F59), static so it never waits for the API. */
+/** Public presentation page for one audience, static so it never waits for the API. */
 export function AudiencePage({
   title,
   lead,
-  imageSrc,
-  imageAlt,
+  illustration,
   actions,
   benefits,
   demo,
@@ -46,12 +45,7 @@ export function AudiencePage({
             <p className="text-lg text-balance text-muted-foreground">{lead}</p>
             <div className="flex flex-col gap-3 sm:flex-row">{actions}</div>
           </div>
-          <img
-            src={imageSrc}
-            alt={imageAlt}
-            decoding="async"
-            className="h-auto max-h-80 w-full object-contain"
-          />
+          <div className="mx-auto w-full max-w-md">{illustration}</div>
         </section>
 
         <section

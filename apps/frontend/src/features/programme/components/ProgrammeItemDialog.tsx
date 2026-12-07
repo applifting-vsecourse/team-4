@@ -54,9 +54,9 @@ export type ProgrammeItemDialogProps = {
   onDelete?: () => void
 }
 
-// Add or edit one programme item of a term (F65), organizer. The form is
-// mounted only while the dialog is open, so closing discards the changes;
-// after a refused save the entered values stay for a correction or retry.
+// Add or edit one programme item of a term, organizer. The form is mounted only
+// while the dialog is open, so closing discards the changes; after a refused
+// save the entered values stay for a correction or retry.
 export function ProgrammeItemDialog({
   isOpen,
   isEdit = false,

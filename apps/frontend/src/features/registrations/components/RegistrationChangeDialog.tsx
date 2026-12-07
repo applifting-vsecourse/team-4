@@ -28,8 +28,8 @@ import {
 } from "@/features/registrations/lib/changeCopy"
 
 /**
- * The move gives up a confirmed place for a term the organizer has not
- * decided yet (S3-01); it needs the participant's explicit consent.
+ * The move gives up a confirmed place for a term the organizer has not decided
+ * yet; it needs the participant's explicit consent.
  */
 export type ReleaseConsent = {
   /** The new terms, e.g. "Turnus 3". */
@@ -40,7 +40,7 @@ export type ReleaseConsent = {
   isGiven?: boolean
 }
 
-/** Terms added next to the current ones (F35-2c); evaluated like a new registration. */
+/** Terms added next to the current ones; evaluated like a new registration. */
 export type AddedTerms = {
   /** E.g. "Turnus 3". */
   labels: string
@@ -59,7 +59,7 @@ export type RegistrationChangeDialogProps = {
   isApprovalNewlyRequired?: boolean
   /** Terms or payments are affected, so the financial settlement is mentioned. */
   hasFinancialImpact?: boolean
-  /** The health note changes: it is saved at once, even when the rest waits (#561). */
+  /** The health note changes: it is saved at once, even when the rest waits. */
   isHealthChanged?: boolean
   release?: ReleaseConsent
   added?: AddedTerms
@@ -69,8 +69,8 @@ export type RegistrationChangeDialogProps = {
   /** What changed meanwhile; the registration itself unless told. */
   staleTitle?: string
   /**
-   * Why the change cannot be confirmed now, with the way to resolve it in
-   * place of the confirmation, e.g. a request to decide first (F10-1).
+   * Why the change cannot be confirmed now, with the way to resolve it in place
+   * of the confirmation, e.g. a request to decide first.
    */
   blocked?: { title: string; action: ReactNode }
   isSubmitting?: boolean
@@ -79,16 +79,15 @@ export type RegistrationChangeDialogProps = {
   onConfirm?: (isReleaseAccepted: boolean) => void
   /** Loads the registration again after a stale proposal. */
   onReload?: () => void
-  /** Who confirms: the sentences speak to the participant or to the organizer (F10-1). */
+  /** Who confirms: the sentences speak to the participant or to the organizer. */
   audience?: ChangeAudience
 }
 
-// Moje přihlášky → Detail přihlášky → Úprava / odhlášení (F35-2a): the
-// original and proposed registration before the participant confirms it.
+// The original and proposed registration before the participant confirms it.
 // Either the change goes through directly or a request goes to the organizer.
 // Design only: every value is passed in; the consent checkbox is the only state.
-// The consent belongs to the release it was given for: when the server's
-// preview changes the places given up, it has to be given again.
+// The consent belongs to the release it was given for: when the server's preview
+// changes the places given up, it has to be given again.
 export function RegistrationChangeDialog({
   isOpen,
   isCancellation = false,

@@ -191,8 +191,8 @@ export function ProgrammeDaySection({
   )
 }
 
-// Participant programme of one term, split by days and sorted chronologically
-// (F65). Days with items start open and can be collapsed.
+// Participant programme of one term, split by days and sorted chronologically.
+// Days with items start open and can be collapsed.
 export function ProgrammeList({
   days,
   initialOpenDayId,

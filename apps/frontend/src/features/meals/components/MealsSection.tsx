@@ -27,10 +27,9 @@ type MealsSectionProps = {
   eventName: string
 }
 
-// Správa akce → Stravování (S5-04): the meal counts of one term for each day,
-// by diet category, the printout for the kitchen and the CSV export. A failed
-// first load is never shown as empty; a failed refresh keeps the last counts
-// and says so.
+// The meal counts of one term for each day, by diet category, the printout for
+// the kitchen and the CSV export. A failed first load is never shown as empty;
+// a failed refresh keeps the last counts and says so.
 export function MealsSection({ organizationId, eventId, termId, eventName }: MealsSectionProps) {
   const query = useQuery(mealOverviewQueryOptions(organizationId, eventId, termId))
   const { data } = query

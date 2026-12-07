@@ -35,10 +35,9 @@ export type PlacementWarningDialogProps = {
   onCancel: () => unknown
 }
 
-// Správa akce → Ubytování → Rozdělení do pokojů (F14-2): a placement that
-// breaks the hard attribute, the capacity or uses an extra bed is saved only
-// after the organizer confirms it. A mixed room offers to lock the exception,
-// so a room proposal does not move it.
+// A placement that breaks the hard attribute, the capacity or uses an extra bed
+// is saved only after the organizer confirms it. A mixed room offers to lock
+// the exception, so a room proposal does not move it.
 export function PlacementWarningDialog({
   person,
   room,

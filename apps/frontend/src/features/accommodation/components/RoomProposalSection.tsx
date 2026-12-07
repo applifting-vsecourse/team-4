@@ -59,11 +59,10 @@ export type RoomProposalSectionProps = {
 
 const PROPOSE_FAILED = "Zkuste to prosím znovu."
 
-// Ubytování → Návrh pokojů (#385): the room proposal of the selected term.
-// Reading never proposes; "Navrhnout pokoje" queues a proposal and the term
-// is read again until it is stored. The last usable proposal stays shown
-// while a new one runs or after one fails. "Použít návrh" (#390) saves the
-// shown proposal while it is current.
+// The room proposal of the selected term. Reading never proposes; "Navrhnout
+// pokoje" queues a proposal and the term is read again until it is stored. The
+// last usable proposal stays shown while a new one runs or after one fails.
+// "Použít návrh" saves the shown proposal while it is current.
 export function RoomProposalSection(props: RoomProposalSectionProps) {
   const labels = useAttributeLabels(props.organizationId, props.eventId)
   return (

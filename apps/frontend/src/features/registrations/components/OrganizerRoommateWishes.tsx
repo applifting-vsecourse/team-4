@@ -13,9 +13,8 @@ type OrganizerRoommateWishesProps = {
   registrationId: string
 }
 
-// Správa akce → Přihlášky → Detail přihlášky → Ubytování (S4-05): the
-// participant's wishes to share a room, for the whole event. Read-only: only
-// the participant changes them.
+// The participant's wishes to share a room, for the whole event. Read-only:
+// only the participant changes them.
 export function OrganizerRoommateWishes({
   organizationId,
   eventId,
