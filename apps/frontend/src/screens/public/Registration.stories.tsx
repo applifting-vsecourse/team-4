@@ -159,7 +159,7 @@ export const Form: Story = {
     const header = within(context.canvasElement.querySelector("header")!)
     await expect(
       header.getByRole("link", { name: "Katalog akcí", current: "page" }),
-    ).toHaveAttribute("data-variant", "secondary")
+    ).toHaveAttribute("data-variant", "navigation")
     const { canvas } = context
     const back = within(context.canvasElement).getByRole("link", { name: "Zpět na detail akce" })
     await expect(back).toHaveAttribute("href", `/e/${PUBLIC_ID}`)

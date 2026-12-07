@@ -71,10 +71,13 @@ test("the organizer changes data and terms at once; the participant sees the sam
   await review.getByRole("button", { name: "Potvrdit změnu" }).click()
 
   await expect(page.getByRole("link", { name: "Upravit přihlášku" })).toBeVisible()
+  await page.getByRole("tab", { name: "Údaje přihlášky" }).click()
   await expect(page.getByText("+420731987654").first()).toBeVisible()
+  await page.getByRole("tab", { name: "Pobyt" }).click()
   await expect(termRow(page, "Turnus 1")).toContainText("Odhlášeno")
   await expect(termRow(page, "Turnus 2")).toContainText("Potvrzeno")
   await expect(termRow(page, "Turnus 3")).toContainText("Čeká na rozhodnutí")
+  await page.getByRole("tab", { name: "Historie" }).click()
   await expect(page.getByText(/^Organizátor .+ · /)).toBeVisible()
 
   // The participant sees the same saved registration, by the organizer.
@@ -85,6 +88,7 @@ test("the organizer changes data and terms at once; the participant sees the sam
   await participant.goto(`/my-registrations/${registration.id}`)
   await expect(termRow(participant, "Turnus 1")).toContainText("Odhlášeno")
   await expect(termRow(participant, "Turnus 3")).toContainText("Čeká na rozhodnutí organizátora")
+  await participant.getByRole("tab", { name: "Historie" }).click()
   await expect(participant.getByText("Organizátor ·")).toBeVisible()
   await context.close()
 })
@@ -136,7 +140,9 @@ test("a fully cancelled registration has its data corrected while its terms stay
     await page.getByLabel("Telefon").fill("+420 (731) 987-654")
   })
 
+  await page.getByRole("tab", { name: "Údaje přihlášky" }).click()
   await expect(page.getByText("+420731987654").first()).toBeVisible()
+  await page.getByRole("tab", { name: "Pobyt" }).click()
   await expect(termRow(page, "Turnus 2")).toContainText("Odhlášeno")
 })
 
@@ -154,6 +160,7 @@ test("a missing required answer holds back a new term, not a correction of the d
     await expect(page.getByText("Přihláška potřebuje doplnit odpověď")).toBeVisible()
     await page.getByLabel("Telefon").fill("731 987 654")
   })
+  await page.getByRole("tab", { name: "Údaje přihlášky" }).click()
   await expect(page.getByText("+420731987654").first()).toBeVisible()
 
   await page.getByRole("link", { name: "Upravit přihlášku" }).click()

@@ -55,7 +55,7 @@ test("a confirmed participant picks roommates, and the organizer sees them", asy
   await signIn(people.jana.email)
   await portal.goto(`/my-registrations/${ids.jana}`)
   await openDetails(portal)
-  await expect(portal.getByText("Zatím jste nikoho nevybrali")).toBeVisible()
+  await expect(portal.getByText("Zatím nemáte nikoho vybraného.")).toBeVisible()
   await portal.getByRole("link", { name: "Upravit přihlášku" }).click()
   const picker = portal.getByRole("dialog", { name: "Výběr spolubydlících" })
   await expect(portal.getByRole("heading", { name: "Upravit přihlášku" })).toBeVisible()
@@ -73,11 +73,11 @@ test("a confirmed participant picks roommates, and the organizer sees them", asy
   await expect(portal.getByRole("list", { name: "Vybraní spolubydlící" })).toContainText(
     "Eva Nováková",
   )
-  await expect(portal.getByText("Zatím jste nikoho nevybrali")).toHaveCount(0)
+  await expect(portal.getByText("Zatím nemáte nikoho vybraného.")).toHaveCount(0)
   // Leaving the form before its shared confirmation keeps stored wishes unchanged.
   await portal.getByRole("button", { name: "Zpět bez uložení" }).click()
   await openDetails(portal)
-  await expect(portal.getByText("Zatím jste nikoho nevybrali")).toBeVisible()
+  await expect(portal.getByText("Zatím nemáte nikoho vybraného.")).toBeVisible()
   await portal.getByRole("link", { name: "Upravit přihlášku" }).click()
   await portal.getByRole("button", { name: "Vybrat spolubydlící" }).click()
   await picker.getByPlaceholder("Hledat účastníka…").fill("Eva")

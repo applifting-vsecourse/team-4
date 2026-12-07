@@ -99,8 +99,7 @@ test("the answer from the form is shown to both sides, changed and corrected", a
 
   await participant.reload()
   await openDetails(participant)
-  await expect(definition(participant, ANSWER)).toHaveText("Jiná odpověď")
-  await expect(definition(participant, OWN_WORDS)).toHaveText("nebinární")
+  await expect(definition(participant, ANSWER)).toHaveText(/Jiná odpověď\s*nebinární/)
   await context.close()
 })
 
@@ -134,7 +133,7 @@ test("the own words of Jiná odpověď are sent from the form and changed in the
     .first()
     .click()
   await openDetails(participant)
-  await expect(definition(participant, OWN_WORDS)).toHaveText("nebinární")
+  await expect(definition(participant, ANSWER)).toHaveText(/Jiná odpověď\s*nebinární/)
 
   await participant.getByRole("link", { name: "Upravit přihlášku" }).click()
   const words = participant.getByRole("textbox", { name: OWN_WORDS_FIELD })
@@ -148,7 +147,7 @@ test("the own words of Jiná odpověď are sent from the form and changed in the
   await expect(participant.getByRole("heading", { name: event.name, level: 1 })).toBeVisible()
   await participant.reload()
   await openDetails(participant)
-  await expect(definition(participant, OWN_WORDS)).toHaveText("agender")
+  await expect(definition(participant, ANSWER)).toHaveText(/Jiná odpověď\s*agender/)
   await context.close()
 })
 

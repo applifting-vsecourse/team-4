@@ -165,7 +165,7 @@ test("a change inside the threshold waits for the organizer, who approves it", a
   const { event, registration, participant, context } = await setUp(browser, page)
 
   await participant.getByRole("link", { name: "Upravit přihlášku" }).click()
-  await participant.getByLabel("Telefon").fill("+420 731 987 654")
+  await participant.getByRole("textbox", { name: /Telefon/ }).fill("+420 731 987 654")
   await participant.getByRole("button", { name: "Zkontrolovat změny" }).click()
   const review = participant.getByRole("dialog", { name: "Kontrola změn přihlášky" })
   await expect(review.getByText("Změnu musí schválit organizátor")).toBeVisible()
@@ -179,11 +179,13 @@ test("a change inside the threshold waits for the organizer, who approves it", a
   await expect(page.getByText("+420731987654")).toBeVisible()
   await expect(page.getByText("+420777123456").first()).toBeVisible()
   await page.getByRole("button", { name: "Schválit" }).click()
+  await page.getByRole("tab", { name: "Historie" }).click()
   // A decided request is history only, never shown as an open request.
   await expect(page.getByText(/– schváleno$/)).toBeVisible()
   await expect(page.getByRole("heading", { name: "Žádost o změnu" })).toBeHidden()
 
   await participant.reload()
+  await participant.getByRole("tab", { name: "Historie" }).click()
   await expect(participant.getByText("Schváleno").first()).toBeVisible()
   await expect(participant.getByRole("link", { name: "Upravit přihlášku" })).toBeVisible()
   await context.close()
@@ -199,11 +201,14 @@ test("a rejected request leaves the registration as it was", async ({ page, brow
 
   await openOrganizerRequest(page, event, registration.id)
   await page.getByRole("button", { name: "Zamítnout" }).click()
+  await page.getByRole("tab", { name: "Historie" }).click()
   await expect(page.getByText(/– zamítnuto$/)).toBeVisible()
   await expect(page.getByRole("heading", { name: "Žádost o změnu" })).toBeHidden()
 
   await participant.reload()
+  await participant.getByRole("tab", { name: "Historie" }).click()
   await expect(participant.getByText("Zamítnuto").first()).toBeVisible()
+  await participant.getByRole("tab", { name: "Pobyt" }).click()
   await expect(termRow(participant, "Turnus 1")).toContainText("Potvrzeno")
   await expect(termRow(participant, "Turnus 2")).toContainText("Potvrzeno")
   await context.close()

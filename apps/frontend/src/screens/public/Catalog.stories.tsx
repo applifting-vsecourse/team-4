@@ -56,7 +56,7 @@ export const Catalog: Story = {
     const header = within(context.canvasElement.querySelector("header")!)
     await expect(
       header.getByRole("link", { name: "Katalog akcí", current: "page" }),
-    ).toHaveAttribute("data-variant", "secondary")
+    ).toHaveAttribute("data-variant", "navigation")
     await expect(header.getByRole("link", { name: "Pro účastníky" })).not.toHaveAttribute(
       "aria-current",
     )
@@ -234,7 +234,7 @@ export const MobileSignedOutNavigation: Story = {
     await expect(within(dialog).getByRole("link", { name: "Moje přihlášky" })).toBeVisible()
     await expect(
       within(dialog).getByRole("link", { name: "Katalog akcí", current: "page" }),
-    ).toHaveAttribute("data-variant", "secondary")
+    ).toHaveAttribute("data-variant", "navigation")
   },
 }
 

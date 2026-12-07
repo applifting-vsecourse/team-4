@@ -22,6 +22,7 @@ const registrationsUrl = (event: OpenEvent) =>
   `/organizations/${event.organizationId}/events/${event.eventId}/registrations`
 
 async function recordPayment(page: Page, amount: string) {
+  await page.getByRole("tab", { name: "Platby" }).click()
   await page.getByRole("button", { name: "Zaznamenat platbu" }).click()
   const dialog = page.getByRole("dialog", { name: "Zaznamenat platbu" })
   await dialog.getByLabel("Přijatá částka (Kč)").fill(amount)

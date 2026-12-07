@@ -222,7 +222,8 @@ export const ChooseSeveral: Story = {
     ])
     await userEvent.click(canvas.getByRole("button", { name: "Zkontrolovat změny" }))
     const review = within(await screen.findByRole("dialog", { name: "Kontrola změn přihlášky" }))
-    await expect(review.getByRole("row", { name: /Spolubydlící.*Eliška Novotná/ })).toBeVisible()
+    const roommateRow = review.getByRole("row", { name: /Spolubydlící.*Eliška Novotná/ })
+    await waitFor(() => expect(roommateRow).toBeVisible())
     await userEvent.click(review.getByRole("button", { name: "Zpět k úpravám" }))
     await expect(within(await storedList(canvas)).getByText("Eliška Novotná")).toBeVisible()
   },

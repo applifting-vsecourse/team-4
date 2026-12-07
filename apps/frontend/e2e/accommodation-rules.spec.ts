@@ -22,8 +22,8 @@ const rooms = [{ label: "Chatka", baseBeds: 2, terms: [0, 1] }]
 const orderRow = (page: Page, name: string) =>
   page.getByRole("tabpanel").getByRole("row").filter({ hasText: name }).first()
 
-async function recalculate(page: Page) {
-  await page.getByRole("button", { name: "Přepočítat" }).click()
+async function recalculate(page: Page, label: "Vytvořit návrh" | "Přepočítat") {
+  await page.getByRole("button", { name: label }).click()
   await expect(page.getByText("Aktuální návrh", { exact: true })).toBeVisible({ timeout: 20_000 })
 }
 
@@ -54,7 +54,7 @@ test("splitting rooms by gender from the room split changes eligibility and prop
   await page.goto(
     `/organizations/${event.organizationId}/events/${event.eventId}/registrations?view=evaluation`,
   )
-  await recalculate(page)
+  await recalculate(page, "Vytvořit návrh")
   await expect(orderRow(page, "Tereza")).toContainText("Vhodný")
   await expect(orderRow(page, "Petr")).toContainText("Vhodný")
 
@@ -97,7 +97,7 @@ test("splitting rooms by gender from the room split changes eligibility and prop
     `/organizations/${event.organizationId}/events/${event.eventId}/registrations?view=evaluation&evaluationTerm=${event.termIds[0]}`,
   )
   await expect(page.getByRole("tab", { name: "1. turnus", selected: true })).toBeVisible()
-  await recalculate(page)
+  await recalculate(page, "Přepočítat")
   await expect(orderRow(page, "Tereza")).toContainText("Vhodný")
   await expect(orderRow(page, "Petr")).toContainText("Neubytovatelný")
   await expect(page.getByRole("tab", { name: /^Muž/ })).toBeVisible()

@@ -27,7 +27,7 @@ export const PublicEventDetail: Story = {
     const header = within(context.canvasElement.querySelector("header")!)
     await expect(
       header.getByRole("link", { name: "Katalog akcí", current: "page" }),
-    ).toHaveAttribute("data-variant", "secondary")
+    ).toHaveAttribute("data-variant", "navigation")
     // Two separate terms, not one stay from the first to the last date (S5-T08).
     await showsText("2 termíny")
     await expect(context.canvas.queryByText("4. 7. – 14. 8. 2027")).not.toBeInTheDocument()

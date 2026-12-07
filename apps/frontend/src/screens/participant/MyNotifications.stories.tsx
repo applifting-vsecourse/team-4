@@ -174,7 +174,7 @@ export const OpenDecision: Story = {
     await titles(context)
     await expect(
       main(context).getByRole("link", { name: "Nepřečteno: Přijatá platba" }),
-    ).toHaveAttribute("href", `/my-registrations/${OWN_REGISTRATION.id}#prijate-platby`)
+    ).toHaveAttribute("href", `/my-registrations/${OWN_REGISTRATION.id}?tab=stay#prijate-platby`)
     await userEvent.click(
       main(context).getByRole("link", { name: "Nepřečteno: Rozhodnutí o účasti" }),
     )
@@ -200,7 +200,7 @@ export const OpenChangeRequest: Story = {
         }),
       ).toHaveAttribute(
         "href",
-        `/my-registrations/${changeNotification.registrationId}#${changeNotification.id}`,
+        `/my-registrations/${changeNotification.registrationId}?tab=history#${changeNotification.id}`,
       )
     }
     await userEvent.click(main(context).getByRole("link", { name: "Žádost o změnu schválena" }))

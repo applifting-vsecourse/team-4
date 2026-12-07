@@ -142,7 +142,7 @@ test("proposing rooms by hand, stale after a change, and automatically", async (
   await expect(proposal.getByText("Návrh připraven", { exact: true })).toBeVisible({
     timeout: 45_000,
   })
-  await expect(roomOf("Lucie")).toBeVisible()
+  await expect(roomOf("Chatka A")).toContainText("Lucie")
 })
 
 test("applying a proposal saves its rooms, and the wishes follow the saved rooms", async ({
