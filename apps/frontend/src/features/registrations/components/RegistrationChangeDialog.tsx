@@ -20,7 +20,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import {
   ChangeSummary,
   type ChangeSummaryProps,
-} from "@/features/registrations/components/ChangeSummary"
+} from "@/features/registrations/components/ChangeSummary/ChangeSummary"
 import {
   CHANGE_COPY,
   ORGANIZER_MAIL_NOTICE,

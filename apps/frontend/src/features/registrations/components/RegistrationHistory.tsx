@@ -8,7 +8,7 @@ import { formatPhone } from "@/lib/phone"
 import {
   ChangeSummary,
   type ChangeSummaryProps,
-} from "@/features/registrations/components/ChangeSummary"
+} from "@/features/registrations/components/ChangeSummary/ChangeSummary"
 
 export type HistoryEntry = {
   id: string

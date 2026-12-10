@@ -21,7 +21,7 @@ import {
   type RegistrationChange,
 } from "@/features/registrations/api/registrationChangeSchemas"
 import type { Roommate } from "@/features/registrations/api/roommateWishSchemas"
-import type { ChangedValue } from "@/features/registrations/components/ChangeSummary"
+import type { ChangedValue } from "@/features/registrations/components/ChangeSummary/lib/changeSummaryTypes"
 import {
   PENDING_REQUEST,
   PendingRequestLink,
