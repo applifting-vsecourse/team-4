@@ -14,6 +14,9 @@ export const GENDER_OTHER_MAX_LENGTH = 100
 
 export const NO_GENDER_ANSWER: GenderAnswer = { gender: null, genderOther: null }
 
+/** Where rooms are split by gender an answer is required; "Nechci uvést" counts. */
+export const GENDER_REQUIRED = "Vyberte odpověď, i kdyby to mělo být „Nechci uvést“."
+
 /** No answer reads "Neuvedeno", never "Nechci uvést". */
 export const genderText = (gender: Gender | null) => (gender ? GENDER_LABELS[gender] : "Neuvedeno")
 

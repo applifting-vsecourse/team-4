@@ -5,10 +5,8 @@ import { toE164 } from "@/lib/phone"
 import type { FormQuestion } from "@/features/registrations/api/questionSchemas"
 import { type SelectableTerm } from "@/features/registrations/api/registrationSchemas"
 import { answersOf } from "@/features/registrations/components/QuestionAnswersFields"
-import {
-  RegistrationForm,
-  type RegistrationFormValues,
-} from "@/features/registrations/components/RegistrationForm"
+import { type RegistrationFormValues } from "@/features/registrations/components/RegistrationForm/lib/registrationFormSchema"
+import { RegistrationForm } from "@/features/registrations/components/RegistrationForm/RegistrationForm"
 import { RegistrationResult } from "@/features/registrations/components/RegistrationResult"
 import { useSubmitRegistration } from "@/features/registrations/hooks/useSubmitRegistration"
 import { toGenderAnswer } from "@/features/registrations/lib/gender"

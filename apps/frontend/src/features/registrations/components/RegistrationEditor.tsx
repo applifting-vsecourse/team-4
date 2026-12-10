@@ -30,7 +30,6 @@ import {
   type ContactValues,
   type FormTerm,
 } from "@/features/registrations/components/RegistrationChangeForm"
-import { GENDER_REQUIRED } from "@/features/registrations/components/RegistrationForm"
 import { type ChangeTarget } from "@/features/registrations/hooks/useRegistrationChange"
 import {
   buildProposal,
@@ -39,6 +38,7 @@ import {
   type EditState,
 } from "@/features/registrations/lib/changeProposal"
 import { type HeldTerm } from "@/features/registrations/lib/changeSummary"
+import { GENDER_REQUIRED } from "@/features/registrations/lib/gender"
 import {
   validateNeeds,
   type RegistrationNeedsErrors,

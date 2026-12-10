@@ -8,7 +8,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { splitConditions } from "@/lib/conditions"
 
-import { type RegistrationFormValues } from "@/features/registrations/components/RegistrationForm"
+import { type RegistrationFormValues } from "@/features/registrations/components/RegistrationForm/lib/registrationFormSchema"
 
 type ParticipationConditionsFieldProps = {
   control: Control<RegistrationFormValues>
