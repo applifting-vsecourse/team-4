@@ -39,43 +39,42 @@ export function PaymentsTab({ registration, hasConfirmedTerm }: PaymentsTabProps
       <DetailCard
         id={SECTIONS.payment}
         title="Platba"
+        isSpaced
       >
-        <div className="space-y-4">
-          <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <div className="min-w-0 flex-1">
-              <ParticipantPaymentSummary
-                terms={registration.terms}
-                selectedPriceMinor={registration.selectedPriceMinor}
-                amountDueMinor={registration.amountDueMinor}
-                paidMinor={registration.paidMinor}
-                instructions={registration.paymentInstructions}
-                presentation="detail-card"
-              />
-            </div>
-            {isPaymentNeeded && paymentLink ? (
-              <Button
-                className="w-full md:w-auto"
-                asChild
-              >
-                <a href={paymentLink}>Otevřít platbu</a>
-              </Button>
-            ) : null}
+        <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="min-w-0 flex-1">
+            <ParticipantPaymentSummary
+              terms={registration.terms}
+              selectedPriceMinor={registration.selectedPriceMinor}
+              amountDueMinor={registration.amountDueMinor}
+              paidMinor={registration.paidMinor}
+              instructions={registration.paymentInstructions}
+              presentation="detail-card"
+            />
           </div>
-
-          {registration.paymentInstructions ? (
-            <div className="grid min-w-0 gap-4 lg:grid-cols-3 lg:items-start">
-              <PaymentInstructionsList instructions={registration.paymentInstructions} />
-              {hasConfirmedTerm && paymentLink ? (
-                <div className="min-w-0 pt-3 lg:pt-0">
-                  <PaymentQrCard
-                    link={paymentLink}
-                    presentation="payment-card"
-                  />
-                </div>
-              ) : null}
-            </div>
+          {isPaymentNeeded && paymentLink ? (
+            <Button
+              className="w-full md:w-auto"
+              asChild
+            >
+              <a href={paymentLink}>Otevřít platbu</a>
+            </Button>
           ) : null}
         </div>
+
+        {registration.paymentInstructions ? (
+          <div className="grid min-w-0 gap-4 lg:grid-cols-3 lg:items-start">
+            <PaymentInstructionsList instructions={registration.paymentInstructions} />
+            {hasConfirmedTerm && paymentLink ? (
+              <div className="min-w-0 pt-3 lg:pt-0">
+                <PaymentQrCard
+                  link={paymentLink}
+                  presentation="payment-card"
+                />
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </DetailCard>
 
       <DetailCard

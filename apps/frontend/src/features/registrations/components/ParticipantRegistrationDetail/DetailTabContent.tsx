@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 
 import { TabsContent } from "@/components/ui/tabs"
 
-import { type ParticipantRegistrationTab } from "@/features/registrations/components/ParticipantRegistrationDetail/lib/participantRegistrationTabs"
+import { type ParticipantRegistrationTab } from "@/features/registrations/lib/participantRegistrationTabs"
 
 export function DetailTabContent({
   value,

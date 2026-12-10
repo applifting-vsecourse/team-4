@@ -112,8 +112,7 @@ export function SummaryStep({
           conditions={conditions}
         />
       ) : null}
-      {/* Changed questions are explained at the answers, where the form moves next;
-          showing them here too would flash before the move. */}
+      {/* Changed questions are explained only at the answers, the step the form returns to. */}
       {submitError && submitError.kind !== "questions" ? (
         <SubmitErrorAlert
           error={submitError}

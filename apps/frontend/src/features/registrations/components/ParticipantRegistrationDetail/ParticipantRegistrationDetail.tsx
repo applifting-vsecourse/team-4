@@ -23,10 +23,6 @@ import { DetailToolbar } from "@/features/registrations/components/ParticipantRe
 import { useHashTargetScroll } from "@/features/registrations/components/ParticipantRegistrationDetail/hooks/useHashTargetScroll"
 import { useProgrammeTerm } from "@/features/registrations/components/ParticipantRegistrationDetail/hooks/useProgrammeTerm"
 import {
-  participantRegistrationTabForHash,
-  type ParticipantRegistrationTab,
-} from "@/features/registrations/components/ParticipantRegistrationDetail/lib/participantRegistrationTabs"
-import {
   cancellationOf,
   newestChangesFirst,
 } from "@/features/registrations/components/ParticipantRegistrationDetail/lib/participantRegistrationView"
@@ -37,6 +33,10 @@ import {
   formatChangeTime,
   toSummaryProps,
 } from "@/features/registrations/lib/changeSummary"
+import {
+  participantRegistrationTabForHash,
+  type ParticipantRegistrationTab,
+} from "@/features/registrations/lib/participantRegistrationTabs"
 import {
   isRegistrationUnavailable,
   isSessionRefused,

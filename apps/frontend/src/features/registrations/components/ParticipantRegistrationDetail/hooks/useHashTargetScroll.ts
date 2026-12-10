@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react"
 
 import { SECTIONS } from "@/app/routes"
 
-import { type ParticipantRegistrationTab } from "@/features/registrations/components/ParticipantRegistrationDetail/lib/participantRegistrationTabs"
+import { type ParticipantRegistrationTab } from "@/features/registrations/lib/participantRegistrationTabs"
 
 type UseHashTargetScrollOptions = {
   /** The link's hash without `#`; empty when it has none. */

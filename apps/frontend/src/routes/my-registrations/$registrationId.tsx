@@ -11,11 +11,11 @@ import { MagicLinkRequest } from "@/features/participant-access/components/Magic
 import { ParticipantLayout } from "@/features/participant-access/components/ParticipantLayout"
 import { ParticipantSessionEnded } from "@/features/participant-access/components/ParticipantSessionEnded"
 import { ParticipantTermProgrammes } from "@/features/programme/components/ParticipantTermProgrammes"
+import { ParticipantRegistrationDetail } from "@/features/registrations/components/ParticipantRegistrationDetail/ParticipantRegistrationDetail"
 import {
   PARTICIPANT_REGISTRATION_TABS,
   participantRegistrationTabForHash,
-} from "@/features/registrations/components/ParticipantRegistrationDetail/lib/participantRegistrationTabs"
-import { ParticipantRegistrationDetail } from "@/features/registrations/components/ParticipantRegistrationDetail/ParticipantRegistrationDetail"
+} from "@/features/registrations/lib/participantRegistrationTabs"
 
 // Detail of one own registration. Reading is bound to the verified session on
 // the server; without one the visitor can ask for a new link.

@@ -11,13 +11,13 @@ import { type RegistrationChange } from "@/features/registrations/api/registrati
 import { DetailsTab } from "@/features/registrations/components/ParticipantRegistrationDetail/DetailsTab"
 import { DetailTabContent } from "@/features/registrations/components/ParticipantRegistrationDetail/DetailTabContent"
 import { HistoryTab } from "@/features/registrations/components/ParticipantRegistrationDetail/HistoryTab"
-import {
-  isParticipantRegistrationTab,
-  type ParticipantRegistrationTab,
-} from "@/features/registrations/components/ParticipantRegistrationDetail/lib/participantRegistrationTabs"
 import { PaymentsTab } from "@/features/registrations/components/ParticipantRegistrationDetail/PaymentsTab"
 import { ProgrammeTab } from "@/features/registrations/components/ParticipantRegistrationDetail/ProgrammeTab"
 import { StayTab } from "@/features/registrations/components/ParticipantRegistrationDetail/StayTab"
+import {
+  isParticipantRegistrationTab,
+  type ParticipantRegistrationTab,
+} from "@/features/registrations/lib/participantRegistrationTabs"
 
 type RegistrationTabsProps = {
   registrationId: string

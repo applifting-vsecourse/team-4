@@ -1,8 +1,8 @@
 import { useEffect } from "react"
 
 import { type ParticipantRegistration } from "@/features/registrations/api/participantRegistrationSchemas"
-import { type ParticipantRegistrationTab } from "@/features/registrations/components/ParticipantRegistrationDetail/lib/participantRegistrationTabs"
 import { programmeTermsOf } from "@/features/registrations/components/ParticipantRegistrationDetail/lib/participantRegistrationView"
+import { type ParticipantRegistrationTab } from "@/features/registrations/lib/participantRegistrationTabs"
 
 type UseProgrammeTermOptions = {
   registration: ParticipantRegistration | undefined

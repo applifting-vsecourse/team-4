@@ -51,7 +51,7 @@ export function useRegistrationSteps({
   if (submitError !== shownError) {
     setShownError(submitError)
     const errorStep = stepOfSubmitError(submitError)
-    if (errorStep !== null) {
+    if (errorStep !== null && errorStep !== step) {
       setHasMoved(true)
       setStep(errorStep)
     }
