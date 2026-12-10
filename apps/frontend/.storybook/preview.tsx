@@ -116,17 +116,6 @@ const preview: Preview = {
         mobile430: { name: "Mobile 430", styles: { width: "430px", height: "932px" } },
       },
     },
-    options: {
-      // Tokens and the kit, shared components, then screens by access area.
-      storySort: {
-        order: [
-          "Foundations",
-          "Components",
-          "Screens",
-          ["Public", "Participant", "Organization", "Event"],
-        ],
-      },
-    },
   },
 }
 

@@ -17,6 +17,17 @@ const config: StorybookConfig = {
   // ships in the production build.
   staticDirs: ["./public"],
   stories: ["../src/**/*.stories.tsx"],
+  // Tokens and the kit, shared components, then screens by access area.
+  storySorts: [
+    {
+      order: [
+        "Foundations",
+        "Components",
+        "Screens",
+        ["Public", "Participant", "Organization", "Event"],
+      ],
+    },
+  ],
   viteFinal: (viteConfig) => ({
     ...viteConfig,
     plugins: withoutAppOnlyPlugins(viteConfig.plugins ?? []),
