@@ -117,15 +117,13 @@ const preview: Preview = {
       },
     },
     options: {
-      // Tokens and the kit, shared components, screens by access area, brand
-      // directions (S5-T03).
+      // Tokens and the kit, shared components, then screens by access area.
       storySort: {
         order: [
           "Foundations",
           "Components",
           "Screens",
           ["Public", "Participant", "Organization", "Event"],
-          "Brand",
         ],
       },
     },

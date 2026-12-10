@@ -103,7 +103,7 @@ Storybook (`pnpm storybook`) covers shared components, reused UI patterns and th
 - **Remove without losing checks.** When deleting or merging a duplicate or obsolete story, move its important `play` checks into the remaining story or a test.
 - **Data and checks.** Fixtures are parsed with the feature's zod schemas and served through MSW; an API request without a handler fails instead of reaching the backend. `pnpm frontend test:stories` renders every story in Chromium with its `play` checks and the accessibility check, and agents run it through the Storybook MCP server too. While iterating, run only the affected file (`pnpm frontend test:stories <path>`).
 - **Wait in `play`.** Read anything that appears after a request — a load, a save, a reload — with `findBy…` or `waitFor`, never `getBy…`. Story tests answer every API request 300 ms late, so a story that doesn't wait fails every time.
-- **Sidebar.** `Foundations` (tokens and the kit), `Components` (shared components and patterns), `Screens` (by access area) and `Brand` (brand directions).
+- **Sidebar.** `Foundations` (tokens and the kit), `Components` (shared components and patterns, by feature) and `Screens` (by access area). Give a new story a title in one of these groups.
 
 ### Components and comments
 

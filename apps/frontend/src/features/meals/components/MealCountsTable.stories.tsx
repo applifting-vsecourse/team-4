@@ -11,7 +11,7 @@ type MealTableMockArgs = {
 }
 
 const meta = {
-  title: "Features/Meals/MealCountsTable",
+  title: "Components/Meals/Meal counts table",
   parameters: { layout: "padded" },
   args: { dayCount: 90, categoryCount: 16 },
   argTypes: {
