@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest"
 
 import { type TermParticipation } from "@/lib/participation"
 
-import { ParticipantBalanceCallout } from "@/features/registrations/components/ParticipantBalanceCallout"
+import { ParticipantBalanceCallout } from "@/features/registrations/components/ParticipantRegistrationDetail/ParticipantBalanceCallout"
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, to, hash }: { children: React.ReactNode; to: string; hash?: string }) => (

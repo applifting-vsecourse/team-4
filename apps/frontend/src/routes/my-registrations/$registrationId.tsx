@@ -13,9 +13,9 @@ import { ParticipantSessionEnded } from "@/features/participant-access/component
 import { ParticipantTermProgrammes } from "@/features/programme/components/ParticipantTermProgrammes"
 import {
   PARTICIPANT_REGISTRATION_TABS,
-  ParticipantRegistrationDetail,
   participantRegistrationTabForHash,
-} from "@/features/registrations/components/ParticipantRegistrationDetail"
+} from "@/features/registrations/components/ParticipantRegistrationDetail/lib/participantRegistrationTabs"
+import { ParticipantRegistrationDetail } from "@/features/registrations/components/ParticipantRegistrationDetail/ParticipantRegistrationDetail"
 
 // Detail of one own registration. Reading is bound to the verified session on
 // the server; without one the visitor can ask for a new link.
