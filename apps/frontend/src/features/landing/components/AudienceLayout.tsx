@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 
 export type AudienceBenefit = { icon: TablerIcon; title: string; text: string }
 
-type AudiencePageProps = {
+type AudienceLayoutProps = {
   title: string
   lead: string
   /** A decorative illustration from `@/components/Illustrations`, hidden from assistive tech. */
@@ -22,8 +22,11 @@ type AudiencePageProps = {
   otherAudience: { to: typeof ROUTES.forOrganizers | typeof ROUTES.forParticipants; label: string }
 }
 
-/** Public presentation page for one audience, static so it never waits for the API. */
-export function AudiencePage({
+/**
+ * The shared frame of the presentation pages for one audience, static so they
+ * never wait for the API; each page supplies its own copy and demo.
+ */
+export function AudienceLayout({
   title,
   lead,
   illustration,
@@ -32,7 +35,7 @@ export function AudiencePage({
   demo,
   header,
   otherAudience,
-}: AudiencePageProps) {
+}: AudienceLayoutProps) {
   return (
     <PublicShell header={header}>
       <div
