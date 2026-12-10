@@ -75,7 +75,6 @@ const NO_IMPACT = [
   /^\.github\/workflows\/(?!ci\.yml$)/,
   /^scripts\/(review|notify|rules|release|qa)\//,
   /^(LICENSE\.txt|AGENTS\.md|CLAUDE\.md|DESIGN\.md|skills-lock\.json)$/,
-  /\.xlsx$/,
   new RegExp(`^${BE}prisma/demo/`),
 ];
 
