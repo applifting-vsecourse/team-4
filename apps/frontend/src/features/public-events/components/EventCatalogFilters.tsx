@@ -38,8 +38,14 @@ export function EventCatalogFilters({ filter, onChange, onClear }: EventCatalogF
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [isOpen, setIsOpen] = useState(false)
   const activeFilterCount = countActiveFilters(filter)
-  const [search, setSearch, clearSearch] = useDebouncedText(filter.q, (q) => onChange({ q }))
-  const [place, setPlace] = useDebouncedText(filter.place, (next) => onChange({ place: next }))
+  // Text typed but not yet sent must not come back after the reset.
+  const clearAll = () => {
+    searchField.discard()
+    placeField.discard()
+    onClear()
+  }
+  const searchField = useDebouncedText(filter.q, (q) => onChange({ q }))
+  const placeField = useDebouncedText(filter.place, (next) => onChange({ place: next }))
 
   return (
     <Collapsible
@@ -63,18 +69,18 @@ export function EventCatalogFilters({ filter, onChange, onClear }: EventCatalogF
                 id="catalog-search"
                 type="text"
                 role="searchbox"
-                value={search}
+                value={searchField.text}
                 placeholder="Název akce nebo organizátor"
-                onChange={(event) => setSearch(event.currentTarget.value)}
+                onChange={(event) => searchField.setText(event.currentTarget.value)}
               />
-              {search ? (
+              {searchField.text ? (
                 <InputGroupAddon align="inline-end">
                   <InputGroupButton
                     aria-label="Vymazat hledání"
                     title="Vymazat hledání"
                     size="icon-sm"
                     onClick={() => {
-                      clearSearch()
+                      searchField.clear()
                       searchInputRef.current?.focus()
                     }}
                   >
@@ -126,8 +132,8 @@ export function EventCatalogFilters({ filter, onChange, onClear }: EventCatalogF
               <Input
                 id="catalog-place"
                 placeholder="např. Podlesí"
-                value={place}
-                onChange={(event) => setPlace(event.currentTarget.value)}
+                value={placeField.text}
+                onChange={(event) => placeField.setText(event.currentTarget.value)}
               />
             </Field>
             <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-4">
@@ -143,7 +149,7 @@ export function EventCatalogFilters({ filter, onChange, onClear }: EventCatalogF
                 <Button
                   type="button"
                   variant="ghost"
-                  onClick={onClear}
+                  onClick={clearAll}
                 >
                   <IconX />
                   Zrušit filtry

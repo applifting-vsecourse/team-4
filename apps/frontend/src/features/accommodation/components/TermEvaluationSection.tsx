@@ -316,6 +316,7 @@ export function TermEvaluationSection({
         <EvaluationHistory
           title="Historie termínu"
           entries={history}
+          isLoading={runs.isPlaceholderData || moves.isPlaceholderData}
           isLoadFailed={(runs.isError && !runs.isFetchNextPageError) || moves.isError}
           onRetry={() => {
             if (runs.isError) void runs.refetch()

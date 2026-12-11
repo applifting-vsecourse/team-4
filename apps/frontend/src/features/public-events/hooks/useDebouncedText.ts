@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
  * A text field whose value reaches `onCommit` once typing pauses, so a search
  * that asks the server does not ask per keystroke. The field follows `committed`
  * when something else changes it, such as clearing the filters; blank text is
- * committed as `undefined`.
+ * committed as `undefined`. `discard` forgets pending text without committing it.
  */
 export function useDebouncedText(
   committed: string | undefined,
@@ -40,11 +40,14 @@ export function useDebouncedText(
   }, [text, seen, delayMs])
 
   const setText = (value: string) => setState((current) => ({ ...current, text: value }))
+  // Drops what was typed and the commit that was waiting for a pause, for the
+  // owner that clears the value itself.
+  const discard = () => setState((current) => ({ ...current, text: "", seen: undefined }))
   // Commits at once, so the pause that follows typing has nothing left to send.
   const clear = () => {
-    setState((current) => ({ ...current, text: "", seen: undefined }))
+    discard()
     latestOnCommit.current(undefined)
   }
 
-  return [text, setText, clear] as const
+  return { text, setText, clear, discard }
 }

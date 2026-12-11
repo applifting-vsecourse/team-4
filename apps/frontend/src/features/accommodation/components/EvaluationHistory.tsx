@@ -2,9 +2,11 @@ import { IconHistory } from "@tabler/icons-react"
 
 import { EmptyState } from "@/components/EmptyState"
 import { LoadError } from "@/components/LoadError"
+import { LoadingBlock } from "@/components/LoadingBlock"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 
 type HistoryBase = {
   id: string
@@ -70,6 +72,8 @@ export type EvaluationHistoryProps = {
   /** E.g. "Historie termínu" or "Historie vyhodnocení". */
   title: string
   entries: HistoryEntry[]
+  /** The history of another term is still on its way; none of its entries are shown. */
+  isLoading?: boolean
   /** The history could not be loaded; never shown as an empty history. */
   isLoadFailed?: boolean
   onRetry?: () => void
@@ -176,6 +180,7 @@ function EntryBody({
 export function EvaluationHistory({
   title,
   entries,
+  isLoading = false,
   isLoadFailed = false,
   onRetry,
   onOpenRun,
@@ -187,7 +192,15 @@ export function EvaluationHistory({
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        {isLoadFailed ? (
+        {isLoading ? (
+          <LoadingBlock
+            label="Načítání historie"
+            className="space-y-3"
+          >
+            <Skeleton className="h-16" />
+            <Skeleton className="h-16" />
+          </LoadingBlock>
+        ) : isLoadFailed ? (
           <LoadError
             title="Historii se nepodařilo načíst"
             onRetry={onRetry}
@@ -215,7 +228,7 @@ export function EvaluationHistory({
             ))}
           </ol>
         )}
-        {more && !isLoadFailed ? (
+        {more && !isLoadFailed && !isLoading ? (
           <div className="pt-4">
             {more.isFailed && !more.isLoading ? (
               <LoadError

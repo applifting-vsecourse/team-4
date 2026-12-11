@@ -1138,6 +1138,69 @@ describe('the public catalog pages', () => {
     ).toEqual([ids[3]]);
   });
 
+  it('sorts names the Czech way and searches without case and diacritics', async () => {
+    const mark = token();
+    const ids = await published(
+      mark,
+      ['Hlava', 'Chata', 'Čáp', 'Cena'].map(() => ({ start: '2037-05-01' })),
+    );
+    const names = ['Hlava', 'Chata', 'Čáp', 'Cena'];
+    for (const [index, name] of names.entries()) {
+      await prisma.event.update({
+        where: { publicId: ids[index] },
+        data: { name: `${mark} ${name}` },
+      });
+    }
+    const { ids: ordered } = await walk({ q: mark });
+    // C < Č < H < Ch in the Czech alphabet.
+    expect(ordered).toEqual([ids[3], ids[2], ids[0], ids[1]]);
+
+    const found = await listCall({ q: `${mark} CAP`.toUpperCase() });
+    expect(
+      found.body.items.map((i: { publicId: string }) => i.publicId),
+    ).toEqual([ids[2]]);
+  });
+
+  it('treats percent and underscore in a search literally', async () => {
+    const mark = token();
+    const [plain, wild] = await published(mark, [{}, {}]);
+    await prisma.event.update({
+      where: { publicId: wild },
+      data: { name: `${mark} 100% _x` },
+    });
+    for (const q of [`${mark} 100%`, `${mark} 100% _`]) {
+      const found = await listCall({ q });
+      expect(
+        found.body.items.map((i: { publicId: string }) => i.publicId),
+      ).toEqual([wild]);
+    }
+    expect(plain).toBeDefined();
+    expect((await listCall({ q: `${mark} %%` })).body.items).toEqual([]);
+  });
+
+  it('continues after the event the cursor points at was unpublished', async () => {
+    const mark = token();
+    const [a, b, c] = await published(mark, [
+      { start: '2037-01-01' },
+      { start: '2037-02-01' },
+      { start: '2037-03-01' },
+    ]);
+    const first = await listCall({ q: mark, limit: '1' });
+    expect(first.body.items[0].publicId).toBe(a);
+    await prisma.event.update({
+      where: { publicId: a },
+      data: { isPublished: false },
+    });
+    const second = await listCall({
+      q: mark,
+      limit: '1',
+      cursor: first.body.nextCursor,
+    });
+    expect(second.body.items[0].publicId).toBe(b);
+    expect(second.body.nextCursor).toEqual(expect.any(String));
+    expect(c).toBeDefined();
+  });
+
   it('shows no unpublished event and gives an empty page for no match', async () => {
     const mark = token();
     await published(mark, [{ start: '2037-01-01', isPublished: false }]);

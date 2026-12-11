@@ -6,7 +6,6 @@ import {
 import {
   CatalogFilter,
   CatalogPosition,
-  positionOf,
 } from '@/modules/events/domain/catalog-query';
 import {
   EventDetailModel,
@@ -220,15 +219,11 @@ export class EventsService {
       query.cursor === undefined
         ? undefined
         : decodeCursor(query.cursor, parseCatalogCursor);
-    const { items, hasMore } = await this.repository.findPublished(filter, {
+    const { items, next } = await this.repository.findPublished(filter, {
       limit,
       after,
     });
-    const last = items[items.length - 1];
-    return {
-      items,
-      nextCursor: hasMore && last ? encodeCursor(positionOf(last)) : null,
-    };
+    return { items, nextCursor: next ? encodeCursor(next) : null };
   }
 
   /** Unpublished and unknown events give the same 404 (F55). */

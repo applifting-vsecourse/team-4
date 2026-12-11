@@ -565,6 +565,28 @@ describe("TermEvaluationSection", () => {
         await waitFor(() => expect(within(history).getAllByRole("listitem")).toHaveLength(2))
       })
 
+      it("shows a loading state, not the previous term's entries, while another term's history loads", async () => {
+        serveRuns()
+        const { selectTerm } = renderSection()
+        const history = await historyCard()
+        await within(history).findByText("Vyhodnocení · Turnus 1", { exact: false })
+
+        get.mockImplementation((path: string) =>
+          path.endsWith("/runs") || path.endsWith("/order/moves")
+            ? { json: () => new Promise(() => undefined) }
+            : answer(makeTermEvaluation()),
+        )
+        selectTerm(SECOND.id)
+
+        expect(
+          await within(history).findByRole("status", { name: "Načítání historie" }),
+        ).toBeVisible()
+        expect(within(history).queryByText("Vyhodnocení · Turnus 1", { exact: false })).toBeNull()
+        expect(
+          within(history).queryByRole("button", { name: "Zobrazit starší záznamy" }),
+        ).toBeNull()
+      })
+
       it("starts another term from its first page, never from a cursor of the previous one", async () => {
         serveRuns()
         const { selectTerm } = renderSection()

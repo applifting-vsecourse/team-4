@@ -5,8 +5,6 @@ import { fromDate, toDate } from '@/modules/events/domain/calendar-date';
 import {
   CatalogFilter,
   CatalogPosition,
-  matchesCatalog,
-  orderedAfter,
 } from '@/modules/events/domain/catalog-query';
 import {
   capacityFromBeds,
@@ -29,7 +27,6 @@ import {
 } from '@/modules/events/domain/presentation';
 import { formOf } from '@/modules/registrations/domain/questions';
 import { questionSelect } from '@/modules/registrations/repositories/registration-questions.repository';
-import { splitPage } from '@/shared/pagination/page-cursor';
 import { Injectable } from '@nestjs/common';
 
 /** Every lookup carries the organization and its owner (data-model.md §3.2). */
@@ -291,6 +288,79 @@ const toPublicTerm = (term: {
   priceMinor: term.priceMinor,
 });
 
+type SelectedCatalogRow = {
+  publicId: string;
+  name: string;
+  organizationName: string;
+  location: string;
+  status: EventStatus;
+  /** Start of the nearest term, `yyyy-MM-dd`. */
+  start: string;
+};
+
+/** A text as a LIKE pattern that matches it literally anywhere. */
+const containing = (text: string): string =>
+  `%${text.trim().replace(/[\\%_]/g, '\\$&')}%`;
+
+const CZECH = Prisma.raw('"cs-x-icu"');
+// Same folding as the frontend search: case and diacritics are ignored.
+const folded = (column: Prisma.Sql): Prisma.Sql =>
+  Prisma.sql`unaccent(lower(${column}))`;
+
+/**
+ * The events of one catalog page, plus one more when a page follows. Czech
+ * sort and the nearest term first are the order of the whole list; the
+ * continuation compares the same three keys, so it holds when events change.
+ */
+const selectCatalogPage = (
+  filter: CatalogFilter,
+  page: { limit: number; after?: CatalogPosition },
+): Prisma.Sql => {
+  const q = filter.q?.trim();
+  const place = filter.place?.trim();
+  const conditions = [
+    Prisma.sql`e."isPublished"`,
+    ...(filter.open ? [Prisma.sql`e."status" = 'open'`] : []),
+    ...(q
+      ? [
+          Prisma.sql`(${folded(Prisma.sql`e."name"`)} LIKE ${folded(Prisma.sql`${containing(q)}::text`)} ESCAPE '\\'
+            OR ${folded(Prisma.sql`o."name"`)} LIKE ${folded(Prisma.sql`${containing(q)}::text`)} ESCAPE '\\')`,
+        ]
+      : []),
+    ...(place
+      ? [
+          Prisma.sql`${folded(Prisma.sql`e."location"`)} LIKE ${folded(Prisma.sql`${containing(place)}::text`)} ESCAPE '\\'`,
+        ]
+      : []),
+    ...(filter.from || filter.to
+      ? [
+          Prisma.sql`EXISTS (
+            SELECT 1 FROM "event_term" t WHERE t."eventId" = e."id"
+              ${filter.to ? Prisma.sql`AND t."startDate" <= ${filter.to}::date` : Prisma.empty}
+              ${filter.from ? Prisma.sql`AND t."endDate" >= ${filter.from}::date` : Prisma.empty})`,
+        ]
+      : []),
+  ];
+  const after = page.after
+    ? Prisma.sql`WHERE (c."start", c."name" COLLATE ${CZECH}, c."publicId" COLLATE "C")
+        > (${page.after.start}::date, ${page.after.name} COLLATE ${CZECH}, ${page.after.publicId} COLLATE "C")`
+    : Prisma.empty;
+  return Prisma.sql`
+    WITH c AS (
+      SELECT e."publicId", e."name", o."name" AS "organizationName", e."location", e."status",
+        COALESCE(
+          (SELECT MIN(t."startDate") FROM "event_term" t WHERE t."eventId" = e."id"),
+          DATE '9999-12-31') AS "start"
+      FROM "event" e JOIN "organization" o ON o."id" = e."organizationId"
+      WHERE ${Prisma.join(conditions, ' AND ')}
+    )
+    SELECT c."publicId", c."name", c."organizationName", c."location", c."status",
+      to_char(c."start", 'YYYY-MM-DD') AS "start"
+    FROM c ${after}
+    ORDER BY c."start", c."name" COLLATE ${CZECH}, c."publicId" COLLATE "C"
+    LIMIT ${page.limit + 1}`;
+};
+
 // 9 random bytes are 12 URL-safe characters for the public link /e/:publicId.
 const newPublicId = (): string => randomBytes(9).toString('base64url');
 
@@ -545,90 +615,65 @@ export class EventsRepository {
 
   /**
    * One page of the published events matching the filters, nearest term first;
-   * events without a term last (F54-2a). Filters and order apply to the whole
-   * matching set, and `after` is the last event of the previous page, so a
-   * page never repeats or skips an event when the catalog changes meanwhile.
-   * The order reads only names and dates; photos and term labels are loaded
-   * for the page alone.
+   * events without a term last (F54-2a). The database applies the filters, the
+   * order and the continuation, then cuts the page, so a request reads at most
+   * `limit` events. Selecting and loading the page share one snapshot, so an
+   * event unpublished meanwhile cannot leave a gap in the page. `next` is the
+   * position after the last selected event; null on the last page.
    */
   async findPublished(
     filter: CatalogFilter,
     page: { limit: number; after?: CatalogPosition },
-  ): Promise<{ items: PublicCatalogItemModel[]; hasMore: boolean }> {
-    const candidates = await this.prisma.event.findMany({
-      where: {
-        isPublished: true,
-        ...(filter.open && { status: 'open' }),
-        ...((filter.from || filter.to) && {
-          terms: {
-            some: {
-              ...(filter.from && { endDate: { gte: toDate(filter.from) } }),
-              ...(filter.to && { startDate: { lte: toDate(filter.to) } }),
+  ): Promise<{
+    items: PublicCatalogItemModel[];
+    next: CatalogPosition | null;
+  }> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const selected = await tx.$queryRaw<SelectedCatalogRow[]>(
+          selectCatalogPage(filter, page),
+        );
+        const rows = selected.slice(0, page.limit);
+        const events = await tx.event.findMany({
+          where: { publicId: { in: rows.map((row) => row.publicId) } },
+          select: {
+            publicId: true,
+            photos: {
+              orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+              select: { id: true },
+              take: 1,
             },
+            terms: PUBLIC_TERM_SELECT,
           },
-        }),
+        });
+        const byId = new Map(events.map((event) => [event.publicId, event]));
+        const items = rows.flatMap((row) => {
+          const event = byId.get(row.publicId);
+          return event
+            ? [
+                new PublicCatalogItemModel(
+                  row.publicId,
+                  row.name,
+                  row.organizationName,
+                  row.location,
+                  event.photos[0]?.id ?? null,
+                  publicRegistrationStatus(row.status),
+                  event.terms.map(toPublicTerm),
+                ),
+              ]
+            : [];
+        });
+        const last = rows[rows.length - 1];
+        return {
+          items,
+          next:
+            selected.length > page.limit && last
+              ? { start: last.start, name: last.name, publicId: last.publicId }
+              : null,
+        };
       },
-      select: {
-        publicId: true,
-        name: true,
-        location: true,
-        status: true,
-        organization: { select: { name: true } },
-        terms: { select: { startDate: true, endDate: true } },
-      },
-    });
-    const ordered = orderedAfter(
-      candidates
-        .map((event) => ({
-          publicId: event.publicId,
-          name: event.name,
-          organizationName: event.organization.name,
-          location: event.location,
-          registrationStatus: publicRegistrationStatus(event.status),
-          terms: event.terms.map((term) => ({
-            startDate: fromDate(term.startDate),
-            endDate: fromDate(term.endDate),
-          })),
-        }))
-        .filter((row) => matchesCatalog(row, filter)),
-      page.after,
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
-    const { page: rows, hasMore } = splitPage(ordered, page.limit);
-
-    const events = await this.prisma.event.findMany({
-      where: {
-        isPublished: true,
-        publicId: { in: rows.map((r) => r.publicId) },
-      },
-      select: {
-        publicId: true,
-        photos: {
-          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-          select: { id: true },
-          take: 1,
-        },
-        terms: PUBLIC_TERM_SELECT,
-      },
-    });
-    const byId = new Map(events.map((event) => [event.publicId, event]));
-    const items = rows.flatMap((row) => {
-      const event = byId.get(row.publicId);
-      // Unpublished between the two reads: the page just has one fewer.
-      return event
-        ? [
-            new PublicCatalogItemModel(
-              row.publicId,
-              row.name,
-              row.organizationName,
-              row.location,
-              event.photos[0]?.id ?? null,
-              row.registrationStatus,
-              event.terms.map(toPublicTerm),
-            ),
-          ]
-        : [];
-    });
-    return { items, hasMore };
   }
 
   /** A photo of a published event; null otherwise. */
