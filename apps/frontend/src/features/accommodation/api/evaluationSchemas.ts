@@ -150,7 +150,12 @@ export const runListItemSchema = z.object({
 
 export type RunListItem = z.infer<typeof runListItemSchema>
 
-export const runListSchema = z.object({ runs: z.array(runListItemSchema) })
+// One page of the history, newest first; `nextCursor` is handed back for the
+// next page and is null on the last one.
+export const runListSchema = z.object({
+  runs: z.array(runListItemSchema),
+  nextCursor: z.string().nullable(),
+})
 
 const evidencePersonSchema = z.object({
   registrationId: z.string().uuid(),

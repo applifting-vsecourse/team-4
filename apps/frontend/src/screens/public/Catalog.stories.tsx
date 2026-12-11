@@ -7,6 +7,7 @@ import { screenMeta, showsHeading } from "@/screens/screenMeta"
 import { participantHandlers } from "@/features/participant-access/fixtures/handlers"
 import { PARTICIPANT } from "@/features/participant-access/fixtures/participant"
 import { publicEventHandlers } from "@/features/public-events/fixtures/handlers"
+import { CATALOG_LIST } from "@/features/public-events/fixtures/publicEvent"
 
 const meta = {
   title: "Screens/Public/Catalog",
@@ -417,6 +418,60 @@ export const RetryKeepsFilters: Story = {
     ).toBeInTheDocument()
     await expect(
       canvas.queryByRole("link", { name: "Podzimní víkend pro mladé organizátory" }),
+    ).not.toBeInTheDocument()
+  },
+}
+
+// More events than one page holds (12), in the order of the list.
+const LONG_CATALOG = Array.from({ length: 14 }, (_, index) => ({
+  ...CATALOG_LIST[0]!,
+  publicId: `akce-${index + 1}`,
+  name: `Akce číslo ${index + 1}`,
+}))
+
+/** A catalog longer than a page: the rest is loaded on request. */
+export const NextPage: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...publicEventHandlers.catalogPages(LONG_CATALOG))
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("link", { name: "Akce číslo 12" })).toBeInTheDocument()
+    await expect(canvas.queryByRole("link", { name: "Akce číslo 13" })).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole("button", { name: "Zobrazit další akce" }))
+    await expect(await canvas.findByRole("link", { name: "Akce číslo 14" })).toBeInTheDocument()
+    await expect(canvas.getByRole("link", { name: "Akce číslo 1" })).toBeInTheDocument()
+    await waitFor(() =>
+      expect(canvas.queryByRole("button", { name: "Zobrazit další akce" })).not.toBeInTheDocument(),
+    )
+  },
+}
+
+/** The next page fails: the events shown stay and a retry loads it. */
+export const NextPageFailed: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...publicEventHandlers.catalogNextPageFailedOnce(LONG_CATALOG))
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Zobrazit další akce" }))
+    await expect(await canvas.findByText("Další akce se nepodařilo načíst")).toBeInTheDocument()
+    await expect(canvas.getByRole("link", { name: "Akce číslo 12" })).toBeInTheDocument()
+    await expect(canvas.queryByText("Zatím žádné veřejné akce")).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole("button", { name: "Zkusit znovu" }))
+    await expect(await canvas.findByRole("link", { name: "Akce číslo 14" })).toBeInTheDocument()
+  },
+}
+
+/** A match beyond the first page is found: the server filters the whole catalog. */
+export const FilterBeyondFirstPage: Story = {
+  args: { url: "/events?q=cislo%2014" },
+  beforeEach: ({ msw }) => {
+    msw.use(...publicEventHandlers.catalogPages(LONG_CATALOG))
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("link", { name: "Akce číslo 14" })).toBeInTheDocument()
+    await expect(canvas.queryByRole("link", { name: "Akce číslo 1" })).not.toBeInTheDocument()
+    await expect(
+      canvas.queryByRole("button", { name: "Zobrazit další akce" }),
     ).not.toBeInTheDocument()
   },
 }

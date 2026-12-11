@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query"
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
@@ -80,13 +80,24 @@ export const termEvaluationQueryOptions = (
     },
   })
 
+/**
+ * The evaluation history of one term, a page at a time. Every term has its own
+ * list, so a page of another term is never continued from here.
+ */
 export const termRunsQueryOptions = (organizationId: string, eventId: string, termId: string) =>
-  queryOptions({
+  infiniteQueryOptions({
     queryKey: evaluationKeys.runs(organizationId, eventId, termId),
-    queryFn: async () =>
+    queryFn: async ({ pageParam, signal }) =>
       runListSchema.parse(
-        await api.get(`${accommodationPath(organizationId, eventId)}/terms/${termId}/runs`).json(),
-      ).runs,
+        await api
+          .get(`${accommodationPath(organizationId, eventId)}/terms/${termId}/runs`, {
+            searchParams: pageParam ? { cursor: pageParam } : undefined,
+            signal,
+          })
+          .json(),
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
   })
 
 /** The manual changes of the term's order, newest first. */

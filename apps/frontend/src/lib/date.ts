@@ -73,3 +73,18 @@ const calendarWeekday = new Intl.DateTimeFormat("cs-CZ", { weekday: "short", tim
 export function formatCalendarWeekday(value: string) {
   return calendarWeekday.format(new Date(`${value}T00:00:00Z`))
 }
+
+/** The longest term, counted in calendar days with both end days included. */
+export const MAX_TERM_DAYS = 366
+
+const DAY_MS = 86_400_000
+
+/**
+ * Calendar days of a range, both ends included; one day for the same date.
+ * Counted on UTC midnights, so a daylight-saving change never shifts the count.
+ */
+export function calendarDays(startDate: string, endDate: string) {
+  const start = Date.parse(`${startDate}T00:00:00Z`)
+  const end = Date.parse(`${endDate}T00:00:00Z`)
+  return Math.round((end - start) / DAY_MS) + 1
+}

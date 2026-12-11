@@ -75,6 +75,13 @@ export type EvaluationHistoryProps = {
   onRetry?: () => void
   /** Opens the evidence of a run; without it the run has no "Doklad". */
   onOpenRun?: (runId: string) => void
+  /** Older entries exist on the server; absent when the whole history is shown. */
+  more?: {
+    onLoad: () => void
+    isLoading: boolean
+    /** The older entries could not be loaded; the ones shown stay. */
+    isFailed: boolean
+  }
 }
 
 const RUN_BADGE: Record<
@@ -172,6 +179,7 @@ export function EvaluationHistory({
   isLoadFailed = false,
   onRetry,
   onOpenRun,
+  more,
 }: EvaluationHistoryProps) {
   return (
     <Card>
@@ -207,6 +215,24 @@ export function EvaluationHistory({
             ))}
           </ol>
         )}
+        {more && !isLoadFailed ? (
+          <div className="pt-4">
+            {more.isFailed && !more.isLoading ? (
+              <LoadError
+                title="Starší záznamy se nepodařilo načíst"
+                onRetry={more.onLoad}
+              />
+            ) : (
+              <Button
+                variant="outline"
+                onClick={more.onLoad}
+                disabled={more.isLoading}
+              >
+                {more.isLoading ? "Načítání…" : "Zobrazit starší záznamy"}
+              </Button>
+            )}
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   )

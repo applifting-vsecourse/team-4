@@ -13,3 +13,18 @@ export type DateRange = { startDate: string; endDate: string };
 /** Both ends are inclusive: 1.–7. and 7.–10. overlap, 1.–7. and 8.–10. do not. */
 export const rangesOverlap = (a: DateRange, b: DateRange): boolean =>
   a.startDate <= b.endDate && b.startDate <= a.endDate;
+
+/** The longest term, counted in calendar days with both end days included. */
+export const MAX_TERM_DAYS = 366;
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Calendar days of a range, both ends included; one day for the same date.
+ * Computed on UTC midnights, so a daylight-saving change never adds or drops one.
+ */
+export const calendarDays = (range: DateRange): number =>
+  Math.round(
+    (toDate(range.endDate).getTime() - toDate(range.startDate).getTime()) /
+      DAY_MS,
+  ) + 1;

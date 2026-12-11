@@ -411,12 +411,27 @@ export class RunListItemDto {
 }
 
 export class RunListDto {
-  @ApiProperty({ type: [RunListItemDto], description: 'Newest first.' })
+  @ApiProperty({
+    type: [RunListItemDto],
+    description: 'Newest first, one page.',
+  })
   runs!: RunListItemDto[];
 
-  static from(list: { inputVersion: number; runs: RunListItem[] }): RunListDto {
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Pass as `cursor` for the next page; null on the last page.',
+  })
+  nextCursor!: string | null;
+
+  static from(list: {
+    inputVersion: number;
+    runs: RunListItem[];
+    nextCursor: string | null;
+  }): RunListDto {
     return {
       runs: list.runs.map((run) => RunListItemDto.from(run, list.inputVersion)),
+      nextCursor: list.nextCursor,
     };
   }
 }

@@ -3,6 +3,12 @@ import { PrismaService } from '@/core/prisma/prisma.service';
 import { Prisma } from '@/generated/prisma/client';
 import { fromDate, toDate } from '@/modules/events/domain/calendar-date';
 import {
+  CatalogFilter,
+  CatalogPosition,
+  matchesCatalog,
+  orderedAfter,
+} from '@/modules/events/domain/catalog-query';
+import {
   capacityFromBeds,
   EventDetailModel,
   EventInput,
@@ -23,6 +29,7 @@ import {
 } from '@/modules/events/domain/presentation';
 import { formOf } from '@/modules/registrations/domain/questions';
 import { questionSelect } from '@/modules/registrations/repositories/registration-questions.repository';
+import { splitPage } from '@/shared/pagination/page-cursor';
 import { Injectable } from '@nestjs/common';
 
 /** Every lookup carries the organization and its owner (data-model.md §3.2). */
@@ -537,18 +544,64 @@ export class EventsRepository {
   }
 
   /**
-   * Every published event, nearest term first; events without a term last
-   * (F54-2a). The order is fixed here so reloading never reshuffles the list.
+   * One page of the published events matching the filters, nearest term first;
+   * events without a term last (F54-2a). Filters and order apply to the whole
+   * matching set, and `after` is the last event of the previous page, so a
+   * page never repeats or skips an event when the catalog changes meanwhile.
+   * The order reads only names and dates; photos and term labels are loaded
+   * for the page alone.
    */
-  async findPublished(): Promise<PublicCatalogItemModel[]> {
-    const events = await this.prisma.event.findMany({
-      where: { isPublished: true },
+  async findPublished(
+    filter: CatalogFilter,
+    page: { limit: number; after?: CatalogPosition },
+  ): Promise<{ items: PublicCatalogItemModel[]; hasMore: boolean }> {
+    const candidates = await this.prisma.event.findMany({
+      where: {
+        isPublished: true,
+        ...(filter.open && { status: 'open' }),
+        ...((filter.from || filter.to) && {
+          terms: {
+            some: {
+              ...(filter.from && { endDate: { gte: toDate(filter.from) } }),
+              ...(filter.to && { startDate: { lte: toDate(filter.to) } }),
+            },
+          },
+        }),
+      },
       select: {
         publicId: true,
         name: true,
         location: true,
         status: true,
         organization: { select: { name: true } },
+        terms: { select: { startDate: true, endDate: true } },
+      },
+    });
+    const ordered = orderedAfter(
+      candidates
+        .map((event) => ({
+          publicId: event.publicId,
+          name: event.name,
+          organizationName: event.organization.name,
+          location: event.location,
+          registrationStatus: publicRegistrationStatus(event.status),
+          terms: event.terms.map((term) => ({
+            startDate: fromDate(term.startDate),
+            endDate: fromDate(term.endDate),
+          })),
+        }))
+        .filter((row) => matchesCatalog(row, filter)),
+      page.after,
+    );
+    const { page: rows, hasMore } = splitPage(ordered, page.limit);
+
+    const events = await this.prisma.event.findMany({
+      where: {
+        isPublished: true,
+        publicId: { in: rows.map((r) => r.publicId) },
+      },
+      select: {
+        publicId: true,
         photos: {
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
           select: { id: true },
@@ -557,27 +610,25 @@ export class EventsRepository {
         terms: PUBLIC_TERM_SELECT,
       },
     });
-    return events
-      .map(
-        (event) =>
-          new PublicCatalogItemModel(
-            event.publicId,
-            event.name,
-            event.organization.name,
-            event.location,
-            event.photos[0]?.id ?? null,
-            publicRegistrationStatus(event.status),
-            event.terms.map(toPublicTerm),
-          ),
-      )
-      .sort(
-        (a, b) =>
-          (a.terms[0]?.startDate ?? '9999-12-31').localeCompare(
-            b.terms[0]?.startDate ?? '9999-12-31',
-          ) ||
-          a.name.localeCompare(b.name, 'cs') ||
-          a.publicId.localeCompare(b.publicId),
-      );
+    const byId = new Map(events.map((event) => [event.publicId, event]));
+    const items = rows.flatMap((row) => {
+      const event = byId.get(row.publicId);
+      // Unpublished between the two reads: the page just has one fewer.
+      return event
+        ? [
+            new PublicCatalogItemModel(
+              row.publicId,
+              row.name,
+              row.organizationName,
+              row.location,
+              event.photos[0]?.id ?? null,
+              row.registrationStatus,
+              event.terms.map(toPublicTerm),
+            ),
+          ]
+        : [];
+    });
+    return { items, hasMore };
   }
 
   /** A photo of a published event; null otherwise. */

@@ -1,5 +1,6 @@
-import { useQueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-query"
-import { createFileRoute, useRouter } from "@tanstack/react-router"
+import { useEffect, useRef } from "react"
+import { useQueryErrorResetBoundary, useSuspenseInfiniteQuery } from "@tanstack/react-query"
+import { createFileRoute, useRouter, useRouterState } from "@tanstack/react-router"
 
 import { LoadError } from "@/components/LoadError"
 import { PageHeader } from "@/components/PageHeader"
@@ -14,11 +15,12 @@ import {
 } from "@/features/public-events/api/publicEventSchemas"
 import { EventCatalogFilters } from "@/features/public-events/components/EventCatalogFilters"
 import { EventCatalogList } from "@/features/public-events/components/EventCatalogList"
+import { EventCatalogMore } from "@/features/public-events/components/EventCatalogMore"
 import {
   EventCatalogEmpty,
   EventCatalogNoResults,
 } from "@/features/public-events/components/EventCatalogStates"
-import { filterCatalog } from "@/features/public-events/lib/catalogFilter"
+import { isCatalogFiltered } from "@/features/public-events/lib/catalogFilter"
 import { toCatalogEventItem } from "@/features/public-events/lib/catalogList"
 
 // Veřejný katalog akcí: published events of all organizations, no sign-in. Each
@@ -26,7 +28,9 @@ import { toCatalogEventItem } from "@/features/public-events/lib/catalogList"
 // refresh, a retry and the way back keep them.
 export const Route = createFileRoute("/events/")({
   validateSearch: catalogFilterSchema,
-  loader: ({ context }) => context.queryClient.ensureQueryData(catalogListQueryOptions()),
+  loaderDeps: ({ search }) => ({ filter: search }),
+  loader: ({ context, deps }) =>
+    context.queryClient.ensureInfiniteQueryData(catalogListQueryOptions(deps.filter)),
   component: CatalogPage,
   errorComponent: CatalogErrorPage,
 })
@@ -34,34 +38,56 @@ export const Route = createFileRoute("/events/")({
 function CatalogPage() {
   const filter = Route.useSearch()
   const navigate = Route.useNavigate()
-  const { data: events } = useSuspenseQuery(catalogListQueryOptions())
-  const results = filterCatalog(events, filter)
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } =
+    useSuspenseInfiniteQuery(catalogListQueryOptions(filter))
+  const isReloading = useRouterState({ select: (state) => state.isLoading })
+  const results = data.pages.flatMap((page) => page.items)
 
   // Typing replaces the history entry; a picked date or the switch adds one,
   // so Back returns to the previous selection. The page keeps its scroll.
-  const setFilter = (next: CatalogFilter) =>
-    void navigate({
-      search: next,
-      replace: next.q !== filter.q || next.place !== filter.place,
-      resetScroll: false,
-    })
+  // The URL follows a change only once the server has answered, so changes
+  // are merged into the latest request, not into the URL they are waiting for.
+  const requested = useRef(filter)
+  useEffect(() => {
+    requested.current = filter
+  }, [filter])
+  const request = (next: CatalogFilter) => {
+    const isTyping = next.q !== requested.current.q || next.place !== requested.current.place
+    requested.current = next
+    void navigate({ search: next, replace: isTyping, resetScroll: false })
+  }
+  const setFilter = (patch: Partial<CatalogFilter>) => request({ ...requested.current, ...patch })
+  const clearFilter = () => request({})
 
   return (
     <PublicShell header={<ParticipantAwareHeader />}>
       <Seo title="Katalog akcí" />
       <PageHeader title="Katalog akcí" />
-      {events.length === 0 ? (
+      {results.length === 0 && !isCatalogFiltered(filter) ? (
         <EventCatalogEmpty />
       ) : (
         <div className="space-y-4">
           <EventCatalogFilters
             filter={filter}
             onChange={setFilter}
+            onClear={clearFilter}
           />
           {results.length > 0 ? (
-            <EventCatalogList events={results.map(toCatalogEventItem)} />
+            <div
+              aria-busy={isReloading}
+              className="space-y-6"
+            >
+              <EventCatalogList events={results.map(toCatalogEventItem)} />
+              {hasNextPage ? (
+                <EventCatalogMore
+                  onLoadMore={() => void fetchNextPage()}
+                  isLoading={isFetchingNextPage}
+                  isFailed={isFetchNextPageError}
+                />
+              ) : null}
+            </div>
           ) : (
-            <EventCatalogNoResults onClear={() => setFilter({})} />
+            <EventCatalogNoResults onClear={clearFilter} />
           )}
         </div>
       )}

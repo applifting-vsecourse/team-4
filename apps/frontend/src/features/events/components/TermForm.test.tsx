@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { cleanup, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
@@ -56,6 +56,21 @@ describe("TermForm", () => {
     await userEvent.type(screen.getByLabelText("Označení"), " ")
     await save()
     expect(await screen.findByText("Konec nesmí být před začátkem.")).toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it("accepts 366 days and rejects 367", async () => {
+    const leap = { ...JULY, startDate: "2028-01-01", endDate: "2028-12-31" }
+    const accepted = renderForm(leap)
+    await userEvent.type(screen.getByLabelText("Označení"), " ")
+    await save()
+    await waitFor(() => expect(accepted.onSubmit).toHaveBeenCalled())
+    cleanup()
+
+    const { onSubmit } = renderForm({ ...leap, endDate: "2029-01-01" })
+    await userEvent.type(screen.getByLabelText("Označení"), " ")
+    await save()
+    expect(await screen.findByText("Termín může trvat nejvýše 366 dní.")).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
   })
 

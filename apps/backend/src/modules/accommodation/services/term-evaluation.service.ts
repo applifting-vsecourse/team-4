@@ -12,11 +12,36 @@ import {
 } from '@/modules/accommodation/repositories/term-evaluation.repository';
 import { HardAttributeAnswers } from '@/modules/accommodation/services/hard-attribute-answers';
 import { EventScope } from '@/modules/events/repositories/events.repository';
+import {
+  decodeCursor,
+  encodeCursor,
+  pageLimit,
+} from '@/shared/pagination/page-cursor';
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 /** A foreign or missing event, term or run looks the same (§3.2). */
 const notAvailable = (): NotFoundException =>
   new NotFoundException('Záznam není dostupný');
+
+const RUN_PAGE = { default: 25, max: 50 };
+
+/** A cursor of another term is refused, so a page never crosses terms. */
+const parseRunCursor = (
+  value: unknown,
+  termId: string,
+): { startedAt: Date; id: string } | null => {
+  if (typeof value !== 'object' || value === null) return null;
+  const { t, s, i } = value as Record<string, unknown>;
+  if (t !== termId || typeof s !== 'string' || typeof i !== 'string') {
+    return null;
+  }
+  const startedAt = new Date(s);
+  return Number.isNaN(startedAt.getTime()) || !UUID.test(i)
+    ? null
+    : { startedAt, id: i };
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type TermEvaluation = {
   mode: EvaluationMode;
@@ -104,13 +129,39 @@ export class TermEvaluationService {
     return this.term(scope, termId);
   }
 
+  /** One page of a term's runs; the cursor belongs to the term it came from. */
   async runs(
     scope: EventScope,
     termId: string,
-  ): Promise<{ inputVersion: number; runs: RunListItem[] }> {
-    const runs = await this.repository.findRuns(scope, termId);
-    if (!runs) throw notAvailable();
-    return runs;
+    query: { limit?: number; cursor?: string } = {},
+  ): Promise<{
+    inputVersion: number;
+    runs: RunListItem[];
+    nextCursor: string | null;
+  }> {
+    const limit = pageLimit(query.limit, RUN_PAGE);
+    const after =
+      query.cursor === undefined
+        ? undefined
+        : decodeCursor(query.cursor, (value) => parseRunCursor(value, termId));
+    const found = await this.repository.findRuns(scope, termId, {
+      limit,
+      after,
+    });
+    if (!found) throw notAvailable();
+    const last = found.runs[found.runs.length - 1];
+    return {
+      inputVersion: found.inputVersion,
+      runs: found.runs,
+      nextCursor:
+        found.hasMore && last
+          ? encodeCursor({
+              t: termId,
+              s: last.startedAt.toISOString(),
+              i: last.id,
+            })
+          : null,
+    };
   }
 
   async run(scope: EventScope, runId: string): Promise<RunEvidence> {

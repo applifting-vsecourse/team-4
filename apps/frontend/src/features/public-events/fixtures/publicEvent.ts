@@ -1,6 +1,8 @@
+import { z } from "zod"
+
 import {
   catalogEventSchema,
-  catalogListSchema,
+  catalogItemSchema,
   publicEventSchema,
   type CatalogEvent,
   type CatalogItem,
@@ -61,7 +63,7 @@ export const CATALOG_EVENT: CatalogEvent = catalogEventSchema.parse({
 })
 
 /** The public catalog: events of several organizations. */
-export const CATALOG_LIST: CatalogItem[] = catalogListSchema.parse([
+export const CATALOG_LIST: CatalogItem[] = z.array(catalogItemSchema).parse([
   {
     publicId: PUBLIC_ID,
     name: PUBLIC_EVENT.name,

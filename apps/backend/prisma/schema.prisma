@@ -853,6 +853,7 @@ model AccommodationIntervention {
   actor        User         @relation(fields: [actorId], references: [id], onDelete: Restrict)
 
   @@index([eventId, createdAt])
+  @@index([termId])
   @@map("accommodation_intervention")
 }
 
@@ -1063,6 +1064,7 @@ model RegistrationResultEvent {
 
   @@unique([batchId, registrationId])
   @@index([createdAt])
+  @@index([registrationId])
   @@map("registration_result_event")
 }
 
