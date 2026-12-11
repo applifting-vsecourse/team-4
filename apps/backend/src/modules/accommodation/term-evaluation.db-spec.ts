@@ -58,6 +58,9 @@ jest.mock('@/shared/auth/guards/authenticated-user.guard', () => ({
   },
 }));
 
+// The run history tests evaluate a term several times, which takes longer than 5 s on a slow runner.
+jest.setTimeout(60_000);
+
 let app: INestApplication;
 let baseUrl: string;
 let prisma: PrismaService;
