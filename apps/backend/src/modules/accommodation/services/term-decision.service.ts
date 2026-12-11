@@ -4,7 +4,6 @@ import { DecisionRefusal } from '@/modules/accommodation/domain/term-decision';
 import {
   BulkOutcome,
   DecideOutcome,
-  DecisionRecord,
   TermDecisionRepository,
 } from '@/modules/accommodation/repositories/term-decision.repository';
 import { TermEvaluationRepository } from '@/modules/accommodation/repositories/term-evaluation.repository';
@@ -181,15 +180,6 @@ export class TermDecisionService {
       'term_changed',
       'Termín se mezitím změnil. Načtěte aktuální stav a zkuste to znovu.',
     );
-  }
-
-  async history(
-    scope: EventScope,
-    registrationId: string,
-  ): Promise<DecisionRecord[]> {
-    const history = await this.decisions.history(scope, registrationId);
-    if (!history) throw notAvailable();
-    return history;
   }
 
   /**
