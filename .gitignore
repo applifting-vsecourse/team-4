@@ -33,8 +33,8 @@ yarn-error.log*
 # Private local notes (not shared)
 /docs/notes/
 
-# PM-only local story copies; GitHub issues are authoritative
-/docs/user-stories/f*.md
-/docs/user-stories/coverage.md
+# Private PM working material; GitHub issues are authoritative
+/docs/user-stories/*
+!/docs/user-stories/README.md
 /docs/sprints/*/stories/
 planning.md
