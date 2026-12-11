@@ -17,7 +17,7 @@ import {
   ParticipantUpdatesRepository,
 } from '@/modules/registrations/repositories/participant-updates.repository';
 import { Config } from '@/shared/config/config.service';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 
 /**
  * Sends the e-mails queued by saved events (F45-1). The message was written in
@@ -30,7 +30,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 const BATCH = 50;
 
 @Injectable()
-export class ParticipantUpdateService {
+export class ParticipantUpdateService implements OnModuleDestroy {
   private readonly logger = new Logger(ParticipantUpdateService.name);
   private readonly sending = new Set<Promise<void>>();
 
@@ -57,6 +57,11 @@ export class ParticipantUpdateService {
   /** Resolves when sends started so far have been handed over or failed. */
   async settle(): Promise<void> {
     await Promise.all([...this.sending]);
+  }
+
+  /** Shutdown waits for sends in flight, so none uses the database after it closes. */
+  async onModuleDestroy(): Promise<void> {
+    await this.settle();
   }
 
   /**

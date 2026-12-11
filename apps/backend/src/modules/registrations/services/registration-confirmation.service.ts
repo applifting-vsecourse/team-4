@@ -12,7 +12,7 @@ import {
 import { ParticipantAccessService } from '@/modules/participant-access/services/participant-access.service';
 import { EmailDeliveriesRepository } from '@/modules/registrations/repositories/email-deliveries.repository';
 import { RegistrationsRepository } from '@/modules/registrations/repositories/registrations.repository';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 
 /**
  * Sends the confirmation of a newly saved registration (S2-15). It reads what
@@ -23,7 +23,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
  * retried (see `delivery-policy`).
  */
 @Injectable()
-export class RegistrationConfirmationService {
+export class RegistrationConfirmationService implements OnModuleDestroy {
   private readonly logger = new Logger(RegistrationConfirmationService.name);
   private readonly sending = new Set<Promise<void>>();
 
@@ -49,6 +49,11 @@ export class RegistrationConfirmationService {
   /** Resolves when sends started so far have been handed over or failed. */
   async settle(): Promise<void> {
     await Promise.all([...this.sending]);
+  }
+
+  /** Shutdown waits for sends in flight, so none uses the database after it closes. */
+  async onModuleDestroy(): Promise<void> {
+    await this.settle();
   }
 
   private async sendDue(registrationId: string): Promise<void> {
