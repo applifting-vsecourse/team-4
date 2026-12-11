@@ -90,10 +90,20 @@ Frontend stack (`apps/frontend`): Vite + React 19, Tailwind v4, shadcn/ui, TypeS
 - Semantic tokens only (`bg-background`, `text-muted-foreground`, `bg-destructive`, …). No raw palette colors, arbitrary values (`p-[13px]`) or inline styles.
 - Pages control layout only. Appearance comes from component variants and sizes; if none fits, ask instead of restyling with `className`.
 - Do not, without asking the developer: add theme tokens, add lint-disable comments, edit the lint config (including `SHADCN_LEGACY_FILES`), or edit `src/components/ui` just to make a violation go away.
-- UI is implemented directly from the issue and [`DESIGN.md`](DESIGN.md); there is no separate design-preview step. Follow the existing screens of the same area.
-- Every screen has a light desktop story in Storybook (`pnpm storybook`). Its data comes from fixtures parsed with the feature's zod schemas and served through MSW; an API request without a handler fails instead of reaching the backend. `pnpm frontend test:stories` renders every story in Chromium with its `play` checks and the accessibility check; it is the evidence for UI work, and agents run it through the Storybook MCP server too. While iterating, run only the affected file (`pnpm frontend test:stories <path>`).
-- In a story's `play`, read anything that appears after a request — a load, a save, a reload — with `findBy…` or `waitFor`, never `getBy…`. Story tests answer every API request 300 ms late, so a story that doesn't wait fails every time.
-- After any UI change, run `pnpm check` and the story files you touched (`pnpm frontend test:stories <path>`) and fix every error before finishing. CI runs every story on the PR.
+- UI is implemented directly from the issue and [`DESIGN.md`](DESIGN.md); a design preview is never a required step (see [Storybook](#storybook)). Follow the existing screens of the same area.
+- After any UI change, run `pnpm check` and the story files you touched or that cover what you changed (`pnpm frontend test:stories <path>`) and fix every error before finishing. CI runs every story on the PR.
+
+### Storybook
+
+Storybook (`pnpm storybook`) covers shared components, reused UI patterns and the states where UI tends to break; it is not a catalogue of every screen.
+
+- **What gets a story.** A shared component or reused pattern, with its relevant variants and risky states: error, loading, empty, long content, mobile. A new page or feature needs no story unless it brings such a component or state. A whole screen may be added for a concrete design, consultation or showcase need.
+- **Same components as the app.** Screen stories render the real route through `ScreenPreview`; component stories render the component itself. Do not maintain copies of screens only for show: a design preview made for a concrete need is replaced by the real screen once it is implemented, or removed when its direction is dropped.
+- **Keep covered stories current.** When you change a component or screen that has stories, update them in the same PR. There is no separate design or approval step in Storybook.
+- **Remove without losing checks.** When deleting or merging a duplicate or obsolete story, move its important `play` checks into the remaining story or a test.
+- **Data and checks.** Fixtures are parsed with the feature's zod schemas and served through MSW; an API request without a handler fails instead of reaching the backend. `pnpm frontend test:stories` renders every story in Chromium with its `play` checks and the accessibility check, and agents run it through the Storybook MCP server too. While iterating, run only the affected file (`pnpm frontend test:stories <path>`).
+- **Wait in `play`.** Read anything that appears after a request — a load, a save, a reload — with `findBy…` or `waitFor`, never `getBy…`. Story tests answer every API request 300 ms late, so a story that doesn't wait fails every time.
+- **Sidebar.** `Foundations` (tokens and the kit), `Components` (shared components and patterns, by feature) and `Screens` (by access area). Give a new story a title in one of these groups; a design preview of a screen that is not built yet goes under `Components/<Feature>`.
 
 ### Components and comments
 
@@ -115,7 +125,7 @@ Don't reach for the browser to check your own work. Tests and type-checks are th
 
 ### Check what you changed
 
-Before you commit, push or open a PR, run the checks that fit the change and fix every failure: `pnpm check` for frontend work, `pnpm backend test` for backend work, `pnpm backend test:db` for repositories and migrations, the story files you touched, and `pnpm e2e:affected` when a flow can be affected. Run Prettier and lint through each app's scripts, not from the root, because each app has its own config. `pnpm check-all` and `pnpm check-stories` are available but not required before every commit: CI runs every lane on every PR, and the merge queue runs the whole E2E suite before anything reaches `main`. When a change alters UI labels, flows or an API contract, update the E2E and database specs that still use the old behaviour, and give a new E2E spec its areas in `scripts/e2e/select.mjs`.
+Before you commit, push or open a PR, run the checks that fit the change and fix every failure: `pnpm check` for frontend work, `pnpm backend test` for backend work, `pnpm backend test:db` for repositories and migrations, the story files you touched or that cover what you changed, and `pnpm e2e:affected` when a flow can be affected. Run Prettier and lint through each app's scripts, not from the root, because each app has its own config. `pnpm check-all` and `pnpm check-stories` are available but not required before every commit: CI runs every lane on every PR, and the merge queue runs the whole E2E suite before anything reaches `main`. When a change alters UI labels, flows or an API contract, update the E2E and database specs that still use the old behaviour, and give a new E2E spec its areas in `scripts/e2e/select.mjs`.
 
 `pnpm dev` and the E2E specs use the dev database (`akcio`). `pnpm backend test:db` uses its own `akcio_test` in the same PostgreSQL, created and migrated on each run (`TEST_DATABASE_URL` overrides it; CI points it at `akcio_ci`), so it never adds data or evaluation work to the running app.
 

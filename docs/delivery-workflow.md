@@ -94,7 +94,8 @@ Run what fits the change before you push, for example:
 
 - `pnpm check` for frontend work, `pnpm backend test` for backend work,
   `pnpm backend test:db` for repositories and migrations, and
-  `pnpm frontend test:stories <file>` for the stories you touched;
+  `pnpm frontend test:stories <file>` for the stories you touched or that
+  cover what you changed;
 - `pnpm e2e:affected` for the E2E specs the change affects
   (`--list` shows the selection, `--all` runs everything,
   arguments after `--` go to Playwright).

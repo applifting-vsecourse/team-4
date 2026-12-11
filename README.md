@@ -72,9 +72,9 @@ It replaces the four demo events and their data/photos, while preserving
 accounts, sessions, profiles and every other event. For the shared stage,
 use the generated `reset.sql` as described in the same guide.
 
-## Screen previews
+## Storybook
 
-Storybook shows every screen with fixture data, without the backend: `pnpm storybook`, then open http://localhost:6006.
+Storybook shows the design system, shared components and selected screens with fixture data, without the backend: `pnpm storybook`, then open http://localhost:6006. What gets a story is described in [CLAUDE.md](CLAUDE.md#storybook).
 
 ## Verify and demonstrate
 

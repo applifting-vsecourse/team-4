@@ -116,16 +116,6 @@ const preview: Preview = {
         mobile430: { name: "Mobile 430", styles: { width: "430px", height: "932px" } },
       },
     },
-    options: {
-      // Real screens first, by access area; designs the app lacks come last.
-      storySort: {
-        order: [
-          "Screens",
-          ["Public", "Participant", "Organization", "Event", "Dev"],
-          "Not implemented",
-        ],
-      },
-    },
   },
 }
 
