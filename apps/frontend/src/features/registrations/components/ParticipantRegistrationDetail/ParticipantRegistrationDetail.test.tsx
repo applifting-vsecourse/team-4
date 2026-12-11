@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { type ParticipantRegistrationDetail as DetailData } from "@/features/registrations/api/participantRegistrationSchemas"
 import { NO_NEEDS } from "@/features/registrations/api/registrationSchemas"
-import { ParticipantRegistrationDetail } from "@/features/registrations/components/ParticipantRegistrationDetail"
+import { ParticipantRegistrationDetail } from "@/features/registrations/components/ParticipantRegistrationDetail/ParticipantRegistrationDetail"
 
 const { get, FakeHTTPError, toastSuccess, toastError } = vi.hoisted(() => {
   class FakeHTTPError extends Error {

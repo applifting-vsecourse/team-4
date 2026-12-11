@@ -14,7 +14,7 @@ import {
 import {
   ChangeSummary,
   type ChangeSummaryProps,
-} from "@/features/registrations/components/ChangeSummary"
+} from "@/features/registrations/components/ChangeSummary/ChangeSummary"
 
 export type ChangeRequestStatus = "pending" | "approved" | "rejected"
 

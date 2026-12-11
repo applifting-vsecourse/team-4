@@ -1,19 +1,4 @@
-import type { ReactNode } from "react"
-import {
-  IconArrowRight,
-  IconBed,
-  IconCalendarCog,
-  IconClipboardList,
-  IconListCheck,
-  IconUserPlus,
-  IconWallet,
-} from "@tabler/icons-react"
-import { Link } from "@tanstack/react-router"
-
-import { ROUTES } from "@/app/routes"
-import { OrganizerToolkitIllustration } from "@/components/Illustrations"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import {
@@ -24,41 +9,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-
-import { AudiencePage, type AudienceBenefit } from "./AudiencePage"
-
-const BENEFITS: AudienceBenefit[] = [
-  {
-    icon: IconClipboardList,
-    title: "Přihlášky",
-    text: "Všechny přihlášky na jednom místě, s údaji, které jste od účastníků chtěli.",
-  },
-  {
-    icon: IconCalendarCog,
-    title: "Termíny a kapacita",
-    text: "Akce může mít více termínů. U každého vidíte, kolik míst zbývá.",
-  },
-  {
-    icon: IconBed,
-    title: "Ubytování",
-    text: "Nastavíte pokoje a lůžka a sledujete jejich obsazenost.",
-  },
-  {
-    icon: IconListCheck,
-    title: "Vyhodnocení",
-    text: "Aplikace navrhne, koho přijmout. Účast potvrdíte až po vlastní kontrole.",
-  },
-  {
-    icon: IconUserPlus,
-    title: "Náhradníci",
-    text: "Kdo se nevešel, čeká jako náhradník a uvolněné místo může dostat on.",
-  },
-  {
-    icon: IconWallet,
-    title: "Přijaté platby",
-    text: "Přehled, kdo už zaplatil a kolik zbývá vybrat.",
-  },
-]
 
 const SAMPLE_REGISTRATIONS = [
   { name: "Jana Ukázková", status: "confirmed", payment: "4 500 Kč" },
@@ -72,7 +22,8 @@ const STATUS_BADGE = {
   waitlisted: <Badge variant="warning">Náhradník</Badge>,
 }
 
-function OrganizerDemo() {
+/** A static sample of the organizer's event overview, with made-up data. */
+export function OrganizerDemo() {
   return (
     <Card>
       <CardHeader>
@@ -121,39 +72,5 @@ function OrganizerDemo() {
         </div>
       </CardContent>
     </Card>
-  )
-}
-
-export function ForOrganizersPage({ header }: { header: ReactNode }) {
-  return (
-    <AudiencePage
-      header={header}
-      title="Pro organizátory"
-      lead="Přihlášky, termíny, ubytování i platby vaší akce v jedné aplikaci místo tabulek a e-mailů."
-      illustration={<OrganizerToolkitIllustration />}
-      actions={
-        <>
-          <Button
-            asChild
-            size="lg"
-          >
-            <Link to={ROUTES.signup}>
-              Založit účet
-              <IconArrowRight aria-hidden />
-            </Link>
-          </Button>
-          <Button
-            asChild
-            size="lg"
-            variant="outline"
-          >
-            <Link to={ROUTES.login}>Přihlásit se</Link>
-          </Button>
-        </>
-      }
-      benefits={BENEFITS}
-      demo={<OrganizerDemo />}
-      otherAudience={{ to: ROUTES.forParticipants, label: "Pro účastníky" }}
-    />
   )
 }
