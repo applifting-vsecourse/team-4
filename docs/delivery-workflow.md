@@ -133,9 +133,11 @@ run the whole suite, split into four parallel shards.
 ## Dependency updates
 
 Dependabot ([`.github/dependabot.yml`](../.github/dependabot.yml)) opens one
-grouped `minor-and-patch` PR a week (Monday 06:00 Europe/Prague), separate PRs
-for major updates (`vitest-major`, `nestjs-major`; TypeScript majors are
-ignored) and security updates as soon as an advisory applies. Every Dependabot
+grouped `minor-and-patch` PR a week (Monday 06:00 Europe/Prague), one PR per
+[dependency family](dependency-families.md) (packages that must stay
+compatible, such as Storybook or Prisma; every update type), separate PRs for
+other major updates (TypeScript majors are ignored) and security updates as
+soon as an advisory applies. Every Dependabot
 PR gets the `dependencies` label and GitHub auto-merge
 ([`dependency-merge.yml`](../.github/workflows/dependency-merge.yml)): it merges
 through the queue as soon as CI passes. The workflow approves the PR with

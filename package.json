@@ -4,6 +4,7 @@
   "scripts": {
     "backend": "pnpm --filter backend",
     "frontend": "pnpm --filter frontend",
+    "deps:check": "node scripts/deps/check.mjs",
     "scripts:test": "node --test scripts/*/*.test.mjs",
     "env:check": "node scripts/check-env.js",
     "storybook": "pnpm frontend storybook",

@@ -7,17 +7,27 @@ updates:
       day: monday
       time: '06:00'
       timezone: Europe/Prague
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
     labels: [dependencies]
     ignore:
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
+    # One PR per family of packages that must move together (scripts/deps/
+    # families.mjs, docs/dependency-families.md). A dependency joins the first
+    # group that matches, so the families come before the catch-all, and they
+    # take every update type.
     groups:
-      vitest-major:
+      storybook-family:
+        patterns: ['storybook', '@storybook/*']
+      vitest-family:
         patterns: ['vitest', '@vitest/*']
-        update-types: [major]
-      nestjs-major:
+      nestjs-family:
         patterns: ['@nestjs/*']
-        update-types: [major]
+      prisma-family:
+        patterns: ['prisma', '@prisma/*']
+      react-family:
+        patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
+      playwright-family:
+        patterns: ['playwright', '@playwright/*']
       minor-and-patch:
         update-types: [minor, patch]

@@ -37,6 +37,9 @@ jobs:
           # this the post-job cache save fails and fails the job.
           package-manager-cache: false
 
-      # Reads the lockfile only; nothing is installed or run.
+      # Reads the lockfile only; nothing is installed or run. Any severity
+      # fails, the same threshold as the Dependabot alerts: a low or moderate
+      # advisory once stayed open because only high ones failed here. Fix it by
+      # raising the matching override in pnpm-workspace.yaml.
       - name: Audit dependencies
-        run: pnpm audit --audit-level=high
+        run: pnpm audit --audit-level=low
