@@ -49,12 +49,12 @@ overrides:
   'source-map-js@>=1.0.0 <1.2.2': ^1.2.2
   # Mostly dev tooling (Nest CLI, Jest, ESLint, npm-run-all); glob also reaches
   # rimraf and react-email. These majors are API-compatible for their consumers.
-  'glob@>=9.0.0 <14.0.2': ^14.0.2
-  'minimatch@>=7.0.0 <11.0.1': ^11.0.1
+  'glob@>=9.0.0 <14.0.6': ^14.0.6
+  'minimatch@>=7.0.0 <11.0.10': ^11.0.10
   # Keep audit fixes scoped to the dev tools that pull the vulnerable versions.
   'npm-run-all>cross-spawn': ^6.0.8
   'eslint>cross-spawn': ^7.1.1
-  'eslint>minimatch': ^11.0.7
+  'eslint>minimatch': ^11.0.10
   'execa>cross-spawn': ^7.1.1
   'foreground-child>cross-spawn': 7.1.1
   'fast-uri@>=3.0.0 <3.1.9': ^3.1.9
