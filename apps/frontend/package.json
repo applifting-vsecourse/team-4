@@ -15,6 +15,7 @@
     "lint:check": "eslint './src/**/*.{ts,tsx,js,cjs,mjs}' './e2e/**/*.ts' playwright.config.ts",
     "lint:fix": "eslint --fix './src/**/*.{ts,tsx,js,cjs,mjs}' './e2e/**/*.ts' playwright.config.ts",
     "storybook": "storybook dev -p 6006",
+    "storybook:smoke": "storybook dev -p 6016 --ci --exact-port --smoke-test",
     "build-storybook": "storybook build -o storybook-static",
     "test:stories": "vitest run --project storybook",
     "pretest:stories": "playwright install chromium",
