@@ -1,4 +1,5 @@
 import { brandLogo } from '@/core/email/brand-logo';
+import { classifySendError } from '@/core/email/delivery-policy';
 import { EmailService } from '@/core/email/interfaces/email-service.interface';
 import { renderEmail } from '@/core/email/render';
 import { ParticipantMagicLink } from '@/core/email/templates/participant-magic-link';
@@ -154,7 +155,11 @@ export class ParticipantAccessService {
         .slice(0, 1000);
       this.logger.error(`Magic link e-mail ${deliveryId} failed: ${reason}`);
       await this.repository
-        .markDelivery(deliveryId, { status: 'failed', error: reason })
+        .markDelivery(deliveryId, {
+          status: 'failed',
+          error: reason,
+          code: classifySendError(error).code,
+        })
         .catch(() => undefined);
     }
   }

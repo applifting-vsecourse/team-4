@@ -969,6 +969,7 @@ describe('confirmation e-mail (S2-15)', () => {
   it('keeps the registration and records a failure without the token when sending fails', async () => {
     const f = await eventWith({ rooms: [{ baseBeds: 1, termIndexes: [0] }] });
     mailbox.failWith = 'provider rejected the message';
+    mailbox.failReply = 550;
     mailbox.echoBodyInError = true;
 
     const response = await submit(f.publicId, form(f.termIds));

@@ -238,6 +238,44 @@ export const OverviewWithManyDays: StoryObj<typeof meta> = {
 }
 
 /**
+ * K vyřízení: a registration whose e-mail failed is listed by name and opens
+ * its detail on the history; failures beyond the bounded list are counted.
+ */
+export const OverviewWithFailedEmails: StoryObj<typeof meta> = {
+  args: { url: eventUrl("?tab=todo") },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...registrationHandlers.eventToDo(
+        makeEventToDo({
+          terms: [],
+          failedEmails: {
+            registrations: [
+              {
+                registrationId: "0190c0de-0000-7000-8000-000000000201",
+                firstName: "Anna",
+                lastName: "Nováková",
+                failedCount: 2,
+              },
+            ],
+            total: 3,
+          },
+        }),
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    await showsHeading("Letní tábor Modrá Hora 2027")({ canvas })
+    const region = canvas.getByRole("region", { name: /^K vyřízení/ })
+    const link = await within(region).findByRole("link", {
+      name: /Neodeslaný e-mail · Anna Nováková/,
+    })
+    await expect(link).toHaveAttribute("href", expect.stringContaining("tab=history"))
+    await expect(within(region).getByText(/dalších přihlášek: 2/)).toBeVisible()
+    await expect(within(region).queryByText("Vše vyřízeno")).not.toBeInTheDocument()
+  },
+}
+
+/**
  * K vyřízení (F36): requests to decide, participations waiting for the
  * evaluation and confirmed ones without a room, each opening its screen.
  */

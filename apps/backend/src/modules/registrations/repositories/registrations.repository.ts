@@ -279,48 +279,28 @@ export class RegistrationsRepository {
   }
 
   /**
-   * The saved registration and its queued confirmation, or `null` when the
-   * e-mail was already handed over, failed, or never queued.
+   * The saved registration behind a confirmation this caller has claimed (see
+   * `EmailDeliveriesRepository.claim`); null when it is not a confirmation.
    */
-  async findPendingConfirmation(
-    registrationId: string,
+  async findConfirmation(
+    deliveryId: string,
   ): Promise<PendingConfirmation | null> {
-    const delivery = await this.prisma.emailDelivery.findFirst({
-      where: {
-        registrationId,
-        type: 'registration_confirmation',
-        status: 'pending',
-      },
+    const delivery = await this.prisma.emailDelivery.findUnique({
+      where: { id: deliveryId },
       select: {
         id: true,
+        type: true,
         registration: {
           select: { ...resultSelect, participantAccountId: true },
         },
       },
     });
-    if (!delivery?.registration) return null;
+    if (delivery?.type !== 'registration_confirmation') return null;
+    if (!delivery.registration) return null;
     return {
       deliveryId: delivery.id,
       accountId: delivery.registration.participantAccountId,
       result: toResult(delivery.registration),
     };
-  }
-
-  async markConfirmation(
-    deliveryId: string,
-    outcome:
-      | { status: 'accepted'; providerMessageId: string | null }
-      | { status: 'failed'; error: string },
-  ): Promise<void> {
-    await this.prisma.emailDelivery.update({
-      where: { id: deliveryId },
-      data:
-        outcome.status === 'accepted'
-          ? {
-              status: 'accepted',
-              providerMessageId: outcome.providerMessageId,
-            }
-          : { status: 'failed', errorMessage: outcome.error },
-    });
   }
 }

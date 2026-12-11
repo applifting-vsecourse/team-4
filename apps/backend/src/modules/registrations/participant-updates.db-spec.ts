@@ -422,6 +422,7 @@ describe('payments', () => {
     const fixture = await setup(null);
     const registration = await register(fixture, [1]);
     mailbox.failWith = 'provider down';
+    mailbox.failReply = 550;
     mailbox.echoBodyInError = true;
 
     const result = await call(

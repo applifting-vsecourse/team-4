@@ -136,6 +136,7 @@ describe('what waits on an event (F36)', () => {
     expect(result.status).toBe(200);
     expect(result.body).toEqual({
       pendingRequestCount: 1,
+      failedEmails: { total: 0, registrations: [] },
       terms: [
         { termId: terms[0].id, label: 'T1', pending: 1, unplaced: 0 },
         { termId: terms[1].id, label: 'T2', pending: 0, unplaced: 1 },
@@ -157,6 +158,7 @@ describe('what waits on an event (F36)', () => {
 
     expect(result.body).toEqual({
       pendingRequestCount: 0,
+      failedEmails: { total: 0, registrations: [] },
       terms: [{ termId: terms[0].id, label: 'T1', pending: 0, unplaced: 0 }],
     });
   });
@@ -172,5 +174,88 @@ describe('what waits on an event (F36)', () => {
     expect(
       (await get(stranger.id, pathOf(organization.id, event.id))).status,
     ).toBe(404);
+  });
+});
+
+describe('failed e-mails', () => {
+  const setup = async () => {
+    const organization = await createOrganization(prisma);
+    const { event, terms } = await createEvent(prisma, {
+      organizationId: organization.id,
+      terms: [T1],
+    });
+    const registration = await createRegistration(prisma, {
+      event,
+      terms: [{ term: terms[0], status: 'confirmed' }],
+    });
+    return { organization, event, registration };
+  };
+
+  const delivery = (
+    registrationId: string,
+    status: 'accepted' | 'failed' | 'pending',
+    createdAt = new Date(),
+  ) =>
+    prisma.emailDelivery.create({
+      data: {
+        type: 'participant_update',
+        status,
+        recipientEmail: 'x@example.test',
+        registrationId,
+        errorCode: status === 'failed' ? 'recipient_rejected' : null,
+        errorMessage: status === 'failed' ? 'secret provider text' : null,
+        createdAt,
+      },
+    });
+
+  it('lists the registrations whose message failed, without any provider text', async () => {
+    const { organization, event, registration } = await setup();
+    await delivery(registration.id, 'failed');
+    await delivery(registration.id, 'failed');
+
+    const result = await get(
+      organization.ownerId,
+      pathOf(organization.id, event.id),
+    );
+
+    expect(result.body.failedEmails).toEqual({
+      total: 1,
+      registrations: [
+        {
+          registrationId: registration.id,
+          firstName: registration.firstName,
+          lastName: registration.lastName,
+          failedCount: 2,
+        },
+      ],
+    });
+    expect(JSON.stringify(result.body)).not.toContain('secret');
+  });
+
+  it('shows no task when nothing failed, or a later message of the type was accepted', async () => {
+    const { organization, event, registration } = await setup();
+    await delivery(registration.id, 'pending');
+    await delivery(registration.id, 'failed', new Date(Date.now() - 60_000));
+    await delivery(registration.id, 'accepted');
+
+    const result = await get(
+      organization.ownerId,
+      pathOf(organization.id, event.id),
+    );
+
+    expect(result.body.failedEmails).toEqual({ total: 0, registrations: [] });
+  });
+
+  it('never counts the failures of another event', async () => {
+    const mine = await setup();
+    const other = await setup();
+    await delivery(other.registration.id, 'failed');
+
+    const result = await get(
+      mine.organization.ownerId,
+      pathOf(mine.organization.id, mine.event.id),
+    );
+
+    expect(result.body.failedEmails.total).toBe(0);
   });
 });

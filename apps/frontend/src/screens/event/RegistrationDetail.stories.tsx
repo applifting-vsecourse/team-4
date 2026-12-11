@@ -283,6 +283,44 @@ export const ChangesLoadFailed: Story = {
   play: () => showsText("Změny přihlášky se nepodařilo načíst"),
 }
 
+/** Detail přihlášky → Historie → E-maily: handed over, waiting for a retry and failed for good. */
+export const EmailsWithFailure: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...registrationHandlers.registrationEmails())
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: "Historie" }))
+    await expect(await canvas.findByText("Poskytovatel adresu příjemce odmítl.")).toBeVisible()
+    await expect(canvas.getByText("Neodesláno")).toBeVisible()
+    await expect(canvas.getByText("Čeká na opakování")).toBeVisible()
+    await expect(canvas.getByText(/Poskytovatel zprávu nepřijal\. Další pokus/)).toBeVisible()
+    // Accepted by the provider is not claimed to be delivered.
+    await expect(canvas.getByText("Předáno poskytovateli")).toBeVisible()
+    await expect(canvas.getByText("Potvrzení přihlášky")).toBeVisible()
+  },
+}
+
+/** Nothing was sent yet: the card says so, and it is not mistaken for a failed load. */
+export const EmailsNone: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: "Historie" }))
+    await expect(
+      await canvas.findByText("Účastníkovi zatím nebyl poslán žádný e-mail."),
+    ).toBeVisible()
+  },
+}
+
+export const EmailsLoadFailed: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...failOn("get", `${DETAIL}/emails`))
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: "Historie" }))
+    await expect(await canvas.findByText("E-maily se nepodařilo načíst")).toBeVisible()
+    await expect(canvas.queryByText("Účastníkovi zatím nebyl poslán žádný e-mail.")).toBeNull()
+  },
+}
+
 /** The answer needs the organizer's own decision about accommodation (F39-1). */
 export const NeedsDetermination: Story = {
   beforeEach: ({ msw }) => {

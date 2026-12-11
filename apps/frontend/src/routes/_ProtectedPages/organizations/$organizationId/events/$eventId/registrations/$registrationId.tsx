@@ -40,6 +40,7 @@ import {
   ORGANIZER_REGISTRATION_TABS,
   RegistrationDetail,
 } from "@/features/registrations/components/RegistrationDetail"
+import { RegistrationEmails } from "@/features/registrations/components/RegistrationEmails"
 import { RegistrationNeedsSummary } from "@/features/registrations/components/RegistrationNeedsSummary"
 
 // The organizer's view of one registration, not the participant's account.
@@ -240,6 +241,13 @@ function RegistrationPage() {
               registrationId={registrationId}
             />
           </>
+        }
+        emails={
+          <RegistrationEmails
+            organizationId={organizationId}
+            eventId={eventId}
+            registrationId={registrationId}
+          />
         }
         needs={
           <RegistrationNeedsSummary

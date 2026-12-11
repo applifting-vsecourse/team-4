@@ -89,7 +89,7 @@ erDiagram
 | `BankTransaction`                               | `bank_transaction`                               | Incoming movement of an imported bank statement, not yet paired with a registration (F23).        |
 | `BankMovementCredit`                            | `bank_movement_credit`                           | The one payment crediting a bank movement in the organization (#573).                             |
 | `BankMovementConflict`                          | `bank_movement_conflict`                         | A payment found crediting a movement a second time when the credits were first recorded (#573).   |
-| `EmailDelivery`                                 | `email_delivery`                                 | Outbound e-mail log (status, provider id, sanitized error).                                       |
+| `EmailDelivery`                                 | `email_delivery`                                 | Outbound e-mail log and queue (status, attempts, lease, provider id, safe error code).            |
 | `RateLimitHit`                                  | `rate_limit_hit`                                 | One accepted public request while it counts towards a rate limit (#559, ADR-0011).                |
 
 ## 3. Design decisions
@@ -368,7 +368,22 @@ hundreds of registrations, do not justify stored totals.
   (§3.7); the e-mail is rendered and sent only after it commits, and only for a newly
   saved registration (a repeat or duplicate sends nothing). The row becomes `accepted`
   with `providerMessageId` once the provider accepts the message, or `failed` with a
-  **sanitized** `errorMessage`. There is no automatic retry (S2-15).
+  **sanitized** `errorMessage` and a safe `errorCode`.
+- **Retries and restarts.** Confirmations and participant updates are sent from the row, so a
+  restart loses nothing: `pending` rows are picked up by a periodic scan (every backend runs it).
+  A send is claimed in one statement (`sending`, `attempts + 1`, `leaseExpiresAt`), so two
+  backends never send one message at once; a lease that runs out means the sender died and the
+  message is taken over. A temporary failure (4xx, network, timeout) returns the row to
+  `pending` with a growing `nextAttemptAt`, up to 5 attempts; a 5xx reply or a message that
+  cannot be built is `failed` at once. Every transition names its attempt, so a sender that
+  lost its lease cannot overwrite the new one.
+- **Unknown outcome.** `accepted` means the provider took the message, never that it reached a
+  mailbox. If the process dies or the connection breaks after the message was handed over, the
+  outcome is unknown and the message is sent again after the lease: at-least-once, so it may
+  arrive twice, but is never silently lost. A magic-link e-mail is not retried (its token is
+  stored only as a hash); one that never settled is marked `failed`/`abandoned`.
+- The organizer sees failures in K vyřízení and in the registration's detail (code, never
+  content). A failure is settled by a later accepted message of the same type.
 - The confirmation carries its own magic link (R12), issued when it is sent. It is not
   counted by a delivery row of its own and is not subject to the request limit, but it
   is stored like any link and so counts toward the next request's limit window.
