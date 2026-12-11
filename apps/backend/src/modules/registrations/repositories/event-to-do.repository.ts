@@ -56,9 +56,9 @@ export class EventToDoRepository {
   }
 
   /**
-   * Registrations whose message failed for good. A failure is settled by a
-   * later accepted message of the same type to the same registration; the
-   * list is bounded, `total` is not. Only ids and names leave: never the
+   * Registrations whose message failed for good. A failure stays until that
+   * same message is sent; another accepted message never hides it, as it may
+   * report a different event. The list is bounded, `total` is not. Only ids and names leave: never the
    * error text, the address or the content. The event is the caller's (see
    * `findInput`).
    */
@@ -79,12 +79,6 @@ export class EventToDoRepository {
       JOIN "registration" r ON r."id" = d."registrationId"
       WHERE r."eventId" = ${eventId}::uuid
         AND d."status" = 'failed'
-        AND NOT EXISTS (
-          SELECT 1 FROM "email_delivery" a
-          WHERE a."registrationId" = d."registrationId"
-            AND a."type" = d."type"
-            AND a."status" = 'accepted'
-            AND a."createdAt" > d."createdAt")
       GROUP BY r."id"
       ORDER BY max(d."updatedAt") DESC, r."id"
       LIMIT ${FAILED_EMAIL_LIMIT}`;

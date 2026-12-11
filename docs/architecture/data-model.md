@@ -376,14 +376,15 @@ hundreds of registrations, do not justify stored totals.
   message is taken over. A temporary failure (4xx, network, timeout) returns the row to
   `pending` with a growing `nextAttemptAt`, up to 5 attempts; a 5xx reply or a message that
   cannot be built is `failed` at once. Every transition names its attempt, so a sender that
-  lost its lease cannot overwrite the new one.
+  lost its lease cannot overwrite the new one. An attempt is given up after 4 minutes, before
+  the 5-minute lease ends, and an update waits for older unfinished updates of the registration.
 - **Unknown outcome.** `accepted` means the provider took the message, never that it reached a
   mailbox. If the process dies or the connection breaks after the message was handed over, the
   outcome is unknown and the message is sent again after the lease: at-least-once, so it may
   arrive twice, but is never silently lost. A magic-link e-mail is not retried (its token is
   stored only as a hash); one that never settled is marked `failed`/`abandoned`.
 - The organizer sees failures in K vyřízení and in the registration's detail (code, never
-  content). A failure is settled by a later accepted message of the same type.
+  content). A failure stays listed: another accepted message may report a different event.
 - The confirmation carries its own magic link (R12), issued when it is sent. It is not
   counted by a delivery row of its own and is not subject to the request limit, but it
   is stored like any link and so counts toward the next request's limit window.

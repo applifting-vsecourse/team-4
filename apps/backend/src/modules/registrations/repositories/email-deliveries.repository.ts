@@ -23,7 +23,12 @@ const MAGIC_LINK_GRACE_MS = 10 * 60_000;
 export class EmailDeliveriesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Deliveries of a type due now, oldest first; one registration's or all. */
+  /**
+   * Deliveries of a type due now, oldest first; one registration's or all.
+   * Updates that an older unfinished update of the registration holds back are
+   * left out before the limit applies, so waiting retries cannot fill a batch.
+   * `claim` checks the same rule again, atomically.
+   */
   async findDueIds(
     now: Date,
     options: {
@@ -32,26 +37,29 @@ export class EmailDeliveriesRepository {
       limit: number;
     },
   ): Promise<string[]> {
-    const rows = await this.prisma.emailDelivery.findMany({
-      where: {
-        type: options.type,
-        registrationId: options.registrationId,
-        OR: [
-          {
-            status: 'pending',
-            OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: now } }],
-          },
-          {
-            status: 'sending',
-            attempts: { lt: MAX_ATTEMPTS },
-            OR: [{ leaseExpiresAt: null }, { leaseExpiresAt: { lt: now } }],
-          },
-        ],
-      },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      take: options.limit,
-      select: { id: true },
-    });
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT d."id"
+      FROM "email_delivery" d
+      WHERE d."type"::text = ${options.type}
+        AND (${options.registrationId ?? null}::uuid IS NULL
+          OR d."registrationId" = ${options.registrationId ?? null}::uuid)
+        AND (
+          (d."status" = 'pending'
+            AND (d."nextAttemptAt" IS NULL OR d."nextAttemptAt" <= ${now}))
+          OR (d."status" = 'sending'
+            AND d."attempts" < ${MAX_ATTEMPTS}
+            AND (d."leaseExpiresAt" IS NULL OR d."leaseExpiresAt" < ${now}))
+        )
+        AND NOT (
+          d."type" = 'participant_update'
+          AND EXISTS (
+            SELECT 1 FROM "email_delivery" o
+            WHERE o."registrationId" = d."registrationId"
+              AND o."type" = 'participant_update'
+              AND o."status" IN ('pending', 'sending')
+              AND (o."createdAt", o."id") < (d."createdAt", d."id")))
+      ORDER BY d."createdAt", d."id"
+      LIMIT ${options.limit}`;
     return rows.map((row) => row.id);
   }
 

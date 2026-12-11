@@ -35,6 +35,15 @@ over.
   that cannot be built ends as `failed`. A lease that runs out on the last
   attempt also ends as `failed` (`abandoned`). The final state and a safe
   `errorCode` stay on the row.
+- **An attempt cannot outlast its lease.** An attempt, preparation included,
+  is given up after 4 minutes, before the 5-minute lease can run out, and is
+  then treated as a temporary failure. Socket timeouts only bound idle time,
+  so they are not relied on. A send that was given up may still finish; that
+  is an unknown outcome like a crash, and it cannot write a result.
+- **Updates keep their order.** An update is not sent while an older update
+  of the same registration is pending or sending; candidates held back this
+  way are left out of a recovery batch before its limit applies, and the
+  claim checks the same rule atomically.
 - **Unknown outcome is sent again.** If the result of a send is unknown, the
   message is sent again after its lease. Delivery is at-least-once: a message
   may arrive twice, but is never silently lost. "Accepted" only means the
@@ -45,8 +54,10 @@ over.
 - **Visibility.** The organizer sees registrations with a failed message in
   K vyřízení and the messages of a registration in its history. The API
   returns type, recipient, time, state and `errorCode`, never provider text,
-  tokens, content or health data. A failure is settled by a later accepted
-  message of the same type to the same registration.
+  tokens, content or health data. A failed message stays listed: a later
+  accepted message of the same type may report a different event, so it never
+  hides it. Only a successful send of that same message (a future manual
+  resend) or an explicitly linked replacement may clear it.
 
 Details are in [data-model.md](../architecture/data-model.md) §3.11 and
 `apps/backend/src/core/email/delivery-policy.ts`.
@@ -73,5 +84,6 @@ Details are in [data-model.md](../architecture/data-model.md) §3.11 and
 - Delays and limits are constants in code, not configuration. Revisit if the
   volume or the provider's rate limits require changing them, or if exact
   once delivery becomes a requirement.
-- A failed message is never retried by hand; manual resend would be a new
-  decision.
+- A failed message stays in K vyřízení until it is sent, and nothing sends a
+  failed message again, so such tasks accumulate until a manual resend (a new
+  decision) exists.

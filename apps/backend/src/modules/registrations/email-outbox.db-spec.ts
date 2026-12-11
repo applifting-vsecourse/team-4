@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { LEASE_MS, MAX_ATTEMPTS } from '@/core/email/delivery-policy';
 import { PrismaModule } from '@/core/prisma/prisma.module';
 import { PrismaService } from '@/core/prisma/prisma.service';
-import { Registration } from '@/generated/prisma/client';
+import { EmailDelivery, Registration } from '@/generated/prisma/client';
 import { EmailDeliveriesRepository } from '@/modules/registrations/repositories/email-deliveries.repository';
 import { queueParticipantUpdate } from '@/modules/registrations/repositories/participant-update-queue';
 import { RegistrationsRepository } from '@/modules/registrations/repositories/registrations.repository';
@@ -71,7 +71,9 @@ const registrationOwing = async (): Promise<Registration> => {
   });
 };
 
-const queueUpdate = async (registration: Registration) => {
+const queueUpdate = async (
+  registration: Registration,
+): Promise<EmailDelivery> => {
   await prisma.$transaction((tx) =>
     queueParticipantUpdate(tx, {
       registrationId: registration.id,
@@ -84,7 +86,9 @@ const queueUpdate = async (registration: Registration) => {
   });
 };
 
-const queueConfirmation = (registration: Registration) =>
+const queueConfirmation = (
+  registration: Registration,
+): Promise<EmailDelivery> =>
   prisma.emailDelivery.create({
     data: {
       type: 'registration_confirmation',
@@ -94,7 +98,7 @@ const queueConfirmation = (registration: Registration) =>
     },
   });
 
-const reload = (id: string) =>
+const reload = (id: string): Promise<EmailDelivery> =>
   prisma.emailDelivery.findUniqueOrThrow({ where: { id } });
 
 describe('recovery after a restart', () => {
@@ -199,6 +203,38 @@ describe('order of updates', () => {
 
     expect(mailbox.sent).toHaveLength(0);
     expect((await reload(newer.id)).status).toBe('pending');
+  });
+});
+
+describe('recovery batches', () => {
+  it('does not let updates held back by an older retry fill the batch', async () => {
+    const blocked = await registrationOwing();
+    const older = await queueUpdate(blocked);
+    await queueUpdate(blocked);
+    await queueUpdate(blocked);
+    await prisma.emailDelivery.update({
+      where: { id: older.id },
+      data: { nextAttemptAt: new Date(Date.now() + 60 * 60_000) },
+    });
+    const ready = await registrationOwing();
+    const readyUpdate = await queueUpdate(ready);
+
+    // Scoped to the two registrations: the batch of 2 would be taken by the
+    // blocked updates, which are older than the ready one.
+    const due = [
+      ...(await outbox.findDueIds(new Date(), {
+        type: 'participant_update',
+        registrationId: blocked.id,
+        limit: 2,
+      })),
+      ...(await outbox.findDueIds(new Date(), {
+        type: 'participant_update',
+        registrationId: ready.id,
+        limit: 2,
+      })),
+    ];
+
+    expect(due).toEqual([readyUpdate.id]);
   });
 });
 

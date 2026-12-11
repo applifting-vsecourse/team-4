@@ -2,6 +2,7 @@ import { brandLogo } from '@/core/email/brand-logo';
 import {
   classifySendError,
   PermanentEmailError,
+  withDeadline,
 } from '@/core/email/delivery-policy';
 import { EmailService } from '@/core/email/interfaces/email-service.interface';
 import { paymentQrImage } from '@/core/email/qr-code';
@@ -102,58 +103,62 @@ export class ParticipantUpdateService implements OnModuleDestroy {
     const secrets: string[] = [];
     let delivered: string | null | undefined;
     try {
-      // A delivery without them cannot be sent as the message promises.
-      if (!claimed.paymentToken || !claimed.registrationId) {
-        throw new PermanentEmailError(
-          'The delivery has no registration to link to',
-          'not_built',
-        );
-      }
-      // The registration the message is about, through sign-in when needed (F10-1).
-      let url = `${this.config.frontendUrl}/my-registrations/${claimed.registrationId}`;
-      if (update.hasMagicLink) {
-        if (!claimed.accountId) {
-          throw new PermanentEmailError(
-            'The delivery has no account to sign in',
-            'not_built',
+      await withDeadline(
+        (async (): Promise<void> => {
+          // A delivery without them cannot be sent as the message promises.
+          if (!claimed.paymentToken || !claimed.registrationId) {
+            throw new PermanentEmailError(
+              'The delivery has no registration to link to',
+              'not_built',
+            );
+          }
+          // The registration the message is about, through sign-in when needed (F10-1).
+          let url = `${this.config.frontendUrl}/my-registrations/${claimed.registrationId}`;
+          if (update.hasMagicLink) {
+            if (!claimed.accountId) {
+              throw new PermanentEmailError(
+                'The delivery has no account to sign in',
+                'not_built',
+              );
+            }
+            url = await this.access.issueConfirmationLink(
+              claimed.accountId,
+              new Date(),
+              claimed.registrationId,
+            );
+            secrets.push(url, new URL(url).searchParams.get('token') ?? '');
+          }
+          const payUrl = `${this.config.frontendUrl}/platba/${claimed.paymentToken}`;
+          secrets.push(claimed.paymentToken);
+          // Only a debt asks for payment, and a waiting request shows no payments.
+          const images = [brandLogo];
+          if (
+            update.reason !== 'requestReceived' &&
+            update.payment.balanceMinor > 0 &&
+            update.payment.bank
+          ) {
+            images.push(await paymentQrImage(payUrl));
+          }
+          const html = await renderEmail(ParticipantUpdate, {
+            update,
+            url,
+            payUrl,
+          });
+          const sent = await this.email.sendEmail(
+            claimed.recipient,
+            participantUpdateSubject(update.reason, update.eventName),
+            html,
+            images,
           );
-        }
-        url = await this.access.issueConfirmationLink(
-          claimed.accountId,
-          new Date(),
-          claimed.registrationId,
-        );
-        secrets.push(url, new URL(url).searchParams.get('token') ?? '');
-      }
-      const payUrl = `${this.config.frontendUrl}/platba/${claimed.paymentToken}`;
-      secrets.push(claimed.paymentToken);
-      // Only a debt asks for payment, and a waiting request shows no payments.
-      const images = [brandLogo];
-      if (
-        update.reason !== 'requestReceived' &&
-        update.payment.balanceMinor > 0 &&
-        update.payment.bank
-      ) {
-        images.push(await paymentQrImage(payUrl));
-      }
-      const html = await renderEmail(ParticipantUpdate, {
-        update,
-        url,
-        payUrl,
-      });
-      const sent = await this.email.sendEmail(
-        claimed.recipient,
-        participantUpdateSubject(update.reason, update.eventName),
-        html,
-        images,
+          if (!sent.sent) {
+            throw new PermanentEmailError(
+              'E-mail was not handed to the provider',
+              'not_sent',
+            );
+          }
+          delivered = sent.messageId;
+        })(),
       );
-      if (!sent.sent) {
-        throw new PermanentEmailError(
-          'E-mail was not handed to the provider',
-          'not_sent',
-        );
-      }
-      delivered = sent.messageId;
     } catch (error) {
       await this.settleFailure(claimed.deliveryId, attempt, error, secrets);
       return;

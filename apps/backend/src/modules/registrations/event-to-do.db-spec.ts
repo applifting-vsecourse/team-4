@@ -232,10 +232,9 @@ describe('failed e-mails', () => {
     expect(JSON.stringify(result.body)).not.toContain('secret');
   });
 
-  it('shows no task when nothing failed, or a later message of the type was accepted', async () => {
+  it('shows no task while nothing has failed', async () => {
     const { organization, event, registration } = await setup();
     await delivery(registration.id, 'pending');
-    await delivery(registration.id, 'failed', new Date(Date.now() - 60_000));
     await delivery(registration.id, 'accepted');
 
     const result = await get(
@@ -244,6 +243,23 @@ describe('failed e-mails', () => {
     );
 
     expect(result.body.failedEmails).toEqual({ total: 0, registrations: [] });
+  });
+
+  it('keeps a failure listed when an unrelated message of the same type is accepted later', async () => {
+    const { organization, event, registration } = await setup();
+    await delivery(registration.id, 'failed', new Date(Date.now() - 60_000));
+    await delivery(registration.id, 'accepted');
+
+    const result = await get(
+      organization.ownerId,
+      pathOf(organization.id, event.id),
+    );
+
+    expect(result.body.failedEmails.total).toBe(1);
+    expect(result.body.failedEmails.registrations[0]).toMatchObject({
+      registrationId: registration.id,
+      failedCount: 1,
+    });
   });
 
   it('never counts the failures of another event', async () => {

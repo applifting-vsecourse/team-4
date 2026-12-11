@@ -8,11 +8,17 @@ ALTER TABLE "email_delivery"
 -- Rows already finished keep one attempt, so the history reads the same.
 UPDATE "email_delivery" SET "attempts" = 1 WHERE "status" IN ('accepted', 'failed');
 
--- A message stuck in sending before leases existed may have gone out: it is
--- shown as failed instead of being sent again.
+-- A message in sending when this runs belongs to a sender of the old code,
+-- which never finished or is still finishing. Reconstructable messages get a
+-- lease so the new code takes them over once the old senders have stopped; a
+-- magic link cannot be rebuilt (its token is only a hash) and ends as failed.
+UPDATE "email_delivery"
+SET "attempts" = 1, "leaseExpiresAt" = now() + interval '5 minutes'
+WHERE "status" = 'sending' AND "type" <> 'participant_magic_link';
+
 UPDATE "email_delivery"
 SET "status" = 'failed', "errorCode" = 'abandoned', "attempts" = 1
-WHERE "status" = 'sending';
+WHERE "status" = 'sending' AND "type" = 'participant_magic_link';
 
 -- Failed rows written before error codes existed.
 UPDATE "email_delivery" SET "errorCode" = 'unknown'

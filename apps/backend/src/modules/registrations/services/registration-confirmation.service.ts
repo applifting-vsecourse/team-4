@@ -2,6 +2,7 @@ import { brandLogo } from '@/core/email/brand-logo';
 import {
   classifySendError,
   PermanentEmailError,
+  withDeadline,
 } from '@/core/email/delivery-policy';
 import { EmailService } from '@/core/email/interfaces/email-service.interface';
 import { renderEmail } from '@/core/email/render';
@@ -73,41 +74,47 @@ export class RegistrationConfirmationService implements OnModuleDestroy {
     const attempt = await this.deliveries.claim(deliveryId, new Date());
     if (attempt === null) return;
     let url: string | undefined;
-    let messageId: string | null;
+    let messageId: string | null = null;
     try {
-      const pending = await this.repository.findConfirmation(deliveryId);
-      if (!pending) {
-        throw new PermanentEmailError(
-          'The delivery has no registration to confirm',
-          'not_built',
-        );
-      }
-      const { result } = pending;
+      await withDeadline(
+        (async (): Promise<void> => {
+          const pending = await this.repository.findConfirmation(deliveryId);
+          if (!pending) {
+            throw new PermanentEmailError(
+              'The delivery has no registration to confirm',
+              'not_built',
+            );
+          }
+          const { result } = pending;
 
-      url = await this.access.issueConfirmationLink(pending.accountId);
-      const html = await renderEmail(RegistrationConfirmation, {
-        eventName: result.event.name,
-        // A change before the mail went out may have released a term.
-        terms: result.terms.flatMap((term) =>
-          term.status === 'cancelled' ? [] : [{ ...term, status: term.status }],
-        ),
-        selectedPriceMinor: result.selectedPriceMinor,
-        payment: result.paymentInstructions,
-        url,
-      });
-      const sent = await this.email.sendEmail(
-        result.email,
-        confirmationSubject(result.event.name),
-        html,
-        [brandLogo],
+          url = await this.access.issueConfirmationLink(pending.accountId);
+          const html = await renderEmail(RegistrationConfirmation, {
+            eventName: result.event.name,
+            // A change before the mail went out may have released a term.
+            terms: result.terms.flatMap((term) =>
+              term.status === 'cancelled'
+                ? []
+                : [{ ...term, status: term.status }],
+            ),
+            selectedPriceMinor: result.selectedPriceMinor,
+            payment: result.paymentInstructions,
+            url,
+          });
+          const sent = await this.email.sendEmail(
+            result.email,
+            confirmationSubject(result.event.name),
+            html,
+            [brandLogo],
+          );
+          if (!sent.sent) {
+            throw new PermanentEmailError(
+              'E-mail was not handed to the provider',
+              'not_sent',
+            );
+          }
+          messageId = sent.messageId;
+        })(),
       );
-      if (!sent.sent) {
-        throw new PermanentEmailError(
-          'E-mail was not handed to the provider',
-          'not_sent',
-        );
-      }
-      messageId = sent.messageId;
     } catch (error) {
       const reason = this.sanitize(error, url);
       this.logger.error(
