@@ -102,3 +102,24 @@ test('a family that matches nothing is a problem, not a pass', () => {
   };
   assert.equal(checkFamilies([family], []).length, 1);
 });
+
+test('React type packages must match the runtime major', () => {
+  const react = families.filter((f) => f.name === 'react');
+  const dep = (name, version) => ({ importer: 'x', name, version });
+  const runtime = [dep('react', '19.3.1'), dep('react-dom', '19.3.1')];
+  assert.deepEqual(
+    checkFamilies(react, [
+      ...runtime,
+      dep('@types/react', '19.3.3'),
+      dep('@types/react-dom', '19.3.0'),
+    ]),
+    [],
+  );
+  const problems = checkFamilies(react, [
+    ...runtime,
+    dep('@types/react', '20.0.1'),
+    dep('@types/react-dom', '20.0.0'),
+  ]);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /same-major violated/);
+});

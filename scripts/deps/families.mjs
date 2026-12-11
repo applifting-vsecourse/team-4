@@ -39,7 +39,10 @@ export const families = [
     why: 'react and react-dom must be the same version at runtime; their type packages follow the major.',
     members: [
       { rule: 'same-version', packages: ['react', 'react-dom'] },
-      { rule: 'same-major', packages: ['@types/react', '@types/react-dom'] },
+      {
+        rule: 'same-major',
+        packages: ['react', 'react-dom', '@types/react', '@types/react-dom'],
+      },
     ],
     checks: [
       'pnpm frontend type-check',

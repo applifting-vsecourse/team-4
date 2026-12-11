@@ -44,7 +44,9 @@ test('every family has a Dependabot group with its patterns and every update typ
       group,
       `${family.name}: no group ${familyGroupName(family)} in dependabot.yml`,
     );
-    const expected = family.members.flatMap((m) => m.packages).sort();
+    const expected = [
+      ...new Set(family.members.flatMap((m) => m.packages)),
+    ].sort();
     assert.deepEqual([...group.patterns].sort(), expected, family.name);
     assert.equal(
       group.hasUpdateTypes,
@@ -62,8 +64,16 @@ test('family groups come before the catch-all group', () => {
   assert.ok(groups['minor-and-patch'].order > last);
 });
 
+// The workflow without its comment lines, so a command only mentioned in a
+// comment is not taken for a step.
+const withoutComments = (yaml) =>
+  yaml
+    .split('\n')
+    .filter((line) => !line.trimStart().startsWith('#'))
+    .join('\n');
+
 test('every family check is a command CI runs', () => {
-  const ci = read('.github/workflows/ci.yml');
+  const ci = withoutComments(read('.github/workflows/ci.yml'));
   for (const family of families) {
     assert.ok(family.checks.length > 0, `${family.name}: no check`);
     for (const command of family.checks) {
@@ -76,7 +86,11 @@ test('every family check is a command CI runs', () => {
 });
 
 test('CI runs the alignment check', () => {
-  assert.ok(read('.github/workflows/ci.yml').includes('run: pnpm deps:check'));
+  assert.ok(
+    withoutComments(read('.github/workflows/ci.yml')).includes(
+      'run: pnpm deps:check',
+    ),
+  );
 });
 
 test('every family is documented', () => {
