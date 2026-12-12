@@ -8,6 +8,7 @@ import { ParticipantSessionGuard } from '@/modules/participant-access/guards/par
 import { ParticipantAccessRepository } from '@/modules/participant-access/repositories/participant-access.repository';
 import { ParticipantAccessService } from '@/modules/participant-access/services/participant-access.service';
 import { ParticipantRegistrationsController } from '@/modules/registrations/controllers/participant-registrations.controller';
+import { EmailDeliveriesRepository } from '@/modules/registrations/repositories/email-deliveries.repository';
 import { ParticipantRegistrationsRepository } from '@/modules/registrations/repositories/participant-registrations.repository';
 import { ParticipantUpdatesRepository } from '@/modules/registrations/repositories/participant-updates.repository';
 import { RegistrationChangesRepository } from '@/modules/registrations/repositories/registration-changes.repository';
@@ -62,6 +63,7 @@ beforeAll(async () => {
       RoommateWishesRepository,
       ParticipantUpdateService,
       ParticipantUpdatesRepository,
+      EmailDeliveriesRepository,
       {
         provide: Config,
         useValue: { frontendUrl: 'http://app.test', nodeEnv: 'test' },

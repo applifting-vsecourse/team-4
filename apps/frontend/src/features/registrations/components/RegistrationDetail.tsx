@@ -42,6 +42,8 @@ type RegistrationDetailProps = {
   terms?: ReactNode
   /** The histories of the changes and of the evaluation. */
   history?: ReactNode
+  /** The e-mails sent to the participant, below the histories. */
+  emails?: ReactNode
 }
 
 // Organizer detail uses the same tab structure as the participant detail.
@@ -60,6 +62,7 @@ export function RegistrationDetail({
   accommodation,
   terms,
   history,
+  emails,
 }: RegistrationDetailProps) {
   const updated = formatPragueDateTime(new Date(updatedAt).toISOString())
 
@@ -203,7 +206,10 @@ export function RegistrationDetail({
           forceMount
           className="data-[state=inactive]:hidden"
         >
-          <div className="space-y-6">{history}</div>
+          <div className="space-y-6">
+            {history}
+            {emails}
+          </div>
         </TabsContent>
       </Tabs>
     </div>

@@ -1,7 +1,8 @@
 import { photoResponse } from '@/modules/events/controllers/photo-response';
+import { CatalogQueryDto } from '@/modules/events/dto/catalog-query.dto';
 import {
   PublicCatalogEventDto,
-  PublicCatalogItemDto,
+  PublicCatalogPageDto,
 } from '@/modules/events/dto/event.dto';
 import { EventPhotosService } from '@/modules/events/services/event-photos.service';
 import { EventsService } from '@/modules/events/services/events.service';
@@ -12,8 +13,11 @@ import {
   NotFoundException,
   Param,
   ParseUUIDPipe,
+  Query,
   Res,
   StreamableFile,
+  UsePipes,
+  ValidationPipe,
 } from '@nestjs/common';
 import {
   ApiOkResponse,
@@ -40,17 +44,29 @@ export class PublicCatalogController {
   ) {}
 
   @Get()
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
   @ApiOperation({
-    summary: 'The public catalog of published events',
+    summary: 'The public catalog of published events, one page',
     description:
-      'No sign-in. Published events of all organizations, nearest term first; ' +
-      'an empty array when none is published. Never returns registrations, ' +
-      "capacity, payment settings or the organizer's account contact.",
+      'No sign-in. Published events of all organizations, nearest term first. ' +
+      'Search and filters apply to the whole matching set, not to a page. ' +
+      'Default 12 and at most 48 events per page; `nextCursor` continues after ' +
+      'the last one and stays valid when events are published or hidden ' +
+      'meanwhile. Empty `items` when none matches. Never returns ' +
+      "registrations, capacity, payment settings or the organizer's account " +
+      'contact.',
   })
-  @ApiOkResponse({ type: [PublicCatalogItemDto] })
-  async list(): Promise<PublicCatalogItemDto[]> {
-    return (await this.events.listPublished()).map((item) =>
-      PublicCatalogItemDto.from(item),
+  @ApiOkResponse({ type: PublicCatalogPageDto })
+  async list(@Query() query: CatalogQueryDto): Promise<PublicCatalogPageDto> {
+    const { limit, cursor, ...filter } = query;
+    return PublicCatalogPageDto.from(
+      await this.events.listPublished(filter, { limit, cursor }),
     );
   }
 

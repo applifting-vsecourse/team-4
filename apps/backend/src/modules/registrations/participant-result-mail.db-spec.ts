@@ -302,6 +302,7 @@ describe('failures', () => {
     const fixture = await setup(['confirmed']);
     const event = await decide(fixture);
     mailbox.failWith = 'provider down';
+    mailbox.failReply = 550;
 
     await scan();
     mailbox.failWith = null;

@@ -16,14 +16,17 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 
 import type { CatalogFilter } from "@/features/public-events/api/publicEventSchemas"
+import { useDebouncedText } from "@/features/public-events/hooks/useDebouncedText"
 import { isCatalogFiltered } from "@/features/public-events/lib/catalogFilter"
 
 type EventCatalogFiltersProps = {
   filter: CatalogFilter
-  onChange: (filter: CatalogFilter) => void
+  /** Only the changed values; the others stay as the latest request left them. */
+  onChange: (patch: Partial<CatalogFilter>) => void
+  onClear: () => void
+  /** Changes whenever the owner resets all filters, which drops text typed but not yet sent. */
+  resetToken: number
 }
-
-const textValue = (value: string) => (value.trim() ? value : undefined)
 
 function countActiveFilters(filter: CatalogFilter) {
   return (
@@ -33,10 +36,19 @@ function countActiveFilters(filter: CatalogFilter) {
   )
 }
 
-export function EventCatalogFilters({ filter, onChange }: EventCatalogFiltersProps) {
+export function EventCatalogFilters({
+  filter,
+  onChange,
+  onClear,
+  resetToken,
+}: EventCatalogFiltersProps) {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [isOpen, setIsOpen] = useState(false)
   const activeFilterCount = countActiveFilters(filter)
+  const searchField = useDebouncedText(filter.q, (q) => onChange({ q }), { resetToken })
+  const placeField = useDebouncedText(filter.place, (next) => onChange({ place: next }), {
+    resetToken,
+  })
 
   return (
     <Collapsible
@@ -60,20 +72,18 @@ export function EventCatalogFilters({ filter, onChange }: EventCatalogFiltersPro
                 id="catalog-search"
                 type="text"
                 role="searchbox"
-                value={filter.q ?? ""}
+                value={searchField.text}
                 placeholder="Název akce nebo organizátor"
-                onChange={(event) =>
-                  onChange({ ...filter, q: textValue(event.currentTarget.value) })
-                }
+                onChange={(event) => searchField.setText(event.currentTarget.value)}
               />
-              {filter.q ? (
+              {searchField.text ? (
                 <InputGroupAddon align="inline-end">
                   <InputGroupButton
                     aria-label="Vymazat hledání"
                     title="Vymazat hledání"
                     size="icon-sm"
                     onClick={() => {
-                      onChange({ ...filter, q: undefined })
+                      searchField.clear()
                       searchInputRef.current?.focus()
                     }}
                   >
@@ -105,7 +115,7 @@ export function EventCatalogFilters({ filter, onChange }: EventCatalogFiltersPro
               <DatePicker
                 id="catalog-from"
                 value={filter.from ?? ""}
-                onChange={(from) => onChange({ ...filter, from: from || undefined })}
+                onChange={(from) => onChange({ from: from || undefined })}
                 placeholder="Libovolný"
                 disabledAfter={filter.to}
               />
@@ -115,7 +125,7 @@ export function EventCatalogFilters({ filter, onChange }: EventCatalogFiltersPro
               <DatePicker
                 id="catalog-to"
                 value={filter.to ?? ""}
-                onChange={(to) => onChange({ ...filter, to: to || undefined })}
+                onChange={(to) => onChange({ to: to || undefined })}
                 placeholder="Libovolný"
                 disabledBefore={filter.from}
               />
@@ -125,10 +135,8 @@ export function EventCatalogFilters({ filter, onChange }: EventCatalogFiltersPro
               <Input
                 id="catalog-place"
                 placeholder="např. Podlesí"
-                value={filter.place ?? ""}
-                onChange={(event) =>
-                  onChange({ ...filter, place: textValue(event.currentTarget.value) })
-                }
+                value={placeField.text}
+                onChange={(event) => placeField.setText(event.currentTarget.value)}
               />
             </Field>
             <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-4">
@@ -136,9 +144,7 @@ export function EventCatalogFilters({ filter, onChange }: EventCatalogFiltersPro
                 <Switch
                   id="catalog-open"
                   checked={filter.open ?? false}
-                  onCheckedChange={(isChecked) =>
-                    onChange({ ...filter, open: isChecked ? true : undefined })
-                  }
+                  onCheckedChange={(isChecked) => onChange({ open: isChecked ? true : undefined })}
                 />
                 <Label htmlFor="catalog-open">Pouze akce s otevřeným přihlašováním</Label>
               </div>
@@ -146,7 +152,7 @@ export function EventCatalogFilters({ filter, onChange }: EventCatalogFiltersPro
                 <Button
                   type="button"
                   variant="ghost"
-                  onClick={() => onChange({})}
+                  onClick={onClear}
                 >
                   <IconX />
                   Zrušit filtry

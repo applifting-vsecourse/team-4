@@ -6,6 +6,7 @@ import { env } from "@/config/env"
 import type {
   EventPayments,
   EventToDo,
+  RegistrationEmail,
 } from "@/features/registrations/api/eventRegistrationSchemas"
 import type {
   AvailableTerm,
@@ -40,6 +41,7 @@ import {
   makeEventPayments,
   makeEventToDo,
   makeRegistrationDetail,
+  makeRegistrationEmails,
   makeRegistrationList,
 } from "@/features/registrations/fixtures/registrations"
 import { ORGANIZER_WISHES, STORED_WISHES } from "@/features/registrations/fixtures/roommateWishes"
@@ -76,6 +78,10 @@ export const registrationHandlers = {
   ],
   eventToDo: (toDo: EventToDo = makeEventToDo()) => [
     http.get(`${EVENT_CHANGES}/to-do`, () => HttpResponse.json(toDo)),
+  ],
+  /** The e-mails of every registration of the event. */
+  registrationEmails: (emails: RegistrationEmail[] = makeRegistrationEmails()) => [
+    http.get(`${EVENT_LIST}/:registrationId/emails`, () => HttpResponse.json({ emails })),
   ],
   /** Received payments and balances. */
   eventPayments: (overview: EventPayments = makeEventPayments()) => [
@@ -122,6 +128,7 @@ export const registrationHandlers = {
     ),
     http.get(`${EVENT_CHANGES}/change-requests`, () => HttpResponse.json({ changes: [] })),
     http.get(`${EVENT_LIST}/:registrationId/changes`, () => HttpResponse.json({ changes: [] })),
+    http.get(`${EVENT_LIST}/:registrationId/emails`, () => HttpResponse.json({ emails: [] })),
     // The participant's roommate wishes, read-only for the organizer.
     http.get(`${EVENT_LIST}/:registrationId/roommate-wishes`, () =>
       HttpResponse.json(ORGANIZER_WISHES),

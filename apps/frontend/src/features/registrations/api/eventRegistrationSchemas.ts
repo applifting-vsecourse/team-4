@@ -141,10 +141,25 @@ export const termToDoSchema = z.object({
   unplaced: z.number().int().nonnegative(),
 })
 
+/** A registration with a transactional e-mail that could not be sent. */
+export const failedEmailRegistrationSchema = z.object({
+  registrationId: z.string().uuid(),
+  firstName: z.string(),
+  lastName: z.string(),
+  failedCount: z.number().int().positive(),
+})
+
 export const eventToDoSchema = z.object({
   pendingRequestCount: z.number().int().nonnegative(),
   terms: z.array(termToDoSchema),
+  failedEmails: z.object({
+    /** The latest failure first; bounded, so `total` can be larger. */
+    registrations: z.array(failedEmailRegistrationSchema),
+    total: z.number().int().nonnegative(),
+  }),
 })
+
+export type FailedEmailRegistration = z.infer<typeof failedEmailRegistrationSchema>
 
 export type TermToDo = z.infer<typeof termToDoSchema>
 export type EventToDo = z.infer<typeof eventToDoSchema>
@@ -158,3 +173,31 @@ export const registrationFilterSchema = z.object({
 })
 
 export type RegistrationFilter = z.infer<typeof registrationFilterSchema>
+
+export const emailFailureCodeSchema = z.enum([
+  "recipient_rejected",
+  "provider_unavailable",
+  "not_built",
+  "not_sent",
+  "abandoned",
+  "unknown",
+])
+
+/** One transactional e-mail of a registration; never its content. */
+export const registrationEmailSchema = z.object({
+  id: z.string().uuid(),
+  type: z.enum(["registration_confirmation", "participant_magic_link", "participant_update"]),
+  recipientEmail: z.string(),
+  status: z.enum(["pending", "sending", "accepted", "failed"]),
+  attempts: z.number().int().nonnegative(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  nextAttemptAt: z.string().nullable(),
+  failureCode: emailFailureCodeSchema.nullable(),
+})
+
+export const registrationEmailListSchema = z.object({
+  emails: z.array(registrationEmailSchema),
+})
+
+export type RegistrationEmail = z.infer<typeof registrationEmailSchema>

@@ -1,6 +1,10 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { EventScope } from '@/modules/events/repositories/events.repository';
-import { EventToDoInput } from '@/modules/registrations/domain/event-to-do';
+import {
+  EventToDoInput,
+  FAILED_EMAIL_LIMIT,
+  FailedEmails,
+} from '@/modules/registrations/domain/event-to-do';
 import { Injectable } from '@nestjs/common';
 
 @Injectable()
@@ -38,6 +42,7 @@ export class EventToDoRepository {
     ]);
     if (!event) return null;
     return {
+      failedEmails: await this.findFailedEmails(scope.eventId),
       terms: event.terms.map((term) => ({
         id: term.id,
         label: term.label,
@@ -47,6 +52,44 @@ export class EventToDoRepository {
         ),
       })),
       pendingRequestCount,
+    };
+  }
+
+  /**
+   * Registrations whose message failed for good. A failure stays until that
+   * same message is sent; another accepted message never hides it, as it may
+   * report a different event. The list is bounded, `total` is not. Only ids and names leave: never the
+   * error text, the address or the content. The event is the caller's (see
+   * `findInput`).
+   */
+  private async findFailedEmails(eventId: string): Promise<FailedEmails> {
+    const rows = await this.prisma.$queryRaw<
+      {
+        registrationId: string;
+        firstName: string;
+        lastName: string;
+        failedCount: number;
+        total: number;
+      }[]
+    >`
+      SELECT r."id" AS "registrationId", r."firstName", r."lastName",
+             count(*)::int AS "failedCount",
+             (count(*) OVER ())::int AS "total"
+      FROM "email_delivery" d
+      JOIN "registration" r ON r."id" = d."registrationId"
+      WHERE r."eventId" = ${eventId}::uuid
+        AND d."status" = 'failed'
+      GROUP BY r."id"
+      ORDER BY max(d."updatedAt") DESC, r."id"
+      LIMIT ${FAILED_EMAIL_LIMIT}`;
+    return {
+      total: rows[0]?.total ?? 0,
+      registrations: rows.map((row) => ({
+        registrationId: row.registrationId,
+        firstName: row.firstName,
+        lastName: row.lastName,
+        failedCount: row.failedCount,
+      })),
     };
   }
 }

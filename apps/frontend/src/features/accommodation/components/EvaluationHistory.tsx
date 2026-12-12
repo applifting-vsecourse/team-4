@@ -2,9 +2,11 @@ import { IconHistory } from "@tabler/icons-react"
 
 import { EmptyState } from "@/components/EmptyState"
 import { LoadError } from "@/components/LoadError"
+import { LoadingBlock } from "@/components/LoadingBlock"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 
 type HistoryBase = {
   id: string
@@ -70,11 +72,20 @@ export type EvaluationHistoryProps = {
   /** E.g. "Historie termínu" or "Historie vyhodnocení". */
   title: string
   entries: HistoryEntry[]
+  /** The history of another term is still on its way; none of its entries are shown. */
+  isLoading?: boolean
   /** The history could not be loaded; never shown as an empty history. */
   isLoadFailed?: boolean
   onRetry?: () => void
   /** Opens the evidence of a run; without it the run has no "Doklad". */
   onOpenRun?: (runId: string) => void
+  /** Older entries exist on the server; absent when the whole history is shown. */
+  more?: {
+    onLoad: () => void
+    isLoading: boolean
+    /** The older entries could not be loaded; the ones shown stay. */
+    isFailed: boolean
+  }
 }
 
 const RUN_BADGE: Record<
@@ -169,9 +180,11 @@ function EntryBody({
 export function EvaluationHistory({
   title,
   entries,
+  isLoading = false,
   isLoadFailed = false,
   onRetry,
   onOpenRun,
+  more,
 }: EvaluationHistoryProps) {
   return (
     <Card>
@@ -179,7 +192,15 @@ export function EvaluationHistory({
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        {isLoadFailed ? (
+        {isLoading ? (
+          <LoadingBlock
+            label="Načítání historie"
+            className="space-y-3"
+          >
+            <Skeleton className="h-16" />
+            <Skeleton className="h-16" />
+          </LoadingBlock>
+        ) : isLoadFailed ? (
           <LoadError
             title="Historii se nepodařilo načíst"
             onRetry={onRetry}
@@ -207,6 +228,24 @@ export function EvaluationHistory({
             ))}
           </ol>
         )}
+        {more && !isLoadFailed && !isLoading ? (
+          <div className="pt-4">
+            {more.isFailed && !more.isLoading ? (
+              <LoadError
+                title="Starší záznamy se nepodařilo načíst"
+                onRetry={more.onLoad}
+              />
+            ) : (
+              <Button
+                variant="outline"
+                onClick={more.onLoad}
+                disabled={more.isLoading}
+              >
+                {more.isLoading ? "Načítání…" : "Zobrazit starší záznamy"}
+              </Button>
+            )}
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   )

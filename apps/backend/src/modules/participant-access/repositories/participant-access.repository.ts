@@ -1,3 +1,4 @@
+import { EmailFailureCode } from '@/core/email/delivery-policy';
 import { PrismaService } from '@/core/prisma/prisma.service';
 import {
   LINK_LIMIT,
@@ -149,14 +150,22 @@ export class ParticipantAccessRepository {
 
   async markDelivery(
     id: string,
-    result: { status: 'accepted' } | { status: 'failed'; error: string },
+    result:
+      | { status: 'accepted' }
+      | { status: 'failed'; error: string; code: EmailFailureCode },
   ): Promise<void> {
+    // One attempt only: the link's token is not stored, so it cannot be resent.
     await this.prisma.emailDelivery.update({
       where: { id },
       data:
         result.status === 'accepted'
-          ? { status: 'accepted' }
-          : { status: 'failed', errorMessage: result.error },
+          ? { status: 'accepted', attempts: 1 }
+          : {
+              status: 'failed',
+              attempts: 1,
+              errorMessage: result.error,
+              errorCode: result.code,
+            },
     });
   }
 }

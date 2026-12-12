@@ -80,11 +80,26 @@ export const catalogItemSchema = z.object({
   ),
 })
 
-export const catalogListSchema = z.array(catalogItemSchema)
+// One page of the catalog; `nextCursor` is handed back for the next page and is
+// null on the last one.
+export const catalogPageSchema = z.object({
+  items: z.array(catalogItemSchema),
+  nextCursor: z.string().nullable(),
+})
+
+export type CatalogPage = z.infer<typeof catalogPageSchema>
 
 export type CatalogItem = z.infer<typeof catalogItemSchema>
 
-const calendarDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+// A real day: the server refuses 2027-02-30, and a link with it must not end on
+// the error page.
+const calendarDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((value) => {
+    const day = new Date(`${value}T00:00:00Z`)
+    return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value)
+  })
 
 // Search and filters of the catalog, kept in the URL so a refresh, a retry and
 // the way back keep them. An invalid value is dropped, not an error; so is an

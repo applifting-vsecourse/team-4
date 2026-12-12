@@ -144,6 +144,7 @@ export function makeRuns(): RunListItem[] {
         summary: { suitable: 2, unsuitable: 0, manual: 1 },
       },
     ],
+    nextCursor: null,
   }).runs
 }
 

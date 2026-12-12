@@ -4,6 +4,7 @@ import { env } from "@/config/env"
 
 import type {
   EventAttribute,
+  RunListItem,
   TermEvaluationData,
 } from "@/features/accommodation/api/evaluationSchemas"
 import type {
@@ -37,6 +38,37 @@ export const accommodationHandlers = {
   termEvaluation: (evaluation: TermEvaluationData) => [
     http.get(`${BASE}/terms/:termId/evaluation`, () => HttpResponse.json(evaluation)),
   ],
+  /** The history of a term, a page at a time; the cursor is the offset of the next page. */
+  termRuns: (runs: RunListItem[], pageSize = 25) => [
+    http.get(`${BASE}/terms/:termId/runs`, ({ request }) => {
+      const params = new URL(request.url).searchParams
+      const offset = Number(params.get("cursor") ?? 0)
+      const next = offset + Math.min(Number(params.get("limit") ?? pageSize), pageSize)
+      return HttpResponse.json({
+        runs: runs.slice(offset, next),
+        nextCursor: next < runs.length ? String(next) : null,
+      })
+    }),
+  ],
+  /** The first page of the history loads; the page after it fails once, then loads. */
+  termRunsNextPageFailedOnce: (runs: RunListItem[], pageSize = 25) => {
+    let hasFailed = false
+    return [
+      http.get(`${BASE}/terms/:termId/runs`, ({ request }) => {
+        const params = new URL(request.url).searchParams
+        if (!hasFailed && params.has("cursor")) {
+          hasFailed = true
+          return HttpResponse.json({ statusCode: 500 }, { status: 500 })
+        }
+        const offset = Number(params.get("cursor") ?? 0)
+        const next = offset + pageSize
+        return HttpResponse.json({
+          runs: runs.slice(offset, next),
+          nextCursor: next < runs.length ? String(next) : null,
+        })
+      }),
+    ]
+  },
   /** The event's hard attribute, `null` when rooms are not split. */
   hardAttribute: (hardAttribute: string | null) => [
     http.get(`${BASE}/hard-attribute`, () =>
@@ -90,7 +122,7 @@ export const accommodationHandlers = {
       http.post(`${BASE}/terms/:termId/registrations/:registrationId/decision`, () =>
         HttpResponse.json({ status: "confirmed" }),
       ),
-      http.get(`${BASE}/terms/:termId/runs`, () => HttpResponse.json({ runs: makeRuns() })),
+      ...accommodationHandlers.termRuns(makeRuns()),
       http.get(`${BASE}/terms/:termId/order/moves`, () => HttpResponse.json(makeMoves())),
       http.post(`${BASE}/terms/:termId/order/moves`, () =>
         HttpResponse.json(makeTermEvaluation({ status: "stale" })),

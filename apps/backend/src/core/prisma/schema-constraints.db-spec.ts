@@ -895,3 +895,17 @@ describe('registration questions (#485)', () => {
     await prisma.registrationQuestion.delete({ where: { id: troop.id } });
   });
 });
+
+describe('indexes of filtered foreign keys', () => {
+  it.each([
+    ['accommodation_intervention', 'termId'],
+    ['registration_result_event', 'registrationId'],
+  ])('%s is indexed by %s', async (table, column) => {
+    const rows = await prisma.$queryRaw<{ indexdef: string }[]>`
+      SELECT indexdef FROM pg_indexes
+      WHERE schemaname = 'public' AND tablename = ${table}`;
+    expect(rows.some((row) => row.indexdef.includes(`("${column}")`))).toBe(
+      true,
+    );
+  });
+});

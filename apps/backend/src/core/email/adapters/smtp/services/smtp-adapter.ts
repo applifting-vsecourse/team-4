@@ -16,6 +16,10 @@ export class SMTPAdapter implements EmailService {
       host: config.host,
       port: config.port,
       secure: config.secure,
+      // Bounded so that a hung send ends well inside its lease (delivery-policy).
+      connectionTimeout: 30_000,
+      greetingTimeout: 30_000,
+      socketTimeout: 60_000,
       auth: {
         user: config.user,
         pass: config.pass,

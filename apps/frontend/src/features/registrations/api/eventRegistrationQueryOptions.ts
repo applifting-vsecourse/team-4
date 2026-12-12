@@ -8,6 +8,7 @@ import {
   eventPaymentsSchema,
   eventToDoSchema,
   registrationDetailSchema,
+  registrationEmailListSchema,
   registrationListSchema,
   type RegistrationFilter,
 } from "@/features/registrations/api/eventRegistrationSchemas"
@@ -142,4 +143,24 @@ export const eventToDoQueryOptions = (organizationId: string, eventId: string) =
       eventToDoSchema.parse(
         await api.get(`organizations/${organizationId}/events/${eventId}/to-do`).json(),
       ),
+  })
+
+/** The transactional e-mails of one registration, newest first. */
+export const registrationEmailsQueryOptions = (
+  organizationId: string,
+  eventId: string,
+  registrationId: string,
+) =>
+  queryOptions({
+    queryKey: [
+      ...eventRegistrationKeys.event(organizationId, eventId),
+      "emails",
+      registrationId,
+    ] as const,
+    queryFn: async () =>
+      registrationEmailListSchema.parse(
+        await api
+          .get(`${registrationsPath(organizationId, eventId)}/${registrationId}/emails`)
+          .json(),
+      ).emails,
   })

@@ -1,4 +1,13 @@
-import { rangesOverlap } from '@/modules/events/domain/calendar-date';
+import {
+  calendarDays,
+  isCalendarDate,
+  MAX_TERM_DAYS,
+  rangesOverlap,
+} from '@/modules/events/domain/calendar-date';
+import {
+  CatalogFilter,
+  CatalogPosition,
+} from '@/modules/events/domain/catalog-query';
 import {
   EventDetailModel,
   EventInput,
@@ -19,6 +28,11 @@ import {
   EventsRepository,
   LockedEvent,
 } from '@/modules/events/repositories/events.repository';
+import {
+  decodeCursor,
+  encodeCursor,
+  pageLimit,
+} from '@/shared/pagination/page-cursor';
 import {
   BadRequestException,
   ConflictException,
@@ -193,9 +207,24 @@ export class EventsService {
     return event;
   }
 
-  /** The public catalog: published events only, across organizations (F54-2a). */
-  listPublished(): Promise<PublicCatalogItemModel[]> {
-    return this.repository.findPublished();
+  /**
+   * One page of the public catalog: published events only, across
+   * organizations (F54-2a), filtered and ordered over the whole matching set.
+   */
+  async listPublished(
+    filter: CatalogFilter,
+    query: { limit?: number; cursor?: string } = {},
+  ): Promise<{ items: PublicCatalogItemModel[]; nextCursor: string | null }> {
+    const limit = pageLimit(query.limit, CATALOG_PAGE);
+    const after =
+      query.cursor === undefined
+        ? undefined
+        : decodeCursor(query.cursor, parseCatalogCursor);
+    const { items, next } = await this.repository.findPublished(filter, {
+      limit,
+      after,
+    });
+    return { items, nextCursor: next ? encodeCursor(next) : null };
   }
 
   /** Unpublished and unknown events give the same 404 (F55). */
@@ -286,7 +315,24 @@ const validPaymentSettings = (input: PaymentSettings): PaymentSettings => {
   return settings;
 };
 
-/** One-day terms are valid; the database CHECK is the safety net. */
+const CATALOG_PAGE = { default: 12, max: 48 };
+
+const parseCatalogCursor = (value: unknown): CatalogPosition | null => {
+  if (typeof value !== 'object' || value === null) return null;
+  const { start, name, publicId } = value as Record<string, unknown>;
+  // The start is cast to a date by the database, so it must be a real day.
+  return typeof start === 'string' &&
+    isCalendarDate(start) &&
+    typeof name === 'string' &&
+    typeof publicId === 'string'
+    ? { start, name, publicId }
+    : null;
+};
+
+/**
+ * One-day terms are valid, a term lasts at most MAX_TERM_DAYS; the database
+ * CHECK covers the order of the dates.
+ */
 const validTerm = (input: TermInput): TermInput => {
   if (input.endDate < input.startDate) {
     throw new BadRequestException({
@@ -294,6 +340,14 @@ const validTerm = (input: TermInput): TermInput => {
       code: 'term_dates',
       field: 'endDate',
       message: 'Konec nesmí být před začátkem.',
+    });
+  }
+  if (calendarDays(input) > MAX_TERM_DAYS) {
+    throw new BadRequestException({
+      statusCode: 400,
+      code: 'term_dates',
+      field: 'endDate',
+      message: `Termín může trvat nejvýše ${MAX_TERM_DAYS} dní.`,
     });
   }
   return { ...input, label: input.label.trim() };

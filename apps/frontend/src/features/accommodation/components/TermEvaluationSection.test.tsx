@@ -40,7 +40,7 @@ const SECOND = { ...EVALUATED_TERM, id: "0190c0de-0000-7000-8000-000000000102", 
 const serve = (evaluation = makeTermEvaluation()) =>
   get.mockImplementation((path: string) =>
     path.endsWith("/runs")
-      ? answer({ runs: makeRuns() })
+      ? answer({ runs: makeRuns(), nextCursor: null })
       : path.includes("/runs/")
         ? answer(makeRunEvidence())
         : path.endsWith("/order/moves")
@@ -226,7 +226,7 @@ describe("TermEvaluationSection", () => {
 
   it("explains a failed load and loads again", async () => {
     get.mockImplementation((path: string) =>
-      path.endsWith("/runs") ? answer({ runs: [] }) : refuse(500, {}),
+      path.endsWith("/runs") ? answer({ runs: [], nextCursor: null }) : refuse(500, {}),
     )
     renderSection()
 
@@ -507,6 +507,108 @@ describe("TermEvaluationSection", () => {
       expect(within(history).getByText("Z 5. na 4. místo v pořadí termínu")).toBeInTheDocument()
     })
 
+    describe("history pages", () => {
+      const [newest, older] = makeRuns()
+      type RunsOptions = { searchParams?: { cursor?: string } } | undefined
+      const runsOf = (path: string, options: RunsOptions, isOlderFailing = false) => {
+        const cursor = options?.searchParams?.cursor
+        if (cursor === "older") {
+          return isOlderFailing ? refuse(500, {}) : answer({ runs: [older], nextCursor: null })
+        }
+        return path.includes(SECOND.id)
+          ? answer({ runs: [newest], nextCursor: null })
+          : answer({ runs: [newest], nextCursor: "older" })
+      }
+      const serveRuns = (isOlderFailing = false) =>
+        get.mockImplementation((path: string, options: RunsOptions) =>
+          path.endsWith("/runs")
+            ? runsOf(path, options, isOlderFailing)
+            : path.endsWith("/order/moves")
+              ? answer([])
+              : answer(makeTermEvaluation()),
+        )
+      const historyCard = async () =>
+        (await screen.findByText("Historie termínu")).closest<HTMLElement>("[data-slot='card']")!
+
+      it("loads older entries on request and leaves the result of the term as it is", async () => {
+        serveRuns()
+        renderSection()
+        const history = await historyCard()
+
+        await userEvent.click(
+          await within(history).findByRole("button", { name: "Zobrazit starší záznamy" }),
+        )
+
+        await waitFor(() => expect(within(history).getAllByRole("listitem")).toHaveLength(2))
+        expect(
+          within(history).queryByRole("button", { name: "Zobrazit starší záznamy" }),
+        ).not.toBeInTheDocument()
+        expect(screen.getByText("Aktuální návrh")).toBeInTheDocument()
+      })
+
+      it("keeps the entries shown when older ones fail, and retries", async () => {
+        serveRuns(true)
+        renderSection()
+        const history = await historyCard()
+        await userEvent.click(
+          await within(history).findByRole("button", { name: "Zobrazit starší záznamy" }),
+        )
+
+        expect(
+          await within(history).findByText("Starší záznamy se nepodařilo načíst"),
+        ).toBeInTheDocument()
+        expect(within(history).getAllByRole("listitem")).toHaveLength(1)
+        expect(within(history).queryByText("Historii se nepodařilo načíst")).not.toBeInTheDocument()
+
+        serveRuns()
+        await userEvent.click(within(history).getByRole("button", { name: /Zkusit znovu/ }))
+        await waitFor(() => expect(within(history).getAllByRole("listitem")).toHaveLength(2))
+      })
+
+      it("shows a loading state, not the previous term's entries, while another term's history loads", async () => {
+        serveRuns()
+        const { selectTerm } = renderSection()
+        const history = await historyCard()
+        await within(history).findByText("Vyhodnocení · Turnus 1", { exact: false })
+
+        get.mockImplementation((path: string) =>
+          path.endsWith("/runs") || path.endsWith("/order/moves")
+            ? { json: () => new Promise(() => undefined) }
+            : answer(makeTermEvaluation()),
+        )
+        selectTerm(SECOND.id)
+
+        expect(
+          await within(history).findByRole("status", { name: "Načítání historie" }),
+        ).toBeVisible()
+        expect(within(history).queryByText("Vyhodnocení · Turnus 1", { exact: false })).toBeNull()
+        expect(
+          within(history).queryByRole("button", { name: "Zobrazit starší záznamy" }),
+        ).toBeNull()
+      })
+
+      it("starts another term from its first page, never from a cursor of the previous one", async () => {
+        serveRuns()
+        const { selectTerm } = renderSection()
+        const history = await historyCard()
+        await userEvent.click(
+          await within(history).findByRole("button", { name: "Zobrazit starší záznamy" }),
+        )
+        await waitFor(() => expect(within(history).getAllByRole("listitem")).toHaveLength(2))
+
+        selectTerm(SECOND.id)
+
+        const secondTermCalls = () =>
+          (get.mock.calls as [string, RunsOptions][]).filter(([path]) =>
+            path.includes(`${SECOND.id}/runs`),
+          )
+        await waitFor(() => expect(secondTermCalls()).not.toHaveLength(0))
+        expect(secondTermCalls().map(([, options]) => options?.searchParams?.cursor)).toEqual([
+          undefined,
+        ])
+      })
+    })
+
     it("places a person before another one of the queue after the review", async () => {
       serve()
       post.mockReturnValue(answer(makeTermEvaluation({ status: "stale", inputVersion: 5 })))
@@ -661,7 +763,7 @@ describe("TermEvaluationSection", () => {
         path.endsWith("/order/moves")
           ? refuse(500, {})
           : path.endsWith("/runs")
-            ? answer({ runs: [] })
+            ? answer({ runs: [], nextCursor: null })
             : answer(makeTermEvaluation()),
       )
       renderSection()

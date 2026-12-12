@@ -39,7 +39,8 @@ export class TermInputDto {
   @ApiProperty({
     format: 'date',
     example: '2027-07-07',
-    description: 'Last day of the term, inclusive. May equal startDate.',
+    description:
+      'Last day of the term, inclusive. May equal startDate; the term lasts at most 366 calendar days.',
   })
   @IsString({ message: 'Zadejte datum konce.' })
   @Matches(CALENDAR_DATE, { message: 'Zadejte platné datum konce.' })
