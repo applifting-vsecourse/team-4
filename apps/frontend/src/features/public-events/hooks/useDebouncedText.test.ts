@@ -18,12 +18,15 @@ describe("useDebouncedText", () => {
     expect(onCommit).toHaveBeenCalledExactlyOnceWith("ab")
   })
 
-  it("does not commit text that was discarded before the pause", () => {
+  it("does not commit text typed before the owner reset its filters", () => {
     const onCommit = vi.fn()
-    const { result } = renderHook(() => useDebouncedText(undefined, onCommit))
+    const { result, rerender } = renderHook(
+      ({ resetToken }) => useDebouncedText(undefined, onCommit, { resetToken }),
+      { initialProps: { resetToken: 0 } },
+    )
 
     act(() => result.current.setText("ab"))
-    act(() => result.current.discard())
+    rerender({ resetToken: 1 })
     act(() => void vi.advanceTimersByTime(1000))
 
     expect(result.current.text).toBe("")

@@ -8,6 +8,13 @@ export const toDate = (value: string): Date =>
 export const fromDate = (value: Date): string =>
   value.toISOString().slice(0, 10);
 
+/** A real calendar day in the `yyyy-MM-dd` form; `2027-02-30` is not one. */
+export const isCalendarDate = (value: string): boolean => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const day = toDate(value);
+  return !Number.isNaN(day.getTime()) && fromDate(day) === value;
+};
+
 export type DateRange = { startDate: string; endDate: string };
 
 /** Both ends are inclusive: 1.–7. and 7.–10. overlap, 1.–7. and 8.–10. do not. */

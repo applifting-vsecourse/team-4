@@ -303,6 +303,8 @@ const containing = (text: string): string =>
   `%${text.trim().replace(/[\\%_]/g, '\\$&')}%`;
 
 const CZECH = Prisma.raw('"cs-x-icu"');
+// Link ids tie-break like the former `localeCompare()`: the ICU root collation.
+const ROOT = Prisma.raw('"und-x-icu"');
 // Same folding as the frontend search: case and diacritics are ignored.
 const folded = (column: Prisma.Sql): Prisma.Sql =>
   Prisma.sql`unaccent(lower(${column}))`;
@@ -342,8 +344,8 @@ const selectCatalogPage = (
       : []),
   ];
   const after = page.after
-    ? Prisma.sql`WHERE (c."start", c."name" COLLATE ${CZECH}, c."publicId" COLLATE "C")
-        > (${page.after.start}::date, ${page.after.name} COLLATE ${CZECH}, ${page.after.publicId} COLLATE "C")`
+    ? Prisma.sql`WHERE (c."start", c."name" COLLATE ${CZECH}, c."publicId" COLLATE ${ROOT})
+        > (${page.after.start}::date, ${page.after.name} COLLATE ${CZECH}, ${page.after.publicId} COLLATE ${ROOT})`
     : Prisma.empty;
   return Prisma.sql`
     WITH c AS (
@@ -357,7 +359,7 @@ const selectCatalogPage = (
     SELECT c."publicId", c."name", c."organizationName", c."location", c."status",
       to_char(c."start", 'YYYY-MM-DD') AS "start"
     FROM c ${after}
-    ORDER BY c."start", c."name" COLLATE ${CZECH}, c."publicId" COLLATE "C"
+    ORDER BY c."start", c."name" COLLATE ${CZECH}, c."publicId" COLLATE ${ROOT}
     LIMIT ${page.limit + 1}`;
 };
 

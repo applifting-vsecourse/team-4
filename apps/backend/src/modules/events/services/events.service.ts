@@ -1,5 +1,6 @@
 import {
   calendarDays,
+  isCalendarDate,
   MAX_TERM_DAYS,
   rangesOverlap,
 } from '@/modules/events/domain/calendar-date';
@@ -319,7 +320,9 @@ const CATALOG_PAGE = { default: 12, max: 48 };
 const parseCatalogCursor = (value: unknown): CatalogPosition | null => {
   if (typeof value !== 'object' || value === null) return null;
   const { start, name, publicId } = value as Record<string, unknown>;
+  // The start is cast to a date by the database, so it must be a real day.
   return typeof start === 'string' &&
+    isCalendarDate(start) &&
     typeof name === 'string' &&
     typeof publicId === 'string'
     ? { start, name, publicId }

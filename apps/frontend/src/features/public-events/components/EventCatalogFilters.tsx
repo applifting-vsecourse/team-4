@@ -24,6 +24,8 @@ type EventCatalogFiltersProps = {
   /** Only the changed values; the others stay as the latest request left them. */
   onChange: (patch: Partial<CatalogFilter>) => void
   onClear: () => void
+  /** Changes whenever the owner resets all filters, which drops text typed but not yet sent. */
+  resetToken: number
 }
 
 function countActiveFilters(filter: CatalogFilter) {
@@ -34,18 +36,19 @@ function countActiveFilters(filter: CatalogFilter) {
   )
 }
 
-export function EventCatalogFilters({ filter, onChange, onClear }: EventCatalogFiltersProps) {
+export function EventCatalogFilters({
+  filter,
+  onChange,
+  onClear,
+  resetToken,
+}: EventCatalogFiltersProps) {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [isOpen, setIsOpen] = useState(false)
   const activeFilterCount = countActiveFilters(filter)
-  // Text typed but not yet sent must not come back after the reset.
-  const clearAll = () => {
-    searchField.discard()
-    placeField.discard()
-    onClear()
-  }
-  const searchField = useDebouncedText(filter.q, (q) => onChange({ q }))
-  const placeField = useDebouncedText(filter.place, (next) => onChange({ place: next }))
+  const searchField = useDebouncedText(filter.q, (q) => onChange({ q }), { resetToken })
+  const placeField = useDebouncedText(filter.place, (next) => onChange({ place: next }), {
+    resetToken,
+  })
 
   return (
     <Collapsible
@@ -149,7 +152,7 @@ export function EventCatalogFilters({ filter, onChange, onClear }: EventCatalogF
                 <Button
                   type="button"
                   variant="ghost"
-                  onClick={clearAll}
+                  onClick={onClear}
                 >
                   <IconX />
                   Zrušit filtry

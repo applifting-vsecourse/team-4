@@ -399,6 +399,27 @@ export const NoMatch: Story = {
   },
 }
 
+/** Text typed just before a reset does not come back once the pause ends. */
+export const ResetDropsPendingSearch: Story = {
+  args: { url: "/events?place=zzz" },
+  beforeEach: ({ msw }) => {
+    msw.use(...publicEventHandlers.catalogList())
+  },
+  play: async ({ canvas }) => {
+    const noMatch = await canvas.findByText("Hledání a filtrům neodpovídá žádná akce")
+    await userEvent.type(canvas.getByRole("searchbox", { name: "Hledat akci" }), "lyzovani")
+    const emptyState = within(noMatch.closest("[data-slot=empty]")!.parentElement!)
+    await userEvent.click(emptyState.getByRole("button", { name: "Zrušit filtry" }))
+    await expect(
+      await canvas.findByRole("link", { name: "Letní tábor Modrá Hora 2027" }),
+    ).toBeInTheDocument()
+    // Longer than the pause before typed text is sent.
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    await expect(canvas.getByRole("searchbox", { name: "Hledat akci" })).toHaveValue("")
+    await expect(canvas.getByRole("link", { name: "Letní tábor Modrá Hora 2027" })).toBeVisible()
+  },
+}
+
 /** A retry after a failed load keeps the filters; the search starts empty. */
 export const RetryKeepsFilters: Story = {
   args: { url: "/events?place=hlinsko" },

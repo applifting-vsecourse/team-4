@@ -1,5 +1,6 @@
 import {
   calendarDays,
+  isCalendarDate,
   MAX_TERM_DAYS,
 } from '@/modules/events/domain/calendar-date';
 
@@ -29,5 +30,23 @@ describe('calendarDays', () => {
     expect(days('2027-03-27', '2027-03-29')).toBe(3);
     expect(days('2027-10-30', '2027-11-01')).toBe(3);
     expect(days('2027-03-01', '2027-10-31')).toBe(245);
+  });
+});
+
+describe('isCalendarDate', () => {
+  it.each(['2027-07-01', '2028-02-29', '9999-12-31'])('accepts %s', (value) => {
+    expect(isCalendarDate(value)).toBe(true);
+  });
+
+  it.each([
+    '2027-02-30',
+    '2027-02-29',
+    '2027-13-01',
+    '2027-00-10',
+    '2027-1-1',
+    'x',
+    '',
+  ])('refuses %s', (value) => {
+    expect(isCalendarDate(value)).toBe(false);
   });
 });

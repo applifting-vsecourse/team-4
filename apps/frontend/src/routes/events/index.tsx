@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useQueryErrorResetBoundary, useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { createFileRoute, useRouter, useRouterState } from "@tanstack/react-router"
 
@@ -57,7 +57,12 @@ function CatalogPage() {
     void navigate({ search: next, replace: isTyping, resetScroll: false })
   }
   const setFilter = (patch: Partial<CatalogFilter>) => request({ ...requested.current, ...patch })
-  const clearFilter = () => request({})
+  // Both reset buttons end here, so text typed but not yet sent is dropped too.
+  const [resetCount, setResetCount] = useState(0)
+  const clearFilter = () => {
+    setResetCount((count) => count + 1)
+    request({})
+  }
 
   return (
     <PublicShell header={<ParticipantAwareHeader />}>
@@ -71,6 +76,7 @@ function CatalogPage() {
             filter={filter}
             onChange={setFilter}
             onClear={clearFilter}
+            resetToken={resetCount}
           />
           {results.length > 0 ? (
             <div

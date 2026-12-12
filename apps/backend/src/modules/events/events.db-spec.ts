@@ -1209,6 +1209,34 @@ describe('the public catalog pages', () => {
     expect(none.body).toEqual({ items: [], nextCursor: null });
   });
 
+  it('refuses a cursor of the right shape with an impossible date before querying', async () => {
+    const cursor = Buffer.from(
+      JSON.stringify({ start: '2037-02-30', name: 'x', publicId: 'y' }),
+    ).toString('base64url');
+    const refused = await listCall({ cursor });
+    expect(refused.status).toBe(400);
+    expect(refused.body).toMatchObject({ code: 'invalid_cursor' });
+  });
+
+  it('breaks a tie of date and name by link id the way localeCompare does', async () => {
+    const mark = token();
+    const ids = await published(
+      mark,
+      Array.from({ length: 6 }, () => ({})),
+    );
+    const suffixes = ['aB1', 'Ab1', 'ab_1', 'AB-1', 'ab-1', 'a_b'];
+    const prefix = randomUUID().replace(/-/g, '').slice(0, 6);
+    const publicIds = suffixes.map((suffix) => `${prefix}${suffix}`);
+    for (const [index, publicId] of publicIds.entries()) {
+      await prisma.event.update({
+        where: { publicId: ids[index] },
+        data: { publicId, name: `${mark} tie` },
+      });
+    }
+    const { ids: ordered } = await walk({ q: mark, limit: '4' });
+    expect(ordered).toEqual([...publicIds].sort((a, b) => a.localeCompare(b)));
+  });
+
   it('cuts the page size to the maximum and refuses a bad query', async () => {
     const page = await listCall({ limit: '100' });
     expect(page.status).toBe(200);
