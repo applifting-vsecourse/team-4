@@ -168,7 +168,7 @@ const ROUTE_AREAS = [
   [new RegExp(`^${FE}src/routes/platba/`), 'payments'],
   [
     new RegExp(
-      `^${FE}src/routes/(index|login|signup|for-organizers|for-participants|design-system)\\.tsx$`,
+      `^${FE}src/routes/(index|login|signup|forgot-password|reset-password|for-organizers|for-participants|design-system)\\.tsx$`,
     ),
     'landing',
   ],

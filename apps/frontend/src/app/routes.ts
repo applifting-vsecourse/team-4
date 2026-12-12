@@ -29,6 +29,8 @@ export const ROUTES = {
   qrPayment: "/platba/$token",
   login: "/login",
   signup: "/signup",
+  forgotPassword: "/forgot-password",
+  resetPassword: "/reset-password",
   designSystem: "/design-system",
 } as const
 
