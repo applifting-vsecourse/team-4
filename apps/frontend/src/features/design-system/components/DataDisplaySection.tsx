@@ -4,7 +4,8 @@ import { IconCalendarX, IconLock } from "@tabler/icons-react"
 import { ROUTES } from "@/app/routes"
 import { BackLink } from "@/components/BackLink"
 import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog"
-import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
+import { DefinitionList } from "@/components/DefinitionList"
+import { DefinitionRow } from "@/components/DefinitionRow"
 import { EmptyState } from "@/components/EmptyState"
 import { FormError } from "@/components/FormError"
 import { LoadError } from "@/components/LoadError"
@@ -27,7 +28,6 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { CollapsibleSection } from "@/components/ui/collapsible-section"
-import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -39,7 +39,10 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
-import { ShowcaseItem, ShowcaseSection } from "./ShowcaseSection"
+import { OccupancyProgress } from "@/features/design-system/components/OccupancyProgress"
+
+import { ShowcaseItem } from "./ShowcaseItem"
+import { ShowcaseSection } from "./ShowcaseSection"
 
 const APPLICATIONS = [
   {
@@ -353,20 +356,5 @@ export function DataDisplaySection() {
         </Card>
       </ShowcaseSection>
     </>
-  )
-}
-
-function OccupancyProgress() {
-  return (
-    <div className="space-y-2">
-      <div className="flex justify-between text-sm">
-        <span id="ds-progress-label">Obsazenost</span>
-        <span className="font-mono">32 / 40</span>
-      </div>
-      <Progress
-        value={80}
-        aria-labelledby="ds-progress-label"
-      />
-    </div>
   )
 }

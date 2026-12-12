@@ -1,4 +1,5 @@
-import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
+import { DefinitionList } from "@/components/DefinitionList"
+import { DefinitionRow } from "@/components/DefinitionRow"
 
 /** A question of the organizer and the option chosen; null is no answer. */
 export type AnsweredQuestion = { questionId: string; question: string; option: string | null }

@@ -1,24 +1,9 @@
-import { useState } from "react"
-import { zodResolver } from "@hookform/resolvers/zod"
 import { IconPlus, IconTrash } from "@tabler/icons-react"
-import { useForm } from "react-hook-form"
-import { toast } from "sonner"
-import { z } from "zod"
 
 import { PendingButton } from "@/components/PendingButton"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { DatePicker } from "@/components/ui/date-picker"
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import {
   InputGroup,
@@ -37,146 +22,16 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 
-import { ShowcaseItem, ShowcaseSection } from "./ShowcaseSection"
+import { DatePickerDemo } from "@/features/design-system/components/DatePickerDemo"
+import { ValidationForm } from "@/features/design-system/components/ValidationForm"
+
+import { ShowcaseItem } from "./ShowcaseItem"
+import { ShowcaseSection } from "./ShowcaseSection"
 
 const BUTTON_VARIANTS = ["default", "secondary", "outline", "ghost", "link", "destructive"] as const
 
 const LONG_TEXT =
   "Letní dobrodružný tábor pro dospělé s velmi dlouhým názvem, který se nevejde na jeden řádek"
-
-const schema = z.object({
-  firstName: z.string().trim().min(1, "Vyplňte jméno"),
-  email: z.string().trim().min(1, "Vyplňte e-mail").email("Zadejte platný e-mail"),
-  term: z.string().min(1, "Vyberte turnus"),
-  consent: z.boolean().refine((isChecked) => isChecked, "Bez souhlasu nelze přihlášku odeslat"),
-})
-
-type FormValues = z.infer<typeof schema>
-
-const defaultValues: FormValues = {
-  firstName: "",
-  email: "",
-  term: "",
-  consent: false,
-}
-
-function ValidationForm() {
-  const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues })
-
-  return (
-    <Form {...form}>
-      <form
-        noValidate
-        className="max-w-md space-y-4"
-        onSubmit={form.handleSubmit(() => {
-          toast.success("Přihláška odeslána")
-        })}
-      >
-        <FormField
-          control={form.control}
-          name="firstName"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Jméno</FormLabel>
-              <FormControl>
-                <Input
-                  autoComplete="given-name"
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="email"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>E-mail</FormLabel>
-              <FormControl>
-                <Input
-                  type="email"
-                  autoComplete="email"
-                  {...field}
-                />
-              </FormControl>
-              <FormDescription>Pošleme na něj potvrzení a platební údaje.</FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="term"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Turnus</FormLabel>
-              <Select
-                value={field.value}
-                onValueChange={field.onChange}
-              >
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Vyberte turnus" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value="1">1. turnus · 5.–12. 7. · 4 500 Kč</SelectItem>
-                  <SelectItem value="2">2. turnus · 12.–19. 7. · 4 500 Kč</SelectItem>
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="consent"
-          render={({ field }) => (
-            <FormItem>
-              <Field orientation="horizontal">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={(checked) => field.onChange(checked === true)}
-                  />
-                </FormControl>
-                <FormLabel>Souhlasím se zpracováním osobních údajů</FormLabel>
-              </Field>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <Button type="submit">Odeslat přihlášku</Button>
-      </form>
-    </Form>
-  )
-}
-
-// A period: the end cannot be picked before the start, nor the start after the end.
-function DatePickerDemo() {
-  const [start, setStart] = useState("")
-  const [end, setEnd] = useState("")
-  return (
-    <Field>
-      <FieldLabel htmlFor="ds-date">Začátek</FieldLabel>
-      <DatePicker
-        id="ds-date"
-        value={start}
-        onChange={setStart}
-        disabledAfter={end || undefined}
-      />
-      <FieldLabel htmlFor="ds-date-end">Konec</FieldLabel>
-      <DatePicker
-        id="ds-date-end"
-        value={end}
-        onChange={setEnd}
-        disabledBefore={start || undefined}
-      />
-    </Field>
-  )
-}
 
 export function ControlsSection() {
   return (

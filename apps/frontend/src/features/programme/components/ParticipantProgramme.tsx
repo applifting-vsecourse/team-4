@@ -4,7 +4,8 @@ import { Notice } from "@/components/Notice"
 import { Skeleton } from "@/components/ui/skeleton"
 import { type TermParticipation } from "@/lib/participation"
 
-import { ProgrammeList, type ProgrammeDay } from "@/features/programme/components/ProgrammeList"
+import type { ProgrammeDay } from "@/features/programme/components/ProgrammeDaySection"
+import { ProgrammeList } from "@/features/programme/components/ProgrammeList"
 
 export type ParticipantProgrammeTerm = {
   id: string

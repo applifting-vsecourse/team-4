@@ -1,24 +1,21 @@
-import { useId, useRef } from "react"
+import { useRef } from "react"
 import { IconSearch, IconX } from "@tabler/icons-react"
 
 import { PAYMENT_FILTER_OPTIONS } from "@/components/PaymentStateBadge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
+import { Field, FieldLabel } from "@/components/ui/field"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { PARTICIPATION_LABELS } from "@/lib/participation"
 
 import { type RegistrationFilter } from "@/features/registrations/api/eventRegistrationSchemas"
 import { activeParticipationStatusSchema } from "@/features/registrations/api/registrationSchemas"
-
-// "Vše" is the first choice of every group: no filter on that dimension.
-const ALL = "all"
+import { Facet } from "@/features/registrations/components/Facet"
 
 type RegistrationFiltersProps = {
   /** Terms of this event only. */
@@ -32,8 +29,8 @@ type RegistrationFiltersProps = {
 export function RegistrationFilters({ terms, filter, onChange }: RegistrationFiltersProps) {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const isFiltered = Boolean(filter.termId ?? filter.status ?? filter.payment ?? filter.q?.trim())
-  const set = (key: keyof RegistrationFilter, value: string) =>
-    onChange({ ...filter, [key]: value === ALL ? undefined : value })
+  const set = (key: keyof RegistrationFilter, value: string | undefined) =>
+    onChange({ ...filter, [key]: value })
 
   return (
     <Card>
@@ -114,40 +111,5 @@ export function RegistrationFilters({ terms, filter, onChange }: RegistrationFil
         </search>
       </CardContent>
     </Card>
-  )
-}
-
-type FacetProps = {
-  legend: string
-  value: string | undefined
-  onValueChange: (value: string) => void
-  options: { value: string; label: string }[]
-  allLabel?: string
-}
-
-function Facet({ legend, value, onValueChange, options, allLabel = "Vše" }: FacetProps) {
-  const id = useId()
-  return (
-    <FieldSet>
-      <FieldLegend variant="label">{legend}</FieldLegend>
-      <RadioGroup
-        aria-label={legend}
-        value={value ?? ALL}
-        onValueChange={onValueChange}
-      >
-        {[{ value: ALL, label: allLabel }, ...options].map((option) => (
-          <Field
-            key={option.value}
-            orientation="horizontal"
-          >
-            <RadioGroupItem
-              id={`${id}-${option.value}`}
-              value={option.value}
-            />
-            <FieldLabel htmlFor={`${id}-${option.value}`}>{option.label}</FieldLabel>
-          </Field>
-        ))}
-      </RadioGroup>
-    </FieldSet>
   )
 }

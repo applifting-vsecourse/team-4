@@ -1,7 +1,6 @@
-import { IconCheck, IconHistory, IconX } from "@tabler/icons-react"
+import { IconCheck, IconX } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 
-import { EmptyState } from "@/components/EmptyState"
 import { FormError } from "@/components/FormError"
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
@@ -12,14 +11,12 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { readApiError } from "@/lib/apiError"
 
 import { registrationChangesQueryOptions } from "@/features/registrations/api/eventRegistrationQueryOptions"
-import { type RegistrationChange } from "@/features/registrations/api/registrationChangeSchemas"
 import { ChangeRequestCard } from "@/features/registrations/components/ChangeRequestCard"
-import { RegistrationHistory } from "@/features/registrations/components/RegistrationHistory"
+import { RegistrationChangeHistoryCard } from "@/features/registrations/components/RegistrationChangeHistoryCard"
 import { useDecideChange } from "@/features/registrations/hooks/useRegistrationChange"
 import {
   describeKinds,
   formatChangeTime,
-  historyEntryOf,
   toSummaryProps,
 } from "@/features/registrations/lib/changeSummary"
 
@@ -149,33 +146,5 @@ export function RegistrationChangeHistory({
       changes={query.data}
       shouldShowEmpty
     />
-  )
-}
-
-function RegistrationChangeHistoryCard({
-  changes,
-  shouldShowEmpty = false,
-}: {
-  changes: RegistrationChange[]
-  shouldShowEmpty?: boolean
-}) {
-  if (!changes.length && !shouldShowEmpty) return null
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Historie změn</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {changes.length ? (
-          <RegistrationHistory entries={changes.map(historyEntryOf)} />
-        ) : (
-          <EmptyState
-            icon={IconHistory}
-            title="Přihláška zatím nebyla změněna"
-          />
-        )}
-      </CardContent>
-    </Card>
   )
 }

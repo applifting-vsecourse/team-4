@@ -1,22 +1,9 @@
 import type { ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
-
 import { ROUTES } from "@/app/routes"
 import { TableCell } from "@/components/ui/table"
-import { cn } from "@/lib/utils"
+import { toRegistrationLink as toLink, type RegistrationLink } from "@/lib/registrationLink"
 
-type RegistrationLink = {
-  organizationId: string
-  eventId: string
-  registrationId: string
-  /** The section of the detail to open at (`SECTIONS`); the top without one. */
-  section?: string
-}
-
-const toLink = ({ section, ...params }: RegistrationLink) => ({
-  params,
-  ...(section ? { hash: section } : {}),
-})
 
 type RegistrationNameCellProps = {
   link: RegistrationLink
@@ -48,37 +35,6 @@ export function RegistrationNameCell({
         {firstName} {lastName}
       </Link>
       {children}
-    </TableCell>
-  )
-}
-
-type RegistrationCellProps = {
-  link: RegistrationLink
-  /** Amounts are right-aligned. */
-  isNumeric?: boolean
-  /** Longer text such as term labels may wrap; values stay on one line. */
-  canWrap?: boolean
-  children: ReactNode
-}
-
-export function RegistrationCell({
-  link,
-  isNumeric = false,
-  canWrap = false,
-  children,
-}: RegistrationCellProps) {
-  return (
-    <TableCell
-      className={cn("relative", !canWrap && "whitespace-nowrap", isNumeric && "text-right")}
-    >
-      {children}
-      <Link
-        to={ROUTES.registration}
-        {...toLink(link)}
-        aria-hidden="true"
-        tabIndex={-1}
-        className="absolute inset-0"
-      />
     </TableCell>
   )
 }

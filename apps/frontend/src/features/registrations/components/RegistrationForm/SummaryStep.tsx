@@ -1,6 +1,7 @@
 import { useFormContext, useWatch } from "react-hook-form"
 
-import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
+import { DefinitionList } from "@/components/DefinitionList"
+import { DefinitionRow } from "@/components/DefinitionRow"
 import { formatCalendarRange } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { formatPhone, toE164 } from "@/lib/phone"
@@ -21,7 +22,7 @@ import { ParticipationConditionsField } from "@/features/registrations/component
 import { PaymentNote } from "@/features/registrations/components/RegistrationForm/PaymentNote"
 import { SubmitErrorAlert } from "@/features/registrations/components/RegistrationForm/SubmitErrorAlert"
 import { SummaryPart } from "@/features/registrations/components/RegistrationForm/SummaryPart"
-import { RegistrationNeedsList } from "@/features/registrations/components/RegistrationNeedsSummary"
+import { RegistrationNeedsList } from "@/features/registrations/components/RegistrationNeedsList"
 import { genderText } from "@/features/registrations/lib/gender"
 import { type RegistrationSubmitError } from "@/features/registrations/lib/registrationErrors"
 

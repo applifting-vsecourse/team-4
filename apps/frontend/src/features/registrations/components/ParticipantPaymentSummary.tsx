@@ -1,4 +1,5 @@
-import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
+import { DefinitionList } from "@/components/DefinitionList"
+import { DefinitionRow } from "@/components/DefinitionRow"
 import { Money } from "@/components/Money"
 import { paymentDisplayState, PaymentStateBadge } from "@/components/PaymentStateBadge"
 import { formatPragueDate } from "@/lib/date"

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
 
-import { EventDemo, RegistrationsDemo, RoomsPaymentsDemo } from "./TourDemos"
+import { EventDemo } from "./EventDemo"
+import { RegistrationsDemo } from "./RegistrationsDemo"
+import { RoomsPaymentsDemo } from "./RoomsPaymentsDemo"
 
 const STEPS: { title: string; text: string; demo: ReactNode }[] = [
   {

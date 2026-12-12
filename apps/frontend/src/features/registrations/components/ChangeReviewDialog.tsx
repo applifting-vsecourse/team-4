@@ -26,10 +26,8 @@ import {
   PENDING_REQUEST,
   PendingRequestLink,
 } from "@/features/registrations/components/PendingRequestLink"
-import {
-  RegistrationChangeDialog,
-  type ReleaseConsent,
-} from "@/features/registrations/components/RegistrationChangeDialog"
+import { RegistrationChangeDialog } from "@/features/registrations/components/RegistrationChangeDialog"
+import type { ReleaseConsent } from "@/features/registrations/components/ReleaseNotice"
 import {
   usePreviewChange,
   useSubmitChange,

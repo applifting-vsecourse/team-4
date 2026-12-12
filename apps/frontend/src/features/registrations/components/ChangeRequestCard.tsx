@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 
-import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
+import { DefinitionList } from "@/components/DefinitionList"
+import { DefinitionRow } from "@/components/DefinitionRow"
 import { Badge } from "@/components/ui/badge"
 import {
   Card,

@@ -1,4 +1,3 @@
-import { useState } from "react"
 import { IconCreditCard, IconDots, IconLayoutDashboard, IconUsers } from "@tabler/icons-react"
 import { toast } from "sonner"
 
@@ -12,7 +11,6 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
-import { Combobox } from "@/components/ui/combobox"
 import {
   Dialog,
   DialogClose,
@@ -43,34 +41,16 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
-import { ShowcaseItem, ShowcaseSection } from "./ShowcaseSection"
+import { EventCombobox } from "@/features/design-system/components/EventCombobox"
 
-const EVENTS = [
-  { value: "summer", label: "Letní tábor 2027" },
-  { value: "winter", label: "Zimní lyžařský kurz 2027" },
-  { value: "weekend", label: "Víkendovka Javor" },
-]
+import { ShowcaseItem } from "./ShowcaseItem"
+import { ShowcaseSection } from "./ShowcaseSection"
 
 const SIDEBAR_ITEMS = [
   { label: "Přehled", icon: IconLayoutDashboard, isActive: true },
   { label: "Přihlášky", icon: IconUsers, isActive: false },
   { label: "Platby", icon: IconCreditCard, isActive: false },
 ]
-
-function EventCombobox() {
-  const [value, setValue] = useState("")
-  return (
-    <Combobox
-      aria-label="Akce"
-      options={EVENTS}
-      value={value}
-      onValueChange={setValue}
-      placeholder="Vyberte akci"
-      searchPlaceholder="Hledat akci…"
-      emptyText="Nic nenalezeno."
-    />
-  )
-}
 
 export function OverlaysNavigationSection() {
   return (

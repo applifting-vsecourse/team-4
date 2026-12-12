@@ -1,4 +1,4 @@
-import { DefinitionRow } from "@/components/DefinitionList"
+import { DefinitionRow } from "@/components/DefinitionRow"
 
 import {
   BalanceAmount,

@@ -2,10 +2,8 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
-import {
-  RoomCapacityDialog,
-  type RoomTermSetting,
-} from "@/features/rooms/components/RoomCapacityDialog"
+import { RoomCapacityDialog } from "@/features/rooms/components/RoomCapacityDialog"
+import type { RoomTermSetting } from "@/features/rooms/components/RoomCapacityForm"
 
 const term = (id: string, patch: Partial<RoomTermSetting> = {}): RoomTermSetting => ({
   termId: id,

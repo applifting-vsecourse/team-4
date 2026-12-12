@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { useWithinMain } from "@/components/MainLandmark"
+import { useWithinMain } from "@/hooks/useWithinMain"
 
 type ErrorLayoutProps = {
   title: string
