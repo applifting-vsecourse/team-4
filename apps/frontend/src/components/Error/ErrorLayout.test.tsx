@@ -2,7 +2,8 @@ import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
 import { ErrorLayout } from "@/components/Error/ErrorLayout"
-import { Main, WithinMain } from "@/components/MainLandmark"
+import { Main } from "@/components/Main"
+import { WithinMain } from "@/components/WithinMain"
 
 describe("ErrorLayout", () => {
   it("is the page's main landmark when nothing surrounds it", () => {

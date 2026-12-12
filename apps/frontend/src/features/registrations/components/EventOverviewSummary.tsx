@@ -14,6 +14,7 @@ import { formatCzk } from "@/lib/money"
 
 import { eventRegistrationsQueryOptions } from "@/features/registrations/api/eventRegistrationQueryOptions"
 import { CapacityTrendChart } from "@/features/registrations/components/CapacityTrendChart"
+import { EventOverviewActions } from "@/features/registrations/components/EventOverviewActions"
 import { MoneyByTermChart } from "@/features/registrations/components/MoneyByTermChart"
 import { RegistrationFunnelCard } from "@/features/registrations/components/RegistrationFunnelCard"
 import { TermInterestCard } from "@/features/registrations/components/TermInterestCard"
@@ -253,25 +254,6 @@ export function EventOverviewSummary({
         </TabsContent>
       </Tabs>
       {tips}
-    </div>
-  )
-}
-
-/** Without summary data, tasks still precede optional recommendations. */
-export function EventOverviewActions({ toDo, tips }: { toDo?: ReactNode; tips: ReactNode }) {
-  const shouldShowToDo = Boolean(toDo)
-  const shouldShowTips = Boolean(tips)
-
-  return (
-    <div className="flex w-full flex-col items-start gap-4">
-      {shouldShowToDo ? (
-        <div className="w-full min-w-0">{toDo}</div>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          Úkoly k vyřízení se zobrazí po otevření přihlašování.
-        </p>
-      )}
-      {shouldShowTips ? <div className="w-full min-w-0">{tips}</div> : null}
     </div>
   )
 }

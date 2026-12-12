@@ -1,17 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 
 import { SECTIONS } from "@/app/routes"
 import { FormError } from "@/components/FormError"
-import { HorizontalOverflowViewport } from "@/components/HorizontalOverflowViewport"
-import { Notice } from "@/components/Notice"
-import { ParticipationBadge } from "@/components/ParticipationBadge"
-import { PhoneField } from "@/components/PhoneField"
-import { RequiredMark } from "@/components/RequiredMark"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Field, FieldError, FieldGroup, FieldLabel, FieldTitle } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { type TermParticipation } from "@/lib/participation"
 
 import type { FormQuestion } from "@/features/registrations/api/questionSchemas"
@@ -20,13 +12,16 @@ import {
   type GenderAnswer,
   type RegistrationNeeds,
 } from "@/features/registrations/api/registrationSchemas"
-import { GenderField } from "@/features/registrations/components/GenderField"
+import { ChangeContactCard } from "@/features/registrations/components/ChangeContactCard"
+import { ChangeTermsCard } from "@/features/registrations/components/ChangeTermsCard"
+import { PartLinks } from "@/features/registrations/components/PartLinks"
 import {
   QuestionAnswersFields,
   type AnswerValues,
 } from "@/features/registrations/components/QuestionAnswersFields"
 import { RegistrationNeedsFields } from "@/features/registrations/components/RegistrationNeedsFields"
 import { CHANGE_COPY, type ChangeAudience } from "@/features/registrations/lib/changeCopy"
+import { CHANGE_PART_CLASS, focusFirstInvalid } from "@/features/registrations/lib/changeForm"
 import {
   hasAdjacentTerms,
   type RegistrationNeedsErrors,
@@ -123,19 +118,10 @@ export function RegistrationChangeForm({
   audience = "participant",
 }: RegistrationChangeFormProps) {
   const copy = CHANGE_COPY[audience]
-  const [phone, setPhone] = useState(contact.phone)
   const [answers, setAnswers] = useState<AnswerValues>(initialAnswers)
   const chooseAnswers = (next: AnswerValues) => {
     setAnswers(next)
     onAnswersChange?.(next)
-  }
-  const [gender, setGender] = useState<GenderAnswer>({
-    gender: contact.gender,
-    genderOther: contact.genderOther,
-  })
-  const chooseGender = (next: GenderAnswer) => {
-    setGender(next)
-    onGenderChange?.(next)
   }
   const [selected, setSelected] = useState<string[]>(() =>
     terms.filter((term) => term.status !== null).map((term) => term.id),
@@ -145,10 +131,6 @@ export function RegistrationChangeForm({
     setSelected(next)
     onSelectedTermsChange?.(next)
   }
-  const isEveryTermHeld = terms.every((term) => term.status !== null)
-  // What the selection does, shown as soon as it differs from the held terms; a
-  // registration already without terms has nothing left to cancel.
-  const isEverythingRemoved = selected.length === 0 && terms.some((term) => term.status !== null)
 
   return (
     <form
@@ -157,108 +139,25 @@ export function RegistrationChangeForm({
       className="space-y-4 pb-2"
       onSubmit={(event) => {
         event.preventDefault()
-        const form = event.currentTarget
         if (onReview?.() !== false) return
-        // The first invalid field in page order, once the errors are rendered.
-        requestAnimationFrame(() => {
-          const invalid = form.querySelector<HTMLElement>('[aria-invalid="true"]')
-          // A radio group is focused on its chosen option, else on its first.
-          const field = invalid?.matches('[role="radiogroup"]')
-            ? (invalid.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]') ??
-              invalid.querySelector<HTMLElement>('[role="radio"]'))
-            : invalid
-          field?.focus({ preventScroll: true })
-          field?.scrollIntoView({ block: "center", behavior: "smooth" })
-        })
+        focusFirstInvalid(event.currentTarget)
       }}
     >
       {audience === "participant" ? <PartLinks hasQuestions={questions.length > 0} /> : null}
 
-      <Card
-        id={SECTIONS.changeContact}
-        className={PART_CLASS}
-      >
-        <CardHeader>
-          <CardTitle>Osobní údaje</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <FieldGroup>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field data-invalid={errors.firstName ? true : undefined}>
-                <FieldLabel htmlFor="change-first-name">
-                  Jméno <RequiredMark />
-                </FieldLabel>
-                <Input
-                  id="change-first-name"
-                  autoComplete="given-name"
-                  placeholder="Jan"
-                  defaultValue={contact.firstName}
-                  aria-required
-                  aria-invalid={errors.firstName ? true : undefined}
-                  aria-describedby={errors.firstName ? "change-first-name-error" : undefined}
-                  onChange={(event) => onContactChange?.("firstName", event.target.value)}
-                />
-                <FieldError id="change-first-name-error">{errors.firstName}</FieldError>
-              </Field>
-              <Field data-invalid={errors.lastName ? true : undefined}>
-                <FieldLabel htmlFor="change-last-name">
-                  Příjmení <RequiredMark />
-                </FieldLabel>
-                <Input
-                  id="change-last-name"
-                  autoComplete="family-name"
-                  placeholder="Novák"
-                  defaultValue={contact.lastName}
-                  aria-required
-                  aria-invalid={errors.lastName ? true : undefined}
-                  aria-describedby={errors.lastName ? "change-last-name-error" : undefined}
-                  onChange={(event) => onContactChange?.("lastName", event.target.value)}
-                />
-                <FieldError id="change-last-name-error">{errors.lastName}</FieldError>
-              </Field>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field>
-                <FieldTitle className="h-6 items-center">E-mail přihlášení</FieldTitle>
-                <p className="min-h-9 cursor-not-allowed rounded-md bg-muted px-3 py-2 text-sm break-all">
-                  {contact.email}
-                </p>
-              </Field>
-              <Field data-invalid={errors.phone ? true : undefined}>
-                <FieldLabel
-                  htmlFor="change-phone"
-                  className="h-6 items-center"
-                >
-                  Telefon <RequiredMark />
-                </FieldLabel>
-                <PhoneField
-                  id="change-phone"
-                  value={phone}
-                  aria-invalid={errors.phone ? true : undefined}
-                  aria-describedby={errors.phone ? "change-phone-error" : undefined}
-                  onChange={(value) => {
-                    setPhone(value)
-                    onContactChange?.("phone", value)
-                  }}
-                />
-                <FieldError id="change-phone-error">{errors.phone}</FieldError>
-              </Field>
-            </div>
-            <GenderField
-              id="change-gender"
-              isRequired={isGenderRequired}
-              error={genderError}
-              value={gender}
-              onChange={chooseGender}
-            />
-          </FieldGroup>
-        </CardContent>
-      </Card>
+      <ChangeContactCard
+        contact={contact}
+        errors={errors}
+        onContactChange={onContactChange}
+        onGenderChange={onGenderChange}
+        isGenderRequired={isGenderRequired}
+        genderError={genderError}
+      />
 
       {questions.length > 0 ? (
         <Card
           id={SECTIONS.changeQuestions}
-          className={PART_CLASS}
+          className={CHANGE_PART_CLASS}
         >
           <CardHeader>
             <CardTitle>Otázky pořadatele</CardTitle>
@@ -275,92 +174,16 @@ export function RegistrationChangeForm({
         </Card>
       ) : null}
 
-      <Card
-        id={SECTIONS.changeTerms}
-        className={PART_CLASS}
-      >
-        <CardHeader>
-          <CardTitle>Termíny</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <FieldGroup>
-            {terms.map((term) => {
-              const isAdded = term.status === null && selected.includes(term.id)
-              const isRemoved = term.status !== null && !selected.includes(term.id)
-              const isChangeNoticeVisible = isAdded || (isRemoved && !isEverythingRemoved)
-
-              return (
-                <div
-                  key={term.id}
-                  className="relative rounded-xl bg-muted px-3 py-2 has-data-[state=checked]:bg-accent"
-                >
-                  <Field orientation="horizontal">
-                    <Checkbox
-                      id={`term-${term.id}`}
-                      className="relative z-10"
-                      defaultChecked={term.status !== null}
-                      onCheckedChange={(checked) => toggle(term.id, checked === true)}
-                    />
-                    <FieldLabel
-                      htmlFor={`term-${term.id}`}
-                      className="min-w-0 flex-1 after:absolute after:inset-0"
-                    >
-                      <span className="flex flex-col gap-1">
-                        <span>{term.label}</span>
-                        <span className="font-normal text-muted-foreground">{term.details}</span>
-                      </span>
-                    </FieldLabel>
-                    {term.status ? (
-                      <span className="relative z-10">
-                        <ParticipationBadge status={term.status} />
-                      </span>
-                    ) : null}
-                  </Field>
-                  {isChangeNoticeVisible ? (
-                    <div className="pt-3">
-                      {isAdded ? (
-                        <Notice
-                          tone="info"
-                          role="status"
-                          title={`Přidání termínu ${term.label}`}
-                        >
-                          {copy.addedTerm}
-                        </Notice>
-                      ) : (
-                        <Notice
-                          tone="info"
-                          role="status"
-                          title={`Odhlášení z termínu ${term.label}`}
-                        >
-                          {copy.removedTerm}
-                        </Notice>
-                      )}
-                    </div>
-                  ) : null}
-                </div>
-              )
-            })}
-          </FieldGroup>
-          {isEverythingRemoved ? (
-            <div className="mt-4">
-              <Notice
-                tone="warning"
-                role="status"
-                title="Odhlášení ze všech termínů"
-              >
-                {copy.removedAll}
-              </Notice>
-            </div>
-          ) : null}
-          {isEveryTermHeld ? (
-            <p className="mt-6 text-sm text-muted-foreground">{copy.everyTermHeld}</p>
-          ) : null}
-        </CardContent>
-      </Card>
+      <ChangeTermsCard
+        terms={terms}
+        selected={selected}
+        onToggle={toggle}
+        copy={copy}
+      />
 
       <Card
         id={SECTIONS.changeAccommodation}
-        className={PART_CLASS}
+        className={CHANGE_PART_CLASS}
       >
         <CardHeader>
           <CardTitle>Ubytování a spolubydlící</CardTitle>
@@ -370,7 +193,7 @@ export function RegistrationChangeForm({
 
       <Card
         id={SECTIONS.changeNeeds}
-        className={PART_CLASS}
+        className={CHANGE_PART_CLASS}
       >
         <CardHeader>
           <CardTitle>Doprava, strava a zdraví</CardTitle>
@@ -398,82 +221,5 @@ export function RegistrationChangeForm({
         <Button type="submit">Zkontrolovat změny</Button>
       </div>
     </form>
-  )
-}
-
-/** A part a link lands on: its title clears the sticky header. */
-const PART_CLASS = "scroll-mt-32"
-
-// The parts of a long form at a glance: a participant jumps to the one to change instead of
-// scrolling through the others.
-function PartLinks({ hasQuestions }: { hasQuestions: boolean }) {
-  const [activeHash, setActiveHash] = useState<string>(SECTIONS.changeContact)
-  useEffect(() => {
-    const hash = window.location.hash.slice(1)
-    if (!hash) return
-    requestAnimationFrame(() => {
-      document.getElementById(hash)?.scrollIntoView({ block: "start" })
-    })
-  }, [])
-  useEffect(() => {
-    const ids = [
-      SECTIONS.changeContact,
-      ...(hasQuestions ? [SECTIONS.changeQuestions] : []),
-      SECTIONS.changeTerms,
-      SECTIONS.changeAccommodation,
-      SECTIONS.changeNeeds,
-    ]
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
-        if (visible) setActiveHash(visible.target.id)
-      },
-      { rootMargin: "-120px 0px -65% 0px" },
-    )
-    ids.forEach((id) => {
-      const section = document.getElementById(id)
-      if (section) observer.observe(section)
-    })
-    return () => observer.disconnect()
-  }, [hasQuestions])
-  const parts = [
-    { hash: SECTIONS.changeContact, label: "Osobní údaje" },
-    ...(hasQuestions ? [{ hash: SECTIONS.changeQuestions, label: "Otázky pořadatele" }] : []),
-    { hash: SECTIONS.changeTerms, label: "Termíny" },
-    { hash: SECTIONS.changeAccommodation, label: "Ubytování a spolubydlící" },
-    { hash: SECTIONS.changeNeeds, label: "Doprava, strava a zdraví" },
-  ]
-  return (
-    <nav
-      aria-label="Části přihlášky"
-      className="sticky top-18 z-30 bg-background/95 py-2 backdrop-blur"
-    >
-      <HorizontalOverflowViewport>
-        <ul className="flex min-w-max gap-2">
-          {parts.map((part) => (
-            <li
-              key={part.hash}
-              className="shrink-0"
-            >
-              <Button
-                asChild
-                variant={activeHash === part.hash ? "secondary" : "outline"}
-                size="sm"
-              >
-                {/* A jump within the page: a router link would mark every part as the current page. */}
-                <a
-                  href={`#${part.hash}`}
-                  aria-current={activeHash === part.hash ? "location" : undefined}
-                >
-                  {part.label}
-                </a>
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </HorizontalOverflowViewport>
-    </nav>
   )
 }

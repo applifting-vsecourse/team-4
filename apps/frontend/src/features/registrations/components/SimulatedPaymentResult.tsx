@@ -1,6 +1,7 @@
 import { IconCircleCheck, IconInfoCircle } from "@tabler/icons-react"
 
-import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
+import { DefinitionList } from "@/components/DefinitionList"
+import { DefinitionRow } from "@/components/DefinitionRow"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 

@@ -7,8 +7,9 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
+
+import { ThemeProvider } from "@/components/ThemeProvider"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { ThemeProvider } from "@/hooks/useTheme"
 
 export type Theme = "light" | "dark"
 
@@ -40,9 +41,7 @@ export const withQueryClient: Decorator = (Story, context) => {
 export const withTheme: Decorator = (Story, context) => {
   const theme = (context.globals.theme ?? "light") as Theme
   return (
-    <ThemeProvider
-      forcedTheme={theme}
-    >
+    <ThemeProvider forcedTheme={theme}>
       <TooltipProvider>
         <Story />
       </TooltipProvider>

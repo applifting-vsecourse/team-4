@@ -1,4 +1,5 @@
-import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
+import { DefinitionList } from "@/components/DefinitionList"
+import { DefinitionRow } from "@/components/DefinitionRow"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import {
   Select,

@@ -1,28 +1,23 @@
-import { useRef, type Ref } from "react"
-import {
-  IconArrowRight,
-  IconCalendar,
-  IconMail,
-  IconMapPin,
-  IconPhone,
-  type TablerIcon,
-} from "@tabler/icons-react"
+import { useRef } from "react"
+import { IconCalendar, IconMapPin } from "@tabler/icons-react"
 import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
-import {
-  EventThingsIllustration,
-  OrganizerIllustration,
-  PhotoBoard,
-} from "@/components/Illustrations"
-import { Notice } from "@/components/Notice"
+import { PhotoBoard } from "@/components/Illustrations"
 import { OrganizerInvite } from "@/components/OrganizerInvite"
 import { PageSection } from "@/components/PageSection"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 
+import {
+  ContactCard,
+  type PublicEventContact,
+} from "@/features/public-events/components/ContactCard"
+import { Hero } from "@/features/public-events/components/Hero"
+import { RegisterLink } from "@/features/public-events/components/RegisterLink"
+import { TermList, type PublicEventDetailTerm } from "@/features/public-events/components/TermList"
 import { usePublicEventRegistrationBar } from "@/features/public-events/hooks/usePublicEventRegistrationBar"
+import { priceLabel } from "@/features/public-events/lib/priceLabel"
 
 import "./public-event-registration-bar.css"
 
@@ -31,21 +26,6 @@ import "./public-event-registration-bar.css"
 // already formatted; see `toPublicEventDetail` for the API mapping.
 
 export type PublicEventPhoto = { src: string; alt: string }
-
-export type PublicEventDetailTerm = {
-  id: string
-  label: string
-  dates: string
-  // Already formatted, e.g. "2 400 Kč".
-  price: string
-  // Shown only when the organizer allows public free spots, e.g. "Volná místa: 12".
-  // No such setting exists yet, so the detail never sets it.
-  freeSpots?: string
-  // Capacity is full or zero: a registration still lands among the substitutes.
-  isWaitlist?: boolean
-}
-
-export type PublicEventContact = { name: string | null; email: string | null; phone?: string }
 
 export type PublicEventRegistrationStatus = "open" | "not-open" | "closed" | "no-terms"
 
@@ -65,171 +45,6 @@ export type PublicEventDetailProps = {
   // The organizer left the public contact empty.
   contact: PublicEventContact | null
   registrationStatus: PublicEventRegistrationStatus
-}
-
-const STATUS_MESSAGES: Record<Exclude<PublicEventRegistrationStatus, "open">, string> = {
-  "not-open": "Registrace zatím není otevřená",
-  closed: "Registrace je uzavřená",
-  "no-terms": "Zatím se nelze přihlásit",
-}
-
-function RegisterLink({
-  publicId,
-  anchorRef,
-  isCompact = false,
-}: {
-  publicId: string
-  anchorRef?: Ref<HTMLAnchorElement>
-  isCompact?: boolean
-}) {
-  return (
-    <Button
-      asChild
-      size={isCompact ? "sm" : "lg"}
-    >
-      <Link
-        ref={anchorRef}
-        to={ROUTES.publicRegistration}
-        params={{ publicId }}
-      >
-        Vyplnit přihlášku
-        <IconArrowRight aria-hidden />
-      </Link>
-    </Button>
-  )
-}
-
-const priceLabel = ({ amount, isRange }: { amount: string; isRange: boolean }) =>
-  isRange ? `od ${amount}` : amount
-
-function Hero({
-  publicId,
-  name,
-  organizationName,
-  facts,
-  priceFrom,
-  registrationStatus,
-  originalActionRef,
-}: Pick<PublicEventDetailProps, "publicId" | "name" | "organizationName" | "priceFrom"> & {
-  facts: { icon: TablerIcon; text: string }[]
-  registrationStatus: PublicEventRegistrationStatus
-  originalActionRef: Ref<HTMLAnchorElement>
-}) {
-  return (
-    <div className="grid overflow-hidden rounded-3xl bg-card text-card-foreground shadow-sm md:grid-cols-2">
-      <div className="h-40 sm:h-56 md:order-last md:h-auto md:min-h-96">
-        <EventThingsIllustration />
-      </div>
-      <div className="min-w-0 space-y-5 p-5 sm:p-8 md:self-center">
-        <div className="space-y-2">
-          <p className="text-sm font-medium wrap-break-word text-muted-foreground">
-            {organizationName}
-          </p>
-          <h1 className="text-h1 text-balance wrap-break-word">{name}</h1>
-        </div>
-        <ul className="flex flex-wrap gap-2 text-sm">
-          {facts.map(({ icon: Icon, text }) => (
-            <li
-              key={text}
-              className="flex min-w-0 items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-secondary-foreground"
-            >
-              <Icon
-                aria-hidden
-                className="size-4 shrink-0"
-              />
-              <span className="min-w-0 wrap-break-word">{text}</span>
-            </li>
-          ))}
-        </ul>
-        {registrationStatus === "open" ? (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <RegisterLink
-              publicId={publicId}
-              anchorRef={originalActionRef}
-            />
-            {priceFrom ? (
-              <p className="font-mono text-lg font-semibold">{priceLabel(priceFrom)}</p>
-            ) : null}
-          </div>
-        ) : (
-          <Notice
-            tone="info"
-            title={STATUS_MESSAGES[registrationStatus]}
-          />
-        )}
-      </div>
-    </div>
-  )
-}
-
-function TermList({ terms }: { terms: PublicEventDetailTerm[] }) {
-  return (
-    <ul className="divide-y">
-      {terms.map((term) => (
-        <li
-          key={term.id}
-          className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-4 first:pt-0 last:pb-0"
-        >
-          <div className="min-w-0 flex-1 space-y-1">
-            <p className="font-semibold wrap-break-word">{term.label}</p>
-            <p className="text-sm text-muted-foreground">{term.dates}</p>
-            <div className="flex flex-wrap gap-1.5 empty:hidden">
-              {term.isWaitlist ? <Badge variant="warning">Jen náhradníci</Badge> : null}
-              {term.freeSpots ? <Badge variant="secondary">{term.freeSpots}</Badge> : null}
-            </div>
-          </div>
-          <p className="font-mono text-lg font-semibold">{term.price}</p>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-function ContactCard({ contact }: { contact: PublicEventContact }) {
-  return (
-    <Card>
-      <CardContent>
-        <PageSection title="Kontakt na organizátora">
-          <div className="flex items-start gap-4">
-            <OrganizerIllustration />
-            <ul className="min-w-0 space-y-2 text-sm">
-              {contact.name ? (
-                <li className="font-semibold wrap-break-word">{contact.name}</li>
-              ) : null}
-              {contact.email ? (
-                <li className="flex items-start gap-2">
-                  <IconMail
-                    aria-hidden
-                    className="mt-0.5 size-4 shrink-0"
-                  />
-                  <a
-                    href={`mailto:${contact.email}`}
-                    className="wrap-anywhere underline underline-offset-4"
-                  >
-                    {contact.email}
-                  </a>
-                </li>
-              ) : null}
-              {contact.phone ? (
-                <li className="flex items-start gap-2">
-                  <IconPhone
-                    aria-hidden
-                    className="mt-0.5 size-4 shrink-0"
-                  />
-                  <a
-                    href={`tel:${contact.phone.replaceAll(" ", "")}`}
-                    className="underline underline-offset-4"
-                  >
-                    {contact.phone}
-                  </a>
-                </li>
-              ) : null}
-            </ul>
-          </div>
-        </PageSection>
-      </CardContent>
-    </Card>
-  )
 }
 
 export function PublicEventDetail({

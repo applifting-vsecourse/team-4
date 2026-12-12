@@ -1,7 +1,7 @@
 import { formatCalendarDate } from "@/lib/date"
 
 import { type ProgrammeItemData } from "@/features/programme/api/programmeSchemas"
-import { type ProgrammeDay } from "@/features/programme/components/ProgrammeList"
+import type { ProgrammeDay } from "@/features/programme/components/ProgrammeDaySection"
 
 const weekday = new Intl.DateTimeFormat("cs-CZ", { weekday: "long", timeZone: "UTC" })
 

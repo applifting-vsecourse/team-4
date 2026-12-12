@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { type RoomTermSetting } from "@/features/rooms/components/RoomCapacityDialog"
+import type { RoomTermSetting } from "@/features/rooms/components/RoomCapacityForm"
 import { parseBeds, readRoomForm, toTermSettings } from "@/features/rooms/lib/roomSettings"
 
 const setting = (patch: Partial<RoomTermSetting> = {}): RoomTermSetting => ({

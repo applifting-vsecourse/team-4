@@ -1,4 +1,5 @@
-import { RegistrationCell, RegistrationNameCell } from "@/components/RegistrationRowLink"
+import { RegistrationCell } from "@/components/RegistrationCell"
+import { RegistrationNameCell } from "@/components/RegistrationNameCell"
 import {
   Table,
   TableBody,

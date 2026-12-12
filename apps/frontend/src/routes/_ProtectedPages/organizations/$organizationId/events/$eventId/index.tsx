@@ -21,8 +21,8 @@ import { MealsOverviewCard } from "@/features/meals/components/MealsOverviewCard
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
 import { ProgrammeOverviewCard } from "@/features/programme/components/ProgrammeOverviewCard"
+import { EventOverviewActions } from "@/features/registrations/components/EventOverviewActions"
 import {
-  EventOverviewActions,
   EventOverviewSummary,
   OVERVIEW_TABS,
   type OverviewTab,

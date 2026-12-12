@@ -67,18 +67,6 @@ export function OrganizerBar({ switchers, actions, navigation }: OrganizerBarPro
   )
 }
 
-/** The "/" between the organization and the event switcher. */
-export function OrganizerBarSeparator() {
-  return (
-    <span
-      aria-hidden
-      className="px-1 text-sidebar-foreground/60"
-    >
-      /
-    </span>
-  )
-}
-
 type OrganizerBarItemProps = {
   isActive?: boolean
   /** A section that is not built yet: shown, faded, not a link. */

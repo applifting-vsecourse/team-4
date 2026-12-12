@@ -3,20 +3,7 @@ import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
 import { TableCell } from "@/components/ui/table"
-import { cn } from "@/lib/utils"
-
-type RegistrationLink = {
-  organizationId: string
-  eventId: string
-  registrationId: string
-  /** The section of the detail to open at (`SECTIONS`); the top without one. */
-  section?: string
-}
-
-const toLink = ({ section, ...params }: RegistrationLink) => ({
-  params,
-  ...(section ? { hash: section } : {}),
-})
+import { toRegistrationLink, type RegistrationLink } from "@/lib/registrationLink"
 
 type RegistrationNameCellProps = {
   link: RegistrationLink
@@ -29,7 +16,8 @@ type RegistrationNameCellProps = {
 
 // The whole row opens the registration's detail, as in the registration list.
 // Safari does not position content against a <tr>, so every cell carries its
-// own overlay; only the participant's name is exposed to assistive technology.
+// own overlay (`RegistrationCell`); only the participant's name is exposed to
+// assistive technology.
 export function RegistrationNameCell({
   link,
   firstName,
@@ -41,44 +29,13 @@ export function RegistrationNameCell({
     <TableCell className={canWrap ? "relative min-w-40 whitespace-normal" : "relative"}>
       <Link
         to={ROUTES.registration}
-        {...toLink(link)}
+        {...toRegistrationLink(link)}
         aria-label={`Přihláška ${firstName} ${lastName}`}
         className="block font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
       >
         {firstName} {lastName}
       </Link>
       {children}
-    </TableCell>
-  )
-}
-
-type RegistrationCellProps = {
-  link: RegistrationLink
-  /** Amounts are right-aligned. */
-  isNumeric?: boolean
-  /** Longer text such as term labels may wrap; values stay on one line. */
-  canWrap?: boolean
-  children: ReactNode
-}
-
-export function RegistrationCell({
-  link,
-  isNumeric = false,
-  canWrap = false,
-  children,
-}: RegistrationCellProps) {
-  return (
-    <TableCell
-      className={cn("relative", !canWrap && "whitespace-nowrap", isNumeric && "text-right")}
-    >
-      {children}
-      <Link
-        to={ROUTES.registration}
-        {...toLink(link)}
-        aria-hidden="true"
-        tabIndex={-1}
-        className="absolute inset-0"
-      />
     </TableCell>
   )
 }

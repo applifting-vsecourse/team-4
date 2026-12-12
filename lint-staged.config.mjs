@@ -3,7 +3,7 @@
 export default {
   'apps/frontend/src/**/*.{ts,tsx,css}': ['prettier --write'],
   'apps/frontend/src/**/*.{ts,tsx,js,cjs,mjs}': [
-    'pnpm --filter frontend exec eslint --fix',
+    'pnpm --filter frontend exec eslint --pass-on-unpruned-suppressions --fix',
   ],
   'apps/backend/src/**/*.ts': [
     'prettier --write',

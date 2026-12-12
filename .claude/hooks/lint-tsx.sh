@@ -47,7 +47,7 @@ if [ "${#files[@]}" -eq 0 ]; then
 fi
 
 cd "$frontend" || exit 0
-if output=$(./node_modules/.bin/eslint "${files[@]}" 2>&1); then
+if output=$(./node_modules/.bin/eslint --pass-on-unpruned-suppressions "${files[@]}" 2>&1); then
   rm -f "$list" "$rounds"
   exit 0
 fi

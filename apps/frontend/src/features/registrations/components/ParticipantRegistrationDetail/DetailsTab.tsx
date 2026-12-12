@@ -1,11 +1,12 @@
 import { SECTIONS } from "@/app/routes"
-import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
+import { DefinitionList } from "@/components/DefinitionList"
+import { DefinitionRow } from "@/components/DefinitionRow"
 import { Card, CardContent } from "@/components/ui/card"
 
 import { type ParticipantRegistrationDetail } from "@/features/registrations/api/participantRegistrationSchemas"
 import { answeredQuestionsOf } from "@/features/registrations/components/ParticipantRegistrationDetail/lib/participantRegistrationView"
 import { QuestionAnswersList } from "@/features/registrations/components/QuestionAnswersList"
-import { RegistrationNeedsList } from "@/features/registrations/components/RegistrationNeedsSummary"
+import { RegistrationNeedsList } from "@/features/registrations/components/RegistrationNeedsList"
 import { RoommateWishesCard } from "@/features/registrations/components/RoommateWishesCard"
 import { genderText } from "@/features/registrations/lib/gender"
 
