@@ -27,6 +27,16 @@ export const authHandlers = {
       refused(code.startsWith("USER_ALREADY_EXISTS") ? 422 : 500, code),
     ),
   ],
+  /** BetterAuth answers a reset request the same for every e-mail. */
+  resetRequested: () => [
+    http.post(`${AUTH}/request-password-reset`, () => HttpResponse.json({ status: true })),
+  ],
+  resetRefused: (code = "INVALID_TOKEN") => [
+    http.post(`${AUTH}/reset-password`, () =>
+      refused(code === "INTERNAL_SERVER_ERROR" ? 500 : 400, code),
+    ),
+  ],
+  resetDone: () => [http.post(`${AUTH}/reset-password`, () => HttpResponse.json({ status: true }))],
   /** The sign-in or sign-up request never answers: the form stays busy. */
   pending: () => [
     http.post(`${AUTH}/:action/email`, async () => {
