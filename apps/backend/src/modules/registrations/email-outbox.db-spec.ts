@@ -5,8 +5,10 @@ import { PrismaService } from '@/core/prisma/prisma.service';
 import { EmailDelivery, Registration } from '@/generated/prisma/client';
 import { EmailDeliveriesRepository } from '@/modules/registrations/repositories/email-deliveries.repository';
 import { queueParticipantUpdate } from '@/modules/registrations/repositories/participant-update-queue';
+import { ParticipantUpdatesRepository } from '@/modules/registrations/repositories/participant-updates.repository';
 import { RegistrationsRepository } from '@/modules/registrations/repositories/registrations.repository';
 import { EmailRecoveryService } from '@/modules/registrations/services/email-recovery.service';
+import { ParticipantUpdateService } from '@/modules/registrations/services/participant-update.service';
 import { RegistrationConfirmationService } from '@/modules/registrations/services/registration-confirmation.service';
 import { confirmationProviders, Mailbox } from '@/testing/confirmation-mail';
 import {
@@ -281,6 +283,51 @@ describe('an attempt that was given up', () => {
       attempts: 2,
     });
     delete process.env.EMAIL_PREPARE_DEADLINE_MS;
+  });
+});
+
+describe('a worker that lost its lease while loading', () => {
+  it('does not call the mailer after another worker took over and sent', async () => {
+    const registration = await registrationOwing();
+    const update = await queueUpdate(registration);
+    const updates = app.get(ParticipantUpdateService);
+    const original = app
+      .get(ParticipantUpdatesRepository)
+      .load.bind(app.get(ParticipantUpdatesRepository));
+    let release!: () => void;
+    const paused = new Promise<void>((resolve) => (release = resolve));
+    const load = jest
+      .spyOn(ParticipantUpdatesRepository.prototype, 'load')
+      .mockImplementationOnce(async (id) => {
+        await paused;
+        return original(id);
+      });
+
+    // The first worker claims the delivery and stalls while loading it.
+    const first = updates.process(update.id);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(await reload(update.id)).toMatchObject({
+      status: 'sending',
+      attempts: 1,
+    });
+    // Its lease runs out; the second worker takes over and sends.
+    await prisma.emailDelivery.update({
+      where: { id: update.id },
+      data: { leaseExpiresAt: new Date(Date.now() - 1000) },
+    });
+    await updates.process(update.id);
+    expect(mailbox.sent).toHaveLength(1);
+
+    // The first worker continues: it must not call the mailer.
+    release();
+    await first;
+    load.mockRestore();
+
+    expect(mailbox.sent).toHaveLength(1);
+    expect(await reload(update.id)).toMatchObject({
+      status: 'accepted',
+      attempts: 2,
+    });
   });
 });
 

@@ -40,7 +40,9 @@ over.
   message (everything before the mailer call) is given up after 2 minutes and
   retried later. A promise race cannot stop work, so the mailer call goes
   through a gate that refuses once the attempt was given up or lost its lease:
-  a late preparation can no longer send. A mailer call that has started is
+  a late preparation can no longer send. The gate also checks, in the same
+  statement that renews the lease, that this attempt still owns the delivery,
+  which covers a worker that stalled between claiming and preparing. A mailer call that has started is
   awaited, bounded by the SMTP socket timeouts, and its lease keeps being
   renewed meanwhile.
 - **Updates keep their order.** An update is not sent while an older update

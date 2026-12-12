@@ -24,6 +24,8 @@ const prepareDeadlineMs = (): number =>
  *   promise race cannot stop work, so the mailer call itself goes through the
  *   `send` gate, which refuses once the attempt expired or lost its lease:
  *   a late preparation can no longer send.
+ * - The gate also checks, atomically with renewing the lease, that this is
+ *   still the attempt that owns the delivery.
  * - Once the mailer call has started it is awaited, not abandoned.
  */
 export async function runLeased(
@@ -49,6 +51,13 @@ export async function runLeased(
     if (expired) throw new AttemptExpiredError();
     sending = true;
     clearTimeout(deadline);
+    // Ownership is checked at the last moment, in the same statement that
+    // renews the lease: an attempt that lost its lease while it was loading or
+    // preparing (before the renewal timer could help) never reaches the mailer.
+    if (!(await deliveries.extendLease(deliveryId, attempt, new Date()))) {
+      expired = true;
+      throw new AttemptExpiredError();
+    }
     return call();
   };
 
