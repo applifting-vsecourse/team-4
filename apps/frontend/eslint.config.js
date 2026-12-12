@@ -1,6 +1,5 @@
 import fs from "node:fs"
 import path from "node:path"
-
 import { fixupConfigRules } from "@eslint/compat"
 import js from "@eslint/js"
 import shadcn from "@shadcn/lint"
@@ -30,14 +29,8 @@ const featureZones = (() => {
 
 const typescriptRules = {
   "@typescript-eslint/consistent-type-definitions": ["error", "type"],
-  "@typescript-eslint/no-misused-promises": [
-    2,
-    { checksVoidReturn: { attributes: false } },
-  ],
-  "@typescript-eslint/consistent-type-imports": [
-    "warn",
-    { fixStyle: "inline-type-imports" },
-  ],
+  "@typescript-eslint/no-misused-promises": [2, { checksVoidReturn: { attributes: false } }],
+  "@typescript-eslint/consistent-type-imports": ["warn", { fixStyle: "inline-type-imports" }],
   "@typescript-eslint/no-unused-vars": [
     "error",
     {
@@ -112,12 +105,7 @@ const importRules = {
           except: ["./routes.ts"],
         },
         {
-          target: [
-            "./src/components",
-            "./src/config",
-            "./src/hooks",
-            "./src/lib",
-          ],
+          target: ["./src/components", "./src/config", "./src/hooks", "./src/lib"],
           from: ["./src/features", "./src/app"],
           except: ["./routes.ts"],
         },
@@ -237,15 +225,30 @@ export default [
     ignores: [...(config.ignores ?? []), UI_DIR],
   })),
   {
-    // Advisory signs to ask what a component is responsible for (CLAUDE.md,
-    // "Components and comments"), not limits. Stories define fixtures in
-    // place, and tests group their cases in long describe blocks.
+    // One component per file and a ceiling on function length (CLAUDE.md,
+    // "Components and comments"). 200 lines is a hard stop, not a target: the
+    // 100–150 signal stays a judgement. Stories define fixtures in place, tests
+    // group their cases in long describe blocks, and illustrations are SVG
+    // markup without logic. Existing violations are listed in
+    // eslint-suppressions.json until their areas are refactored.
     files: ["src/**/*.{ts,tsx}"],
-    ignores: [UI_DIR, "src/**/*.stories.tsx", "src/**/*.test.{ts,tsx}"],
+    ignores: [
+      UI_DIR,
+      "src/**/*.stories.tsx",
+      "src/**/*.test.{ts,tsx}",
+      "src/components/Illustrations.tsx",
+    ],
     rules: {
-      "max-lines-per-function": ["warn", { max: 150, skipBlankLines: true, skipComments: true }],
-      "react/no-multi-comp": "warn",
+      "max-lines-per-function": ["error", { max: 200, skipBlankLines: true, skipComments: true }],
+      "react/no-multi-comp": "error",
     },
+  },
+  {
+    // A route file holds the components its route options name: the page and
+    // its error or pending state.
+    files: ["src/routes/**/*.tsx"],
+    ignores: ["src/routes/**/-*.tsx"],
+    rules: { "react/no-multi-comp": "off" },
   },
   {
     files: ["src/**/*.tsx"],
@@ -296,10 +299,7 @@ export default [
     // This icon transition is part of the registration search affordance.
     files: ["src/features/registrations/components/RegistrationFilters.tsx"],
     rules: {
-      "shadcn/no-arbitrary-values": [
-        "error",
-        { allow: ["transition-[color,transform]"] },
-      ],
+      "shadcn/no-arbitrary-values": ["error", { allow: ["transition-[color,transform]"] }],
     },
   },
   {

@@ -1,0 +1,118 @@
+{
+  "src/components/BrandMark.tsx": {
+    "react/no-multi-comp": {
+      "count": 1
+    }
+  },
+  "src/components/OrganizerBar.tsx": {
+    "react/no-multi-comp": {
+      "count": 1
+    }
+  },
+  "src/components/OverviewCard.tsx": {
+    "react/no-multi-comp": {
+      "count": 1
+    }
+  },
+  "src/features/accommodation/components/ApplyProposalDialog.tsx": {
+    "react/no-multi-comp": {
+      "count": 1
+    }
+  },
+  "src/features/accommodation/components/EvaluationHistory.tsx": {
+    "react/no-multi-comp": {
+      "count": 1
+    }
+  },
+  "src/features/accommodation/components/ParticipantRoomPlacements.tsx": {
+    "react/no-multi-comp": {
+      "count": 1
+    }
+  },
+  "src/features/accommodation/components/QueueMoveDialog.tsx": {
+    "react/no-multi-comp": {
+      "count": 1
+    }
+  },
+  "src/features/accommodation/components/RoomAssignment.tsx": {
+    "react/no-multi-comp": {
+      "count": 5
+    }
+  },
+  "src/features/accommodation/components/RoomProposal.tsx": {
+    "react/no-multi-comp": {
+      "count": 11
+    }
+  },
+  "src/features/accommodation/components/RoomProposalSection.tsx": {
+    "react/no-multi-comp": {
+      "count": 2
+    }
+  },
+  "src/features/accommodation/components/RoommateWishStates.tsx": {
+    "react/no-multi-comp": {
+      "count": 1
+    }
+  },
+  "src/features/accommodation/components/RunEvidenceSheet.tsx": {
+    "react/no-multi-comp": {
+      "count": 1
+    }
+  },
+  "src/features/accommodation/components/TermEvaluation.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "react/no-multi-comp": {
+      "count": 4
+    }
+  },
+  "src/features/accommodation/components/TermEvaluationSection.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/events/components/EventPublicPresentation.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "react/no-multi-comp": {
+      "count": 1
+    }
+  },
+  "src/features/events/components/EventsTable.tsx": {
+    "react/no-multi-comp": {
+      "count": 1
+    }
+  },
+  "src/features/events/components/OpeningReadiness.tsx": {
+    "react/no-multi-comp": {
+      "count": 2
+    }
+  },
+  "src/features/public-events/components/EventCatalogList.tsx": {
+    "react/no-multi-comp": {
+      "count": 1
+    }
+  },
+  "src/features/public-events/components/EventCatalogStates.tsx": {
+    "react/no-multi-comp": {
+      "count": 1
+    }
+  },
+  "src/features/registrations/components/EventToDo.tsx": {
+    "react/no-multi-comp": {
+      "count": 3
+    }
+  },
+  "src/features/registrations/components/RegistrationChangeDecision.tsx": {
+    "react/no-multi-comp": {
+      "count": 1
+    }
+  },
+  "src/features/registrations/components/RegistrationDetail.tsx": {
+    "react/no-multi-comp": {
+      "count": 2
+    }
+  }
+}

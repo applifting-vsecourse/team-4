@@ -3,7 +3,7 @@ import { z } from "zod"
 import { formatCalendarRange } from "@/lib/date"
 
 import { type Room, type RoomInput, type TermOccupancy } from "@/features/rooms/api/roomSchemas"
-import { type RoomTermSetting } from "@/features/rooms/components/RoomCapacityDialog"
+import type { RoomTermSetting } from "@/features/rooms/components/RoomCapacityForm"
 
 const MAX_BEDS = 1000
 const MAX_LABEL = 100

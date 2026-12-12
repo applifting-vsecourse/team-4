@@ -1,19 +1,4 @@
 import { useEffect, useState } from "react"
-import { IconLoader2 } from "@tabler/icons-react"
-
-import { FormError } from "@/components/FormError"
-import { Notice } from "@/components/Notice"
-import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { formatCzk } from "@/lib/money"
 
 import {
   type ChangePreview,
@@ -21,22 +6,25 @@ import {
   type RegistrationChange,
 } from "@/features/registrations/api/registrationChangeSchemas"
 import type { Roommate } from "@/features/registrations/api/roommateWishSchemas"
-import type { ChangedValue } from "@/features/registrations/components/ChangeSummary/lib/changeSummaryTypes"
+import { ChangePreviewPending } from "@/features/registrations/components/ChangePreviewPending"
 import {
   PENDING_REQUEST,
   PendingRequestLink,
 } from "@/features/registrations/components/PendingRequestLink"
-import {
-  RegistrationChangeDialog,
-  type ReleaseConsent,
-} from "@/features/registrations/components/RegistrationChangeDialog"
+import { RegistrationChangeDialog } from "@/features/registrations/components/RegistrationChangeDialog"
 import {
   usePreviewChange,
   useSubmitChange,
   type ChangeTarget,
 } from "@/features/registrations/hooks/useRegistrationChange"
 import { describeChangeError, type ChangeError } from "@/features/registrations/lib/changeErrors"
-import { toSummaryProps, type HeldTerm } from "@/features/registrations/lib/changeSummary"
+import {
+  isRoommateOnlyProposal,
+  QUESTIONS_CHANGED,
+  roommateChange,
+  toChangeReview,
+} from "@/features/registrations/lib/changeReview"
+import { type HeldTerm } from "@/features/registrations/lib/changeSummary"
 
 type ChangeReviewDialogProps = {
   /** The participant's own registration or the organizer's managed one. */
@@ -64,10 +52,6 @@ type ChangeReviewDialogProps = {
   onReload: () => void
 }
 
-const PREVIEW_FAILED = "Kontrolu změn se nepodařilo načíst. Zkuste to prosím znovu."
-const QUESTIONS_CHANGED =
-  "Pořadatel mezitím změnil otázky přihlášky. Načtěte ji znovu a odpovědi zkontrolujte."
-
 // The review before a change is made: the server works out the original and
 // proposed registration, the participant confirms it, and the server checks the
 // capacity and the approval threshold again on submit. A result that differs
@@ -93,18 +77,9 @@ export function ChangeReviewDialog({
   const [stale, setStale] = useState<"registration" | "questions" | null>(null)
   const [isPending, setIsPending] = useState(false)
   const [isApprovalNewlyRequired, setIsApprovalNewlyRequired] = useState(false)
-  const isRoommateOnly =
-    roommateRegistrationIds !== undefined &&
-    proposal.firstName === undefined &&
-    proposal.lastName === undefined &&
-    proposal.phone === undefined &&
-    proposal.gender === undefined &&
-    proposal.genderOther === undefined &&
-    proposal.needs === undefined &&
-    (proposal.answers?.length ?? 0) === 0 &&
-    (proposal.addedTermIds?.length ?? 0) === 0 &&
-    proposal.cancelledTermIds.length === 0 &&
-    proposal.moves.length === 0
+  const isRoommateOnly = isRoommateOnlyProposal(proposal, roommateRegistrationIds)
+  const audience = target.kind === "own" ? "participant" : "organizer"
+  const close = (isOpen: boolean) => (isOpen ? undefined : onClose())
 
   const { mutate: requestPreview } = previewChange
   useEffect(() => {
@@ -118,39 +93,29 @@ export function ChangeReviewDialog({
     })
   }, [requestPreview, proposal, openedVersion, isRoommateOnly])
 
-  const previewError = previewChange.isError ? describeChangeError(previewChange.error) : null
-  // The questions changed since the form opened: only a reload helps.
-  const isPreviewOutdated = previewError?.kind === "questions_changed"
-
-  const names = (people: Roommate[]) => people.map((person) => person.name).join(", ") || "Nikdo"
-  const roommateValue: ChangedValue | null =
+  const roommateValue =
     roommateRegistrationIds !== undefined
-      ? {
-          label: "Spolubydlící",
-          original: names(originalRoommates),
-          proposed: names(proposedRoommates),
-        }
+      ? roommateChange(originalRoommates, proposedRoommates)
       : null
-  const submitRoommates = () => {
-    setError(null)
-    submitChange.mutate(
-      {
-        ...proposal,
-        expectedVersion: openedVersion,
-        expectsApproval: false,
-        roommateRegistrationIds,
-        ...(target.kind === "managed"
-          ? { expectedRoommateRegistrationIds: expectedRoommateRegistrationIds ?? [] }
-          : {}),
-      },
-      {
-        onSuccess: onDone,
-        onError: (failure) => setError(describeChangeError(failure)),
-      },
-    )
-  }
+  const expectedRoommates =
+    target.kind === "managed" && roommateRegistrationIds !== undefined
+      ? { expectedRoommateRegistrationIds: expectedRoommateRegistrationIds ?? [] }
+      : {}
 
   if (isRoommateOnly) {
+    const submitRoommates = () => {
+      setError(null)
+      submitChange.mutate(
+        {
+          ...proposal,
+          expectedVersion: openedVersion,
+          expectsApproval: false,
+          roommateRegistrationIds,
+          ...expectedRoommates,
+        },
+        { onSuccess: onDone, onError: (failure) => setError(describeChangeError(failure)) },
+      )
+    }
     return (
       <RegistrationChangeDialog
         isOpen
@@ -165,94 +130,26 @@ export function ChangeReviewDialog({
               : "Výběr spolubydlících se nepodařilo uložit. Zkontrolujte výběr a zkuste to znovu."
             : undefined
         }
-        onOpenChange={(isOpen) => (isOpen ? undefined : onClose())}
+        onOpenChange={close}
         onConfirm={submitRoommates}
-        audience={target.kind === "own" ? "participant" : "organizer"}
+        audience={audience}
       />
     )
   }
 
   if (!preview) {
     return (
-      <Dialog
-        open
-        onOpenChange={(isOpen) => (isOpen ? undefined : onClose())}
-      >
-        <DialogContent className="sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>Kontrola změn přihlášky</DialogTitle>
-            <DialogDescription className="sr-only">
-              Původní a navržené údaje, dotčené termíny a změna ceny účasti a salda.
-            </DialogDescription>
-          </DialogHeader>
-          {isPreviewOutdated ? (
-            <Notice
-              tone="error"
-              title={QUESTIONS_CHANGED}
-            />
-          ) : previewError?.kind === "pending" ? (
-            <Notice
-              tone="warning"
-              title={PENDING_REQUEST[target.kind]}
-            />
-          ) : previewError?.kind === "message" ? (
-            <FormError message={previewError.isRetryable ? PREVIEW_FAILED : previewError.message} />
-          ) : previewError ? (
-            <FormError message={PREVIEW_FAILED} />
-          ) : (
-            <p
-              role="status"
-              className="flex items-center gap-2 text-sm text-muted-foreground"
-            >
-              <IconLoader2 className="size-4 animate-spin" />
-              Načítám kontrolu změn…
-            </p>
-          )}
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline">Zpět k úpravám</Button>
-            </DialogClose>
-            {isPreviewOutdated ? (
-              <Button onClick={onReload}>Načíst přihlášku znovu</Button>
-            ) : previewError?.kind === "pending" ? (
-              <PendingRequestLink target={target} />
-            ) : previewError?.kind === "message" && previewError.isRetryable ? (
-              <Button onClick={() => requestPreview(proposal, { onSuccess: setPreview })}>
-                Zkusit znovu
-              </Button>
-            ) : null}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ChangePreviewPending
+        target={target}
+        previewError={previewChange.isError ? describeChangeError(previewChange.error) : null}
+        onClose={onClose}
+        onReload={onReload}
+        onRetry={() => requestPreview(proposal, { onSuccess: setPreview })}
+      />
     )
   }
 
-  const summary = toSummaryProps(preview.summary, heldTerms)
-  if (roommateValue) summary.values = [...(summary.values ?? []), roommateValue]
-  const isCancellation = preview.kinds.every((kind) => kind.startsWith("cancel"))
-  const consentMoves = preview.moves.filter((move) => move.requiresReleaseConsent)
-  const labelsOf = (termIds: string[]) =>
-    termIds
-      .map((termId) => preview.summary.terms.find((term) => term.termId === termId)?.label ?? "")
-      .join(", ")
-  // One consent covers every confirmed place the change gives up.
-  const release: ReleaseConsent | undefined =
-    consentMoves.length > 0
-      ? {
-          targetTerm: labelsOf(consentMoves.map((move) => move.toTermId)),
-          lostTerm: labelsOf(consentMoves.map((move) => move.fromTermId)),
-        }
-      : undefined
-
-  // Terms added next to the current ones, not the targets of a move.
-  const added = preview.summary.terms.filter(
-    (term) =>
-      preview.kinds.includes("add_terms") &&
-      term.proposed === "pending" &&
-      term.original !== "pending" &&
-      !preview.moves.some((move) => move.toTermId === term.termId),
-  )
-
+  const review = toChangeReview(preview, heldTerms, roommateValue)
   const confirm = (isReleaseAccepted: boolean) => {
     setError(null)
     submitChange.mutate(
@@ -262,9 +159,7 @@ export function ChangeReviewDialog({
         expectedVersion: openedVersion,
         expectsApproval: preview.requiresApproval,
         ...(roommateRegistrationIds === undefined ? {} : { roommateRegistrationIds }),
-        ...(target.kind === "managed" && roommateRegistrationIds !== undefined
-          ? { expectedRoommateRegistrationIds: expectedRoommateRegistrationIds ?? [] }
-          : {}),
+        ...expectedRoommates,
       },
       {
         onSuccess: onDone,
@@ -292,24 +187,14 @@ export function ChangeReviewDialog({
   return (
     <RegistrationChangeDialog
       isOpen
-      isCancellation={isCancellation}
-      summary={summary}
+      isCancellation={review.isCancellation}
+      summary={review.summary}
       isApprovalRequired={preview.requiresApproval && !isApprovalNewlyRequired}
       isApprovalNewlyRequired={preview.requiresApproval && isApprovalNewlyRequired}
-      hasFinancialImpact={
-        preview.summary.terms.some((term) => term.original !== term.proposed) &&
-        preview.kinds.some((kind) => kind !== "data" && kind !== "add_terms")
-      }
+      hasFinancialImpact={review.hasFinancialImpact}
       isHealthChanged={preview.summary.health !== null}
-      release={release}
-      added={
-        added.length > 0
-          ? {
-              labels: added.map((term) => term.label).join(", "),
-              price: formatCzk(added.reduce((sum, term) => sum + term.priceMinor, 0)),
-            }
-          : undefined
-      }
+      release={review.release}
+      added={review.added}
       errorMessage={error?.kind === "message" ? error.message : undefined}
       isStale={stale !== null}
       staleTitle={stale === "questions" ? QUESTIONS_CHANGED : undefined}
@@ -319,10 +204,10 @@ export function ChangeReviewDialog({
           : undefined
       }
       isSubmitting={submitChange.isPending}
-      onOpenChange={(isOpen) => (isOpen ? undefined : onClose())}
+      onOpenChange={close}
       onConfirm={confirm}
       onReload={onReload}
-      audience={target.kind === "own" ? "participant" : "organizer"}
+      audience={audience}
     />
   )
 }

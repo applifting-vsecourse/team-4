@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
-import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
+import { DefinitionList } from "@/components/DefinitionList"
+import { DefinitionRow } from "@/components/DefinitionRow"
 
 describe("DefinitionList", () => {
   it("pairs each label with its value as dt and dd", () => {

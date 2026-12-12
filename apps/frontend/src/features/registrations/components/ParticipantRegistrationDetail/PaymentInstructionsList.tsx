@@ -1,4 +1,5 @@
-import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
+import { DefinitionList } from "@/components/DefinitionList"
+import { DefinitionRow } from "@/components/DefinitionRow"
 import { formatPragueDate } from "@/lib/date"
 
 import { type ParticipantRegistration } from "@/features/registrations/api/participantRegistrationSchemas"

@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, redirect, useMatch } from "@tanstack/react-rou
 
 import { ROUTES } from "@/app/routes"
 import { Header } from "@/components/Header/Header"
-import { Main } from "@/components/MainLandmark"
+import { Main } from "@/components/Main"
 import { Seo } from "@/components/Seo"
 import { OrganizationWorkspaceLayout } from "@/routes/_ProtectedPages/-OrganizationWorkspaceLayout"
 

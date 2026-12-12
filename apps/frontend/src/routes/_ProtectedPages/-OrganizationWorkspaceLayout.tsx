@@ -2,8 +2,9 @@ import type { ReactNode } from "react"
 import { useParams } from "@tanstack/react-router"
 
 import { ThemeSwitcher } from "@/components/Header/ThemeSwitcher"
-import { Main } from "@/components/MainLandmark"
-import { OrganizerBar, OrganizerBarSeparator } from "@/components/OrganizerBar"
+import { Main } from "@/components/Main"
+import { OrganizerBar } from "@/components/OrganizerBar"
+import { OrganizerBarSeparator } from "@/components/OrganizerBarSeparator"
 
 import { HeaderMenu } from "@/features/auth/components/HeaderMenu"
 import { EventNavigation } from "@/features/events/components/EventNavigation"

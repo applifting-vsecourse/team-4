@@ -1,6 +1,7 @@
 import { useQueries } from "@tanstack/react-query"
 
-import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
+import { DefinitionList } from "@/components/DefinitionList"
+import { DefinitionRow } from "@/components/DefinitionRow"
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { Skeleton } from "@/components/ui/skeleton"

@@ -1,4 +1,5 @@
-import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
+import { DefinitionList } from "@/components/DefinitionList"
+import { DefinitionRow } from "@/components/DefinitionRow"
 import { Notice } from "@/components/Notice"
 
 import type { StatementImport } from "@/features/payments/api/paymentSchemas"

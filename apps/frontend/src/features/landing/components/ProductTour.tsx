@@ -2,8 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
 
-import { EventDemo, RegistrationsDemo, RoomsPaymentsDemo } from "./TourDemos"
+import { EventDemo } from "./EventDemo"
+import { RegistrationsDemo } from "./RegistrationsDemo"
+import { RoomsPaymentsDemo } from "./RoomsPaymentsDemo"
 
+// The demos are the real kit with sample data, so a visitor sees what the app looks like. They
+// repeat the step's text in pictures, so they are decorative (`aria-hidden` by the tour) and hold
+// nothing focusable.
 const STEPS: { title: string; text: string; demo: ReactNode }[] = [
   {
     title: "Založíte akci a termíny",

@@ -5,7 +5,7 @@
  */
 export type ChangeAudience = "participant" | "organizer"
 
-type ChangeCopy = {
+export type ChangeCopy = {
   addedTerm: string
   removedTerm: string
   removedAll: string

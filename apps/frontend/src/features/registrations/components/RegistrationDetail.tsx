@@ -1,7 +1,8 @@
 import type { ReactNode } from "react"
 
 import { SECTIONS } from "@/app/routes"
-import { DefinitionList, DefinitionRow } from "@/components/DefinitionList"
+import { DefinitionList } from "@/components/DefinitionList"
+import { DefinitionRow } from "@/components/DefinitionRow"
 import { LoadError } from "@/components/LoadError"
 import { Money } from "@/components/Money"
 import { ParticipationBadge } from "@/components/ParticipationBadge"

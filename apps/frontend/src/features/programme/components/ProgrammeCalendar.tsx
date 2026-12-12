@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import {
   ProgrammeDaySection,
   type ProgrammeDay,
-} from "@/features/programme/components/ProgrammeList"
+} from "@/features/programme/components/ProgrammeDaySection"
 
 type ProgrammeCalendarProps = {
   /** Every day of the term, the ones without items too. */
