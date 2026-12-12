@@ -35,11 +35,14 @@ over.
   that cannot be built ends as `failed`. A lease that runs out on the last
   attempt also ends as `failed` (`abandoned`). The final state and a safe
   `errorCode` stay on the row.
-- **An attempt cannot outlast its lease.** An attempt, preparation included,
-  is given up after 4 minutes, before the 5-minute lease can run out, and is
-  then treated as a temporary failure. Socket timeouts only bound idle time,
-  so they are not relied on. A send that was given up may still finish; that
-  is an unknown outcome like a crash, and it cannot write a result.
+- **An attempt never overlaps another.** While an attempt works, it renews
+  its lease, so a takeover only follows a sender that died. Preparing the
+  message (everything before the mailer call) is given up after 2 minutes and
+  retried later. A promise race cannot stop work, so the mailer call goes
+  through a gate that refuses once the attempt was given up or lost its lease:
+  a late preparation can no longer send. A mailer call that has started is
+  awaited, bounded by the SMTP socket timeouts, and its lease keeps being
+  renewed meanwhile.
 - **Updates keep their order.** An update is not sent while an older update
   of the same registration is pending or sending; candidates held back this
   way are left out of a recovery batch before its limit applies, and the

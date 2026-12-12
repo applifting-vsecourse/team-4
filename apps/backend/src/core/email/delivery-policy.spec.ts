@@ -1,26 +1,34 @@
 import {
-  ATTEMPT_DEADLINE_MS,
   classifySendError,
+  decideRetry,
   LEASE_MS,
-  withDeadline,
+  MAX_ATTEMPTS,
+  PermanentEmailError,
+  PREPARE_DEADLINE_MS,
 } from '@/core/email/delivery-policy';
 
-describe('withDeadline', () => {
-  it('gives up before the lease can run out', () => {
-    expect(ATTEMPT_DEADLINE_MS).toBeLessThan(LEASE_MS);
+describe('delivery policy', () => {
+  it('gives up preparing well before the lease can run out', () => {
+    expect(PREPARE_DEADLINE_MS).toBeLessThan(LEASE_MS);
   });
 
-  it('returns the result of work that finishes in time', async () => {
-    await expect(withDeadline(Promise.resolve('ok'), 50)).resolves.toBe('ok');
+  it('treats a 5xx reply and a message that cannot be built as final', () => {
+    expect(classifySendError({ responseCode: 550 }).retry).toBe(false);
+    expect(
+      classifySendError(new PermanentEmailError('no', 'not_built')).retry,
+    ).toBe(false);
   });
 
-  it('stops waiting for work that takes too long, as a temporary failure', async () => {
-    const never = new Promise<string>(() => undefined);
-    const failure = await withDeadline(never, 10).catch((e: unknown) => e);
+  it('retries a 4xx reply and anything unknown', () => {
+    expect(classifySendError({ responseCode: 451 }).retry).toBe(true);
+    expect(classifySendError(new Error('socket hang up')).retry).toBe(true);
+  });
 
-    expect(classifySendError(failure)).toEqual({
-      retry: true,
-      code: 'provider_unavailable',
-    });
+  it('stops retrying at the attempt limit', () => {
+    const failure = classifySendError(new Error('down'));
+    const now = new Date();
+
+    expect(decideRetry(failure, MAX_ATTEMPTS - 1, now).status).toBe('pending');
+    expect(decideRetry(failure, MAX_ATTEMPTS, now).status).toBe('failed');
   });
 });

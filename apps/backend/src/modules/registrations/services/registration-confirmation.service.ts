@@ -2,7 +2,6 @@ import { brandLogo } from '@/core/email/brand-logo';
 import {
   classifySendError,
   PermanentEmailError,
-  withDeadline,
 } from '@/core/email/delivery-policy';
 import { EmailService } from '@/core/email/interfaces/email-service.interface';
 import { renderEmail } from '@/core/email/render';
@@ -13,6 +12,7 @@ import {
 import { ParticipantAccessService } from '@/modules/participant-access/services/participant-access.service';
 import { EmailDeliveriesRepository } from '@/modules/registrations/repositories/email-deliveries.repository';
 import { RegistrationsRepository } from '@/modules/registrations/repositories/registrations.repository';
+import { runLeased } from '@/modules/registrations/services/leased-attempt';
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 
 /**
@@ -76,8 +76,11 @@ export class RegistrationConfirmationService implements OnModuleDestroy {
     let url: string | undefined;
     let messageId: string | null = null;
     try {
-      await withDeadline(
-        (async (): Promise<void> => {
+      await runLeased(
+        this.deliveries,
+        deliveryId,
+        attempt,
+        async (send): Promise<void> => {
           const pending = await this.repository.findConfirmation(deliveryId);
           if (!pending) {
             throw new PermanentEmailError(
@@ -100,11 +103,13 @@ export class RegistrationConfirmationService implements OnModuleDestroy {
             payment: result.paymentInstructions,
             url,
           });
-          const sent = await this.email.sendEmail(
-            result.email,
-            confirmationSubject(result.event.name),
-            html,
-            [brandLogo],
+          const sent = await send(() =>
+            this.email.sendEmail(
+              result.email,
+              confirmationSubject(result.event.name),
+              html,
+              [brandLogo],
+            ),
           );
           if (!sent.sent) {
             throw new PermanentEmailError(
@@ -113,7 +118,7 @@ export class RegistrationConfirmationService implements OnModuleDestroy {
             );
           }
           messageId = sent.messageId;
-        })(),
+        },
       );
     } catch (error) {
       const reason = this.sanitize(error, url);

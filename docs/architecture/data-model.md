@@ -376,8 +376,9 @@ hundreds of registrations, do not justify stored totals.
   message is taken over. A temporary failure (4xx, network, timeout) returns the row to
   `pending` with a growing `nextAttemptAt`, up to 5 attempts; a 5xx reply or a message that
   cannot be built is `failed` at once. Every transition names its attempt, so a sender that
-  lost its lease cannot overwrite the new one. An attempt is given up after 4 minutes, before
-  the 5-minute lease ends, and an update waits for older unfinished updates of the registration.
+  lost its lease cannot overwrite the new one. A working attempt renews its lease, a slow preparation is given up after
+  2 minutes and can no longer call the mailer, and an update waits for older unfinished updates
+  of the registration.
 - **Unknown outcome.** `accepted` means the provider took the message, never that it reached a
   mailbox. If the process dies or the connection breaks after the message was handed over, the
   outcome is unknown and the message is sent again after the lease: at-least-once, so it may

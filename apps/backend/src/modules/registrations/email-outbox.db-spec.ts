@@ -7,6 +7,7 @@ import { EmailDeliveriesRepository } from '@/modules/registrations/repositories/
 import { queueParticipantUpdate } from '@/modules/registrations/repositories/participant-update-queue';
 import { RegistrationsRepository } from '@/modules/registrations/repositories/registrations.repository';
 import { EmailRecoveryService } from '@/modules/registrations/services/email-recovery.service';
+import { RegistrationConfirmationService } from '@/modules/registrations/services/registration-confirmation.service';
 import { confirmationProviders, Mailbox } from '@/testing/confirmation-mail';
 import {
   createEvent,
@@ -16,9 +17,13 @@ import {
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
+// A test can hold the next preparations back, one gate each, in call order.
+const mockRenderGates: Promise<void>[] = [];
 jest.mock('@/core/email/render', () => ({
-  renderEmail: (_template: unknown, props: object): Promise<string> =>
-    Promise.resolve(JSON.stringify(props)),
+  renderEmail: async (_template: unknown, props: object): Promise<string> => {
+    await mockRenderGates.shift();
+    return JSON.stringify(props);
+  },
 }));
 
 // Restart-safe sending: queued, delayed and abandoned messages are picked up
@@ -235,6 +240,47 @@ describe('recovery batches', () => {
     ];
 
     expect(due).toEqual([readyUpdate.id]);
+  });
+});
+
+describe('an attempt that was given up', () => {
+  it('cannot hand the message to the mailer after another attempt sent it', async () => {
+    process.env.EMAIL_PREPARE_DEADLINE_MS = '50';
+    const registration = await registrationOwing();
+    const confirmation = await queueConfirmation(registration);
+    const confirmations = app.get(RegistrationConfirmationService);
+    let release!: () => void;
+    mockRenderGates.push(new Promise<void>((resolve) => (release = resolve)));
+
+    // The first attempt is stuck preparing, gives up at the deadline and is
+    // put back for a retry.
+    await confirmations.process(confirmation.id);
+    expect(await reload(confirmation.id)).toMatchObject({
+      status: 'pending',
+      attempts: 1,
+      errorCode: 'provider_unavailable',
+    });
+    expect(mailbox.sent).toHaveLength(0);
+
+    // The next attempt prepares at once and sends.
+    await prisma.emailDelivery.update({
+      where: { id: confirmation.id },
+      data: { nextAttemptAt: new Date(Date.now() - 1000) },
+    });
+    await confirmations.process(confirmation.id);
+    expect(mailbox.sent).toHaveLength(1);
+
+    // The first attempt wakes up: it must not call the mailer, and must not
+    // touch what the second one recorded.
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(mailbox.sent).toHaveLength(1);
+    expect(await reload(confirmation.id)).toMatchObject({
+      status: 'accepted',
+      attempts: 2,
+    });
+    delete process.env.EMAIL_PREPARE_DEADLINE_MS;
   });
 });
 

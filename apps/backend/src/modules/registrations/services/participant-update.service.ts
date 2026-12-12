@@ -2,7 +2,6 @@ import { brandLogo } from '@/core/email/brand-logo';
 import {
   classifySendError,
   PermanentEmailError,
-  withDeadline,
 } from '@/core/email/delivery-policy';
 import { EmailService } from '@/core/email/interfaces/email-service.interface';
 import { paymentQrImage } from '@/core/email/qr-code';
@@ -17,6 +16,7 @@ import {
   ClaimedUpdate,
   ParticipantUpdatesRepository,
 } from '@/modules/registrations/repositories/participant-updates.repository';
+import { runLeased } from '@/modules/registrations/services/leased-attempt';
 import { Config } from '@/shared/config/config.service';
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 
@@ -103,8 +103,11 @@ export class ParticipantUpdateService implements OnModuleDestroy {
     const secrets: string[] = [];
     let delivered: string | null | undefined;
     try {
-      await withDeadline(
-        (async (): Promise<void> => {
+      await runLeased(
+        this.deliveries,
+        claimed.deliveryId,
+        attempt,
+        async (send): Promise<void> => {
           // A delivery without them cannot be sent as the message promises.
           if (!claimed.paymentToken || !claimed.registrationId) {
             throw new PermanentEmailError(
@@ -144,11 +147,13 @@ export class ParticipantUpdateService implements OnModuleDestroy {
             url,
             payUrl,
           });
-          const sent = await this.email.sendEmail(
-            claimed.recipient,
-            participantUpdateSubject(update.reason, update.eventName),
-            html,
-            images,
+          const sent = await send(() =>
+            this.email.sendEmail(
+              claimed.recipient,
+              participantUpdateSubject(update.reason, update.eventName),
+              html,
+              images,
+            ),
           );
           if (!sent.sent) {
             throw new PermanentEmailError(
@@ -157,7 +162,7 @@ export class ParticipantUpdateService implements OnModuleDestroy {
             );
           }
           delivered = sent.messageId;
-        })(),
+        },
       );
     } catch (error) {
       await this.settleFailure(claimed.deliveryId, attempt, error, secrets);

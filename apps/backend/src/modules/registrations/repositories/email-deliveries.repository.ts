@@ -98,6 +98,15 @@ export class EmailDeliveriesRepository {
     return rows[0]?.attempts ?? null;
   }
 
+  /** Keeps the lease of an attempt that is still working; false once it is lost. */
+  async extendLease(id: string, attempt: number, now: Date): Promise<boolean> {
+    const done = await this.prisma.emailDelivery.updateMany({
+      where: { id, status: 'sending', attempts: attempt },
+      data: { leaseExpiresAt: new Date(now.getTime() + LEASE_MS) },
+    });
+    return done.count > 0;
+  }
+
   async accept(
     id: string,
     attempt: number,
