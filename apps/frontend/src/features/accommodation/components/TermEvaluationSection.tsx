@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { IconCalendarX } from "@tabler/icons-react"
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { EmptyState } from "@/components/EmptyState"
 import { LoadError } from "@/components/LoadError"
@@ -96,7 +96,7 @@ export function TermEvaluationSection({
     enabled: hasTerm,
     placeholderData: keepPreviousData,
   })
-  const runs = useQuery({
+  const runs = useInfiniteQuery({
     ...termRunsQueryOptions(organizationId, eventId, termId),
     enabled: hasTerm,
     placeholderData: keepPreviousData,
@@ -199,7 +199,7 @@ export function TermEvaluationSection({
   // Runs and order changes, newest first: the moves a run used come before it.
   const termLabel = selectedTerm?.label ?? data.term.label
   const history = [
-    ...(runs.data ?? []).map((run) => ({
+    ...(runs.data?.pages.flatMap((page) => page.runs) ?? []).map((run) => ({
       time: Date.parse(run.finishedAt),
       entry: toHistoryRun(run, termLabel),
     })),
@@ -316,11 +316,21 @@ export function TermEvaluationSection({
         <EvaluationHistory
           title="Historie termínu"
           entries={history}
-          isLoadFailed={runs.isError || moves.isError}
+          isLoading={runs.isPlaceholderData || moves.isPlaceholderData}
+          isLoadFailed={(runs.isError && !runs.isFetchNextPageError) || moves.isError}
           onRetry={() => {
             if (runs.isError) void runs.refetch()
             if (moves.isError) void moves.refetch()
           }}
+          more={
+            runs.hasNextPage
+              ? {
+                  onLoad: () => void runs.fetchNextPage(),
+                  isLoading: runs.isFetchingNextPage,
+                  isFailed: runs.isFetchNextPageError,
+                }
+              : undefined
+          }
           onOpenRun={setOpenRunId}
         />
         {evidence.isError ? (

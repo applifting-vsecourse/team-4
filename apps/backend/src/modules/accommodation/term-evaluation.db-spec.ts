@@ -58,6 +58,9 @@ jest.mock('@/shared/auth/guards/authenticated-user.guard', () => ({
   },
 }));
 
+// The run history tests evaluate a term several times, which takes longer than 5 s on a slow runner.
+jest.setTimeout(60_000);
+
 let app: INestApplication;
 let baseUrl: string;
 let prisma: PrismaService;
@@ -484,6 +487,83 @@ describe('recalculation', () => {
       status: 'failed',
       proposalRun: { id: ok.body.proposalRun.id, isCurrent: false },
     });
+  });
+});
+
+describe('the run history pages', () => {
+  const evaluateTimes = async (f: Fixture, index: number, times: number) => {
+    for (let i = 0; i < times; i += 1) await evaluate(f, index);
+  };
+
+  it('pages newest first without repeating a run, also when a run starts meanwhile', async () => {
+    const f = await setup();
+    await register(f);
+    await evaluateTimes(f, 0, 3);
+    const all = (await call(f.ownerId, 'GET', `${f.term()}/runs`)).body;
+    expect(all.runs).toHaveLength(3);
+    expect(all.nextCursor).toBeNull();
+
+    const first = await call(f.ownerId, 'GET', `${f.term()}/runs?limit=2`);
+    expect(first.body.runs.map((r: { id: string }) => r.id)).toEqual(
+      all.runs.slice(0, 2).map((r: { id: string }) => r.id),
+    );
+    expect(first.body.nextCursor).toEqual(expect.any(String));
+
+    // A newer run does not shift the next page.
+    await evaluate(f, 0);
+    const second = await call(
+      f.ownerId,
+      'GET',
+      `${f.term()}/runs?limit=2&cursor=${first.body.nextCursor as string}`,
+    );
+    expect(second.body.runs.map((r: { id: string }) => r.id)).toEqual([
+      all.runs[2].id,
+    ]);
+    expect(second.body.nextCursor).toBeNull();
+  });
+
+  it('keeps the history of one term apart from another and refuses its cursor', async () => {
+    const f = await setup();
+    await register(f);
+    await evaluateTimes(f, 0, 2);
+    await evaluate(f, 1);
+
+    const first = await call(f.ownerId, 'GET', `${f.term(0)}/runs?limit=1`);
+    expect(first.body.nextCursor).not.toBeNull();
+    const other = await call(f.ownerId, 'GET', `${f.term(1)}/runs`);
+    expect(other.body.runs).toHaveLength(1);
+
+    const crossed = await call(
+      f.ownerId,
+      'GET',
+      `${f.term(1)}/runs?cursor=${first.body.nextCursor as string}`,
+    );
+    expect(crossed.status).toBe(400);
+    expect(crossed.body.code).toBe('invalid_cursor');
+  });
+
+  it('does not touch the current result and the proposal of the term', async () => {
+    const f = await setup();
+    await register(f);
+    const before = await evaluate(f);
+    await evaluateTimes(f, 0, 2);
+    await call(f.ownerId, 'GET', `${f.term()}/runs?limit=1`);
+    const after = await call(f.ownerId, 'GET', `${f.term()}/evaluation`);
+    expect(after.body.status).toBe('current');
+    expect(after.body.proposalRun.id).not.toBe(before.body.proposalRun.id);
+    expect(after.body.proposalRun.isCurrent).toBe(true);
+  });
+
+  it('refuses a malformed cursor and a size out of range, and cuts a large one', async () => {
+    const f = await setup();
+    for (const query of ['cursor=nope', 'limit=0', 'limit=abc', 'limit=1000']) {
+      expect(
+        (await call(f.ownerId, 'GET', `${f.term()}/runs?${query}`)).status,
+      ).toBe(400);
+    }
+    expect(
+      (await call(f.ownerId, 'GET', `${f.term()}/runs?limit=100`)).status,
+    ).toBe(200);
   });
 });
 

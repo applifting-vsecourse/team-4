@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { delay, http, HttpResponse } from "msw"
-import { expect, screen, userEvent, within } from "storybook/test"
+import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 
 import { apiUrl, failOn, neverAnswer } from "@/screens/msw"
 import { eventUrl, organizerBackend, screenMeta, showsHeading } from "@/screens/screenMeta"
 import { openDialog, openRowMenu, showsText } from "@/screens/steps"
 
 import {
+  makeRuns,
   makeTermEvaluation,
   makeUnevaluatedTerm,
 } from "@/features/accommodation/fixtures/evaluation"
@@ -227,6 +228,32 @@ export const HistoryLoadFailed: Story = {
   play: () => showsText("Historii se nepodařilo načíst"),
 }
 
+/** The history comes a page at a time; the older entries are loaded on request. */
+export const HistoryOlderEntries: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...accommodationHandlers.termRuns(makeRuns(), 1))
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Zobrazit starší záznamy" }))
+    await waitFor(() => expect(canvas.getAllByText(/Vyhodnocení · /)).toHaveLength(2))
+    await expect(canvas.queryByRole("button", { name: "Zobrazit starší záznamy" })).toBeNull()
+  },
+}
+
+/** Older entries fail to load: the shown ones stay and a retry loads them. */
+export const HistoryOlderEntriesFailed: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...accommodationHandlers.termRunsNextPageFailedOnce(makeRuns(), 1))
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Zobrazit starší záznamy" }))
+    await showsText("Starší záznamy se nepodařilo načíst")
+    await expect(canvas.getAllByText(/Vyhodnocení · /)).toHaveLength(1)
+    await userEvent.click(canvas.getByRole("button", { name: "Zkusit znovu" }))
+    await waitFor(() => expect(canvas.getAllByText(/Vyhodnocení · /)).toHaveLength(2))
+  },
+}
+
 export const RunEvidence: Story = {
   play: async () => {
     const [evidence] = await screen.findAllByRole("button", { name: "Doklad" }, { timeout: 5000 })
@@ -326,7 +353,7 @@ export const NobodyWaiting: Story = {
 export const HistoryEmpty: Story = {
   beforeEach: ({ msw }) => {
     msw.use(
-      http.get(apiUrl(`${TERM}/runs`), () => HttpResponse.json({ runs: [] })),
+      http.get(apiUrl(`${TERM}/runs`), () => HttpResponse.json({ runs: [], nextCursor: null })),
       http.get(apiUrl(`${TERM}/order/moves`), () => HttpResponse.json([])),
     )
   },

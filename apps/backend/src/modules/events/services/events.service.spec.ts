@@ -141,6 +141,26 @@ describe('EventsService', () => {
     expect(repository.withLockedEvent).not.toHaveBeenCalled();
   });
 
+  it('accepts a term of 366 days and rejects one of 367 before touching the event', async () => {
+    await service.addTerm(
+      scope,
+      term({ startDate: '2028-01-01', endDate: '2028-12-31' }),
+    );
+    expect(event.insertTerm).toHaveBeenCalledTimes(1);
+
+    repository.withLockedEvent.mockClear();
+    const tooLong = term({ startDate: '2028-01-01', endDate: '2029-01-01' });
+    await expect(service.addTerm(scope, tooLong)).rejects.toMatchObject({
+      response: { code: 'term_dates', field: 'endDate' },
+    });
+    await expect(
+      service.updateTerm(scope, 't1', tooLong),
+    ).rejects.toMatchObject({
+      response: { code: 'term_dates', field: 'endDate' },
+    });
+    expect(repository.withLockedEvent).not.toHaveBeenCalled();
+  });
+
   it('rejects a term sharing a boundary day with another one', async () => {
     const result = service.addTerm(
       scope,

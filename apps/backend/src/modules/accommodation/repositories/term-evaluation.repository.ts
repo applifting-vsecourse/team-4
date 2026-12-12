@@ -21,6 +21,7 @@ import {
 import { SolverResult } from '@/modules/accommodation/solver/solver.types';
 import { fromDate } from '@/modules/events/domain/calendar-date';
 import { EventScope } from '@/modules/events/repositories/events.repository';
+import { splitPage } from '@/shared/pagination/page-cursor';
 import { Injectable } from '@nestjs/common';
 
 export type EvaluationMode = 'automatic' | 'manual';
@@ -261,11 +262,20 @@ export class TermEvaluationRepository {
     };
   }
 
-  /** The runs of a term, newest first; null for a term out of scope. */
+  /**
+   * One page of the runs of a term, newest first; null for a term out of
+   * scope. `after` is the last run of the previous page, so a run started
+   * meanwhile never shifts the next page.
+   */
   async findRuns(
     scope: EventScope,
     termId: string,
-  ): Promise<{ inputVersion: number; runs: RunListItem[] } | null> {
+    page: { limit: number; after?: { startedAt: Date; id: string } },
+  ): Promise<{
+    inputVersion: number;
+    runs: RunListItem[];
+    hasMore: boolean;
+  } | null> {
     if (!(await this.isTermInScope(scope, termId))) return null;
     const [state, rows] = await Promise.all([
       this.prisma.accommodationTermState.findUnique({
@@ -273,8 +283,17 @@ export class TermEvaluationRepository {
         select: { inputVersion: true },
       }),
       this.prisma.accommodationRun.findMany({
-        where: { termId },
+        where: {
+          termId,
+          ...(page.after && {
+            OR: [
+              { startedAt: { lt: page.after.startedAt } },
+              { startedAt: page.after.startedAt, id: { lt: page.after.id } },
+            ],
+          }),
+        },
         orderBy: newestFirst,
+        take: page.limit + 1,
         select: {
           ...outcomeSelect,
           startedAt: true,
@@ -282,12 +301,14 @@ export class TermEvaluationRepository {
         },
       }),
     ]);
+    const { page: pageRows, hasMore } = splitPage(rows, page.limit);
     return {
       inputVersion: state?.inputVersion ?? 0,
-      runs: rows.map((row) => ({
+      runs: pageRows.map((row) => ({
         ...row,
         result: row.result as SolverResult | null,
       })),
+      hasMore,
     };
   }
 

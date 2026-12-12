@@ -8,6 +8,7 @@ import { TermEvaluationService } from '@/modules/accommodation/services/term-eva
 import { User } from '@/shared/auth/decorators/user.decorator';
 import { Identity } from '@/shared/auth/domain/identity';
 import { AuthenticatedUserGuard } from '@/shared/auth/guards/authenticated-user.guard';
+import { PageQueryDto } from '@/shared/pagination/page-query.dto';
 import {
   Body,
   Controller,
@@ -17,6 +18,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   UseGuards,
   UsePipes,
   ValidationPipe,
@@ -127,17 +129,25 @@ export class TermEvaluationController {
   }
 
   @Get('terms/:termId/runs')
-  @ApiOperation({ summary: 'Every evaluation run of a term, newest first' })
+  @ApiOperation({
+    summary: 'The evaluation runs of a term, newest first, one page',
+    description:
+      'Default 25 and at most 50 runs; `nextCursor` continues after the last ' +
+      'one and belongs to this term. The current result and the usable ' +
+      'proposal are read from the term, not from a page of the history.',
+  })
   async runs(
     @User() user: Identity,
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Param('eventId', ParseUUIDPipe) eventId: string,
     @Param('termId', ParseUUIDPipe) termId: string,
+    @Query() query: PageQueryDto,
   ): Promise<RunListDto> {
     return RunListDto.from(
       await this.evaluation.runs(
         { organizationId, ownerId: user.id, eventId },
         termId,
+        query,
       ),
     );
   }

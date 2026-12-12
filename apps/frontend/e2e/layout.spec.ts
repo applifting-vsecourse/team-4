@@ -80,9 +80,10 @@ test("a view that is still loading preserves the page scroll position", async ({
   const initialScrollY = await scrollY()
 
   // Hold the evaluation's answer: the view shows its loading state meanwhile.
+  // Only the API request, not source modules whose file names start the same.
   let release!: () => void
   const held = new Promise<void>((resolve) => (release = resolve))
-  await page.route("**/evaluation**", async (route) => {
+  await page.route("**/accommodation/terms/*/evaluation", async (route) => {
     await held
     await route.continue()
   })

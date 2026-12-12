@@ -19,7 +19,8 @@ import {
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 const LOCK_AND_OVERLAP =
-  '400 `term_dates` when the end is before the start, 409 `term_overlap` ' +
+  '400 `term_dates` when the end is before the start or the term is longer ' +
+  'than 366 calendar days (both end days counted), 409 `term_overlap` ' +
   'when it shares a day with another term of the event, 409 `event_locked` ' +
   'once registration has been opened. Returns the event with all its terms.';
 

@@ -1,16 +1,18 @@
-import { queryOptions } from "@tanstack/react-query"
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query"
 
 import { env } from "@/config/env"
 import { api, HTTPError } from "@/lib/api-client"
 
 import {
   catalogEventSchema,
-  catalogListSchema,
+  catalogPageSchema,
   publicEventSchema,
+  type CatalogFilter,
 } from "@/features/public-events/api/publicEventSchemas"
 
 export const publicEventKeys = {
-  catalogList: ["public-event", "catalog"] as const,
+  catalogList: (filter: CatalogFilter) => ["public-event", "catalog", "list", filter] as const,
+  catalogPreview: ["public-event", "catalog", "preview"] as const,
   detail: (publicId: string) => ["public-event", publicId] as const,
   catalogDetail: (publicId: string) => ["public-event", publicId, "catalog"] as const,
 }
@@ -58,14 +60,54 @@ export const publicEventQueryOptions = (publicId: string) =>
     },
   })
 
+const catalogSearchParams = (filter: CatalogFilter, cursor: string | null, limit?: number) => {
+  const params: Record<string, string> = {}
+  if (filter.q) params.q = filter.q
+  if (filter.place) params.place = filter.place
+  if (filter.from) params.from = filter.from
+  if (filter.to) params.to = filter.to
+  if (filter.open) params.open = "true"
+  if (cursor) params.cursor = cursor
+  if (limit) params.limit = String(limit)
+  return params
+}
+
 /**
- * The public catalog: published events of all organizations. A failure stays an
- * error, so it is never mistaken for an empty catalog. The catalog follows
- * publishing, so a stale list is not kept.
+ * The public catalog: published events of all organizations, a page at a time.
+ * Search and filters are applied by the server to the whole catalog, so each
+ * combination is its own list. A failure stays an error, so it is never
+ * mistaken for an empty catalog. The catalog follows publishing, so a stale
+ * list is not kept.
  */
-export const catalogListQueryOptions = () =>
+export const catalogListQueryOptions = (filter: CatalogFilter) =>
+  infiniteQueryOptions({
+    queryKey: publicEventKeys.catalogList(filter),
+    queryFn: async ({ pageParam, signal }) =>
+      catalogPageSchema.parse(
+        await api
+          .get("public/catalog/events", {
+            searchParams: catalogSearchParams(filter, pageParam),
+            signal,
+          })
+          .json(),
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    staleTime: 0,
+  })
+
+/** The first events of the unfiltered catalog, for the landing preview. */
+export const catalogPreviewQueryOptions = (limit: number) =>
   queryOptions({
-    queryKey: publicEventKeys.catalogList,
-    queryFn: async () => catalogListSchema.parse(await api.get("public/catalog/events").json()),
+    queryKey: [...publicEventKeys.catalogPreview, limit] as const,
+    queryFn: async ({ signal }) =>
+      catalogPageSchema.parse(
+        await api
+          .get("public/catalog/events", {
+            searchParams: catalogSearchParams({}, null, limit),
+            signal,
+          })
+          .json(),
+      ).items,
     staleTime: 0,
   })

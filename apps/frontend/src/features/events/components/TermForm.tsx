@@ -16,6 +16,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { calendarDays, MAX_TERM_DAYS } from "@/lib/date"
 import { parseCzkToMinor } from "@/lib/money"
 
 import { type TermInput } from "@/features/events/api/eventSchemas"
@@ -42,6 +43,16 @@ const schema = z
         code: "custom",
         path: ["endDate"],
         message: "Konec nesmí být před začátkem.",
+      })
+    } else if (
+      values.startDate &&
+      values.endDate &&
+      calendarDays(values.startDate, values.endDate) > MAX_TERM_DAYS
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["endDate"],
+        message: `Termín může trvat nejvýše ${MAX_TERM_DAYS} dní.`,
       })
     }
   })

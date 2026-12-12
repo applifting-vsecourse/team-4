@@ -470,3 +470,28 @@ export class PublicCatalogItemDto {
     };
   }
 }
+
+export class PublicCatalogPageDto {
+  @ApiProperty({
+    type: [PublicCatalogItemDto],
+    description: 'One page, nearest term first.',
+  })
+  items!: PublicCatalogItemDto[];
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Pass as `cursor` for the next page; null on the last page.',
+  })
+  nextCursor!: string | null;
+
+  static from(page: {
+    items: PublicCatalogItemModel[];
+    nextCursor: string | null;
+  }): PublicCatalogPageDto {
+    return {
+      items: page.items.map((item) => PublicCatalogItemDto.from(item)),
+      nextCursor: page.nextCursor,
+    };
+  }
+}

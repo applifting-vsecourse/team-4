@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { PrismaModule } from '@/core/prisma/prisma.module';
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { Prisma } from '@/generated/prisma/client';
@@ -265,6 +266,63 @@ describe('terms', () => {
     });
     expect(response.status).toBe(400);
     expect((await call(ownerId, 'GET', path)).body.terms).toEqual([]);
+  });
+
+  it('accepts 366 calendar days including a leap year and rejects 367, on add and on edit', async () => {
+    const { ownerId, path } = await draftEvent();
+    const year = {
+      ...FIRST,
+      startDate: '2028-01-01',
+      endDate: '2028-12-31',
+    };
+    const added = await call(ownerId, 'POST', `${path}/terms`, year);
+    expect(added.status).toBe(201);
+
+    const tooLong = { ...year, endDate: '2029-01-01' };
+    const refused = await call(ownerId, 'POST', `${path}/terms`, {
+      ...tooLong,
+      startDate: '2030-01-01',
+      endDate: '2031-01-02',
+    });
+    expect(refused.status).toBe(400);
+    expect(refused.body).toMatchObject({
+      code: 'term_dates',
+      field: 'endDate',
+    });
+
+    const termId = added.body.terms[0].id;
+    const edited = await call(
+      ownerId,
+      'PUT',
+      `${path}/terms/${termId}`,
+      tooLong,
+    );
+    expect(edited.status).toBe(400);
+    expect(edited.body).toMatchObject({ code: 'term_dates' });
+    const kept = await call(ownerId, 'GET', path);
+    expect(kept.body.terms[0].endDate).toBe('2028-12-31');
+  });
+
+  it('keeps an existing longer term and lets it be shortened', async () => {
+    const { ownerId, path } = await draftEvent();
+    const eventId = path.split('/').pop() as string;
+    const term = await prisma.eventTerm.create({
+      data: {
+        eventId,
+        label: 'Dlouhý',
+        startDate: new Date('2027-01-01T00:00:00Z'),
+        endDate: new Date('2028-06-30T00:00:00Z'),
+        priceMinor: 0,
+      },
+    });
+    expect((await call(ownerId, 'GET', path)).body.terms[0].endDate).toBe(
+      '2028-06-30',
+    );
+    const shortened = await call(ownerId, 'PUT', `${path}/terms/${term.id}`, {
+      ...FIRST,
+      endDate: '2027-12-31',
+    });
+    expect(shortened.status).toBe(200);
   });
 
   it('rejects an end before the start, on add and on edit', async () => {
@@ -984,6 +1042,218 @@ describe('catalog publication', () => {
   });
 });
 
+describe('the public catalog pages', () => {
+  const token = (): string =>
+    `Kat${randomUUID().replace(/-/g, '').slice(0, 10)}`;
+
+  const listCall = async (query: Record<string, string>): Promise<Call> => {
+    const response = await fetch(
+      `${baseUrl}/public/catalog/events?${new URLSearchParams(query)}`,
+    );
+    return { status: response.status, body: await response.json() };
+  };
+
+  /** Published events named `<mark> <index>`, one term each, in this order. */
+  const published = async (
+    mark: string,
+    specs: {
+      start?: string;
+      status?: 'open' | 'closed';
+      isPublished?: boolean;
+    }[],
+  ): Promise<string[]> => {
+    const organization = await createOrganization(prisma);
+    const ids: string[] = [];
+    for (const [index, spec] of specs.entries()) {
+      const { event } = await createEvent(prisma, {
+        organizationId: organization.id,
+        status: spec.status ?? 'open',
+        terms: spec.start
+          ? [{ startDate: spec.start, endDate: spec.start }]
+          : [],
+      });
+      await prisma.event.update({
+        where: { id: event.id },
+        data: {
+          name: `${mark} ${index}`,
+          isPublished: spec.isPublished ?? true,
+        },
+      });
+      ids.push(event.publicId);
+    }
+    return ids;
+  };
+
+  const walk = async (
+    query: Record<string, string>,
+  ): Promise<{ ids: string[]; sizes: number[] }> => {
+    const ids: string[] = [];
+    const sizes: number[] = [];
+    let cursor: string | null = null;
+    do {
+      const page: Call = await listCall(cursor ? { ...query, cursor } : query);
+      expect(page.status).toBe(200);
+      sizes.push(page.body.items.length);
+      ids.push(...page.body.items.map((i: { publicId: string }) => i.publicId));
+      cursor = page.body.nextCursor;
+    } while (cursor);
+    return { ids, sizes };
+  };
+
+  it('continues in a stable order without repeating or skipping an event', async () => {
+    const mark = token();
+    const [c, a, b, none, d] = await published(mark, [
+      { start: '2037-03-01' },
+      { start: '2037-01-01' },
+      { start: '2037-02-01' },
+      {},
+      { start: '2037-03-01' },
+    ]);
+    const { ids, sizes } = await walk({ q: mark, limit: '2' });
+    expect(sizes).toEqual([2, 2, 1]);
+    expect(ids).toEqual([a, b, c, d, none]);
+  });
+
+  it('applies filters to the whole matching set, not to the first page', async () => {
+    const mark = token();
+    const specs = Array.from({ length: 5 }, (_, i) => ({
+      start: `2037-0${i + 1}-01`,
+      status: i === 4 ? ('open' as const) : ('closed' as const),
+    }));
+    const ids = await published(mark, specs);
+
+    const open = await listCall({ q: mark, open: 'true', limit: '2' });
+    expect(
+      open.body.items.map((i: { publicId: string }) => i.publicId),
+    ).toEqual([ids[4]]);
+    expect(open.body.nextCursor).toBeNull();
+
+    const period = await listCall({
+      q: mark,
+      from: '2037-04-01',
+      to: '2037-04-30',
+    });
+    expect(
+      period.body.items.map((i: { publicId: string }) => i.publicId),
+    ).toEqual([ids[3]]);
+  });
+
+  it('sorts names the Czech way and searches without case and diacritics', async () => {
+    const mark = token();
+    const ids = await published(
+      mark,
+      ['Hlava', 'Chata', 'Čáp', 'Cena'].map(() => ({ start: '2037-05-01' })),
+    );
+    const names = ['Hlava', 'Chata', 'Čáp', 'Cena'];
+    for (const [index, name] of names.entries()) {
+      await prisma.event.update({
+        where: { publicId: ids[index] },
+        data: { name: `${mark} ${name}` },
+      });
+    }
+    const { ids: ordered } = await walk({ q: mark });
+    // C < Č < H < Ch in the Czech alphabet.
+    expect(ordered).toEqual([ids[3], ids[2], ids[0], ids[1]]);
+
+    const found = await listCall({ q: `${mark} CAP`.toUpperCase() });
+    expect(
+      found.body.items.map((i: { publicId: string }) => i.publicId),
+    ).toEqual([ids[2]]);
+  });
+
+  it('treats percent and underscore in a search literally', async () => {
+    const mark = token();
+    const [plain, wild] = await published(mark, [{}, {}]);
+    await prisma.event.update({
+      where: { publicId: wild },
+      data: { name: `${mark} 100% _x` },
+    });
+    for (const q of [`${mark} 100%`, `${mark} 100% _`]) {
+      const found = await listCall({ q });
+      expect(
+        found.body.items.map((i: { publicId: string }) => i.publicId),
+      ).toEqual([wild]);
+    }
+    expect(plain).toBeDefined();
+    expect((await listCall({ q: `${mark} %%` })).body.items).toEqual([]);
+  });
+
+  it('continues after the event the cursor points at was unpublished', async () => {
+    const mark = token();
+    const [a, b, c] = await published(mark, [
+      { start: '2037-01-01' },
+      { start: '2037-02-01' },
+      { start: '2037-03-01' },
+    ]);
+    const first = await listCall({ q: mark, limit: '1' });
+    expect(first.body.items[0].publicId).toBe(a);
+    await prisma.event.update({
+      where: { publicId: a },
+      data: { isPublished: false },
+    });
+    const second = await listCall({
+      q: mark,
+      limit: '1',
+      cursor: first.body.nextCursor,
+    });
+    expect(second.body.items[0].publicId).toBe(b);
+    expect(second.body.nextCursor).toEqual(expect.any(String));
+    expect(c).toBeDefined();
+  });
+
+  it('shows no unpublished event and gives an empty page for no match', async () => {
+    const mark = token();
+    await published(mark, [{ start: '2037-01-01', isPublished: false }]);
+    const none = await listCall({ q: mark });
+    expect(none.status).toBe(200);
+    expect(none.body).toEqual({ items: [], nextCursor: null });
+  });
+
+  it('refuses a cursor of the right shape with an impossible date before querying', async () => {
+    const cursor = Buffer.from(
+      JSON.stringify({ start: '2037-02-30', name: 'x', publicId: 'y' }),
+    ).toString('base64url');
+    const refused = await listCall({ cursor });
+    expect(refused.status).toBe(400);
+    expect(refused.body).toMatchObject({ code: 'invalid_cursor' });
+  });
+
+  it('breaks a tie of date and name by link id the way localeCompare does', async () => {
+    const mark = token();
+    const ids = await published(
+      mark,
+      Array.from({ length: 6 }, () => ({})),
+    );
+    const suffixes = ['aB1', 'Ab1', 'ab_1', 'AB-1', 'ab-1', 'a_b'];
+    const prefix = randomUUID().replace(/-/g, '').slice(0, 6);
+    const publicIds = suffixes.map((suffix) => `${prefix}${suffix}`);
+    for (const [index, publicId] of publicIds.entries()) {
+      await prisma.event.update({
+        where: { publicId: ids[index] },
+        data: { publicId, name: `${mark} tie` },
+      });
+    }
+    const { ids: ordered } = await walk({ q: mark, limit: '4' });
+    expect(ordered).toEqual([...publicIds].sort((a, b) => a.localeCompare(b)));
+  });
+
+  it('cuts the page size to the maximum and refuses a bad query', async () => {
+    const page = await listCall({ limit: '100' });
+    expect(page.status).toBe(200);
+    expect(page.body.items.length).toBeLessThanOrEqual(48);
+
+    const bad: Record<string, string>[] = [
+      { cursor: 'nope' },
+      { limit: '0' },
+      { from: '2037-13-01' },
+      { open: 'maybe' },
+    ];
+    for (const query of bad) {
+      expect((await listCall(query)).status).toBe(400);
+    }
+  });
+});
+
 describe('public event page', () => {
   it('shows nothing of a draft, the same as an unknown link', async () => {
     const { ownerId, path } = await readyEvent();
@@ -1430,15 +1700,22 @@ describe('public presentation and catalog detail (F55)', () => {
   });
 
   it('lists published events only and follows publication', async () => {
+    const { ownerId, path, eventId } = await readyEvent();
+    const publicId = (await call(ownerId, 'GET', path)).body.publicId;
+    // The catalog is paged, so the event is found by a name no other has.
+    const name = `Katalog ${randomUUID()}`;
+    await prisma.event.update({ where: { id: eventId }, data: { name } });
     const listCall = async (): Promise<
       { publicId: string; [key: string]: unknown }[]
     > =>
-      (await (await fetch(`${baseUrl}/public/catalog/events`)).json()) as {
-        publicId: string;
-      }[];
+      (
+        (await (
+          await fetch(
+            `${baseUrl}/public/catalog/events?${new URLSearchParams({ q: name })}`,
+          )
+        ).json()) as { items: { publicId: string }[] }
+      ).items;
 
-    const { ownerId, path } = await readyEvent();
-    const publicId = (await call(ownerId, 'GET', path)).body.publicId;
     expect((await listCall()).map((item) => item.publicId)).not.toContain(
       publicId,
     );
@@ -1449,7 +1726,7 @@ describe('public presentation and catalog detail (F55)', () => {
     );
     expect(item).toEqual({
       publicId,
-      name: BASICS.name,
+      name,
       organizationName: expect.any(String),
       location: BASICS.location,
       coverPhotoId: null,
