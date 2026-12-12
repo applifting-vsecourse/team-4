@@ -3,8 +3,8 @@ import { PrismaModule } from '@/core/prisma/prisma.module';
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { Registration } from '@/generated/prisma/client';
 import { ParticipantUpdatePayload } from '@/modules/registrations/domain/participant-update';
+import { EmailDeliveriesRepository } from '@/modules/registrations/repositories/email-deliveries.repository';
 import { queueParticipantUpdate } from '@/modules/registrations/repositories/participant-update-queue';
-import { ParticipantUpdatesRepository } from '@/modules/registrations/repositories/participant-updates.repository';
 import { ParticipantUpdateService } from '@/modules/registrations/services/participant-update.service';
 import { Mailbox, updateProviders } from '@/testing/confirmation-mail';
 import {
@@ -30,7 +30,7 @@ jest.mock('@/core/email/render', () => ({
 let app: INestApplication;
 let prisma: PrismaService;
 let service: ParticipantUpdateService;
-let repository: ParticipantUpdatesRepository;
+let outbox: EmailDeliveriesRepository;
 const mailbox = new Mailbox();
 
 beforeAll(async () => {
@@ -42,7 +42,7 @@ beforeAll(async () => {
   await app.init();
   prisma = app.get(PrismaService);
   service = app.get(ParticipantUpdateService);
-  repository = app.get(ParticipantUpdatesRepository);
+  outbox = app.get(EmailDeliveriesRepository);
 });
 
 beforeEach(() => mailbox.reset());
@@ -187,12 +187,17 @@ describe('sending', () => {
   it('lets only one of concurrent claims take a delivery', async () => {
     const registration = await registrationOwing();
     await queue(registration);
-    const [id] = await repository.findPendingIds(registration.id);
+    const [id] = await outbox.findDueIds(new Date(), {
+      type: 'participant_update',
+      registrationId: registration.id,
+      limit: 10,
+    });
 
+    const now = new Date();
     const claims = await Promise.all([
-      repository.claim(id),
-      repository.claim(id),
-      repository.claim(id),
+      outbox.claim(id, now),
+      outbox.claim(id, now),
+      outbox.claim(id, now),
     ]);
 
     expect(claims.filter(Boolean)).toHaveLength(1);
@@ -225,6 +230,7 @@ describe('sending', () => {
     const registration = await registrationOwing();
     await queue(registration);
     mailbox.failWith = 'provider down';
+    mailbox.failReply = 550;
     mailbox.echoBodyInError = true;
 
     await send(registration);

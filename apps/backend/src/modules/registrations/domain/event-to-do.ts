@@ -12,10 +12,29 @@ export type ToDoTermInput = {
   placedRegistrationIds: readonly string[];
 };
 
+/** A registration with a transactional e-mail that ended as failed. */
+export type FailedEmailRegistration = {
+  registrationId: string;
+  firstName: string;
+  lastName: string;
+  /** Failed messages of this registration that no later accepted one replaced. */
+  failedCount: number;
+};
+
+/** The most registrations listed; `total` still counts all of them. */
+export const FAILED_EMAIL_LIMIT = 20;
+
+export type FailedEmails = {
+  /** Registrations with a failed message, the latest failure first. */
+  registrations: FailedEmailRegistration[];
+  total: number;
+};
+
 export type EventToDoInput = {
   /** By start. */
   terms: readonly ToDoTermInput[];
   pendingRequestCount: number;
+  failedEmails: FailedEmails;
 };
 
 export type TermToDo = {
@@ -31,10 +50,12 @@ export type TermToDo = {
 export type EventToDo = {
   pendingRequestCount: number;
   terms: TermToDo[];
+  failedEmails: FailedEmails;
 };
 
 export const eventToDo = (input: EventToDoInput): EventToDo => ({
   pendingRequestCount: input.pendingRequestCount,
+  failedEmails: input.failedEmails,
   terms: input.terms.map((term) => {
     const confirmed = new Set(
       term.participations

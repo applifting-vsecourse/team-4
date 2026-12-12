@@ -11,10 +11,19 @@ const term = (overrides: Partial<ToDoTermInput> = {}): ToDoTermInput => ({
   ...overrides,
 });
 
+const noFailures = { registrations: [], total: 0 };
+
 describe('eventToDo (F36)', () => {
   it('has nothing to handle for an event without registrations', () => {
-    expect(eventToDo({ terms: [term()], pendingRequestCount: 0 })).toEqual({
+    expect(
+      eventToDo({
+        terms: [term()],
+        pendingRequestCount: 0,
+        failedEmails: noFailures,
+      }),
+    ).toEqual({
       pendingRequestCount: 0,
+      failedEmails: noFailures,
       terms: [{ termId: 't1', label: 'Turnus 1', pending: 0, unplaced: 0 }],
     });
   });
@@ -32,6 +41,7 @@ describe('eventToDo (F36)', () => {
         }),
       ],
       pendingRequestCount: 2,
+      failedEmails: noFailures,
     }).terms;
     expect(result.pending).toBe(2);
   });
@@ -48,6 +58,7 @@ describe('eventToDo (F36)', () => {
         }),
       ],
       pendingRequestCount: 0,
+      failedEmails: noFailures,
     }).terms;
     expect(result.unplaced).toBe(1);
   });
@@ -61,6 +72,7 @@ describe('eventToDo (F36)', () => {
         }),
       ],
       pendingRequestCount: 0,
+      failedEmails: noFailures,
     }).terms;
     expect(result.unplaced).toBe(0);
   });

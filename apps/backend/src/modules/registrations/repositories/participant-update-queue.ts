@@ -243,6 +243,7 @@ export const queueParticipantUpdate = async (
         {
           type: 'participant_update',
           status: 'failed',
+          errorCode: 'not_built',
           recipientEmail: row.email,
           registrationId: input.registrationId,
           participantAccountId: row.participantAccountId,

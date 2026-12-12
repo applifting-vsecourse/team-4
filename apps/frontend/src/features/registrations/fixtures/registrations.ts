@@ -3,12 +3,14 @@ import {
   eventPaymentsSchema,
   eventToDoSchema,
   registrationDetailSchema,
+  registrationEmailListSchema,
   registrationListSchema,
   registrationSummarySchema,
   type ChangeForm,
   type EventPayments,
   type EventToDo,
   type RegistrationDetail,
+  type RegistrationEmail,
   type RegistrationList,
   type RegistrationSummary,
 } from "@/features/registrations/api/eventRegistrationSchemas"
@@ -240,10 +242,52 @@ export function makeEventWithoutPayments(): EventPayments {
 export function makeEventToDo(overrides: Partial<EventToDo> = {}): EventToDo {
   return eventToDoSchema.parse({
     pendingRequestCount: 0,
+    failedEmails: { registrations: [], total: 0 },
     terms: [
       { termId: uuid(101), label: "Turnus 1", pending: 1, unplaced: 1 },
       { termId: uuid(102), label: "Turnus 2", pending: 0, unplaced: 0 },
     ],
     ...overrides,
   })
+}
+
+/** The e-mails of the detail's registration: one handed over, one failed for good, one waiting to be retried. */
+export function makeRegistrationEmails(): RegistrationEmail[] {
+  return registrationEmailListSchema.parse({
+    emails: [
+      {
+        id: uuid(301),
+        type: "participant_update",
+        recipientEmail: "anna@example.com",
+        status: "pending",
+        attempts: 1,
+        createdAt: "2027-03-12T08:00:00.000Z",
+        updatedAt: "2027-03-12T08:01:00.000Z",
+        nextAttemptAt: "2027-03-12T08:06:00.000Z",
+        failureCode: "provider_unavailable",
+      },
+      {
+        id: uuid(302),
+        type: "participant_update",
+        recipientEmail: "anna@example.com",
+        status: "failed",
+        attempts: 1,
+        createdAt: "2027-03-11T08:00:00.000Z",
+        updatedAt: "2027-03-11T08:00:05.000Z",
+        nextAttemptAt: null,
+        failureCode: "recipient_rejected",
+      },
+      {
+        id: uuid(303),
+        type: "registration_confirmation",
+        recipientEmail: "anna@example.com",
+        status: "accepted",
+        attempts: 1,
+        createdAt: "2027-03-10T08:00:00.000Z",
+        updatedAt: "2027-03-10T08:00:02.000Z",
+        nextAttemptAt: null,
+        failureCode: null,
+      },
+    ],
+  }).emails
 }

@@ -13,8 +13,10 @@ import { PaymentsController } from './controllers/payments.controller';
 import { PublicRegistrationsController } from './controllers/public-registrations.controller';
 import { QrPaymentsController } from './controllers/qr-payments.controller';
 import { RegistrationChangesController } from './controllers/registration-changes.controller';
+import { RegistrationEmailsController } from './controllers/registration-emails.controller';
 import { RegistrationQuestionsController } from './controllers/registration-questions.controller';
 import { TransportController } from './controllers/transport.controller';
+import { EmailDeliveriesRepository } from './repositories/email-deliveries.repository';
 import { EventRegistrationsRepository } from './repositories/event-registrations.repository';
 import { EventToDoRepository } from './repositories/event-to-do.repository';
 import { ParticipantRegistrationsRepository } from './repositories/participant-registrations.repository';
@@ -22,10 +24,12 @@ import { ParticipantUpdatesRepository } from './repositories/participant-updates
 import { PaymentsRepository } from './repositories/payments.repository';
 import { QrPaymentsRepository } from './repositories/qr-payments.repository';
 import { RegistrationChangesRepository } from './repositories/registration-changes.repository';
+import { RegistrationEmailsRepository } from './repositories/registration-emails.repository';
 import { RegistrationQuestionsRepository } from './repositories/registration-questions.repository';
 import { RegistrationsRepository } from './repositories/registrations.repository';
 import { RoommateWishesRepository } from './repositories/roommate-wishes.repository';
 import { TransportRepository } from './repositories/transport.repository';
+import { EmailRecoveryService } from './services/email-recovery.service';
 import { EventPaymentsService } from './services/event-payments.service';
 import { EventRegistrationsService } from './services/event-registrations.service';
 import { EventToDoService } from './services/event-to-do.service';
@@ -36,6 +40,7 @@ import { PaymentsService } from './services/payments.service';
 import { QrPaymentsService } from './services/qr-payments.service';
 import { RegistrationChangesService } from './services/registration-changes.service';
 import { RegistrationConfirmationService } from './services/registration-confirmation.service';
+import { RegistrationEmailsService } from './services/registration-emails.service';
 import { RegistrationQuestionsService } from './services/registration-questions.service';
 import { RegistrationsService } from './services/registrations.service';
 import { RoommateWishesService } from './services/roommate-wishes.service';
@@ -48,6 +53,7 @@ import { TransportService } from './services/transport.service';
     EventRegistrationsController,
     EventPaymentsController,
     EventToDoController,
+    RegistrationEmailsController,
     PaymentsController,
     ParticipantRegistrationsController,
     RegistrationChangesController,
@@ -64,6 +70,10 @@ import { TransportService } from './services/transport.service';
     EventToDoRepository,
     RegistrationsService,
     RegistrationConfirmationService,
+    EmailDeliveriesRepository,
+    RegistrationEmailsService,
+    RegistrationEmailsRepository,
+    EmailRecoveryService,
     ParticipantUpdateService,
     ParticipantUpdatesRepository,
     ParticipantResultMailService,

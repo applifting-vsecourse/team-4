@@ -685,7 +685,8 @@ enum EmailType {
 
 enum EmailDeliveryStatus {
   pending
-  // Claimed for sending; a message stuck here was lost mid-send and is not retried.
+  // Claimed for sending under a lease; once the lease runs out the message was
+  // abandoned (a restart mid-send) and is taken over again.
   sending
   accepted
   failed
@@ -707,6 +708,14 @@ model EmailDelivery {
   // participant_update only: one saved event gives one message (unique).
   dedupKey             String?             @unique @db.VarChar(120)
   errorMessage         String?             @db.VarChar(1000) // sanitized, never contains tokens
+  // Why the last attempt failed, safe to show the organizer (EmailFailureCode).
+  errorCode            String?             @db.VarChar(32)
+  // Attempts started so far; claiming a delivery counts one.
+  attempts             Int                 @default(0)
+  // A pending delivery is not retried before this; null: due at once.
+  nextAttemptAt        DateTime?           @db.Timestamptz(3)
+  // A sending delivery whose lease ran out was abandoned and may be taken over.
+  leaseExpiresAt       DateTime?           @db.Timestamptz(3)
   createdAt            DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime            @updatedAt @db.Timestamptz(3)
 
@@ -715,6 +724,8 @@ model EmailDelivery {
 
   @@index([registrationId])
   @@index([status, createdAt])
+  @@index([status, nextAttemptAt])
+  @@index([registrationId, type, status])
   @@map("email_delivery")
 }
 

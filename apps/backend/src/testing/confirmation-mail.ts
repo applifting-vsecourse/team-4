@@ -5,6 +5,7 @@ import {
 import { RateLimiter } from '@/core/rate-limit/rate-limiter.service';
 import { ParticipantAccessRepository } from '@/modules/participant-access/repositories/participant-access.repository';
 import { ParticipantAccessService } from '@/modules/participant-access/services/participant-access.service';
+import { EmailDeliveriesRepository } from '@/modules/registrations/repositories/email-deliveries.repository';
 import { ParticipantUpdatesRepository } from '@/modules/registrations/repositories/participant-updates.repository';
 import { ParticipantUpdateService } from '@/modules/registrations/services/participant-update.service';
 import { RegistrationConfirmationService } from '@/modules/registrations/services/registration-confirmation.service';
@@ -19,6 +20,8 @@ export class Mailbox {
   /** The inline images of each sent message, in the same order. */
   images: InlineImage[][] = [];
   failWith: string | null = null;
+  /** The provider's SMTP reply code; 5xx is final, anything else may pass. */
+  failReply: number | null = null;
   /** A provider that repeats the message body in its error. */
   echoBodyInError = false;
 
@@ -26,6 +29,7 @@ export class Mailbox {
     this.sent = [];
     this.images = [];
     this.failWith = null;
+    this.failReply = null;
     this.echoBodyInError = false;
   }
 
@@ -37,7 +41,11 @@ export class Mailbox {
   ): Promise<SendResult> {
     if (this.failWith) {
       const detail = this.echoBodyInError ? ` ${html}` : '';
-      return Promise.reject(new Error(this.failWith + detail));
+      return Promise.reject(
+        Object.assign(new Error(this.failWith + detail), {
+          responseCode: this.failReply ?? undefined,
+        }),
+      );
     }
     this.sent.push({ to, subject, html });
     this.images.push(inlineImages);
@@ -58,6 +66,7 @@ export const confirmationProviders = (mailbox: Mailbox): Provider[] => [
 export const updateProviders = (mailbox: Mailbox): Provider[] => [
   ParticipantUpdateService,
   ParticipantUpdatesRepository,
+  EmailDeliveriesRepository,
   ParticipantAccessService,
   ParticipantAccessRepository,
   // Off with this config, as in every test that doesn't check the limits.

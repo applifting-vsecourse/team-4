@@ -11,20 +11,23 @@ import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { eventToDoQueryOptions } from "@/features/registrations/api/eventRegistrationQueryOptions"
-import type { TermToDo } from "@/features/registrations/api/eventRegistrationSchemas"
+import type {
+  EventToDo as EventToDoData,
+  FailedEmailRegistration,
+  TermToDo,
+} from "@/features/registrations/api/eventRegistrationSchemas"
 
 type EventParams = { organizationId: string; eventId: string }
 
 type ToDoItem =
   | { kind: "requests"; count: number }
   | { kind: "pending" | "unplaced"; count: number; term: TermToDo }
+  | { kind: "email"; count: number; registration: FailedEmailRegistration }
 
 /** The tab counts actionable rows rather than people. */
 export function EventToDoTabLabel(params: EventParams) {
   const query = useQuery(eventToDoQueryOptions(params.organizationId, params.eventId))
-  const count = query.data
-    ? itemsOf(query.data.pendingRequestCount, query.data.terms).length
-    : undefined
+  const count = query.data ? countOf(query.data) : undefined
   return (
     <>
       K vyřízení
@@ -41,7 +44,10 @@ export function EventToDoTabLabel(params: EventParams) {
 // Tasks stay expanded inside their own tab; failed loads never mean all done.
 export function EventToDo(params: EventParams) {
   const query = useQuery(eventToDoQueryOptions(params.organizationId, params.eventId))
-  const items = query.data ? itemsOf(query.data.pendingRequestCount, query.data.terms) : []
+  const items = query.data ? itemsOf(query.data) : []
+  const hiddenEmails = query.data
+    ? query.data.failedEmails.total - query.data.failedEmails.registrations.length
+    : 0
   const loadError = query.isError ? (
     <LoadError
       title="Úkoly k vyřízení se nepodařilo načíst"
@@ -62,6 +68,7 @@ export function EventToDo(params: EventParams) {
         <ToDoList
           params={params}
           items={items}
+          hiddenEmails={hiddenEmails}
         />
       ) : query.isPending ? (
         <LoadingBlock label="Načítání úkolů k vyřízení">
@@ -72,7 +79,7 @@ export function EventToDo(params: EventParams) {
   )
 }
 
-const itemsOf = (pendingRequestCount: number, terms: TermToDo[]): ToDoItem[] => [
+const itemsOf = ({ pendingRequestCount, terms, failedEmails }: EventToDoData): ToDoItem[] => [
   ...(pendingRequestCount > 0 ? [{ kind: "requests" as const, count: pendingRequestCount }] : []),
   ...terms
     .filter((term) => term.pending > 0)
@@ -80,9 +87,33 @@ const itemsOf = (pendingRequestCount: number, terms: TermToDo[]): ToDoItem[] => 
   ...terms
     .filter((term) => term.unplaced > 0)
     .map((term) => ({ kind: "unplaced" as const, count: term.unplaced, term })),
+  ...failedEmails.registrations.map((registration) => ({
+    kind: "email" as const,
+    count: registration.failedCount,
+    registration,
+  })),
 ]
 
-function ToDoList({ params, items }: { params: EventParams; items: ToDoItem[] }) {
+/** The list shows the latest failed registrations only; the tab counts them all. */
+const countOf = (toDo: EventToDoData): number =>
+  itemsOf(toDo).length + (toDo.failedEmails.total - toDo.failedEmails.registrations.length)
+
+const keyOf = (item: ToDoItem): string =>
+  item.kind === "requests"
+    ? item.kind
+    : item.kind === "email"
+      ? `${item.kind}-${item.registration.registrationId}`
+      : `${item.kind}-${item.term.termId}`
+
+function ToDoList({
+  params,
+  items,
+  hiddenEmails,
+}: {
+  params: EventParams
+  items: ToDoItem[]
+  hiddenEmails: number
+}) {
   if (items.length === 0) {
     return (
       <p className="flex items-center gap-2 text-sm">
@@ -96,21 +127,29 @@ function ToDoList({ params, items }: { params: EventParams; items: ToDoItem[] })
     )
   }
   return (
-    <Card
-      padding="none"
-      className="overflow-hidden"
-    >
-      <ul className="divide-y divide-border">
-        {items.map((item) => (
-          <li key={item.kind === "requests" ? item.kind : `${item.kind}-${item.term.termId}`}>
-            <ToDoLink
-              params={params}
-              item={item}
-            />
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <div className="space-y-3">
+      <Card
+        padding="none"
+        className="overflow-hidden"
+      >
+        <ul className="divide-y divide-border">
+          {items.map((item) => (
+            <li key={keyOf(item)}>
+              <ToDoLink
+                params={params}
+                item={item}
+              />
+            </li>
+          ))}
+        </ul>
+      </Card>
+      {hiddenEmails > 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Zobrazeno je {items.filter((item) => item.kind === "email").length} nejnovějších
+          neodeslaných e-mailů, dalších přihlášek: {hiddenEmails}.
+        </p>
+      ) : null}
+    </div>
   )
 }
 
@@ -150,6 +189,20 @@ function ToDoLink({ params, item }: { params: EventParams; item: ToDoItem }) {
         className={TODO_LINK}
       >
         {content(`Čeká na vyhodnocení · ${item.term.label}`)}
+      </Link>
+    )
+  }
+  if (item.kind === "email") {
+    return (
+      <Link
+        to={ROUTES.registration}
+        params={{ ...params, registrationId: item.registration.registrationId }}
+        search={{ tab: "history" }}
+        className={TODO_LINK}
+      >
+        {content(
+          `Neodeslaný e-mail · ${item.registration.firstName} ${item.registration.lastName}`,
+        )}
       </Link>
     )
   }
