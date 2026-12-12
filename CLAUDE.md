@@ -107,8 +107,9 @@ Storybook (`pnpm storybook`) covers shared components, reused UI patterns and th
 
 ### Components and comments
 
-- A component or hook does one thing. Past roughly 100–150 lines, ask what it is responsible for, and split in this order: derived values and helpers into pure functions outside it (the feature's `lib/`), state with its own lifecycle into a hook (`src/hooks/` when more features use it), each visual part into its own component. The length is a signal, not a limit; ESLint warns at 150 (`max-lines-per-function`).
-- One exported component per file, named after it. A small private wrapper used only by that file may stay next to it; ESLint warns on more (`react/no-multi-comp`). Stories, tests and `src/components/ui` are exempt.
+- A component or hook does one thing. Past roughly 100–150 lines, ask what it is responsible for, and split in this order: derived values and helpers into pure functions outside it (the feature's `lib/`), state with its own lifecycle into a hook (`src/hooks/` when more features use it), each visual part into its own component. Those lines are a signal; ESLint stops a function at 200 (`max-lines-per-function`).
+- One component per file, named after it, private wrappers included; ESLint enforces it (`react/no-multi-comp`). A route file may also hold the components its route options name, such as the error component. Stories, tests, `src/components/ui` and `Illustrations.tsx` are exempt.
+- Violations that predate these rules are listed in `apps/frontend/eslint-suppressions.json`. Do not add to it; when you split a listed file, run `pnpm frontend lint:prune` and commit the shorter list (CI fails on a stale entry).
 - A comment says what the code cannot: a reason, a constraint, an accessibility need or an API contract. Do not repeat the name or the place in the app, and do not cite story or issue numbers (`#485`, `S2-03`, `F14-2`): the PR links the issue and `git blame` finds the PR.
 
 ### UI controls come from the kit

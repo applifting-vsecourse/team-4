@@ -1,9 +1,9 @@
-import { type ReactNode } from "react"
+import type { ReactNode } from "react"
 
 import {
-  DefinitionListLayoutContext as LayoutContext,
-  type DefinitionListLayout as Layout,
-} from "@/components/definitionListLayout"
+  DefinitionListLayoutContext,
+  type DefinitionListLayout,
+} from "@/hooks/useDefinitionListLayout"
 import { cn } from "@/lib/utils"
 
 type DefinitionListProps = {
@@ -12,7 +12,7 @@ type DefinitionListProps = {
    * `grid`: stacked pairs side by side in as many columns as the list's width allows, for
    * several short values of one record.
    */
-  layout?: Layout
+  layout?: DefinitionListLayout
   children: ReactNode
   /** Layout only, e.g. a separator above the list. */
   className?: string
@@ -22,7 +22,7 @@ type DefinitionListProps = {
 export function DefinitionList({ layout = "inline", children, className }: DefinitionListProps) {
   if (layout === "grid") {
     return (
-      <LayoutContext value={layout}>
+      <DefinitionListLayoutContext value={layout}>
         <div className="@container">
           <dl
             className={cn(
@@ -33,15 +33,15 @@ export function DefinitionList({ layout = "inline", children, className }: Defin
             {children}
           </dl>
         </div>
-      </LayoutContext>
+      </DefinitionListLayoutContext>
     )
   }
 
   return (
-    <LayoutContext value={layout}>
+    <DefinitionListLayoutContext value={layout}>
       <dl className={cn("text-sm", layout === "inline" ? "space-y-2" : "space-y-3", className)}>
         {children}
       </dl>
-    </LayoutContext>
+    </DefinitionListLayoutContext>
   )
 }

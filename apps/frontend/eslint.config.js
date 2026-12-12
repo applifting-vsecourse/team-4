@@ -1,6 +1,5 @@
 import fs from "node:fs"
 import path from "node:path"
-
 import { fixupConfigRules } from "@eslint/compat"
 import js from "@eslint/js"
 import shadcn from "@shadcn/lint"
@@ -30,14 +29,8 @@ const featureZones = (() => {
 
 const typescriptRules = {
   "@typescript-eslint/consistent-type-definitions": ["error", "type"],
-  "@typescript-eslint/no-misused-promises": [
-    2,
-    { checksVoidReturn: { attributes: false } },
-  ],
-  "@typescript-eslint/consistent-type-imports": [
-    "warn",
-    { fixStyle: "inline-type-imports" },
-  ],
+  "@typescript-eslint/no-misused-promises": [2, { checksVoidReturn: { attributes: false } }],
+  "@typescript-eslint/consistent-type-imports": ["warn", { fixStyle: "inline-type-imports" }],
   "@typescript-eslint/no-unused-vars": [
     "error",
     {
@@ -112,12 +105,7 @@ const importRules = {
           except: ["./routes.ts"],
         },
         {
-          target: [
-            "./src/components",
-            "./src/config",
-            "./src/hooks",
-            "./src/lib",
-          ],
+          target: ["./src/components", "./src/config", "./src/hooks", "./src/lib"],
           from: ["./src/features", "./src/app"],
           except: ["./routes.ts"],
         },
@@ -259,6 +247,7 @@ export default [
     // A route file holds the components its route options name: the page and
     // its error or pending state.
     files: ["src/routes/**/*.tsx"],
+    ignores: ["src/routes/**/-*.tsx"],
     rules: { "react/no-multi-comp": "off" },
   },
   {
@@ -310,10 +299,7 @@ export default [
     // This icon transition is part of the registration search affordance.
     files: ["src/features/registrations/components/RegistrationFilters.tsx"],
     rules: {
-      "shadcn/no-arbitrary-values": [
-        "error",
-        { allow: ["transition-[color,transform]"] },
-      ],
+      "shadcn/no-arbitrary-values": ["error", { allow: ["transition-[color,transform]"] }],
     },
   },
   {

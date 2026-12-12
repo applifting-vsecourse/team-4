@@ -15,7 +15,7 @@ import {
 import { ChangeReviewDialog } from "@/features/registrations/components/ChangeReviewDialog"
 import { StoredWishes } from "@/features/registrations/components/StoredWishes"
 import { WishesForm } from "@/features/registrations/components/WishesForm"
-import { NO_ROOMMATE_CANDIDATES as NO_CANDIDATES } from "@/features/registrations/lib/roommateWishes"
+import { NO_ROOMMATE_CANDIDATES } from "@/features/registrations/lib/roommateWishes"
 
 type RoommateWishesCardProps = {
   registrationId: string
@@ -138,7 +138,7 @@ export function RoommateWishesCard({
             selectedIds={chosenIds ?? undefined}
             emptyMessage={
               data.candidates.length === 0 && data.wishes.length === 0
-                ? NO_CANDIDATES
+                ? NO_ROOMMATE_CANDIDATES
                 : isReadOnly
                   ? "Zatím nemáte nikoho vybraného."
                   : undefined

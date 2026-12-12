@@ -1,7 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useRef } from "react"
 import { IconChevronRight } from "@tabler/icons-react"
 
-import { Button } from "@/components/ui/button"
 import {
   Table,
   TableBody,
@@ -10,19 +9,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import { formatCalendarDate, formatCalendarRange, formatCalendarWeekday } from "@/lib/date"
 
 import "@/features/meals/components/meal-counts-table.css"
 
 import type { MealCategory, MealOverview } from "@/features/meals/api/mealSchemas"
-import {
-  categoryAbbreviation,
-  categoryCount,
-  categoryKey,
-  categoryLabel,
-  mealColumns,
-} from "@/features/meals/lib/mealCategories"
+import { MealColumnHead } from "@/features/meals/components/MealColumnHead"
+import { useHiddenColumnsCue } from "@/features/meals/hooks/useHiddenColumnsCue"
+import { useMealStickyHeader } from "@/features/meals/hooks/useMealStickyHeader"
+import { categoryCount, categoryKey, mealColumns } from "@/features/meals/lib/mealCategories"
 
 type MealCountsTableProps = {
   overview: MealOverview
@@ -43,127 +39,14 @@ export function MealCountsTable({
   const isCompact = columns.length <= 5
   const columnKey = columns.map(categoryKey).join("|")
   const viewportRef = useRef<HTMLDivElement>(null)
-  const stickyHeaderRef = useRef<HTMLDivElement>(null)
-  const [hasHiddenColumns, setHasHiddenColumns] = useState(false)
-  const [isStickyHeaderVisible, setIsStickyHeaderVisible] = useState(false)
-
-  useEffect(() => {
-    const viewport = viewportRef.current?.querySelector<HTMLElement>(
-      '[data-slot="table-container"]',
-    )
-    if (!viewport) return
-
-    const updateCue = () => {
-      setHasHiddenColumns(viewport.scrollLeft + viewport.clientWidth < viewport.scrollWidth - 1)
-    }
-    updateCue()
-    viewport.addEventListener("scroll", updateCue, { passive: true })
-    const observer = new ResizeObserver(updateCue)
-    observer.observe(viewport)
-    const table = viewport.querySelector("table")
-    if (table) observer.observe(table)
-    return () => {
-      viewport.removeEventListener("scroll", updateCue)
-      observer.disconnect()
-    }
-  }, [columns.length, overview.days.length])
-
-  useLayoutEffect(() => {
-    const root = viewportRef.current
-    const table = root?.querySelector<HTMLTableElement>('[data-slot="table"]')
-    const container = table?.parentElement
-    const header = table?.tHead
-    const stickyHeader = stickyHeaderRef.current
-    if (!table || !container || !header || !stickyHeader) return
-
-    const organizerBar = document.querySelector<HTMLElement>('[data-slot="organizer-bar"]')
-    const content = document.createElement("div")
-    content.className = "meal-counts-sticky-header-content"
-    const stickyTable = table.cloneNode(false) as HTMLTableElement
-    const stickyHead = header.cloneNode(true) as HTMLTableSectionElement
-    stickyTable.replaceChildren(stickyHead)
-    stickyTable.setAttribute("aria-hidden", "true")
-    stickyTable.inert = true
-    stickyTable.querySelectorAll<HTMLElement>("[tabindex]").forEach((element) => {
-      element.tabIndex = -1
-    })
-    content.append(stickyTable)
-    stickyHeader.replaceChildren(content)
-
-    let frame: number | undefined
-    let isVisibleState = false
-    const measure = () => {
-      const barBottom = organizerBar?.getBoundingClientRect().bottom ?? 0
-      const containerRect = container.getBoundingClientRect()
-      const headerRect = header.getBoundingClientRect()
-      const isVisible =
-        containerRect.top < barBottom && containerRect.bottom > barBottom + headerRect.height
-
-      if (isVisible !== isVisibleState) {
-        isVisibleState = isVisible
-        setIsStickyHeaderVisible(isVisible)
-      }
-
-      stickyHeader.style.setProperty("--meal-sticky-top", `${barBottom}px`)
-      stickyHeader.style.setProperty(
-        "--meal-sticky-left",
-        `${containerRect.left + container.clientLeft}px`,
-      )
-      stickyHeader.style.setProperty("--meal-sticky-width", `${container.clientWidth}px`)
-      stickyHeader.style.setProperty("--meal-sticky-height", `${headerRect.height}px`)
-      stickyHeader.style.setProperty("--meal-sticky-table-width", `${table.scrollWidth}px`)
-      stickyHeader.style.setProperty("--meal-sticky-scroll-left", `${container.scrollLeft}px`)
-      stickyTable.style.width = `${table.scrollWidth}px`
-
-      const sourceRows = Array.from(header.rows)
-      const sourceRowIndex = sourceRows.findIndex((row) => row.getClientRects().length > 0)
-      const sourceRow = sourceRows[sourceRowIndex]
-      const stickyRow = stickyHead.rows[sourceRowIndex]
-      if (!sourceRow || !stickyRow) return
-      Array.from(sourceRow.cells).forEach((cell, index) => {
-        const stickyCell = stickyRow.cells.item(index)
-        if (stickyCell) stickyCell.style.width = `${cell.getBoundingClientRect().width}px`
-      })
-      const maxScroll = Math.max(0, table.scrollWidth - container.clientWidth)
-      const leadingCell = stickyHead.querySelector<HTMLElement>('[data-meal-edge="leading"]')
-      const trailingCell = stickyHead.querySelector<HTMLElement>('[data-meal-edge="trailing"]')
-      if (leadingCell) leadingCell.style.transform = `translateX(${container.scrollLeft}px)`
-      if (trailingCell) {
-        trailingCell.style.transform = `translateX(${container.scrollLeft - maxScroll}px)`
-      }
-    }
-
-    const update = () => {
-      if (typeof window.requestAnimationFrame !== "function") {
-        measure()
-        return
-      }
-      if (frame !== undefined) return
-      frame = window.requestAnimationFrame(() => {
-        frame = undefined
-        measure()
-      })
-    }
-
-    update()
-    window.addEventListener("scroll", update, { passive: true })
-    window.addEventListener("resize", update)
-    container.addEventListener("scroll", update, { passive: true })
-    const resizeObserver =
-      typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(update)
-    resizeObserver?.observe(container)
-    resizeObserver?.observe(table)
-    if (organizerBar) resizeObserver?.observe(organizerBar)
-
-    return () => {
-      window.removeEventListener("scroll", update)
-      window.removeEventListener("resize", update)
-      container.removeEventListener("scroll", update)
-      resizeObserver?.disconnect()
-      if (frame !== undefined) window.cancelAnimationFrame(frame)
-      stickyHeader.replaceChildren()
-    }
-  }, [columnKey, overview.days.length])
+  const hasHiddenColumns = useHiddenColumnsCue(
+    viewportRef,
+    `${columns.length}:${overview.days.length}`,
+  )
+  const { stickyHeaderRef, isStickyHeaderVisible } = useMealStickyHeader(
+    viewportRef,
+    `${columnKey}:${overview.days.length}`,
+  )
 
   return (
     <div
@@ -205,39 +88,13 @@ export function MealCountsTable({
               >
                 Den
               </TableHead>
-              {columns.map((column) => {
-                const label = categoryLabel(column)
-                const abbreviation = categoryAbbreviation(column)
-                return (
-                  <TableHead
-                    key={categoryKey(column)}
-                    scope="col"
-                    className="min-w-24 text-right whitespace-normal"
-                  >
-                    {shouldAbbreviate ? (
-                      <>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="inline"
-                              className="print:hidden"
-                              aria-label={`${abbreviation}: ${label}`}
-                            >
-                              <abbr className="no-underline">{abbreviation}</abbr>
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>{label}</TooltipContent>
-                        </Tooltip>
-                        <span className="hidden print:inline">{abbreviation}</span>
-                      </>
-                    ) : (
-                      label
-                    )}
-                  </TableHead>
-                )
-              })}
+              {columns.map((column) => (
+                <MealColumnHead
+                  key={categoryKey(column)}
+                  column={column}
+                  shouldAbbreviate={shouldAbbreviate}
+                />
+              ))}
               <TableHead
                 scope="col"
                 data-meal-edge="trailing"

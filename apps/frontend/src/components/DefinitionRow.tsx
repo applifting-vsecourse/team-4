@@ -1,6 +1,6 @@
-import { useContext, type ReactNode } from "react"
+import type { ReactNode } from "react"
 
-import { DefinitionListLayoutContext as LayoutContext } from "@/components/definitionListLayout"
+import { useDefinitionListLayout } from "@/hooks/useDefinitionListLayout"
 import { cn } from "@/lib/utils"
 
 type DefinitionRowProps = {
@@ -13,7 +13,7 @@ type DefinitionRowProps = {
 }
 
 export function DefinitionRow({ label, children, isEmphasised = false, id }: DefinitionRowProps) {
-  const layout = useContext(LayoutContext)
+  const layout = useDefinitionListLayout()
 
   if (layout !== "inline") {
     return (

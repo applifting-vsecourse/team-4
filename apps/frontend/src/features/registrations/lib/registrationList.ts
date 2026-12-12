@@ -7,7 +7,7 @@ import {
 } from "@/features/registrations/api/eventRegistrationSchemas"
 import { type ListTerm } from "@/features/registrations/components/TermBandContent"
 
-export type RegistrationListRow = { registration: RegistrationSummary; status: TermParticipation }
+type RegistrationListRow = { registration: RegistrationSummary; status: TermParticipation }
 export type RegistrationGroup = { term: ListTerm; rows: RegistrationListRow[] }
 export type RegistrationView = {
   shown: RegistrationSummary[]

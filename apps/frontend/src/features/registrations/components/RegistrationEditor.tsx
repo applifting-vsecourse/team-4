@@ -1,12 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react"
-import { IconRefresh } from "@tabler/icons-react"
-import { useQuery } from "@tanstack/react-query"
+import { useMemo, useState, type ReactNode } from "react"
 import { toast } from "sonner"
-
-import { Notice } from "@/components/Notice"
-import { Button } from "@/components/ui/button"
-import { formatCalendarRange } from "@/lib/date"
-import { formatCzk } from "@/lib/money"
 
 import { type AvailableTerm } from "@/features/registrations/api/participantRegistrationSchemas"
 import { type FormQuestion } from "@/features/registrations/api/questionSchemas"
@@ -15,10 +8,6 @@ import {
   type RegistrationChange,
 } from "@/features/registrations/api/registrationChangeSchemas"
 import { type RegistrationNeeds } from "@/features/registrations/api/registrationSchemas"
-import {
-  organizerRoommateWishesQueryOptions,
-  roommateWishesQueryOptions,
-} from "@/features/registrations/api/roommateWishQueryOptions"
 import { ChangeReviewDialog } from "@/features/registrations/components/ChangeReviewDialog"
 import {
   missingAnswers,
@@ -28,9 +17,12 @@ import {
   RegistrationChangeForm,
   type ContactErrors,
   type ContactValues,
-  type FormTerm,
 } from "@/features/registrations/components/RegistrationChangeForm"
+import { RegistrationEditorNotices } from "@/features/registrations/components/RegistrationEditorNotices"
+import { useLeaveWarning } from "@/features/registrations/hooks/useLeaveWarning"
 import { type ChangeTarget } from "@/features/registrations/hooks/useRegistrationChange"
+import { useRoommateDraft } from "@/features/registrations/hooks/useRoommateDraft"
+import { toFormTerms } from "@/features/registrations/lib/changeForm"
 import {
   buildProposal,
   changesTerms,
@@ -134,21 +126,11 @@ export function RegistrationEditor({
   const [isSaved, setIsSaved] = useState(false)
   const isChangedMeanwhile = !isSaved && live.version !== registration.version
   const { contact, needs, terms, availableTerms, questions } = registration
-  const canEditRoommates = registration.terms.some((term) => term.status === "confirmed")
-  const ownRoommateQuery = useQuery({
-    ...roommateWishesQueryOptions(registration.id),
-    enabled: target.kind === "own" && canEditRoommates,
-  })
-  const organizerRoommateQuery = useQuery({
-    ...organizerRoommateWishesQueryOptions(
-      target.kind === "managed" ? target.organizationId : "",
-      target.kind === "managed" ? target.eventId : "",
-      registration.id,
-    ),
-    enabled: target.kind === "managed" && canEditRoommates,
-  })
-  const roommateQuery = target.kind === "own" ? ownRoommateQuery : organizerRoommateQuery
-  const [roommateIds, setRoommateIds] = useState<string[]>()
+  const roommates = useRoommateDraft(
+    target,
+    registration.id,
+    registration.terms.some((term) => term.status === "confirmed"),
+  )
   const currentAnswers = useMemo<AnswerValues>(
     () =>
       Object.fromEntries(
@@ -179,51 +161,18 @@ export function RegistrationEditor({
   const [genderError, setGenderError] = useState<string>()
   const [message, setMessage] = useState<string>()
   const [proposal, setProposal] = useState<ChangeProposal | null>(null)
-  const savedRoommateIds = roommateQuery.data?.wishes.map((person) => person.registrationId) ?? []
-  const selectedRoommateIds = roommateIds ?? savedRoommateIds
-  const hasRoommateChanges =
-    roommateQuery.data !== undefined &&
-    (savedRoommateIds.length !== selectedRoommateIds.length ||
-      savedRoommateIds.some((id) => !selectedRoommateIds.includes(id)))
-  const hasUnsavedChanges =
-    buildProposal({ ...contact, needs, heldTermIds, answers: currentAnswers }, state) !== null ||
-    hasRoommateChanges
-  useEffect(() => {
-    onDirtyChange?.(hasUnsavedChanges)
-    if (!hasUnsavedChanges) return
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault()
-      event.returnValue = ""
-    }
-    window.addEventListener("beforeunload", warn)
-    return () => window.removeEventListener("beforeunload", warn)
-  }, [hasUnsavedChanges, onDirtyChange])
-
-  // Every term of the event in one list by start; the held ones carry their participation.
-  const formTerms = useMemo<FormTerm[]>(() => {
-    const held = new Map(active.map((term) => [term.termId, term]))
-    const all = [
-      ...availableTerms,
-      ...active.filter((own) => !availableTerms.some((other) => other.termId === own.termId)),
-    ].sort((a, b) => a.startDate.localeCompare(b.startDate) || a.termId.localeCompare(b.termId))
-    return all.map((term) => ({
-      id: term.termId,
-      label: term.label,
-      startDate: term.startDate,
-      endDate: term.endDate,
-      details: `${formatCalendarRange(term.startDate, term.endDate)} · ${formatCzk(held.get(term.termId)?.priceMinor ?? term.priceMinor)}`,
-      status: held.get(term.termId)?.status ?? null,
-    }))
-  }, [active, availableTerms])
-
-  // Answered before the rule, or never: asked for before other changes.
-  const isGenderMissing = registration.isGenderRequired && contact.gender === null
+  const opened = { ...contact, needs, heldTermIds, answers: currentAnswers }
+  useLeaveWarning(
+    buildProposal(opened, state) !== null || roommates.hasRoommateChanges,
+    onDirtyChange,
+  )
+  const formTerms = useMemo(() => toFormTerms(active, availableTerms), [active, availableTerms])
 
   /** False when something must be fixed first; the form then focuses it. */
   const review = (): boolean => {
     const contactErrors = validateContact(state)
     const invalidNeeds = validateNeeds(state.needs)
-    const next = buildProposal({ ...contact, needs, heldTermIds, answers: currentAnswers }, state)
+    const next = buildProposal(opened, state)
     // A term added or replaced is evaluated by the answers: every required one
     // first, also one added after the registration. A correction of the data or
     // a cancellation is saved without an unrelated missing answer.
@@ -259,7 +208,7 @@ export function RegistrationEditor({
       setMessage(BLOCKED[target.kind])
       return true
     }
-    if (!next && !hasRoommateChanges) {
+    if (!next && !roommates.hasRoommateChanges) {
       setMessage(NOTHING_CHANGED[target.kind])
       return true
     }
@@ -275,41 +224,13 @@ export function RegistrationEditor({
   return (
     <>
       {blocker}
-      {isChangedMeanwhile ? (
-        <Notice
-          tone="warning"
-          title="Přihláška se mezitím změnila"
-        >
-          <p>
-            Změny z tohoto formuláře by ji přepsaly, a proto je nejde uložit. Po načtení se formulář
-            otevře znovu s aktuálními údaji.
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onReload}
-          >
-            <IconRefresh aria-hidden />
-            Načíst přihlášku znovu
-          </Button>
-        </Notice>
-      ) : null}
-      {registration.missingAnswers.length > 0 || isGenderMissing ? (
-        <Notice
-          tone="warning"
-          title="Přihláška potřebuje doplnit odpověď"
-        >
-          {isGenderMissing
-            ? "Pokoje se dělí podle pohlaví, vyberte ho v části Osobní údaje. "
-            : null}
-          {registration.missingAnswers.length > 0
-            ? "Odpovězte na povinnou otázku v části Otázky pořadatele. "
-            : null}
-          Bez odpovědi nelze přidat ani nahradit termín. Údaje lze opravit a termíny odhlásit i bez
-          ní.
-        </Notice>
-      ) : null}
+      <RegistrationEditorNotices
+        isChangedMeanwhile={isChangedMeanwhile}
+        onReload={onReload}
+        hasMissingAnswers={registration.missingAnswers.length > 0}
+        // Answered before the rule, or never: asked for before other changes.
+        isGenderMissing={registration.isGenderRequired && contact.gender === null}
+      />
       <RegistrationChangeForm
         contact={contact}
         questions={questions}
@@ -327,8 +248,8 @@ export function RegistrationEditor({
         onNeedsChange={(next) => setState((current) => ({ ...current, needs: next }))}
         onGenderChange={(answer) => setState((current) => ({ ...current, ...answer }))}
         accommodationContent={accommodationContent?.({
-          selectedIds: selectedRoommateIds,
-          onSelectedIdsChange: setRoommateIds,
+          selectedIds: roommates.selectedRoommateIds,
+          onSelectedIdsChange: roommates.setRoommateIds,
         })}
         onSelectedTermsChange={(selectedTermIds) =>
           setState((current) => ({ ...current, selectedTermIds }))
@@ -343,22 +264,16 @@ export function RegistrationEditor({
           proposal={proposal}
           openedVersion={registration.version}
           heldTerms={active}
-          roommateRegistrationIds={hasRoommateChanges ? selectedRoommateIds : undefined}
+          roommateRegistrationIds={
+            roommates.hasRoommateChanges ? roommates.selectedRoommateIds : undefined
+          }
           expectedRoommateRegistrationIds={
-            target.kind === "managed" && hasRoommateChanges ? savedRoommateIds : undefined
+            target.kind === "managed" && roommates.hasRoommateChanges
+              ? roommates.savedRoommateIds
+              : undefined
           }
-          originalRoommates={roommateQuery.data?.wishes ?? []}
-          proposedRoommates={
-            roommateQuery.data
-              ? [...roommateQuery.data.wishes, ...roommateQuery.data.candidates]
-                  .filter(
-                    (person, index, list) =>
-                      list.findIndex((other) => other.registrationId === person.registrationId) ===
-                      index,
-                  )
-                  .filter((person) => selectedRoommateIds.includes(person.registrationId))
-              : []
-          }
+          originalRoommates={roommates.originalRoommates}
+          proposedRoommates={roommates.proposedRoommates}
           onClose={() => setProposal(null)}
           onDone={(result) => {
             setIsSaved(true)

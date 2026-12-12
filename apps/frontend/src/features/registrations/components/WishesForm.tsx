@@ -18,7 +18,7 @@ import {
   type RoommateWishes,
 } from "@/features/registrations/api/roommateWishSchemas"
 import { NotConfirmedMark } from "@/features/registrations/components/NotConfirmedMark"
-import { NO_ROOMMATE_CANDIDATES as NO_CANDIDATES } from "@/features/registrations/lib/roommateWishes"
+import { NO_ROOMMATE_CANDIDATES } from "@/features/registrations/lib/roommateWishes"
 
 /** As many as the backend stores (`MAX_ROOMMATE_WISHES`). */
 const MAX_WISHES = 20
@@ -141,7 +141,9 @@ export function WishesForm({ data, selected, onChange, onDone }: WishesFormProps
             </p>
           ) : null}
           {data.candidates.length === 0 ? (
-            <p className="py-4 text-center text-sm text-muted-foreground">{NO_CANDIDATES}</p>
+            <p className="py-4 text-center text-sm text-muted-foreground">
+              {NO_ROOMMATE_CANDIDATES}
+            </p>
           ) : (
             <div className="-mx-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-md bg-popover text-popover-foreground">
               <div className="flex h-10 shrink-0 items-center gap-2 rounded-md px-3 focus-within:ring-2 focus-within:ring-ring focus-within:ring-inset">

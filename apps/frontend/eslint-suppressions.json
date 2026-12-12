@@ -72,16 +72,6 @@
       "count": 1
     }
   },
-  "src/features/design-system/components/ControlsSection.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/features/design-system/components/DataDisplaySection.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/features/events/components/EventPublicPresentation.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -100,11 +90,6 @@
       "count": 2
     }
   },
-  "src/features/meals/components/MealCountsTable.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/features/public-events/components/EventCatalogList.tsx": {
     "react/no-multi-comp": {
       "count": 1
@@ -115,24 +100,9 @@
       "count": 1
     }
   },
-  "src/features/registrations/components/ChangeReviewDialog.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/features/registrations/components/EventToDo.tsx": {
     "react/no-multi-comp": {
       "count": 3
-    }
-  },
-  "src/features/registrations/components/ParticipantPaymentSummary.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/features/registrations/components/RegistrationBalancesTable.tsx": {
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/features/registrations/components/RegistrationChangeDecision.tsx": {
@@ -140,24 +110,9 @@
       "count": 1
     }
   },
-  "src/features/registrations/components/RegistrationChangeForm.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/features/registrations/components/RegistrationDetail.tsx": {
     "react/no-multi-comp": {
       "count": 2
-    }
-  },
-  "src/features/registrations/components/RegistrationEditor.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/routes/_ProtectedPages/organizations/$organizationId/events/$eventId/payments.tsx": {
-    "max-lines-per-function": {
-      "count": 1
     }
   }
 }

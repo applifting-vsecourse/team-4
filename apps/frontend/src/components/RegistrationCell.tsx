@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
 import { TableCell } from "@/components/ui/table"
-import { toRegistrationLink as toLink, type RegistrationLink } from "@/lib/registrationLink"
+import { toRegistrationLink, type RegistrationLink } from "@/lib/registrationLink"
 import { cn } from "@/lib/utils"
 
 type RegistrationCellProps = {
@@ -15,6 +15,10 @@ type RegistrationCellProps = {
   children: ReactNode
 }
 
+// A cell of a row that opens the registration's detail. Safari does not
+// position content against a <tr>, so each cell carries its own overlay link;
+// it stays out of the tab order and hidden from assistive technology, which
+// reach the detail through `RegistrationNameCell`.
 export function RegistrationCell({
   link,
   isNumeric = false,
@@ -28,7 +32,7 @@ export function RegistrationCell({
       {children}
       <Link
         to={ROUTES.registration}
-        {...toLink(link)}
+        {...toRegistrationLink(link)}
         aria-hidden="true"
         tabIndex={-1}
         className="absolute inset-0"

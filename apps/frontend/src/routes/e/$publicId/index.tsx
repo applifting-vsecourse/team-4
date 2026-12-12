@@ -3,12 +3,12 @@ import { useQueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-qu
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
-import { BackLink } from "@/components/BackLink"
 import { LoadError } from "@/components/LoadError"
 import { PublicShell } from "@/components/PublicShell"
 import { RecordUnavailable } from "@/components/RecordUnavailable"
 import { Seo } from "@/components/Seo"
 import { Button } from "@/components/ui/button"
+import { BackToCatalog } from "@/routes/e/$publicId/-BackToCatalog"
 
 import { ParticipantAwareHeader } from "@/features/participant-access/components/ParticipantAwareHeader"
 import { catalogEventQueryOptions } from "@/features/public-events/api/publicEventQueryOptions"
@@ -22,15 +22,6 @@ export const Route = createFileRoute("/e/$publicId/")({
   component: CatalogEventPage,
   errorComponent: CatalogEventErrorPage,
 })
-
-const BackToCatalog = () => (
-  <BackLink
-    to={ROUTES.catalog}
-    className="mb-4"
-  >
-    Zpět do katalogu akcí
-  </BackLink>
-)
 
 const catalogLink = (
   <Button
