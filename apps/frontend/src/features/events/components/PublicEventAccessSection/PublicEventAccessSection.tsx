@@ -2,8 +2,8 @@ import { Card, CardContent } from "@/components/ui/card"
 import { CollapsibleSection } from "@/components/ui/collapsible-section"
 
 import { type EventDetail } from "@/features/events/api/eventSchemas"
-import { EventPublication } from "@/features/events/components/EventPublication"
-import { RegistrationSection } from "@/features/events/components/RegistrationSection"
+import { EventPublication } from "@/features/events/components/PublicEventAccessSection/EventPublication"
+import { RegistrationSection } from "@/features/events/components/PublicEventAccessSection/RegistrationSection"
 
 type PublicEventAccessSectionProps = {
   organizationId: string

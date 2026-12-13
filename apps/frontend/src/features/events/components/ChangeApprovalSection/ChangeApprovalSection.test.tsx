@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { eventKeys } from "@/features/events/api/eventQueryOptions"
 import { type EventDetail } from "@/features/events/api/eventSchemas"
-import { ChangeApprovalSection } from "@/features/events/components/ChangeApprovalSection"
+import { ChangeApprovalSection } from "@/features/events/components/ChangeApprovalSection/ChangeApprovalSection"
 
 const put = vi.fn()
 

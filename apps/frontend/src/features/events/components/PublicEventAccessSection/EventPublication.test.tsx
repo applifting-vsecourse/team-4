@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { eventKeys } from "@/features/events/api/eventQueryOptions"
 import { type EventDetail } from "@/features/events/api/eventSchemas"
-import { EventPublication } from "@/features/events/components/EventPublication"
+import { EventPublication } from "@/features/events/components/PublicEventAccessSection/EventPublication"
 
 const put = vi.fn()
 

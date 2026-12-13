@@ -11,10 +11,10 @@ import { Input } from "@/components/ui/input"
 import { readApiError } from "@/lib/apiError"
 
 import { type EventDetail } from "@/features/events/api/eventSchemas"
-import { OpeningConditions } from "@/features/events/components/OpeningReadiness"
+import { useOpenRegistration } from "@/features/events/components/PublicEventAccessSection/hooks/useOpenRegistration"
+import { publicRegistrationUrl } from "@/features/events/components/PublicEventAccessSection/lib/publicLink"
+import { OpeningConditions } from "@/features/events/components/PublicEventAccessSection/OpeningConditions"
 import { useRefreshEvent } from "@/features/events/hooks/useEventMutations"
-import { useOpenRegistration } from "@/features/events/hooks/useOpenRegistration"
-import { publicRegistrationUrl } from "@/features/events/lib/publicLink"
 
 type RegistrationSectionProps = {
   organizationId: string

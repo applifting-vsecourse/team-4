@@ -4,8 +4,8 @@ import { toast } from "sonner"
 import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog"
 
 import { type EventTerm } from "@/features/events/api/eventSchemas"
+import { describeTermError } from "@/features/events/components/TermsSection/lib/termErrors"
 import { useDeleteTerm, useRefreshEvent } from "@/features/events/hooks/useEventMutations"
-import { describeTermError } from "@/features/events/lib/termErrors"
 
 type DeleteTermDialogProps = {
   organizationId: string

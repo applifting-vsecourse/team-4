@@ -7,7 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 
 import { eventKeys } from "@/features/events/api/eventQueryOptions"
 import { type EventDetail } from "@/features/events/api/eventSchemas"
-import { PresentationSection } from "@/features/events/components/PresentationSection"
+import { PresentationSection } from "@/features/events/components/PresentationSection/PresentationSection"
 
 const { put, post, get, remove, FakeHTTPError } = vi.hoisted(() => {
   class FakeHTTPError extends Error {

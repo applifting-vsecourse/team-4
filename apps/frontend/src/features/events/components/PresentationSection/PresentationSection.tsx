@@ -4,20 +4,20 @@ import { toast } from "sonner"
 import { readApiError } from "@/lib/apiError"
 
 import { type EventDetail, type PresentationInput } from "@/features/events/api/eventSchemas"
-import {
-  EventPublicPresentation,
-  MAX_PHOTO_BYTES,
-  PHOTO_TYPES,
-  toPresentationValues,
-  type PresentationField,
-} from "@/features/events/components/EventPublicPresentation"
-import { useRefreshEvent } from "@/features/events/hooks/useEventMutations"
+import { EventPublicPresentation } from "@/features/events/components/PresentationSection/EventPublicPresentation"
 import {
   useAddPhoto,
   useOrganizerPhotoUrls,
   useRemovePhoto,
   useUpdatePresentation,
-} from "@/features/events/hooks/useEventPresentation"
+} from "@/features/events/components/PresentationSection/hooks/useEventPresentation"
+import {
+  MAX_PHOTO_BYTES,
+  PHOTO_TYPES,
+  toPresentationValues,
+  type PresentationField,
+} from "@/features/events/components/PresentationSection/lib/presentationForm"
+import { useRefreshEvent } from "@/features/events/hooks/useEventMutations"
 
 const FIELDS: PresentationField[] = [
   "description",
