@@ -12,9 +12,12 @@ import {
 import { minorToInput } from "@/lib/money"
 
 import { type EventTerm, type TermInput } from "@/features/events/api/eventSchemas"
-import { TermForm, type TermFormValues } from "@/features/events/components/TermForm"
+import {
+  describeTermError,
+  type TermSaveError,
+} from "@/features/events/components/TermsSection/lib/termErrors"
+import { TermForm, type TermFormValues } from "@/features/events/components/TermsSection/TermForm"
 import { useRefreshEvent, useSaveTerm } from "@/features/events/hooks/useEventMutations"
-import { describeTermError, type TermSaveError } from "@/features/events/lib/termErrors"
 
 const NEW_TERM: TermFormValues = { label: "", startDate: "", endDate: "", price: "" }
 

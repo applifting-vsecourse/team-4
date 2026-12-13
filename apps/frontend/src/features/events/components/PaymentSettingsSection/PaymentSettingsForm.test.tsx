@@ -8,7 +8,7 @@ import {
   toFormValues,
   type PaymentFieldError,
   type PaymentSettingsFormValues,
-} from "@/features/events/components/PaymentSettingsForm"
+} from "@/features/events/components/PaymentSettingsSection/PaymentSettingsForm"
 
 const SAVED: PaymentSettingsFormValues = {
   bankAccountPrefix: "19",

@@ -8,13 +8,13 @@ import { readApiError } from "@/lib/apiError"
 
 import { type EventDetail } from "@/features/events/api/eventSchemas"
 import { type PaymentSettings } from "@/features/events/api/paymentSettingsSchemas"
+import { useUpdatePaymentSettings } from "@/features/events/components/PaymentSettingsSection/hooks/useUpdatePaymentSettings"
 import {
   PaymentSettingsForm,
   toFormValues,
   type PaymentFieldError,
-} from "@/features/events/components/PaymentSettingsForm"
+} from "@/features/events/components/PaymentSettingsSection/PaymentSettingsForm"
 import { useRefreshEvent } from "@/features/events/hooks/useEventMutations"
-import { useUpdatePaymentSettings } from "@/features/events/hooks/useUpdatePaymentSettings"
 
 const FIELDS: PaymentFieldError["field"][] = [
   "bankAccountPrefix",
