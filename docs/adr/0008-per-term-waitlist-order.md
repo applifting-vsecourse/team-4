@@ -1,9 +1,8 @@
 # ADR-0008: Order each term's waitlist by when that term was added
 
-- **Status:** Proposed
 - **Proposed:** 2026-11-28
 - **Deciders:** tech lead (`rmnskb`); PM (`darebakdavca`) for the ordering rule
-- **Related:** #14, ADR-0002
+- **Related:** #14, #524, #564, ADR-0002
 
 ## Context
 
