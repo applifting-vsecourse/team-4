@@ -14,9 +14,11 @@ import { Route as ProtectedPagesRouteImport } from './routes/_ProtectedPages'
 import { Route as DesignSystemRouteImport } from './routes/design-system'
 import { Route as ForOrganizersRouteImport } from './routes/for-organizers'
 import { Route as ForParticipantsRouteImport } from './routes/for-participants'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MyNotificationsRouteImport } from './routes/my-notifications'
 import { Route as MyProfileRouteImport } from './routes/my-profile'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as EventsIndexRouteImport } from './routes/events/index'
 import { Route as MyRegistrationsIndexRouteImport } from './routes/my-registrations/index'
@@ -67,6 +69,11 @@ const ForParticipantsRoute = ForParticipantsRouteImport.update({
   path: '/for-participants',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -80,6 +87,11 @@ const MyNotificationsRoute = MyNotificationsRouteImport.update({
 const MyProfileRoute = MyProfileRouteImport.update({
   id: '/my-profile',
   path: '/my-profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignupRoute = SignupRouteImport.update({
@@ -251,9 +263,11 @@ export interface FileRoutesByFullPath {
   '/design-system': typeof DesignSystemRoute
   '/for-organizers': typeof ForOrganizersRoute
   '/for-participants': typeof ForParticipantsRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/my-notifications': typeof MyNotificationsRoute
   '/my-profile': typeof MyProfileRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/my-registrations/$registrationId': typeof MyRegistrationsRegistrationIdRoute
   '/my-registrations/verify': typeof MyRegistrationsVerifyRoute
@@ -285,9 +299,11 @@ export interface FileRoutesByTo {
   '/design-system': typeof DesignSystemRoute
   '/for-organizers': typeof ForOrganizersRoute
   '/for-participants': typeof ForParticipantsRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/my-notifications': typeof MyNotificationsRoute
   '/my-profile': typeof MyProfileRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/my-registrations/$registrationId': typeof MyRegistrationsRegistrationIdRoute
   '/my-registrations/verify': typeof MyRegistrationsVerifyRoute
@@ -320,9 +336,11 @@ export interface FileRoutesById {
   '/design-system': typeof DesignSystemRoute
   '/for-organizers': typeof ForOrganizersRoute
   '/for-participants': typeof ForParticipantsRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/my-notifications': typeof MyNotificationsRoute
   '/my-profile': typeof MyProfileRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/my-registrations/$registrationId': typeof MyRegistrationsRegistrationIdRoute
   '/my-registrations/verify': typeof MyRegistrationsVerifyRoute
@@ -356,9 +374,11 @@ export interface FileRouteTypes {
     | '/design-system'
     | '/for-organizers'
     | '/for-participants'
+    | '/forgot-password'
     | '/login'
     | '/my-notifications'
     | '/my-profile'
+    | '/reset-password'
     | '/signup'
     | '/my-registrations/$registrationId'
     | '/my-registrations/verify'
@@ -390,9 +410,11 @@ export interface FileRouteTypes {
     | '/design-system'
     | '/for-organizers'
     | '/for-participants'
+    | '/forgot-password'
     | '/login'
     | '/my-notifications'
     | '/my-profile'
+    | '/reset-password'
     | '/signup'
     | '/my-registrations/$registrationId'
     | '/my-registrations/verify'
@@ -424,9 +446,11 @@ export interface FileRouteTypes {
     | '/design-system'
     | '/for-organizers'
     | '/for-participants'
+    | '/forgot-password'
     | '/login'
     | '/my-notifications'
     | '/my-profile'
+    | '/reset-password'
     | '/signup'
     | '/my-registrations/$registrationId'
     | '/my-registrations/verify'
@@ -460,9 +484,11 @@ export interface RootRouteChildren {
   DesignSystemRoute: typeof DesignSystemRoute
   ForOrganizersRoute: typeof ForOrganizersRoute
   ForParticipantsRoute: typeof ForParticipantsRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   MyNotificationsRoute: typeof MyNotificationsRoute
   MyProfileRoute: typeof MyProfileRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
   MyRegistrationsRegistrationIdRoute: typeof MyRegistrationsRegistrationIdRoute
   MyRegistrationsVerifyRoute: typeof MyRegistrationsVerifyRoute
@@ -511,6 +537,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ForParticipantsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -530,6 +563,13 @@ declare module '@tanstack/react-router' {
       path: '/my-profile'
       fullPath: '/my-profile'
       preLoaderRoute: typeof MyProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signup': {
@@ -784,9 +824,11 @@ const rootRouteChildren: RootRouteChildren = {
   DesignSystemRoute: DesignSystemRoute,
   ForOrganizersRoute: ForOrganizersRoute,
   ForParticipantsRoute: ForParticipantsRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   MyNotificationsRoute: MyNotificationsRoute,
   MyProfileRoute: MyProfileRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
   MyRegistrationsRegistrationIdRoute: MyRegistrationsRegistrationIdRoute,
   MyRegistrationsVerifyRoute: MyRegistrationsVerifyRoute,

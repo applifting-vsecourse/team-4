@@ -52,13 +52,21 @@ function LoginPage() {
         description="Přihlaste se e-mailem a heslem ke svým organizacím."
         footer={
           <>
-            Nemáte účet?{" "}
             <Link
-              to={ROUTES.signup}
+              to={ROUTES.forgotPassword}
               className="font-medium text-foreground underline underline-offset-4"
             >
-              Registrovat organizátora
+              Zapomněli jste heslo?
             </Link>
+            <span className="mt-4 block">
+              Nemáte účet?{" "}
+              <Link
+                to={ROUTES.signup}
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                Registrovat organizátora
+              </Link>
+            </span>
           </>
         }
       >

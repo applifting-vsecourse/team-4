@@ -1,9 +1,11 @@
+import { brandLogo } from '@/core/email/brand-logo';
 import { EmailService } from '@/core/email/interfaces/email-service.interface';
 import { renderEmail } from '@/core/email/render';
 import { ResetPassword } from '@/core/email/templates/reset-password';
 import { VerifyEmail } from '@/core/email/templates/verify-email';
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { betterAuthCoreConfig } from '@/shared/auth/config/better-auth.config';
+import { rejectUnchangedPassword } from '@/shared/auth/hooks/reject-unchanged-password.hook';
 import { Config } from '@/shared/config/config.service';
 import { Inject, Provider } from '@nestjs/common';
 import { betterAuth } from 'better-auth';
@@ -23,27 +25,30 @@ const createAuth = (
     database: prismaAdapter(prismaService, {
       provider: 'postgresql',
     }),
+    // The core config comes first so it cannot replace the options set here.
+    ...betterAuthCoreConfig,
     emailAndPassword: {
+      ...betterAuthCoreConfig.emailAndPassword,
       enabled: true,
+      // A reset ends every session of the account, including a stolen one.
+      revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, token }) => {
-        const passwordResetUrl = `${config.frontendUrl}/${config.frontendResetPasswordUrl}?token=${token}`;
+        // BetterAuth checks the token when the link opens and redirects to the
+        // page with the token, or with `error` once it is used or expired.
+        const callbackURL = `${config.frontendUrl}/${config.frontendResetPasswordUrl}`;
+        const passwordResetUrl = `${config.backendUrl}/api/auth/reset-password/${encodeURIComponent(token)}?callbackURL=${encodeURIComponent(callbackURL)}`;
         const html = await renderEmail(ResetPassword, {
-          username: user.name,
           url: passwordResetUrl,
         });
-        await emailProvider.sendEmail(user.email, 'Password reset', html);
+        await emailProvider.sendEmail(
+          user.email,
+          'Obnovení hesla v akc.io',
+          html,
+          [brandLogo],
+        );
       },
     },
-    user: {
-      additionalFields: {
-        role: {
-          type: 'string',
-          required: true,
-          defaultValue: 'user',
-          input: false,
-        },
-      },
-    },
+    hooks: { before: rejectUnchangedPassword },
     trustedOrigins: [config.frontendUrl],
     emailVerification: {
       sendVerificationEmail: async ({ user, url }) => {
@@ -56,8 +61,6 @@ const createAuth = (
       },
       sendOnSignUp: true,
     },
-    // If change (setup) affects database, must be in core config, in order to be able to run migrations
-    ...betterAuthCoreConfig,
     // The OpenAPI reference and schema endpoints exist outside production only.
     // The plugin adds no tables, so it stays out of the core (migration) config.
     plugins: [
