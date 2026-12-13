@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { ApplyProposalAction } from "@/features/accommodation/components/ApplyProposalAction"
+import { ApplyProposalAction } from "@/features/accommodation/components/ApplyProposalAction/ApplyProposalAction"
 import { makeTermRoomProposal } from "@/features/accommodation/fixtures/roomProposal"
 import { toProposalLayout } from "@/features/accommodation/lib/roomProposalView"
 

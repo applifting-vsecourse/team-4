@@ -11,14 +11,14 @@ import {
 } from "@/features/accommodation/api/placementQueryOptions"
 import type { TermPlacements } from "@/features/accommodation/api/placementSchemas"
 import { publicationQueryOptions } from "@/features/accommodation/api/publicationQueryOptions"
-import { PlacementWarningDialog } from "@/features/accommodation/components/PlacementWarningDialog"
-import { RoomAssignment } from "@/features/accommodation/components/RoomAssignment"
-import { RoomPublicationControl } from "@/features/accommodation/components/RoomPublicationControl"
-import { useAttributeLabels } from "@/features/accommodation/hooks/useAttributeLabels"
 import {
   useSavePlacement,
   type PlacementChange,
-} from "@/features/accommodation/hooks/useSavePlacement"
+} from "@/features/accommodation/components/RoomAssignmentSection/hooks/useSavePlacement"
+import { PlacementWarningDialog } from "@/features/accommodation/components/RoomAssignmentSection/PlacementWarningDialog"
+import { RoomAssignment } from "@/features/accommodation/components/RoomAssignmentSection/RoomAssignment"
+import { RoomPublicationControl } from "@/features/accommodation/components/RoomAssignmentSection/RoomPublicationControl"
+import { useAttributeLabels } from "@/features/accommodation/hooks/useAttributeLabels"
 import { useSetPublication } from "@/features/accommodation/hooks/useSetPublication"
 import { AttributeLabelsContext } from "@/features/accommodation/lib/attributeLabelsContext"
 import {

@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query"
 import { api } from "@/lib/api-client"
 
 import { participantRoomPlacementsSchema } from "@/features/accommodation/api/participantPlacementSchemas"
+import { placementKeys } from "@/features/accommodation/api/placementQueryOptions"
 
 export const participantPlacementsPath = (registrationId: string) =>
   `participant/registrations/${registrationId}/room-placements`
@@ -14,7 +15,7 @@ export const participantPlacementsQueryOptions = (
   confirmedTermIds: readonly string[],
 ) =>
   queryOptions({
-    queryKey: ["participant-room-placements", registrationId, ...confirmedTermIds],
+    queryKey: placementKeys.participant(registrationId, confirmedTermIds),
     queryFn: async () =>
       participantRoomPlacementsSchema.parse(
         await api.get(participantPlacementsPath(registrationId)).json(),

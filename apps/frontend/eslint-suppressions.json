@@ -14,11 +14,6 @@
       "count": 1
     }
   },
-  "src/features/accommodation/components/ApplyProposalDialog.tsx": {
-    "react/no-multi-comp": {
-      "count": 1
-    }
-  },
   "src/features/accommodation/components/EvaluationHistory.tsx": {
     "react/no-multi-comp": {
       "count": 1
@@ -32,21 +27,6 @@
   "src/features/accommodation/components/QueueMoveDialog.tsx": {
     "react/no-multi-comp": {
       "count": 1
-    }
-  },
-  "src/features/accommodation/components/RoomAssignment.tsx": {
-    "react/no-multi-comp": {
-      "count": 5
-    }
-  },
-  "src/features/accommodation/components/RoomProposal.tsx": {
-    "react/no-multi-comp": {
-      "count": 11
-    }
-  },
-  "src/features/accommodation/components/RoomProposalSection.tsx": {
-    "react/no-multi-comp": {
-      "count": 2
     }
   },
   "src/features/accommodation/components/RoommateWishStates.tsx": {
