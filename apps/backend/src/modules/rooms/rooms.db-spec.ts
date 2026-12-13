@@ -597,6 +597,84 @@ describe('protecting confirmed capacity', () => {
     );
   });
 
+  it('deletes the placements of a deleted room, locked and published ones included, and nothing else', async () => {
+    const f = await setup();
+    const event = await prisma.event.findUniqueOrThrow({
+      where: { id: f.eventId },
+    });
+    const terms = await prisma.eventTerm.findMany({
+      where: { eventId: f.eventId },
+      orderBy: { startDate: 'asc' },
+    });
+    const jana = await createRegistration(prisma, {
+      event,
+      terms: [{ term: terms[0], status: 'confirmed' }],
+    });
+    const petr = await createRegistration(prisma, {
+      event,
+      terms: [{ term: terms[1], status: 'confirmed' }],
+    });
+    await createPayment(prisma, {
+      registration: jana,
+      recordedById: f.ownerId,
+      amountMinor: 100_000,
+    });
+    // Created rows rather than nested writes: the keys are composite.
+    await prisma.roomPlacement.createMany({
+      data: [
+        { registration: jana, termId: f.termIds[0], roomId: f.smallId },
+        { registration: petr, termId: f.termIds[1], roomId: f.bigId },
+      ].map(({ registration, termId, roomId }) => ({
+        registrationId: registration.id,
+        termId,
+        eventId: f.eventId,
+        roomId,
+        isLocked: true,
+        placedById: f.ownerId,
+      })),
+    });
+    await prisma.roomPublication.createMany({
+      data: f.termIds.map((termId) => ({
+        termId,
+        eventId: f.eventId,
+        publishedById: f.ownerId,
+      })),
+    });
+
+    // Refused: Petr no longer fits T2. The room and its placement stay.
+    const refused = await call(f.ownerId, 'DELETE', `${f.path}/${f.bigId}`);
+    expect(refused).toMatchObject({
+      status: 409,
+      body: { code: 'capacity_below_confirmed' },
+    });
+    expect(
+      await prisma.roomPlacement.count({ where: { roomId: f.bigId } }),
+    ).toBe(1);
+
+    // Allowed: neither the lock nor the publication keeps the placement.
+    const removed = await call(f.ownerId, 'DELETE', `${f.path}/${f.smallId}`);
+    expect(removed.status).toBe(200);
+    expect(
+      await prisma.roomPlacement.findMany({
+        where: { eventId: f.eventId },
+        select: { registrationId: true },
+      }),
+    ).toEqual([{ registrationId: petr.id }]);
+    expect(
+      await prisma.registrationTerm.findMany({
+        where: { registrationId: jana.id },
+        select: { termId: true, status: true },
+      }),
+    ).toEqual([{ termId: f.termIds[0], status: 'confirmed' }]);
+    expect(await prisma.registration.count({ where: { id: jana.id } })).toBe(1);
+    expect(
+      await prisma.payment.count({ where: { registrationId: jana.id } }),
+    ).toBe(1);
+    expect(
+      await prisma.roomPublication.count({ where: { eventId: f.eventId } }),
+    ).toBe(2);
+  });
+
   it('keeps waitlisted registrations as they were when capacity grows', async () => {
     const f = await setup();
     await confirm(f, [0], 'waitlisted');
