@@ -8,21 +8,21 @@ import {
 } from '@/generated/prisma/client';
 import { RoomPlacementsController } from '@/modules/accommodation/controllers/room-placements.controller';
 import { RoomProposalController } from '@/modules/accommodation/controllers/room-proposal.controller';
-import { ProposalQueueRepository } from '@/modules/accommodation/repositories/proposal-queue.repository';
-import { RoomPlacementsRepository } from '@/modules/accommodation/repositories/room-placements.repository';
-import { RoomProposalRepository } from '@/modules/accommodation/repositories/room-proposal.repository';
-import { TermEvaluationRepository } from '@/modules/accommodation/repositories/term-evaluation.repository';
 import {
   HardAttributeAnswers,
   RegistrationHardAttributeAnswers,
-} from '@/modules/accommodation/services/hard-attribute-answers';
-import { RoomPlacementsService } from '@/modules/accommodation/services/room-placements.service';
+} from '@/modules/accommodation/repositories/hard-attribute-answers.repository';
+import { ProposalQueueRepository } from '@/modules/accommodation/repositories/proposal-queue.repository';
+import { RoomPlacementsRepository } from '@/modules/accommodation/repositories/room-placements.repository';
 import {
   RoommateWishes,
   RoomPlacements,
   StoredRoommateWishes,
   StoredRoomPlacements,
-} from '@/modules/accommodation/services/room-proposal-sources';
+} from '@/modules/accommodation/repositories/room-proposal-sources.repository';
+import { RoomProposalRepository } from '@/modules/accommodation/repositories/room-proposal.repository';
+import { TermEvaluationRepository } from '@/modules/accommodation/repositories/term-evaluation.repository';
+import { RoomPlacementsService } from '@/modules/accommodation/services/room-placements.service';
 import { RoomProposalService } from '@/modules/accommodation/services/room-proposal.service';
 import { TermRoomProposalService } from '@/modules/accommodation/services/term-room-proposal.service';
 import { RoommateWishesRepository } from '@/modules/registrations/repositories/roommate-wishes.repository';

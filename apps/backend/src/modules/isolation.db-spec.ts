@@ -5,7 +5,7 @@ import { AccommodationEvaluationRepository } from '@/modules/accommodation/repos
 import {
   HardAttributeAnswers,
   RegistrationHardAttributeAnswers,
-} from '@/modules/accommodation/services/hard-attribute-answers';
+} from '@/modules/accommodation/repositories/hard-attribute-answers.repository';
 import { TermFeasibility } from '@/modules/accommodation/services/term-feasibility';
 import { EventPaymentSettingsController } from '@/modules/events/controllers/event-payment-settings.controller';
 import { EventTermsController } from '@/modules/events/controllers/event-terms.controller';

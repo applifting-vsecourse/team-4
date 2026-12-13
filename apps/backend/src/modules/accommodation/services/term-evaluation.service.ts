@@ -3,6 +3,7 @@ import {
   TermEvaluationView,
 } from '@/modules/accommodation/domain/term-evaluation';
 import { EvaluationQueueRepository } from '@/modules/accommodation/repositories/evaluation-queue.repository';
+import { HardAttributeAnswers } from '@/modules/accommodation/repositories/hard-attribute-answers.repository';
 import {
   EvaluationMode,
   RunEvidence,
@@ -10,7 +11,6 @@ import {
   TermEvaluationRepository,
   TermSummary,
 } from '@/modules/accommodation/repositories/term-evaluation.repository';
-import { HardAttributeAnswers } from '@/modules/accommodation/services/hard-attribute-answers';
 import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   decodeCursor,

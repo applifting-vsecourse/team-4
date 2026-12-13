@@ -6,19 +6,19 @@ import {
 } from '@/generated/prisma/client';
 import { ProposalPlacements } from '@/modules/accommodation/domain/proposal-input';
 import { WISHES_PREFERENCE } from '@/modules/accommodation/domain/room-proposal-preferences';
+import { HardAttributeAnswers } from '@/modules/accommodation/repositories/hard-attribute-answers.repository';
 import { ProposalQueueRepository } from '@/modules/accommodation/repositories/proposal-queue.repository';
+import {
+  RoommateWishes,
+  RoomPlacements,
+} from '@/modules/accommodation/repositories/room-proposal-sources.repository';
 import {
   RoomProposalModel,
   RoomProposalRepository,
 } from '@/modules/accommodation/repositories/room-proposal.repository';
 import { TermEvaluationRepository } from '@/modules/accommodation/repositories/term-evaluation.repository';
 import { termLayoutChanged } from '@/modules/accommodation/repositories/term-inputs';
-import { HardAttributeAnswers } from '@/modules/accommodation/services/hard-attribute-answers';
 import { ProposalWorker } from '@/modules/accommodation/services/proposal-worker.service';
-import {
-  RoommateWishes,
-  RoomPlacements,
-} from '@/modules/accommodation/services/room-proposal-sources';
 import {
   PROPOSAL_SOLVER_VERSION,
   RoomProposalService,

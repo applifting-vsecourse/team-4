@@ -4,14 +4,14 @@ import { Registration } from '@/generated/prisma/client';
 import { RegistrationAccommodationController } from '@/modules/accommodation/controllers/registration-accommodation.controller';
 import { TermEvaluationController } from '@/modules/accommodation/controllers/term-evaluation.controller';
 import { EvaluationQueueRepository } from '@/modules/accommodation/repositories/evaluation-queue.repository';
+import {
+  HardAttributeAnswers,
+  RegistrationHardAttributeAnswers,
+} from '@/modules/accommodation/repositories/hard-attribute-answers.repository';
 import { OrderMovesRepository } from '@/modules/accommodation/repositories/order-moves.repository';
 import { RegistrationAccommodationRepository } from '@/modules/accommodation/repositories/registration-accommodation.repository';
 import { TermDecisionRepository } from '@/modules/accommodation/repositories/term-decision.repository';
 import { TermEvaluationRepository } from '@/modules/accommodation/repositories/term-evaluation.repository';
-import {
-  HardAttributeAnswers,
-  RegistrationHardAttributeAnswers,
-} from '@/modules/accommodation/services/hard-attribute-answers';
 import { RegistrationAccommodationService } from '@/modules/accommodation/services/registration-accommodation.service';
 import { TermEvaluationService } from '@/modules/accommodation/services/term-evaluation.service';
 import { EventRegistrationsRepository } from '@/modules/registrations/repositories/event-registrations.repository';
