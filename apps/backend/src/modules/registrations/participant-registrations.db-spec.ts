@@ -225,6 +225,33 @@ describe('access', () => {
     expect(foreign.body).toEqual(missing.body);
     expect(JSON.stringify(foreign.body)).not.toContain(other.event.name);
   });
+
+  it('lists a registration’s terms only to its own account, without a prior check', async () => {
+    const repository = app.get(RegistrationChangesRepository);
+    const own = await register(newEmail(), ['confirmed']);
+    const other = await register(newEmail(), ['confirmed']);
+    const accountOf = async (id: string): Promise<string> =>
+      (
+        await prisma.registration.findUniqueOrThrow({
+          where: { id },
+          select: { participantAccountId: true },
+        })
+      ).participantAccountId;
+    const account = await accountOf(own.registration.id);
+
+    const terms = await repository.availableTerms(account, own.registration.id);
+    expect(terms?.map((term) => term.label)).toEqual(['T1', 'T2']);
+    expect(
+      await repository.availableTerms(account, other.registration.id),
+    ).toBeNull();
+    expect(await repository.availableTerms(account, randomUUID())).toBeNull();
+    expect(
+      await repository.availableTerms(
+        await accountOf(other.registration.id),
+        own.registration.id,
+      ),
+    ).toBeNull();
+  });
 });
 
 describe('summary', () => {

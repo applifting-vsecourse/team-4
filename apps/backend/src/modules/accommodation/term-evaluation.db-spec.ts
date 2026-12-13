@@ -8,14 +8,14 @@ import {
 import { TermEvaluationController } from '@/modules/accommodation/controllers/term-evaluation.controller';
 import { AccommodationEvaluationRepository } from '@/modules/accommodation/repositories/accommodation-evaluation.repository';
 import { EvaluationQueueRepository } from '@/modules/accommodation/repositories/evaluation-queue.repository';
+import {
+  HardAttributeAnswers,
+  RegistrationHardAttributeAnswers,
+} from '@/modules/accommodation/repositories/hard-attribute-answers.repository';
 import { TermEvaluationRepository } from '@/modules/accommodation/repositories/term-evaluation.repository';
 import { termInputsChanged } from '@/modules/accommodation/repositories/term-inputs';
 import { AccommodationEvaluationService } from '@/modules/accommodation/services/accommodation-evaluation.service';
 import { EvaluationWorker } from '@/modules/accommodation/services/evaluation-worker.service';
-import {
-  HardAttributeAnswers,
-  RegistrationHardAttributeAnswers,
-} from '@/modules/accommodation/services/hard-attribute-answers';
 import { TermEvaluationService } from '@/modules/accommodation/services/term-evaluation.service';
 import { submissionHash } from '@/modules/registrations/domain/registration';
 import { SHARED_TRANSPORT } from '@/modules/registrations/domain/registration-needs';

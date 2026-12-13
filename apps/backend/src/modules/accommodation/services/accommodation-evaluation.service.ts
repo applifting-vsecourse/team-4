@@ -3,7 +3,7 @@ import {
   AccommodationEvaluationRepository,
   AccommodationRunModel,
 } from '@/modules/accommodation/repositories/accommodation-evaluation.repository';
-import { HardAttributeAnswers } from '@/modules/accommodation/services/hard-attribute-answers';
+import { HardAttributeAnswers } from '@/modules/accommodation/repositories/hard-attribute-answers.repository';
 import { solveAssignmentInWorker } from '@/modules/accommodation/solver/solver-runner';
 import { SolverResult } from '@/modules/accommodation/solver/solver.types';
 import { Injectable, Logger } from '@nestjs/common';

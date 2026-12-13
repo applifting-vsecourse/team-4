@@ -4,14 +4,14 @@ import { toast } from "sonner"
 import { readApiError } from "@/lib/apiError"
 
 import { type EventDetail } from "@/features/events/api/eventSchemas"
-import { ChangeApprovalSettings } from "@/features/events/components/ChangeApprovalSettings"
-import { useRefreshEvent } from "@/features/events/hooks/useEventMutations"
-import { useUpdateChangeApproval } from "@/features/events/hooks/useUpdateChangeApproval"
+import { ChangeApprovalSettings } from "@/features/events/components/ChangeApprovalSection/ChangeApprovalSettings"
+import { useUpdateChangeApproval } from "@/features/events/components/ChangeApprovalSection/hooks/useUpdateChangeApproval"
 import {
   CHANGE_APPROVAL_INVALID,
   describeApprovalSetting,
   parseApprovalDays,
-} from "@/features/events/lib/changeApproval"
+} from "@/features/events/components/ChangeApprovalSection/lib/changeApproval"
+import { useRefreshEvent } from "@/features/events/hooks/useEventMutations"
 
 type ChangeApprovalSectionProps = {
   organizationId: string

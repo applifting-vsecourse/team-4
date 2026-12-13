@@ -1,4 +1,5 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
+import { Prisma } from '@/generated/prisma/client';
 import {
   answerOf,
   GENDER_ATTRIBUTE,
@@ -7,11 +8,16 @@ import { Injectable } from '@nestjs/common';
 
 /** Where participants' answers to the hard attribute come from. */
 export abstract class HardAttributeAnswers {
-  /** Answer by registration; a missing entry means no answer. */
+  /**
+   * Answer by registration; a missing entry means no answer. A caller inside
+   * a transaction passes its client, so the answers are read under its locks
+   * and see its own writes.
+   */
   abstract answers(
     eventId: string,
     attribute: string,
     registrationIds: string[],
+    db?: Prisma.TransactionClient,
   ): Promise<Map<string, string | null>>;
 }
 
@@ -30,15 +36,16 @@ export class RegistrationHardAttributeAnswers extends HardAttributeAnswers {
     eventId: string,
     attribute: string,
     registrationIds: string[],
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<Map<string, string | null>> {
     if (attribute === GENDER_ATTRIBUTE) {
-      const rows = await this.prisma.registration.findMany({
+      const rows = await db.registration.findMany({
         where: { eventId, id: { in: registrationIds } },
         select: { id: true, gender: true },
       });
       return new Map(rows.map((row) => [row.id, answerOf(attribute, row)]));
     }
-    const answers = await this.prisma.registrationAnswer.findMany({
+    const answers = await db.registrationAnswer.findMany({
       where: {
         eventId,
         questionId: attribute,

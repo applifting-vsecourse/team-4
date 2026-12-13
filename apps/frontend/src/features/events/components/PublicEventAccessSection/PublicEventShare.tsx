@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 
-import { publicEventShareUrl } from "@/features/events/lib/publicLink"
+import { publicEventShareUrl } from "@/features/events/components/PublicEventAccessSection/lib/publicLink"
 
 type PublicEventShareProps = { publicId: string }
 

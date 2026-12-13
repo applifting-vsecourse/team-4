@@ -407,8 +407,20 @@ hundreds of registrations, do not justify stored totals.
 - Timestamps: `timestamptz(3)`, stored in UTC and displayed in Europe/Prague. Calendar
   dates: `date`.
 - Deletes are `RESTRICT` by default. `CASCADE` is used only for pure child rows (room
-  availability, participant tokens). Nothing that touches money or registrations
-  cascades.
+  availability, participant tokens, room placements). Nothing that touches money or
+  registrations cascades: a registration, its participation in a term and its payments
+  are never deleted by a cascade.
+- **Deleting a room** (§3.6, #560) is refused with 409 when the confirmed participants
+  of a term would no longer fit the remaining rooms (`capacity_below_confirmed`,
+  `incompatible_rooms`) or a term changed meanwhile (`term_changed`); nothing is
+  deleted then. Neither a lock nor a publication refuses it. Once allowed, the room's
+  availability and every `room_placement` in it are deleted, locked ones included.
+  The registrations, their participation status, their payments and the term's
+  `room_publication` stay as they were. The people turn unplaced, a participant of a
+  published term sees no room yet, and the term's input and layout versions change, so
+  a stored room proposal turns stale. A lock only keeps a placement from manual moves,
+  removal and the room proposal; a publication only shows the placements to
+  participants.
 - **One migration per story.** Each story that needs schema changes adds its own
   migration in its own PR, never one large migration for several stories.
 - Enum values are added **one per migration**, and a new value is not used (in a CHECK,

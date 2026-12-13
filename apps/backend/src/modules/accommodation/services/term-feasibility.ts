@@ -7,7 +7,7 @@ import {
   AccommodationEvaluationRepository,
   TermData,
 } from '@/modules/accommodation/repositories/accommodation-evaluation.repository';
-import { HardAttributeAnswers } from '@/modules/accommodation/services/hard-attribute-answers';
+import { HardAttributeAnswers } from '@/modules/accommodation/repositories/hard-attribute-answers.repository';
 import { solveAssignmentInWorker } from '@/modules/accommodation/solver/solver-runner';
 import { bedTotals } from '@/modules/events/domain/event';
 import { Injectable } from '@nestjs/common';

@@ -3,7 +3,7 @@ import { PageSection } from "@/components/PageSection"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
 
-import { PublicEventShare } from "@/features/events/components/PublicEventShare"
+import { PublicEventShare } from "@/features/events/components/PublicEventAccessSection/PublicEventShare"
 
 type PublicationSectionProps = {
   publicId: string

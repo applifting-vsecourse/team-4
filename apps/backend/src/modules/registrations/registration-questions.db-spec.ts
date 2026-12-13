@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { PrismaModule } from '@/core/prisma/prisma.module';
 import { PrismaService } from '@/core/prisma/prisma.service';
+import { Prisma } from '@/generated/prisma/client';
 import { AccommodationRulesController } from '@/modules/accommodation/controllers/accommodation-rules.controller';
 import { AccommodationRulesRepository } from '@/modules/accommodation/repositories/accommodation-rules.repository';
+import { RegistrationHardAttributeAnswers } from '@/modules/accommodation/repositories/hard-attribute-answers.repository';
 import { AccommodationRulesService } from '@/modules/accommodation/services/accommodation-rules.service';
-import { RegistrationHardAttributeAnswers } from '@/modules/accommodation/services/hard-attribute-answers';
 import { EventRegistrationsController } from '@/modules/registrations/controllers/event-registrations.controller';
 import { ParticipantRegistrationsController } from '@/modules/registrations/controllers/participant-registrations.controller';
 import { PublicRegistrationsController } from '@/modules/registrations/controllers/public-registrations.controller';
@@ -567,6 +568,26 @@ describe('a question as an accommodation attribute', () => {
     expect(
       await answers.answers(f.event.id, school.id, [saved.body.id]),
     ).toEqual(new Map([[saved.body.id, school.options[0].id]]));
+
+    // Inside a transaction the answers are read through it: its own change is
+    // visible there, not outside, and gone after a rollback.
+    const answerIn = (db?: Prisma.TransactionClient) =>
+      answers
+        .answers(f.event.id, school.id, [saved.body.id], db)
+        .then((found) => found.get(saved.body.id));
+    const rolledBack = new Error('rollback');
+    await expect(
+      prisma.$transaction(async (tx) => {
+        await tx.registrationAnswer.updateMany({
+          where: { registrationId: saved.body.id, questionId: school.id },
+          data: { optionId: school.options[1].id },
+        });
+        expect(await answerIn(tx)).toBe(school.options[1].id);
+        expect(await answerIn()).toBe(school.options[0].id);
+        throw rolledBack;
+      }),
+    ).rejects.toBe(rolledBack);
+    expect(await answerIn()).toBe(school.options[0].id);
 
     // A non-determining answer needs a determination, which then counts.
     const undecided = await submit(f, {

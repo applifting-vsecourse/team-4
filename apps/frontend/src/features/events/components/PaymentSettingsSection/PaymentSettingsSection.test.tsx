@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { eventKeys } from "@/features/events/api/eventQueryOptions"
 import { type EventDetail } from "@/features/events/api/eventSchemas"
-import { PaymentSettingsSection } from "@/features/events/components/PaymentSettingsSection"
+import { PaymentSettingsSection } from "@/features/events/components/PaymentSettingsSection/PaymentSettingsSection"
 
 const put = vi.fn()
 

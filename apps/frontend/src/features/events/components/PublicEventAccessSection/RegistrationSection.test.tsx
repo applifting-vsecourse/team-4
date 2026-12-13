@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { eventKeys } from "@/features/events/api/eventQueryOptions"
 import { type EventDetail } from "@/features/events/api/eventSchemas"
-import { RegistrationSection } from "@/features/events/components/RegistrationSection"
+import { RegistrationSection } from "@/features/events/components/PublicEventAccessSection/RegistrationSection"
 
 const post = vi.fn()
 

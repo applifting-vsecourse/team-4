@@ -4,7 +4,7 @@ import { toast } from "sonner"
 import { readApiError } from "@/lib/apiError"
 
 import { type EventDetail } from "@/features/events/api/eventSchemas"
-import { PublicationSection } from "@/features/events/components/PublicationSection"
+import { PublicationSection } from "@/features/events/components/PublicEventAccessSection/PublicationSection"
 import { useRefreshEvent } from "@/features/events/hooks/useEventMutations"
 import { useSetPublication } from "@/features/events/hooks/useSetPublication"
 

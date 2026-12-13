@@ -11,10 +11,10 @@ import {
   Placement,
   termOrder,
 } from '@/modules/accommodation/domain/term-order';
+import { HardAttributeAnswers } from '@/modules/accommodation/repositories/hard-attribute-answers.repository';
 import { Actor } from '@/modules/accommodation/repositories/registration-accommodation.repository';
 import { ownedEvent } from '@/modules/accommodation/repositories/term-evaluation.repository';
 import { termInputsChanged } from '@/modules/accommodation/repositories/term-inputs';
-import { HardAttributeAnswers } from '@/modules/accommodation/services/hard-attribute-answers';
 import { EventScope } from '@/modules/events/repositories/events.repository';
 import { Injectable } from '@nestjs/common';
 
@@ -215,6 +215,7 @@ export class OrderMovesRepository {
             term.eventId,
             hard.attribute,
             row.registrationTerms.map(({ registration }) => registration.id),
+            tx,
           )
         : new Map<string, string | null>();
       const people = row.registrationTerms.map(

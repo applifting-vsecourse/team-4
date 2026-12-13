@@ -409,6 +409,56 @@ describe('organizer programme', () => {
     const unauthenticated = await call('GET', mine.path(0));
     expect(unauthenticated.status).toBe(403);
   });
+
+  it('scopes every repository call by itself, without a prior check', async () => {
+    const repository = app.get(ProgrammeRepository);
+    const mine = await setup();
+    const theirs = await setup();
+    const created = await call('POST', theirs.path(0), {
+      userId: theirs.owner.id,
+      body: ITEM,
+    });
+    const item = created.body.items[0].id as string;
+    const term = theirs.terms[0].id;
+    const real = {
+      organizationId: theirs.organization.id,
+      ownerId: theirs.owner.id,
+      eventId: theirs.event.id,
+    };
+    const forged = [
+      // Another owner, another organization, another event, a missing event.
+      { ...real, ownerId: mine.owner.id },
+      { ...real, organizationId: mine.organization.id },
+      { ...real, eventId: mine.event.id },
+      { ...real, eventId: randomUUID() },
+    ];
+    const input = {
+      ...ITEM,
+      title: 'Přepsáno',
+      place: null,
+      description: null,
+    };
+
+    for (const scope of forged) {
+      expect(await repository.list(scope, term)).toEqual([]);
+      expect(await repository.insert(scope, term, input)).toBe(false);
+      expect(await repository.update(scope, term, item, input)).toBe(false);
+      expect(await repository.delete(scope, term, item)).toBe(false);
+    }
+    // A missing term and item answer the same as a foreign one.
+    expect(await repository.list(real, randomUUID())).toEqual([]);
+    expect(await repository.insert(real, randomUUID(), input)).toBe(false);
+    expect(await repository.update(real, term, randomUUID(), input)).toBe(
+      false,
+    );
+    expect(await repository.delete(real, term, randomUUID())).toBe(false);
+
+    const items = await prisma.programmeItem.findMany({
+      where: { eventId: theirs.event.id },
+      select: { id: true, title: true },
+    });
+    expect(items).toEqual([{ id: item, title: ITEM.title }]);
+  });
 });
 
 describe('participant programme', () => {

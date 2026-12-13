@@ -8,7 +8,7 @@ import {
   TermForm,
   type TermFieldError,
   type TermFormValues,
-} from "@/features/events/components/TermForm"
+} from "@/features/events/components/TermsSection/TermForm"
 
 const EMPTY: TermFormValues = { label: "", startDate: "", endDate: "", price: "" }
 const JULY: TermFormValues = {

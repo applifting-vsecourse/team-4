@@ -87,7 +87,10 @@ export class ParticipantRegistrationsController {
   ): Promise<ParticipantRegistrationDetailDto> {
     return ParticipantRegistrationDetailDto.fromDetail(
       await this.registrations.get(participant.accountId, registrationId),
-      await this.registrations.availableTerms(registrationId),
+      await this.registrations.availableTerms(
+        participant.accountId,
+        registrationId,
+      ),
     );
   }
 

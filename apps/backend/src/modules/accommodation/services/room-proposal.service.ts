@@ -2,15 +2,15 @@ import {
   buildProposal,
   softAttributesOf,
 } from '@/modules/accommodation/domain/proposal-input';
+import { HardAttributeAnswers } from '@/modules/accommodation/repositories/hard-attribute-answers.repository';
+import {
+  RoommateWishes,
+  RoomPlacements,
+} from '@/modules/accommodation/repositories/room-proposal-sources.repository';
 import {
   RoomProposalModel,
   RoomProposalRepository,
 } from '@/modules/accommodation/repositories/room-proposal.repository';
-import { HardAttributeAnswers } from '@/modules/accommodation/services/hard-attribute-answers';
-import {
-  RoommateWishes,
-  RoomPlacements,
-} from '@/modules/accommodation/services/room-proposal-sources';
 import { RoomProposalResult } from '@/modules/accommodation/solver/room-proposal.types';
 import { solveRoomProposalInWorker } from '@/modules/accommodation/solver/solver-runner';
 import { Injectable, Logger } from '@nestjs/common';

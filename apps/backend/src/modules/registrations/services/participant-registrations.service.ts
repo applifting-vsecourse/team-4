@@ -4,6 +4,14 @@ import { ParticipantRegistrationsRepository } from '@/modules/registrations/repo
 import { RegistrationChangesRepository } from '@/modules/registrations/repositories/registration-changes.repository';
 import { Injectable, NotFoundException } from '@nestjs/common';
 
+/** Another account's registration looks the same as a missing one. */
+const unavailable = (): NotFoundException =>
+  new NotFoundException({
+    statusCode: 404,
+    code: 'registration_unavailable',
+    message: 'Přihláška není dostupná.',
+  });
+
 @Injectable()
 export class ParticipantRegistrationsService {
   constructor(
@@ -12,15 +20,19 @@ export class ParticipantRegistrationsService {
   ) {}
 
   /** Terms of the registration's event, for moving to another. */
-  availableTerms(registrationId: string): Promise<EventTermInfo[]> {
-    return this.changes.availableTerms(registrationId);
+  async availableTerms(
+    accountId: string,
+    registrationId: string,
+  ): Promise<EventTermInfo[]> {
+    const terms = await this.changes.availableTerms(accountId, registrationId);
+    if (!terms) throw unavailable();
+    return terms;
   }
 
   list(accountId: string): Promise<ParticipantRegistrationModel[]> {
     return this.repository.findAll(accountId);
   }
 
-  /** Another account's registration looks the same as a missing one. */
   async get(
     accountId: string,
     registrationId: string,
@@ -29,13 +41,7 @@ export class ParticipantRegistrationsService {
       accountId,
       registrationId,
     );
-    if (!registration) {
-      throw new NotFoundException({
-        statusCode: 404,
-        code: 'registration_unavailable',
-        message: 'Přihláška není dostupná.',
-      });
-    }
+    if (!registration) throw unavailable();
     return registration;
   }
 }

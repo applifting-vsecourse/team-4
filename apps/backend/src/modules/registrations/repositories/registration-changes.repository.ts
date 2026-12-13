@@ -449,17 +449,20 @@ export class RegistrationChangesRepository {
   }
 
   /** The event's terms the registration could move to, by start. */
-  async availableTerms(registrationId: string): Promise<EventTermInfo[]> {
-    const registration = await this.prisma.registration.findUniqueOrThrow({
-      where: { id: registrationId },
-      select: { eventId: true },
+  /** Null for a registration of another account, the same as a missing one. */
+  async availableTerms(
+    accountId: string,
+    registrationId: string,
+  ): Promise<EventTermInfo[] | null> {
+    const registration = await this.prisma.registration.findFirst({
+      where: { id: registrationId, participantAccountId: accountId },
+      select: {
+        event: {
+          select: { terms: { orderBy: termOrder, select: termInfoSelect } },
+        },
+      },
     });
-    const terms = await this.prisma.eventTerm.findMany({
-      where: { eventId: registration.eventId },
-      orderBy: termOrder,
-      select: termInfoSelect,
-    });
-    return terms.map(toTermInfo);
+    return registration && registration.event.terms.map(toTermInfo);
   }
 
   // ─── Participant: preview, submit ─────────────────────────────────────────
