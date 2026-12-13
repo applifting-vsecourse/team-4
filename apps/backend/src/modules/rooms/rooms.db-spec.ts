@@ -6,7 +6,7 @@ import { AccommodationEvaluationRepository } from '@/modules/accommodation/repos
 import {
   HardAttributeAnswers,
   RegistrationHardAttributeAnswers,
-} from '@/modules/accommodation/services/hard-attribute-answers';
+} from '@/modules/accommodation/repositories/hard-attribute-answers.repository';
 import { TermFeasibility } from '@/modules/accommodation/services/term-feasibility';
 import { PublicRegistrationsController } from '@/modules/registrations/controllers/public-registrations.controller';
 import { SHARED_TRANSPORT } from '@/modules/registrations/domain/registration-needs';

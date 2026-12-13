@@ -15,11 +15,21 @@ import { TermEvaluationController } from './controllers/term-evaluation.controll
 import { AccommodationEvaluationRepository } from './repositories/accommodation-evaluation.repository';
 import { AccommodationRulesRepository } from './repositories/accommodation-rules.repository';
 import { EvaluationQueueRepository } from './repositories/evaluation-queue.repository';
+import {
+  HardAttributeAnswers,
+  RegistrationHardAttributeAnswers,
+} from './repositories/hard-attribute-answers.repository';
 import { OrderMovesRepository } from './repositories/order-moves.repository';
 import { ParticipantPlacementsRepository } from './repositories/participant-placements.repository';
 import { ProposalQueueRepository } from './repositories/proposal-queue.repository';
 import { RegistrationAccommodationRepository } from './repositories/registration-accommodation.repository';
 import { RoomPlacementsRepository } from './repositories/room-placements.repository';
+import {
+  RoommateWishes,
+  RoomPlacements,
+  StoredRoommateWishes,
+  StoredRoomPlacements,
+} from './repositories/room-proposal-sources.repository';
 import { RoomProposalRepository } from './repositories/room-proposal.repository';
 import { RoomPublicationRepository } from './repositories/room-publication.repository';
 import { TermDecisionRepository } from './repositories/term-decision.repository';
@@ -27,21 +37,11 @@ import { TermEvaluationRepository } from './repositories/term-evaluation.reposit
 import { AccommodationEvaluationService } from './services/accommodation-evaluation.service';
 import { AccommodationRulesService } from './services/accommodation-rules.service';
 import { EvaluationWorker } from './services/evaluation-worker.service';
-import {
-  HardAttributeAnswers,
-  RegistrationHardAttributeAnswers,
-} from './services/hard-attribute-answers';
 import { OrderMovesService } from './services/order-moves.service';
 import { ParticipantPlacementsService } from './services/participant-placements.service';
 import { ProposalWorker } from './services/proposal-worker.service';
 import { RegistrationAccommodationService } from './services/registration-accommodation.service';
 import { RoomPlacementsService } from './services/room-placements.service';
-import {
-  RoommateWishes,
-  RoomPlacements,
-  StoredRoommateWishes,
-  StoredRoomPlacements,
-} from './services/room-proposal-sources';
 import { RoomProposalService } from './services/room-proposal.service';
 import { RoomPublicationService } from './services/room-publication.service';
 import { TermDecisionService } from './services/term-decision.service';

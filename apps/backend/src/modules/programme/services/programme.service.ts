@@ -57,7 +57,7 @@ export class ProgrammeService {
 
   async list(scope: EventScope, termId: string): Promise<ProgrammeItemModel[]> {
     await this.requireTerm(scope, termId);
-    return this.repository.list(termId);
+    return this.repository.list(scope, termId);
   }
 
   async add(
@@ -66,8 +66,10 @@ export class ProgrammeService {
     input: ProgrammeItemInput,
   ): Promise<ProgrammeItemModel[]> {
     await this.requireValidInput(scope, termId, input);
-    await this.repository.insert(scope.eventId, termId, input);
-    return this.repository.list(termId);
+    if (!(await this.repository.insert(scope, termId, input))) {
+      throw notAvailable();
+    }
+    return this.repository.list(scope, termId);
   }
 
   async update(
@@ -77,10 +79,10 @@ export class ProgrammeService {
     input: ProgrammeItemInput,
   ): Promise<ProgrammeItemModel[]> {
     await this.requireValidInput(scope, termId, input);
-    if (!(await this.repository.update(termId, itemId, input))) {
+    if (!(await this.repository.update(scope, termId, itemId, input))) {
       throw notAvailable();
     }
-    return this.repository.list(termId);
+    return this.repository.list(scope, termId);
   }
 
   async remove(
@@ -89,8 +91,9 @@ export class ProgrammeService {
     itemId: string,
   ): Promise<ProgrammeItemModel[]> {
     await this.requireTerm(scope, termId);
-    if (!(await this.repository.delete(termId, itemId))) throw notAvailable();
-    return this.repository.list(termId);
+    if (!(await this.repository.delete(scope, termId, itemId)))
+      throw notAvailable();
+    return this.repository.list(scope, termId);
   }
 
   /** Read by the confirmed participant; evaluated against the current state. */

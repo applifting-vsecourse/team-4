@@ -5,11 +5,11 @@ import {
   AccommodationEvaluationRepository,
   AccommodationRunModel,
 } from '@/modules/accommodation/repositories/accommodation-evaluation.repository';
+import { HardAttributeAnswers } from '@/modules/accommodation/repositories/hard-attribute-answers.repository';
 import {
   AccommodationEvaluationService,
   SOLVER_VERSION,
 } from '@/modules/accommodation/services/accommodation-evaluation.service';
-import { HardAttributeAnswers } from '@/modules/accommodation/services/hard-attribute-answers';
 import {
   CreatedEvent,
   createEvent,

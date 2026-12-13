@@ -6,16 +6,16 @@ import { AccommodationRulesController } from '@/modules/accommodation/controller
 import { TermDecisionController } from '@/modules/accommodation/controllers/term-decision.controller';
 import { AccommodationEvaluationRepository } from '@/modules/accommodation/repositories/accommodation-evaluation.repository';
 import { AccommodationRulesRepository } from '@/modules/accommodation/repositories/accommodation-rules.repository';
+import {
+  HardAttributeAnswers,
+  RegistrationHardAttributeAnswers,
+} from '@/modules/accommodation/repositories/hard-attribute-answers.repository';
 import { OrderMovesRepository } from '@/modules/accommodation/repositories/order-moves.repository';
 import { RegistrationAccommodationRepository } from '@/modules/accommodation/repositories/registration-accommodation.repository';
 import { TermDecisionRepository } from '@/modules/accommodation/repositories/term-decision.repository';
 import { TermEvaluationRepository } from '@/modules/accommodation/repositories/term-evaluation.repository';
 import { AccommodationEvaluationService } from '@/modules/accommodation/services/accommodation-evaluation.service';
 import { AccommodationRulesService } from '@/modules/accommodation/services/accommodation-rules.service';
-import {
-  HardAttributeAnswers,
-  RegistrationHardAttributeAnswers,
-} from '@/modules/accommodation/services/hard-attribute-answers';
 import { TermDecisionService } from '@/modules/accommodation/services/term-decision.service';
 import { TermFeasibility } from '@/modules/accommodation/services/term-feasibility';
 import {

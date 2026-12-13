@@ -7,7 +7,7 @@ import { AccommodationEvaluationRepository } from '@/modules/accommodation/repos
 import {
   HardAttributeAnswers,
   RegistrationHardAttributeAnswers,
-} from '@/modules/accommodation/services/hard-attribute-answers';
+} from '@/modules/accommodation/repositories/hard-attribute-answers.repository';
 import { TermFeasibility } from '@/modules/accommodation/services/term-feasibility';
 import { ParticipantAccessController } from '@/modules/participant-access/controllers/participant-access.controller';
 import { LINK_REQUESTED_MESSAGE } from '@/modules/participant-access/domain/participant-access';
