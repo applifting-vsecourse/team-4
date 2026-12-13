@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
+import { ApplyChangeList } from "@/features/accommodation/components/ApplyProposalAction/ApplyChangeList"
 import type { ApplyChanges } from "@/features/accommodation/lib/roomProposalView"
 
 /**
@@ -34,22 +35,6 @@ export type ApplyProposalDialogProps = {
   onApply?: () => void
   /** Starts a new proposal of the term (state stale). */
   onPropose?: () => void
-}
-
-function ChangeList({ title, items }: { title: string; items: { id: string; text: string }[] }) {
-  if (items.length === 0) return null
-  return (
-    <div className="space-y-1">
-      <p className="font-medium">
-        {title} ({items.length})
-      </p>
-      <ul className="list-disc space-y-1 pl-6">
-        {items.map((item) => (
-          <li key={item.id}>{item.text}</li>
-        ))}
-      </ul>
-    </div>
-  )
 }
 
 // What applying the proposal changes in the saved placements, then one explicit
@@ -86,18 +71,18 @@ export function ApplyProposalDialog({
           />
         ) : (
           <div className="space-y-4 text-sm">
-            <ChangeList
+            <ApplyChangeList
               title="Nová umístění"
               items={changes.added.map((c) => ({ id: c.id, text: `${c.name}: ${c.room}` }))}
             />
-            <ChangeList
+            <ApplyChangeList
               title="Přesuny"
               items={changes.moved.map((c) => ({
                 id: c.id,
                 text: `${c.name}: ${c.from} → ${c.to}`,
               }))}
             />
-            <ChangeList
+            <ApplyChangeList
               title="Odebraná umístění"
               items={changes.removed.map((c) => ({ id: c.id, text: `${c.name}: ${c.from}` }))}
             />

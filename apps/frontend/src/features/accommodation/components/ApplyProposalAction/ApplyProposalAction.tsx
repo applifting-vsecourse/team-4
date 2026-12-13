@@ -8,8 +8,8 @@ import { readApiError } from "@/lib/apiError"
 import {
   ApplyProposalDialog,
   type ApplyProposalState,
-} from "@/features/accommodation/components/ApplyProposalDialog"
-import { useApplyProposal } from "@/features/accommodation/hooks/useApplyProposal"
+} from "@/features/accommodation/components/ApplyProposalAction/ApplyProposalDialog"
+import { useApplyProposal } from "@/features/accommodation/components/ApplyProposalAction/hooks/useApplyProposal"
 import {
   hasApplyChanges,
   toApplyChanges,
