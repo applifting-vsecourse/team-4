@@ -3,7 +3,7 @@ packages:
 
 catalogs:
   default:
-    '@types/node': ^26.6.11
+    '@types/node': ^26.6.12
     prettier: ^3.10.2
     react-hook-form: ^7.93.0
     typescript: ^5.9.3
