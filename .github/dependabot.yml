@@ -13,9 +13,11 @@ updates:
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
     # One PR per family of packages that must move together (scripts/deps/
-    # families.mjs, docs/dependency-families.md). A dependency joins the first
-    # group that matches, so the families come before the catch-all, and they
-    # take every update type.
+    # families.mjs, docs/dependency-families.md). Dependabot gives a dependency
+    # to the most specific matching group and ranks a group with update-types
+    # above a patterns-only one, so the catch-all would take every wildcard
+    # family member (@playwright/*, @nestjs/*, ...) on a minor or patch. It
+    # therefore excludes each family's patterns.
     groups:
       storybook-family:
         patterns: ['storybook', '@storybook/*']
@@ -31,3 +33,17 @@ updates:
         patterns: ['playwright', '@playwright/*']
       minor-and-patch:
         update-types: [minor, patch]
+        exclude-patterns:
+          - 'storybook'
+          - '@storybook/*'
+          - 'vitest'
+          - '@vitest/*'
+          - '@nestjs/*'
+          - 'prisma'
+          - '@prisma/*'
+          - 'react'
+          - 'react-dom'
+          - '@types/react'
+          - '@types/react-dom'
+          - 'playwright'
+          - '@playwright/*'

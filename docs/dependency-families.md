@@ -29,8 +29,11 @@ Transitive copies are not compared.
 
 Dependabot has one group per family (`<name>-family`) with no update-type
 filter, so a patch, minor or major of any member opens one PR for the whole
-family. Everything else falls into `minor-and-patch`; majors outside a family
-stay separate PRs.
+family. Everything else falls into `minor-and-patch`, which lists every family
+pattern under `exclude-patterns`: Dependabot ranks a group with `update-types`
+above a patterns-only one, so without the exclusion the catch-all took
+`@playwright/test` while `playwright` went to its family, and each PR failed on
+the version mismatch. Majors outside a family stay separate PRs.
 
 ## When a family update fails
 
@@ -61,7 +64,8 @@ stay separate PRs.
    (as with Storybook start-up), add a script and a CI step; a family whose
    check CI never runs fails `scripts/deps/families.test.mjs`.
 3. Add a `<name>-family` group with the same patterns to
-   `.github/dependabot.yml`, above `minor-and-patch`, without `update-types`.
+   `.github/dependabot.yml`, above `minor-and-patch`, without `update-types`,
+   and add the patterns to the `exclude-patterns` of `minor-and-patch`.
 4. Add a row to the table above.
 5. Move versions shared by both apps into a pnpm catalog so they cannot drift.
 6. Run `pnpm scripts:test` and `pnpm deps:check`.

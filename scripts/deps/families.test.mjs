@@ -6,11 +6,13 @@ import { families, familyGroupName } from './families.mjs';
 const read = (path) =>
   readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
-// The groups block of .github/dependabot.yml: { name: { patterns, hasUpdateTypes } }.
+// The groups block of .github/dependabot.yml:
+// { name: { patterns, excludePatterns, hasUpdateTypes } }.
 function dependabotGroups() {
   const groups = {};
   let current;
   let inGroups = false;
+  let excluding;
   for (const line of read('.github/dependabot.yml').split('\n')) {
     if (/^ {4}groups:/.test(line)) inGroups = true;
     else if (inGroups && /^ {0,4}\S/.test(line)) inGroups = false;
@@ -18,6 +20,7 @@ function dependabotGroups() {
     if (inGroups && (m = line.match(/^ {6}([\w-]+):$/))) {
       current = groups[m[1]] = {
         patterns: [],
+        excludePatterns: [],
         hasUpdateTypes: false,
         order: Object.keys(groups).length,
       };
@@ -31,6 +34,12 @@ function dependabotGroups() {
         .map((p) => p.trim().replace(/^'|'$/g, ''));
     } else if (inGroups && current && /^ {8}update-types:/.test(line)) {
       current.hasUpdateTypes = true;
+    } else if (inGroups && current && /^ {8}exclude-patterns:/.test(line)) {
+      excluding = current;
+    } else if (inGroups && excluding && (m = line.match(/^ {10}- '(.*)'$/))) {
+      excluding.excludePatterns.push(m[1]);
+    } else if (inGroups && /^ {8}\S/.test(line)) {
+      excluding = undefined;
     }
   }
   return groups;
@@ -62,6 +71,20 @@ test('family groups come before the catch-all group', () => {
     ...families.map((f) => groups[familyGroupName(f)].order),
   );
   assert.ok(groups['minor-and-patch'].order > last);
+});
+
+// Dependabot hands a dependency to the most specific matching group and ranks
+// a group with update-types above a patterns-only one, so without this
+// exclusion the catch-all takes every wildcard family member on a minor or
+// patch and splits the family across PRs.
+test('the catch-all group excludes every family pattern', () => {
+  const expected = [
+    ...new Set(families.flatMap((f) => f.members.flatMap((m) => m.packages))),
+  ].sort();
+  assert.deepEqual(
+    [...dependabotGroups()['minor-and-patch'].excludePatterns].sort(),
+    expected,
+  );
 });
 
 // The workflow without its comment lines, so a command only mentioned in a
