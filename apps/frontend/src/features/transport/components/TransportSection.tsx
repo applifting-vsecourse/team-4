@@ -99,6 +99,7 @@ export function TransportSection({
           {trip ? (
             <TripView
               trip={trip}
+              termId={termId}
               direction={direction}
               organizationId={organizationId}
               eventId={eventId}

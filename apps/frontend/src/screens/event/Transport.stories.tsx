@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, userEvent, within } from "storybook/test"
+import { http, HttpResponse } from "msw"
+import { toast } from "sonner"
+import { expect, userEvent, waitFor, within } from "storybook/test"
 
-import { failOn, neverAnswer } from "@/screens/msw"
+import { apiError, apiUrl, failOn, neverAnswer } from "@/screens/msw"
 import {
   AT_1024,
   AT_1440,
@@ -17,13 +19,17 @@ import { transportHandlers } from "@/features/transport/fixtures/handlers"
 import { LONG_TRANSPORT } from "@/features/transport/fixtures/transport"
 
 const TRANSPORT = "/organizations/:organizationId/events/:eventId/transport"
+const BOARDING_PATH = `${TRANSPORT}/terms/:termId/:direction/travellers/:registrationId/boarding`
 
 const meta = {
   title: "Screens/Event/Transport",
   ...screenMeta,
   args: { url: eventUrl("/transport") },
   beforeEach: ({ msw }) => {
-    msw.use(...organizerBackend())
+    msw.use(...organizerBackend(), ...transportHandlers.boarding())
+    return () => {
+      toast.dismiss()
+    }
   },
 } satisfies Meta<typeof screenMeta.component>
 
@@ -58,11 +64,17 @@ export const JourneyThere: Story = {
     await expect(rows).toHaveLength(4)
     await expect(rows[1]).toHaveTextContent("Eliška Dvořáková+420 601 234 501Přistoupí v Brně")
     await expect(table.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
+      "Nastoupil",
       "Cestující společnou dopravou",
       "Telefon",
       "Poznámka",
     ])
+    await expect(table.getByRole("checkbox", { name: "Nastoupil – Anna Nováková" })).toBeChecked()
+    await expect(
+      table.getByRole("checkbox", { name: "Nastoupil – Eliška Dvořáková" }),
+    ).not.toBeChecked()
     const summary = within(canvas.getByRole("region", { name: "Souhrn dopravy" }))
+    await expect(summary.getByRole("article", { name: "Nastoupilo" })).toHaveTextContent("1/3")
     await expect(summary.getByText("Doprava neuvedena")).toBeVisible()
     // The counts only inform: no filters, no links.
     await expect(summary.queryByRole("button")).not.toBeInTheDocument()
@@ -82,6 +94,115 @@ export const JourneyBack: Story = {
     )
     const table = within(canvas.getByRole("region", { name: "Cestující společnou dopravou" }))
     await expect(table.getByText("Vystoupí v Pardubicích")).toBeVisible()
+    // Anna boarded the bus there, not the one back.
+    await expect(
+      table.getByRole("checkbox", { name: "Nastoupil – Anna Nováková" }),
+    ).not.toBeChecked()
+    await expect(canvas.getByRole("article", { name: "Nastoupilo" })).toHaveTextContent("0/2")
+  },
+}
+
+const boardingOf = (canvas: Canvas, name: string) =>
+  within(canvas.getByRole("region", { name: "Cestující společnou dopravou" })).getByRole(
+    "checkbox",
+    { name: `Nastoupil – ${name}` },
+  )
+
+/** A tick never follows the row's link to the registration. */
+async function stillOnTheList(canvas: Canvas) {
+  // The registration detail would replace the page a moment after the click.
+  await new Promise((resolve) => setTimeout(resolve, 500))
+  await expect(canvas.getByRole("heading", { name: "Doprava", level: 1 })).toBeVisible()
+  await expect(canvas.getByRole("region", { name: "Cestující společnou dopravou" })).toBeVisible()
+}
+
+/**
+ * Ticking saves the mark and counts it, without opening the registration;
+ * unticking takes it back.
+ */
+export const TickBoarding: Story = {
+  play: async ({ canvas }) => {
+    await showsHeading("Cesta tam · 4. 7. 2027")({ canvas })
+    const count = canvas.getByRole("article", { name: "Nastoupilo" })
+    const tomas = boardingOf(canvas, "Tomáš Svoboda")
+    await userEvent.click(tomas)
+    await waitFor(() => expect(tomas).toBeChecked())
+    await expect(count).toHaveTextContent("2/3")
+    await stillOnTheList(canvas)
+
+    await userEvent.click(boardingOf(canvas, "Anna Nováková"))
+    await waitFor(() => expect(boardingOf(canvas, "Anna Nováková")).not.toBeChecked())
+    await expect(count).toHaveTextContent("1/3")
+  },
+}
+
+/** A failed save shows an error and keeps the box as saved; ticking again retries. */
+export const BoardingSaveFailed: Story = {
+  beforeEach: ({ msw }) => {
+    let calls = 0
+    msw.use(
+      http.put(apiUrl(BOARDING_PATH), async ({ request }) => {
+        calls += 1
+        if (calls === 1) return apiError(500)
+        const { isBoarded } = (await request.json()) as { isBoarded: boolean }
+        return HttpResponse.json({ isBoarded })
+      }),
+    )
+  },
+  play: async ({ canvas }) => {
+    await showsHeading("Cesta tam · 4. 7. 2027")({ canvas })
+    const eliska = boardingOf(canvas, "Eliška Dvořáková")
+    await userEvent.click(eliska)
+    await showsText("Nástup se nepodařilo uložit. Zkuste to znovu.")
+    await waitFor(() => expect(eliska).toBeEnabled())
+    await expect(eliska).not.toBeChecked()
+    await expect(eliska).toHaveAttribute("aria-invalid", "true")
+    await expect(canvas.getByRole("article", { name: "Nastoupilo" })).toHaveTextContent("1/3")
+
+    await userEvent.click(eliska)
+    await waitFor(() => expect(eliska).toBeChecked())
+    await expect(eliska).not.toHaveAttribute("aria-invalid")
+    await expect(canvas.getByRole("article", { name: "Nastoupilo" })).toHaveTextContent("2/3")
+  },
+}
+
+/** Someone who left the list since it loaded cannot be marked; the list reloads. */
+export const BoardingLeftTheList: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...failOn("put", BOARDING_PATH, 409, {
+        code: "transport_traveller_not_on_trip",
+        message: "Nástup se neuložil: cestující už v seznamu této jízdy není.",
+      }),
+    )
+  },
+  play: async ({ canvas }) => {
+    await showsHeading("Cesta tam · 4. 7. 2027")({ canvas })
+    await userEvent.click(boardingOf(canvas, "Tomáš Svoboda"))
+    await showsText("Nástup se neuložil: cestující už v seznamu této jízdy není.")
+    await expect(boardingOf(canvas, "Tomáš Svoboda")).not.toBeChecked()
+  },
+}
+
+/**
+ * The printout keeps the journey and its people, the saved marks and an
+ * empty box for the rest, and when it was made. It shows only in print.
+ */
+export const PrintList: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    await showsHeading("Cesta tam · 4. 7. 2027")({ canvas })
+    const print = canvasElement.querySelector<HTMLElement>("[data-transport-print-list]")!
+    await expect(print).not.toBeVisible()
+    const sheet = within(print)
+    await expect(print).toHaveTextContent("Turnus 1 · 4. 7. – 17. 7. 2027")
+    await expect(print).toHaveTextContent(
+      "Cesta tam · 4. 7. 2027 · společná doprava: 3 · nastoupilo: 1/3",
+    )
+    await expect(print).toHaveTextContent(/Vytvořeno \d{1,2}\. \d{1,2}\. \d{4} \d{1,2}:\d{2}/)
+    const rows = sheet.getAllByRole("row", { hidden: true })
+    await expect(rows[1]).toHaveTextContent("Dvořáková Eliška+420 601 234 501Přistoupí v Brně")
+    await expect(sheet.getByRole("img", { name: "Nastoupil", hidden: true })).toBeInTheDocument()
+    await expect(sheet.getAllByRole("img", { name: "Nenastoupil", hidden: true })).toHaveLength(2)
   },
 }
 
@@ -90,6 +211,7 @@ export const NobodyTravels: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("tab", { name: "Turnus 2" }, { timeout: 5000 }))
     await showsText("Na začátek termínu nikdo nepřijíždí")
+    await expect(canvas.getByRole("article", { name: "Nastoupilo" })).toHaveTextContent("0/0")
     await expect(canvas.getByRole("link", { name: "Přejít na přihlášky" })).toBeVisible()
     await expect(
       canvas.queryByRole("button", { name: "Vytisknout seznam" }),
@@ -116,12 +238,19 @@ export const LoadFailed: Story = {
   },
 }
 
-/** At phone width the counts and the list stay readable. */
+/** At phone width the counts, the list and the boarding marks stay usable. */
 export const Mobile: Story = {
   globals: { viewport: { value: "mobile", isRotated: false } },
   play: async ({ canvas }) => {
     await showsHeading("Cesta tam · 4. 7. 2027")({ canvas })
     await expect(canvas.getByText("Společná doprava")).toBeVisible()
+    await expect(canvas.getByRole("article", { name: "Nastoupilo" })).toHaveTextContent("1/3")
+    const tomas = boardingOf(canvas, "Tomáš Svoboda")
+    await expect(tomas).toBeVisible()
+    await userEvent.click(tomas)
+    await waitFor(() => expect(tomas).toBeChecked())
+    await stillOnTheList(canvas)
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
   },
 }
 
@@ -144,18 +273,22 @@ async function summaryAboveTheList(canvas: Canvas, width: number) {
   const counts = within(summary)
     .getAllByRole("definition")
     .map((count) => count.getBoundingClientRect().top)
-  await expect(counts).toHaveLength(3)
+  await expect(counts).toHaveLength(4)
   await expect(new Set(counts).size).toBe(1)
   const table = canvas.getByRole("region", { name: "Cestující společnou dopravou" })
   const [list, box] = [table.getBoundingClientRect(), summary.getBoundingClientRect()]
   await expect(box.bottom).toBeLessThanOrEqual(list.top)
   await expect(Math.abs(list.width - box.width)).toBeLessThan(2)
 
-  // The whole row opens the registration; the keyboard reaches it by the name.
+  // The whole row but the boarding mark opens the registration; the keyboard
+  // reaches it by the name.
   const row = within(table).getByText(LONG_NAME).closest("tr")!
   const name = within(row).getByRole("link", { name: `Přihláška ${LONG_NAME}` })
   await expect(name).toHaveAttribute("href", expect.stringContaining("/registrations/"))
-  for (const cell of within(row).getAllByRole("cell").slice(1)) {
+  const [boarding, ...linked] = within(row).getAllByRole("cell")
+  await expect(boarding!.querySelector("a")).toBeNull()
+  await expect(within(boarding!).getByRole("checkbox")).toBeChecked()
+  for (const cell of linked) {
     await expect(cell.querySelector("a")).toHaveAttribute("href", name.getAttribute("href"))
   }
   name.focus()

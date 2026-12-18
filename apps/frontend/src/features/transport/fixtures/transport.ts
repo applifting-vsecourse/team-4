@@ -19,7 +19,7 @@ const NO_TRIP = (date: string): Trip => ({
 
 /**
  * The open summer camp: Turnus 1 goes there mostly by bus, back half by the
- * parents; Turnus 2 has nobody confirmed yet.
+ * parents; Turnus 2 has nobody confirmed yet. Anna has boarded the bus there.
  */
 export const EVENT_TRANSPORT: EventTransport = eventTransportSchema.parse({
   terms: [
@@ -40,6 +40,7 @@ export const EVENT_TRANSPORT: EventTransport = eventTransportSchema.parse({
             lastName: "Dvořáková",
             phone: "+420601234501",
             note: "Přistoupí v Brně",
+            isBoarded: false,
           },
           {
             registrationId: uuid(602),
@@ -47,6 +48,7 @@ export const EVENT_TRANSPORT: EventTransport = eventTransportSchema.parse({
             lastName: "Nováková",
             phone: "+420601234567",
             note: "",
+            isBoarded: true,
           },
           {
             registrationId: uuid(603),
@@ -54,6 +56,7 @@ export const EVENT_TRANSPORT: EventTransport = eventTransportSchema.parse({
             lastName: "Svoboda",
             phone: "+420601234502",
             note: "Cestuje s mladším bratrem",
+            isBoarded: false,
           },
         ],
       },
@@ -69,6 +72,7 @@ export const EVENT_TRANSPORT: EventTransport = eventTransportSchema.parse({
             lastName: "Dvořáková",
             phone: "+420601234501",
             note: "",
+            isBoarded: false,
           },
           {
             registrationId: uuid(602),
@@ -76,6 +80,7 @@ export const EVENT_TRANSPORT: EventTransport = eventTransportSchema.parse({
             lastName: "Nováková",
             phone: "+420601234567",
             note: "Vystoupí v Pardubicích",
+            isBoarded: false,
           },
         ],
       },
@@ -111,6 +116,7 @@ const LONG_TRAVELLERS = [
   // The first one has a long foreign number.
   phone: index === 0 ? "+491701234567890" : `+42060123456${index}`,
   note,
+  isBoarded: index % 3 === 0,
 }))
 
 /**
