@@ -6,7 +6,7 @@ import {
   type ChangeProposal,
   type RegistrationChange,
 } from "@/features/registrations/api/registrationChangeSchemas"
-import { type AnsweredQuestion } from "@/features/registrations/components/QuestionAnswersList"
+import { type AnsweredQuestion } from "@/features/registrations/lib/questionAnswers"
 
 /** The newest decision or request first. */
 export const newestChangesFirst = (changes: RegistrationChange[]) =>

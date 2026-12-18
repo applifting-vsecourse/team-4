@@ -22,26 +22,24 @@ import { HTTPError } from "@/lib/api-client"
 import { RegistrationDeterminationPanel } from "@/features/accommodation/components/RegistrationDeterminationPanel"
 import { RegistrationEvaluationHistory } from "@/features/accommodation/components/RegistrationEvaluationHistory"
 import { RegistrationRoomPlacements } from "@/features/accommodation/components/RegistrationRoomPlacements"
-import { RegistrationTermDecisions } from "@/features/accommodation/components/RegistrationTermDecisions"
+import { RegistrationTermDecisions } from "@/features/accommodation/components/RegistrationTermDecisions/RegistrationTermDecisions"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
 import { EventBreadcrumb } from "@/features/events/components/EventBreadcrumb"
 import {
   eventRegistrationKeys,
   eventRegistrationQueryOptions,
 } from "@/features/registrations/api/eventRegistrationQueryOptions"
-import { OrganizerAccommodationCard } from "@/features/registrations/components/OrganizerAccommodationCard"
-import { OrganizerRoommateWishes } from "@/features/registrations/components/OrganizerRoommateWishes"
-import { RecordPaymentDialog } from "@/features/registrations/components/RecordPaymentDialog"
-import {
-  RegistrationChangeDecision,
-  RegistrationChangeHistory,
-} from "@/features/registrations/components/RegistrationChangeDecision"
+import { OrganizerAccommodationCard } from "@/features/registrations/components/OrganizerAccommodationCard/OrganizerAccommodationCard"
+import { OrganizerRoommateWishes } from "@/features/registrations/components/OrganizerRoommateWishes/OrganizerRoommateWishes"
+import { RecordPaymentDialog } from "@/features/registrations/components/RecordPaymentDialog/RecordPaymentDialog"
+import { RegistrationChangeDecision } from "@/features/registrations/components/RegistrationChangeDecision/RegistrationChangeDecision"
+import { RegistrationChangeHistory } from "@/features/registrations/components/RegistrationChangeHistory/RegistrationChangeHistory"
 import {
   ORGANIZER_REGISTRATION_TABS,
   RegistrationDetail,
-} from "@/features/registrations/components/RegistrationDetail"
-import { RegistrationEmails } from "@/features/registrations/components/RegistrationEmails"
-import { RegistrationNeedsSummary } from "@/features/registrations/components/RegistrationNeedsSummary"
+} from "@/features/registrations/components/RegistrationDetail/RegistrationDetail"
+import { RegistrationEmails } from "@/features/registrations/components/RegistrationEmails/RegistrationEmails"
+import { RegistrationNeedsSummary } from "@/features/registrations/components/RegistrationNeedsSummary/RegistrationNeedsSummary"
 
 // The organizer's view of one registration, not the participant's account.
 export const Route = createFileRoute(

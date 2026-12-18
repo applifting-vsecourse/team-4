@@ -1,9 +1,25 @@
 import { formatCalendarRange } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
+import { type TermParticipation } from "@/lib/participation"
 
 import { type AvailableTerm } from "@/features/registrations/api/participantRegistrationSchemas"
-import { type FormTerm } from "@/features/registrations/components/RegistrationChangeForm"
 import { type HeldTerm } from "@/features/registrations/lib/changeSummary"
+
+/**
+ * A term of the event in the one list of terms. A held term is preselected and
+ * carries its participation; unticking it cancels it. Another term is ticked to
+ * add it next to the held ones.
+ */
+export type FormTerm = {
+  id: string
+  label: string
+  startDate: string
+  endDate: string
+  /** Already formatted, e.g. "20. 11. – 22. 11. 2026 · 2 400 Kč". */
+  details: string
+  /** The participation in a held term; null for a term the registration does not hold. */
+  status: TermParticipation | null
+}
 
 /** Every term of the event in one list by start; the held ones carry their participation. */
 export function toFormTerms(active: HeldTerm[], availableTerms: AvailableTerm[]): FormTerm[] {

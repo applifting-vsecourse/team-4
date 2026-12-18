@@ -2,9 +2,9 @@ import { cn } from "@/lib/utils"
 
 import { ComparisonTable } from "@/features/registrations/components/ChangeSummary/ComparisonTable"
 import { FirstCell } from "@/features/registrations/components/ChangeSummary/FirstCell"
-import { type ChangedValue } from "@/features/registrations/components/ChangeSummary/lib/changeSummaryTypes"
 import { SideCell } from "@/features/registrations/components/ChangeSummary/SideCell"
 import { StackedRow } from "@/features/registrations/components/ChangeSummary/StackedRow"
+import { type ChangedValue } from "@/features/registrations/lib/changeSummaryTypes"
 
 type ChangedValuesTableProps = {
   values: ChangedValue[]

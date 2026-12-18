@@ -1,5 +1,5 @@
 import { Money } from "@/components/Money"
-import { SortableTableHead, type SortDirection } from "@/components/SortableTableHead"
+import { SortableTableHead } from "@/components/SortableTableHead"
 import {
   Table,
   TableBody,
@@ -9,6 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { formatCalendarDate } from "@/lib/date"
+import { type SortDirection } from "@/lib/sort"
 
 import type { BankTransaction } from "@/features/payments/api/paymentSchemas"
 import { PairTransactionDialog } from "@/features/payments/components/PairTransactionDialog"

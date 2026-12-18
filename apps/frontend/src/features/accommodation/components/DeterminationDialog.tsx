@@ -5,16 +5,7 @@ import { readApiError } from "@/lib/apiError"
 import { ManualDeterminationDialog } from "@/features/accommodation/components/ManualDeterminationDialog"
 import { useAttributeLabels } from "@/features/accommodation/hooks/useAttributeLabels"
 import { useDetermine } from "@/features/accommodation/hooks/useDetermine"
-
-export type DeterminationTarget = {
-  registrationId: string
-  /** E.g. "Alex Šimek". */
-  person: string
-  /** The participant's answer as the API stores it, e.g. `undisclosed`. */
-  answer: string | null
-  /** The valid determination being replaced, as the API stores it. */
-  current: string | null
-}
+import { type DeterminationTarget } from "@/features/accommodation/lib/decisionTargets"
 
 type DeterminationDialogProps = {
   organizationId: string

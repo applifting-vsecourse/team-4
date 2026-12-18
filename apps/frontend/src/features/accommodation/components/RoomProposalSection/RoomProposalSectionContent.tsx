@@ -13,7 +13,7 @@ import { ProposalSummary } from "@/features/accommodation/components/RoomProposa
 import {
   RoomProposal,
   type RoomProposalProps,
-} from "@/features/accommodation/components/RoomProposalSection/RoomProposal"
+} from "@/features/accommodation/components/RoomProposalSection/RoomProposal/RoomProposal"
 import { RoomProposalFrame } from "@/features/accommodation/components/RoomProposalSection/RoomProposalFrame"
 import type { RoomProposalSectionProps } from "@/features/accommodation/components/RoomProposalSection/RoomProposalSection"
 import { toEvaluationTerm } from "@/features/accommodation/lib/evaluationView"

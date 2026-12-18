@@ -8,10 +8,8 @@ import {
 
 import { type RoomInput } from "@/features/rooms/api/roomSchemas"
 import { type CapacityConflict } from "@/features/rooms/components/CapacityConflictAlert"
-import {
-  RoomCapacityForm,
-  type RoomTermSetting,
-} from "@/features/rooms/components/RoomCapacityForm"
+import { RoomCapacityForm } from "@/features/rooms/components/RoomCapacityForm"
+import { type RoomTermSetting } from "@/features/rooms/lib/roomSettings"
 
 type RoomCapacityDialogProps = {
   isOpen: boolean

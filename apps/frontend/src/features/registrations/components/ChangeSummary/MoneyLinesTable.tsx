@@ -1,8 +1,8 @@
 import { ComparisonTable } from "@/features/registrations/components/ChangeSummary/ComparisonTable"
 import { FirstCell } from "@/features/registrations/components/ChangeSummary/FirstCell"
-import { type MoneyLine } from "@/features/registrations/components/ChangeSummary/lib/changeSummaryTypes"
 import { SideCell } from "@/features/registrations/components/ChangeSummary/SideCell"
 import { StackedRow } from "@/features/registrations/components/ChangeSummary/StackedRow"
+import { type MoneyLine } from "@/features/registrations/lib/changeSummaryTypes"
 
 type MoneyLinesTableProps = {
   money: MoneyLine[]

@@ -7,7 +7,7 @@ import { participantSessionQueryOptions } from "@/features/participant-access/ap
 import { MagicLinkRequest } from "@/features/participant-access/components/MagicLinkRequest"
 import { ParticipantLayout } from "@/features/participant-access/components/ParticipantLayout"
 import { ParticipantSessionEnded } from "@/features/participant-access/components/ParticipantSessionEnded"
-import { ParticipantRegistrationEdit } from "@/features/registrations/components/ParticipantRegistrationEdit"
+import { ParticipantRegistrationEdit } from "@/features/registrations/components/ParticipantRegistrationEdit/ParticipantRegistrationEdit"
 
 // Úprava přihlášky. Bound to the verified session on the server; a registration
 // of someone else looks the same as a missing one.

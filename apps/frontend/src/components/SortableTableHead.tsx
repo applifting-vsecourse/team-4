@@ -2,9 +2,8 @@ import { IconArrowDown, IconArrowUp, IconSelector } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
 import { TableHead } from "@/components/ui/table"
+import { type SortDirection } from "@/lib/sort"
 import { cn } from "@/lib/utils"
-
-export type SortDirection = "asc" | "desc"
 
 type SortableTableHeadProps = {
   label: string
@@ -49,15 +48,4 @@ export function SortableTableHead({
       </div>
     </TableHead>
   )
-}
-
-/** Clicking the active column flips the direction; a new one starts with `firstDirection`. */
-export function nextSort<Key extends string>(
-  current: { key: Key; direction: SortDirection },
-  key: Key,
-  firstDirection: SortDirection,
-) {
-  return current.key === key
-    ? { key, direction: current.direction === "asc" ? ("desc" as const) : ("asc" as const) }
-    : { key, direction: firstDirection }
 }

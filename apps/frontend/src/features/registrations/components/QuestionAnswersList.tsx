@@ -1,8 +1,7 @@
 import { DefinitionList } from "@/components/DefinitionList"
 import { DefinitionRow } from "@/components/DefinitionRow"
 
-/** A question of the organizer and the option chosen; null is no answer. */
-export type AnsweredQuestion = { questionId: string; question: string; option: string | null }
+import { type AnsweredQuestion } from "@/features/registrations/lib/questionAnswers"
 
 type QuestionAnswersListProps = {
   answers: AnsweredQuestion[]

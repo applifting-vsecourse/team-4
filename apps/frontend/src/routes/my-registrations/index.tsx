@@ -7,7 +7,7 @@ import { participantSessionQueryOptions } from "@/features/participant-access/ap
 import { MagicLinkRequest } from "@/features/participant-access/components/MagicLinkRequest"
 import { ParticipantLayout } from "@/features/participant-access/components/ParticipantLayout"
 import { ParticipantSessionEnded } from "@/features/participant-access/components/ParticipantSessionEnded"
-import { ParticipantRegistrationList } from "@/features/registrations/components/ParticipantRegistrationList"
+import { ParticipantRegistrationList } from "@/features/registrations/components/ParticipantRegistrationList/ParticipantRegistrationList"
 
 // Participant access without a password: the e-mail link opens the registrations of its own
 // account; without a session the visitor can ask for a new link. The

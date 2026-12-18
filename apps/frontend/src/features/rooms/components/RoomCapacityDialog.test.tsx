@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
 import { RoomCapacityDialog } from "@/features/rooms/components/RoomCapacityDialog"
-import type { RoomTermSetting } from "@/features/rooms/components/RoomCapacityForm"
+import type { RoomTermSetting } from "@/features/rooms/lib/roomSettings"
 
 const term = (id: string, patch: Partial<RoomTermSetting> = {}): RoomTermSetting => ({
   termId: id,

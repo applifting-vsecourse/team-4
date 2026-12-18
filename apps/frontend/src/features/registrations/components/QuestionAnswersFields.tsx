@@ -2,12 +2,10 @@ import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/componen
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 
 import type { FormQuestion } from "@/features/registrations/api/questionSchemas"
+import { type AnswerValues } from "@/features/registrations/lib/questionAnswers"
 
 /** The radio value of "no answer" to an optional question. */
 const NO_ANSWER = ""
-
-/** Chosen option by question id; null or missing is no answer. */
-export type AnswerValues = Record<string, string | null>
 
 export type QuestionAnswersFieldsProps = {
   /** The event's questions, in form order. */

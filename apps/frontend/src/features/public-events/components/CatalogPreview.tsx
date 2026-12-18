@@ -5,7 +5,7 @@ import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { Skeleton } from "@/components/ui/skeleton"
 
-import { EventCatalogCard } from "@/features/public-events/components/EventCatalogList"
+import { EventCatalogCard } from "@/features/public-events/components/EventCatalogCard/EventCatalogCard"
 import { useCatalogPreview } from "@/features/public-events/hooks/useCatalogPreview"
 import { CATALOG_PREVIEW_SIZE } from "@/features/public-events/lib/catalogList"
 

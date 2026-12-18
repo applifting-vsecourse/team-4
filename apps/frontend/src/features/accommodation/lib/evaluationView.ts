@@ -8,17 +8,15 @@ import {
   type TermEvaluationData,
 } from "@/features/accommodation/api/evaluationSchemas"
 import {
-  type HistoryMove,
-  type HistoryRun,
-} from "@/features/accommodation/components/EvaluationHistory"
-import { type EvidencePerson } from "@/features/accommodation/components/RunEvidenceSheet"
-import { type TermCapacity } from "@/features/accommodation/components/TermCapacitySummary"
-import {
   type EvaluationConflict,
   type EvaluationTerm,
+  type EvidencePerson,
+  type HistoryMove,
+  type HistoryRun,
   type OrderPerson,
-} from "@/features/accommodation/components/TermEvaluation"
-import { type TermQueue } from "@/features/accommodation/components/TermQueues"
+  type TermCapacity,
+  type TermQueue,
+} from "@/features/accommodation/lib/evaluationTypes"
 
 // The term evaluation API worded for the design components: labels of the hard
 // attribute and its values, the order, the queues and the history.

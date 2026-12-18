@@ -5,10 +5,44 @@ import { formatPhone } from "@/lib/phone"
 
 import { catalogPhotoUrl } from "@/features/public-events/api/publicEventQueryOptions"
 import { type CatalogEvent } from "@/features/public-events/api/publicEventSchemas"
-import {
-  type PublicEventDetailProps,
-  type PublicEventRegistrationStatus,
-} from "@/features/public-events/components/PublicEventDetail"
+
+export type PublicEventPhoto = { src: string; alt: string }
+
+export type PublicEventRegistrationStatus = "open" | "not-open" | "closed" | "no-terms"
+
+export type PublicEventDetailTerm = {
+  id: string
+  label: string
+  dates: string
+  // Already formatted, e.g. "2 400 Kč".
+  price: string
+  // Shown only when the organizer allows public free spots, e.g. "Volná místa: 12".
+  // No such setting exists yet, so the detail never sets it.
+  freeSpots?: string
+  // Capacity is full or zero: a registration still lands among the substitutes.
+  isWaitlist?: boolean
+}
+
+export type PublicEventContact = { name: string | null; email: string | null; phone?: string }
+
+/** The public detail of an event, every value already formatted. */
+export type PublicEventDetailData = {
+  publicId: string
+  name: string
+  organizationName: string
+  description: string
+  location: string
+  /** From the first term's start to the last term's end; none without terms. */
+  dates: string | null
+  /** The cheapest term; `isRange` when the terms differ in price. */
+  priceFrom: { amount: string; isRange: boolean } | null
+  photos: PublicEventPhoto[]
+  terms: PublicEventDetailTerm[]
+  conditions: string[]
+  // The organizer left the public contact empty.
+  contact: PublicEventContact | null
+  registrationStatus: PublicEventRegistrationStatus
+}
 
 /**
  * A closed registration says so even without terms; otherwise an event without
@@ -42,7 +76,7 @@ function priceFrom(terms: CatalogEvent["terms"]) {
 }
 
 /** The catalog detail as the page shows it: formatted, nothing invented. */
-export function toPublicEventDetail(publicId: string, event: CatalogEvent): PublicEventDetailProps {
+export function toPublicEventDetail(publicId: string, event: CatalogEvent): PublicEventDetailData {
   return {
     publicId,
     name: event.name,
