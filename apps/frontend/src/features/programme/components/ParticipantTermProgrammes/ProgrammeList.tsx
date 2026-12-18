@@ -1,9 +1,7 @@
 import { useState } from "react"
 
-import {
-  ProgrammeDaySection,
-  type ProgrammeDay,
-} from "@/features/programme/components/ProgrammeDaySection/ProgrammeDaySection"
+import { ProgrammeDaySection } from "@/features/programme/components/ProgrammeDaySection/ProgrammeDaySection"
+import { type ProgrammeDay } from "@/features/programme/lib/programmeDays"
 
 // Participant programme of one term, split by days and sorted chronologically.
 // Days with items start open and can be collapsed.

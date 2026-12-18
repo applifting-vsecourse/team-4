@@ -8,66 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { HistoryEntryBody } from "@/features/accommodation/components/EvaluationHistory/HistoryEntryBody"
-
-type HistoryBase = {
-  id: string
-  /** Already formatted, e.g. "dnes 14:32". */
-  at: string
-  /** Who did it, e.g. "Marie Králová"; "Automaticky" for a run the system started. */
-  author: string
-}
-
-/** A stored run of the evaluation (accommodation_run). */
-export type HistoryRun = HistoryBase & {
-  kind: "run"
-  termLabel: string
-  status: "solved" | "infeasible" | "timeout" | "failed"
-  /** E.g. "11 vhodných · 3 neubytovatelní · 2 ruční určení". */
-  summary?: string
-}
-
-/** A manual change of position (accommodation_intervention, kind position). */
-export type HistoryMove = HistoryBase & {
-  kind: "move"
-  person: string
-  /** E.g. "1. turnus · fronta Žena". */
-  queueLabel: string
-  fromPosition: number
-  toPosition: number
-  reason: string
-}
-
-/** A determination of the effective value (accommodation_intervention, kind manual_value). */
-export type HistoryDetermination = HistoryBase & {
-  kind: "determination"
-  person: string
-  answer: string
-  value: string
-  reason: string
-}
-
-/** One person's decision in one term, individual or from a bulk confirmation. */
-export type HistoryDecision = HistoryBase & {
-  kind: "decision"
-  person: string
-  termLabel: string
-  fromState: string
-  toState: string
-  /** The proposal or the individual decision used, e.g. "Hromadně z návrhu z 14:32". */
-  basis: string
-}
-
-/** A bulk confirmation of a term's proposal, one entry for the whole batch. */
-export type HistoryBulk = HistoryBase & {
-  kind: "bulk"
-  termLabel: string
-  count: number
-  /** E.g. "Návrh z 14:32". */
-  basis: string
-}
-
-export type HistoryEntry =
-  HistoryRun | HistoryMove | HistoryDetermination | HistoryDecision | HistoryBulk
+import { type HistoryEntry } from "@/features/accommodation/lib/evaluationTypes"
 
 export type EvaluationHistoryProps = {
   /** E.g. "Historie termínu" or "Historie vyhodnocení". */

@@ -11,10 +11,7 @@ import {
   type GenderAnswer,
   type RegistrationNeeds,
 } from "@/features/registrations/api/registrationSchemas"
-import {
-  QuestionAnswersFields,
-  type AnswerValues,
-} from "@/features/registrations/components/QuestionAnswersFields"
+import { QuestionAnswersFields } from "@/features/registrations/components/QuestionAnswersFields"
 import { ChangeContactCard } from "@/features/registrations/components/RegistrationEditor/ChangeContactCard"
 import { ChangeTermsCard } from "@/features/registrations/components/RegistrationEditor/ChangeTermsCard"
 import { PartLinks } from "@/features/registrations/components/RegistrationEditor/PartLinks"
@@ -26,6 +23,7 @@ import {
   type FormTerm,
 } from "@/features/registrations/lib/changeForm"
 import { type ContactErrors } from "@/features/registrations/lib/changeProposal"
+import { type AnswerValues } from "@/features/registrations/lib/questionAnswers"
 import {
   hasAdjacentTerms,
   type RegistrationNeedsErrors,

@@ -9,10 +9,7 @@ import {
 } from "@/features/registrations/api/registrationChangeSchemas"
 import { type RegistrationNeeds } from "@/features/registrations/api/registrationSchemas"
 import { ChangeReviewDialog } from "@/features/registrations/components/ChangeReviewDialog/ChangeReviewDialog"
-import {
-  missingAnswers,
-  type AnswerValues,
-} from "@/features/registrations/components/QuestionAnswersFields"
+import { missingAnswers } from "@/features/registrations/components/QuestionAnswersFields"
 import {
   RegistrationChangeForm,
   type ContactValues,
@@ -31,6 +28,7 @@ import {
 } from "@/features/registrations/lib/changeProposal"
 import { type HeldTerm } from "@/features/registrations/lib/changeSummary"
 import { GENDER_REQUIRED } from "@/features/registrations/lib/gender"
+import { type AnswerValues } from "@/features/registrations/lib/questionAnswers"
 import {
   validateNeeds,
   type RegistrationNeedsErrors,

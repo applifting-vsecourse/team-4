@@ -37,6 +37,20 @@ const featureZones = (() => {
     }))
 })()
 
+// Inside a feature, components build on api/, lib/ and hooks/, never the other
+// way round: a type those layers need lives in lib/, not in a component.
+const layerZones = (() => {
+  if (!fs.existsSync(FEATURES_DIR)) return []
+  return fs
+    .readdirSync(FEATURES_DIR)
+    .filter((entry) => fs.statSync(path.join(FEATURES_DIR, entry)).isDirectory())
+    .map((feature) => ({
+      target: ["api", "lib", "hooks"].map((layer) => `${FEATURES_DIR}/${feature}/${layer}`),
+      from: `${FEATURES_DIR}/${feature}/components`,
+      message: "Feature api/, lib/ and hooks/ must not import from components/; move the type to lib/.",
+    }))
+})()
+
 const typescriptRules = {
   "@typescript-eslint/consistent-type-definitions": ["error", "type"],
   "@typescript-eslint/no-misused-promises": [2, { checksVoidReturn: { attributes: false } }],
@@ -109,6 +123,7 @@ const importRules = {
     {
       zones: [
         ...featureZones,
+        ...layerZones,
         {
           target: FEATURES_DIR,
           from: ["./src/app", "./src/routes"],

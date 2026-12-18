@@ -4,7 +4,7 @@ import { OrganizerIllustration } from "@/components/Illustrations"
 import { PageSection } from "@/components/PageSection"
 import { Card, CardContent } from "@/components/ui/card"
 
-export type PublicEventContact = { name: string | null; email: string | null; phone?: string }
+import { type PublicEventContact } from "@/features/public-events/lib/publicEventDetail"
 
 export function ContactCard({ contact }: { contact: PublicEventContact }) {
   return (

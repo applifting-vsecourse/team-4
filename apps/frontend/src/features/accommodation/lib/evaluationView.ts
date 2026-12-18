@@ -8,13 +8,11 @@ import {
   type TermEvaluationData,
 } from "@/features/accommodation/api/evaluationSchemas"
 import {
-  type HistoryMove,
-  type HistoryRun,
-} from "@/features/accommodation/components/EvaluationHistory/EvaluationHistory"
-import {
   type EvaluationConflict,
   type EvaluationTerm,
   type EvidencePerson,
+  type HistoryMove,
+  type HistoryRun,
   type OrderPerson,
   type TermCapacity,
   type TermQueue,

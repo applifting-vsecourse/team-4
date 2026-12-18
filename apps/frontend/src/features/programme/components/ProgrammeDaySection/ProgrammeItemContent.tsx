@@ -3,14 +3,7 @@ import { IconClock, IconMapPin } from "@tabler/icons-react"
 
 import { cn } from "@/lib/utils"
 
-export type ProgrammeItem = {
-  id: string
-  /** Start and end in Europe/Prague, e.g. "18:00 – 19:30". */
-  time: string
-  title: string
-  place?: string
-  description?: string
-}
+import { type ProgrammeItem } from "@/features/programme/lib/programmeDays"
 
 // Shared by organizer and participant views; only the organizer supplies an
 // action. Missing place and description stay omitted in both views.

@@ -1,10 +1,7 @@
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
-import {
-  type HistoryEntry,
-  type HistoryRun,
-} from "@/features/accommodation/components/EvaluationHistory/EvaluationHistory"
+import { type HistoryEntry, type HistoryRun } from "@/features/accommodation/lib/evaluationTypes"
 
 const RUN_BADGE: Record<
   HistoryRun["status"],

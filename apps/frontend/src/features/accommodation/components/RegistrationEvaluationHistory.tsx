@@ -6,11 +6,9 @@ import { formatPragueDateTime } from "@/lib/date"
 import { PARTICIPATION_LABELS } from "@/lib/participation"
 
 import { registrationAccommodationQueryOptions } from "@/features/accommodation/api/evaluationQueryOptions"
-import {
-  EvaluationHistory,
-  type HistoryEntry,
-} from "@/features/accommodation/components/EvaluationHistory/EvaluationHistory"
+import { EvaluationHistory } from "@/features/accommodation/components/EvaluationHistory/EvaluationHistory"
 import { useAttributeLabels } from "@/features/accommodation/hooks/useAttributeLabels"
+import { type HistoryEntry } from "@/features/accommodation/lib/evaluationTypes"
 import { toHistoryMove } from "@/features/accommodation/lib/evaluationView"
 
 type RegistrationEvaluationHistoryProps = {

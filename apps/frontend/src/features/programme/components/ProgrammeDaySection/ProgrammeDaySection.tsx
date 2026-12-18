@@ -5,14 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 
 import { ProgrammeItemContent } from "@/features/programme/components/ProgrammeDaySection/ProgrammeItemContent"
-import type { ProgrammeItem } from "@/features/programme/components/ProgrammeDaySection/ProgrammeItemContent"
-
-export type ProgrammeDay = {
-  id: string
-  /** Formatted day, e.g. "Pátek 6. 11. 2026". */
-  label: string
-  items: ProgrammeItem[]
-}
+import type { ProgrammeDay } from "@/features/programme/lib/programmeDays"
 
 /** "0 položek", "1 položka", "4 položky", "8 položek". */
 function formatItemCount(count: number) {

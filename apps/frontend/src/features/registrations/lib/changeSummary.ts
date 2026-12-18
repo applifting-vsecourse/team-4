@@ -8,8 +8,10 @@ import {
   type HealthChange,
   type RegistrationChange,
 } from "@/features/registrations/api/registrationChangeSchemas"
-import { type ChangeSummaryProps } from "@/features/registrations/components/ChangeSummary/ChangeSummary"
-import { type ChangedValue } from "@/features/registrations/lib/changeSummaryTypes"
+import {
+  type ChangedValue,
+  type ChangeSummaryContent,
+} from "@/features/registrations/lib/changeSummaryTypes"
 import { genderText } from "@/features/registrations/lib/gender"
 import { formatDiet, formatTransport } from "@/features/registrations/lib/registrationNeeds"
 
@@ -74,7 +76,7 @@ export type HeldTerm = Pick<
 export function toSummaryProps(
   summary: ChangeSummaryData,
   heldTerms: HeldTerm[] = [],
-): ChangeSummaryProps {
+): ChangeSummaryContent {
   const { original, proposed } = summary
   const isTermChanged = summary.terms.some((term) => term.original !== term.proposed)
   const kept = heldTerms

@@ -6,8 +6,8 @@ import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 
 import { EventImage } from "@/features/public-events/components/EventCatalogCard/EventImage"
-import { type PublicEventRegistrationStatus } from "@/features/public-events/components/PublicEventDetail/PublicEventDetail"
 import { type CatalogEventItem } from "@/features/public-events/lib/catalogList"
+import { type PublicEventRegistrationStatus } from "@/features/public-events/lib/publicEventDetail"
 
 const REGISTRATION_STATUS_LABEL: Record<PublicEventRegistrationStatus, string> = {
   open: "Otevřeno",

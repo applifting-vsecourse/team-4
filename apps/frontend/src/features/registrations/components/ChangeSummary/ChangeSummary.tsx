@@ -2,16 +2,9 @@ import { AffectedTermsTable } from "@/features/registrations/components/ChangeSu
 import { ChangedValuesTable } from "@/features/registrations/components/ChangeSummary/ChangedValuesTable"
 import { MobileChangeBlocks } from "@/features/registrations/components/ChangeSummary/MobileChangeBlocks"
 import { MoneyLinesTable } from "@/features/registrations/components/ChangeSummary/MoneyLinesTable"
-import {
-  type AffectedTerm,
-  type ChangedValue,
-  type MoneyLine,
-} from "@/features/registrations/lib/changeSummaryTypes"
+import { type ChangeSummaryContent } from "@/features/registrations/lib/changeSummaryTypes"
 
-export type ChangeSummaryProps = {
-  values?: ChangedValue[]
-  terms?: AffectedTerm[]
-  money?: MoneyLine[]
+export type ChangeSummaryProps = ChangeSummaryContent & {
   /** The level of its section headings below the dialog, page, or history entry. */
   headingLevel?: 2 | 3 | 4
   /** Reduced gaps when expanded inside the participant detail history. */

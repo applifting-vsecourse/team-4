@@ -9,46 +9,19 @@ import { PageSection } from "@/components/PageSection"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 
-import {
-  ContactCard,
-  type PublicEventContact,
-} from "@/features/public-events/components/PublicEventDetail/ContactCard"
+import { ContactCard } from "@/features/public-events/components/PublicEventDetail/ContactCard"
 import { Hero } from "@/features/public-events/components/PublicEventDetail/Hero"
 import { RegisterLink } from "@/features/public-events/components/PublicEventDetail/RegisterLink"
-import {
-  TermList,
-  type PublicEventDetailTerm,
-} from "@/features/public-events/components/PublicEventDetail/TermList"
+import { TermList } from "@/features/public-events/components/PublicEventDetail/TermList"
 import { usePublicEventRegistrationBar } from "@/features/public-events/hooks/usePublicEventRegistrationBar"
 import { priceLabel } from "@/features/public-events/lib/priceLabel"
+import { type PublicEventDetailData } from "@/features/public-events/lib/publicEventDetail"
 
 import "@/features/public-events/components/public-event-registration-bar.css"
 
 // The page before the registration carries the akc.io identity with illustrations that fit any
 // kind of event; the organizer supplies only the text and the photos. Every value is passed in
 // already formatted; see `toPublicEventDetail` for the API mapping.
-
-export type PublicEventPhoto = { src: string; alt: string }
-
-export type PublicEventRegistrationStatus = "open" | "not-open" | "closed" | "no-terms"
-
-export type PublicEventDetailProps = {
-  publicId: string
-  name: string
-  organizationName: string
-  description: string
-  location: string
-  /** From the first term's start to the last term's end; none without terms. */
-  dates: string | null
-  /** The cheapest term; `isRange` when the terms differ in price. */
-  priceFrom: { amount: string; isRange: boolean } | null
-  photos: PublicEventPhoto[]
-  terms: PublicEventDetailTerm[]
-  conditions: string[]
-  // The organizer left the public contact empty.
-  contact: PublicEventContact | null
-  registrationStatus: PublicEventRegistrationStatus
-}
 
 export function PublicEventDetail({
   publicId,
@@ -63,7 +36,7 @@ export function PublicEventDetail({
   conditions,
   contact,
   registrationStatus,
-}: PublicEventDetailProps) {
+}: PublicEventDetailData) {
   const hasContact = contact && [contact.name, contact.email, contact.phone].some(Boolean)
   const facts = [
     ...(dates ? [{ icon: IconCalendar, text: dates }] : []),

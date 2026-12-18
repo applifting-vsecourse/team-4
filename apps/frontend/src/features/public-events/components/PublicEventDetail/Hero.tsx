@@ -4,12 +4,12 @@ import { type TablerIcon } from "@tabler/icons-react"
 import { EventThingsIllustration } from "@/components/Illustrations"
 import { Notice } from "@/components/Notice"
 
-import {
-  type PublicEventDetailProps,
-  type PublicEventRegistrationStatus,
-} from "@/features/public-events/components/PublicEventDetail/PublicEventDetail"
 import { RegisterLink } from "@/features/public-events/components/PublicEventDetail/RegisterLink"
 import { priceLabel } from "@/features/public-events/lib/priceLabel"
+import {
+  type PublicEventDetailData,
+  type PublicEventRegistrationStatus,
+} from "@/features/public-events/lib/publicEventDetail"
 
 const STATUS_MESSAGES: Record<Exclude<PublicEventRegistrationStatus, "open">, string> = {
   "not-open": "Registrace zatím není otevřená",
@@ -25,7 +25,7 @@ export function Hero({
   priceFrom,
   registrationStatus,
   originalActionRef,
-}: Pick<PublicEventDetailProps, "publicId" | "name" | "organizationName" | "priceFrom"> & {
+}: Pick<PublicEventDetailData, "publicId" | "name" | "organizationName" | "priceFrom"> & {
   facts: { icon: TablerIcon; text: string }[]
   registrationStatus: PublicEventRegistrationStatus
   originalActionRef: Ref<HTMLAnchorElement>

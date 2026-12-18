@@ -2,8 +2,10 @@ import { formatCalendarRange } from "@/lib/date"
 
 import { catalogPhotoUrl } from "@/features/public-events/api/publicEventQueryOptions"
 import { type CatalogItem } from "@/features/public-events/api/publicEventSchemas"
-import { type PublicEventRegistrationStatus } from "@/features/public-events/components/PublicEventDetail/PublicEventDetail"
-import { getPublicEventRegistrationStatus } from "@/features/public-events/lib/publicEventDetail"
+import {
+  getPublicEventRegistrationStatus,
+  type PublicEventRegistrationStatus,
+} from "@/features/public-events/lib/publicEventDetail"
 
 export type CatalogEventItem = {
   publicId: string

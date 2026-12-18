@@ -1,17 +1,6 @@
 import { Badge } from "@/components/ui/badge"
 
-export type PublicEventDetailTerm = {
-  id: string
-  label: string
-  dates: string
-  // Already formatted, e.g. "2 400 Kč".
-  price: string
-  // Shown only when the organizer allows public free spots, e.g. "Volná místa: 12".
-  // No such setting exists yet, so the detail never sets it.
-  freeSpots?: string
-  // Capacity is full or zero: a registration still lands among the substitutes.
-  isWaitlist?: boolean
-}
+import { type PublicEventDetailTerm } from "@/features/public-events/lib/publicEventDetail"
 
 export function TermList({ terms }: { terms: PublicEventDetailTerm[] }) {
   return (

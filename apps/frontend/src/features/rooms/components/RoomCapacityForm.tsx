@@ -25,22 +25,8 @@ import {
   readRoomForm,
   roomFormSchema,
   type RoomFormValues,
+  type RoomTermSetting,
 } from "@/features/rooms/lib/roomSettings"
-
-/** The settings of a room in one term, as entered. */
-export type RoomTermSetting = {
-  termId: string
-  termLabel: string
-  /** Already formatted, e.g. "4.–17. 7. 2027". */
-  dates: string
-  isAvailable: boolean
-  beds: string
-  extraBeds: string
-  bedsError?: string
-  extraBedsError?: string
-  /** Base beds were typed for this term itself, so the default no longer fills them. */
-  isBedsCustom?: boolean
-}
 
 type RoomCapacityFormProps = {
   isEdit: boolean

@@ -7,8 +7,8 @@ import {
   type GenderAnswer,
   type RegistrationNeeds,
 } from "@/features/registrations/api/registrationSchemas"
-import { type AnswerValues } from "@/features/registrations/components/QuestionAnswersFields"
 import { toGenderAnswer } from "@/features/registrations/lib/gender"
+import { type AnswerValues } from "@/features/registrations/lib/questionAnswers"
 import { normalizeNeeds, sameNeeds } from "@/features/registrations/lib/registrationNeeds"
 
 export type ContactErrors = Partial<Record<"firstName" | "lastName" | "phone", string>>

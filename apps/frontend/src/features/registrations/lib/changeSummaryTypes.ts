@@ -17,3 +17,10 @@ export type AffectedTerm = {
 
 /** One line of the price and balance, already formatted. */
 export type MoneyLine = { label: string; original: string; proposed: string }
+
+/** What the comparison of a change shows: changed values, affected terms and money. */
+export type ChangeSummaryContent = {
+  values?: ChangedValue[]
+  terms?: AffectedTerm[]
+  money?: MoneyLine[]
+}

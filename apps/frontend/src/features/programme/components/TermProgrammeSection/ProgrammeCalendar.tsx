@@ -5,10 +5,8 @@ import { LoadingBlock } from "@/components/LoadingBlock"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 
-import {
-  ProgrammeDaySection,
-  type ProgrammeDay,
-} from "@/features/programme/components/ProgrammeDaySection/ProgrammeDaySection"
+import { ProgrammeDaySection } from "@/features/programme/components/ProgrammeDaySection/ProgrammeDaySection"
+import { type ProgrammeDay } from "@/features/programme/lib/programmeDays"
 
 type ProgrammeCalendarProps = {
   /** Every day of the term, the ones without items too. */
