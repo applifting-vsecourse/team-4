@@ -7,6 +7,13 @@ import { readApiError, type ApiErrorCode } from "@/lib/apiError"
 import { termEvaluationQueryOptions } from "@/features/accommodation/api/evaluationQueryOptions"
 import { type TermEvaluationData } from "@/features/accommodation/api/evaluationSchemas"
 import {
+  isMovable,
+  movedQueue,
+  queueOf,
+  type OrderEntry,
+  type QueuePlacement,
+} from "@/features/accommodation/components/TermEvaluationSection/lib/queueMove"
+import {
   QueueMoveDialog,
   type QueueMoveEntry,
   type QueueMoveStep,
@@ -14,9 +21,6 @@ import {
 import { useAttributeLabels } from "@/features/accommodation/hooks/useAttributeLabels"
 import { useMoveInQueue } from "@/features/accommodation/hooks/useMoveInQueue"
 import { queueLabel } from "@/features/accommodation/lib/evaluationView"
-
-type Placement = "before" | "after"
-type OrderEntry = TermEvaluationData["order"][number]
 
 type MoveInQueueDialogProps = {
   organizationId: string
@@ -31,34 +35,6 @@ type MoveInQueueDialogProps = {
 const REASON_MAX_LENGTH = 500
 
 const nameOf = (entry: OrderEntry) => `${entry.firstName} ${entry.lastName}`
-
-/** The queue of the person: everyone unconfirmed without a hard attribute. */
-export function queueOf(term: TermEvaluationData, registrationId: string): OrderEntry[] {
-  const person = term.order.find((entry) => entry.registrationId === registrationId)
-  if (!person) return []
-  if (!term.hardAttribute) return term.order
-  if (person.effectiveValue === null) return []
-  return term.order.filter((entry) => entry.effectiveValue === person.effectiveValue)
-}
-
-/** Whether the person can be placed next to anyone: unconfirmed, in a queue of two or more. */
-export const isMovable = (term: TermEvaluationData, registrationId: string) =>
-  queueOf(term, registrationId).length > 1
-
-/** The queue after placing the person right before or after the target. */
-export function movedQueue(
-  queue: readonly OrderEntry[],
-  registrationId: string,
-  targetId: string,
-  placement: Placement,
-): OrderEntry[] {
-  const moved = queue.find((entry) => entry.registrationId === registrationId)
-  const rest = queue.filter((entry) => entry.registrationId !== registrationId)
-  const index = rest.findIndex((entry) => entry.registrationId === targetId)
-  if (!moved || index < 0) return [...queue]
-  rest.splice(placement === "before" ? index : index + 1, 0, moved)
-  return rest
-}
 
 const toEntries = (queue: readonly OrderEntry[]): QueueMoveEntry[] =>
   queue.map((entry) => ({ id: entry.registrationId, label: nameOf(entry) }))
@@ -83,7 +59,7 @@ export function MoveInQueueDialog({
   const labels = useAttributeLabels(organizationId, eventId)
   const [seenVersion, setSeenVersion] = useState(term.inputVersion)
   const [step, setStep] = useState<"form" | "review">("form")
-  const [placement, setPlacement] = useState<Placement>("before")
+  const [placement, setPlacement] = useState<QueuePlacement>("before")
   const [targetId, setTargetId] = useState<string | undefined>(undefined)
   const [reason, setReason] = useState("")
   const [errors, setErrors] = useState<{ target?: string; reason?: string }>({})

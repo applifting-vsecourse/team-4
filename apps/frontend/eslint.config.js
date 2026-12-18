@@ -13,6 +13,7 @@ import globals from "globals"
 import tseslint from "typescript-eslint"
 
 import componentFolders from "./eslint-rules/component-folders.js"
+import { supportCodeZone } from "./eslint-rules/support-code-zone.js"
 
 // The component rules hold for every file, with no exceptions kept on the
 // side: ESLint would read a suppressions file silently.
@@ -34,20 +35,6 @@ const featureZones = (() => {
       target: `${FEATURES_DIR}/${feature}`,
       from: FEATURES_DIR,
       except: [`./${feature}`],
-    }))
-})()
-
-// Inside a feature, components build on api/, lib/ and hooks/, never the other
-// way round: a type those layers need lives in lib/, not in a component.
-const layerZones = (() => {
-  if (!fs.existsSync(FEATURES_DIR)) return []
-  return fs
-    .readdirSync(FEATURES_DIR)
-    .filter((entry) => fs.statSync(path.join(FEATURES_DIR, entry)).isDirectory())
-    .map((feature) => ({
-      target: ["api", "lib", "hooks"].map((layer) => `${FEATURES_DIR}/${feature}/${layer}`),
-      from: `${FEATURES_DIR}/${feature}/components`,
-      message: "Feature api/, lib/ and hooks/ must not import from components/; move the type to lib/.",
     }))
 })()
 
@@ -123,7 +110,7 @@ const importRules = {
     {
       zones: [
         ...featureZones,
-        ...layerZones,
+        supportCodeZone,
         {
           target: FEATURES_DIR,
           from: ["./src/app", "./src/routes"],

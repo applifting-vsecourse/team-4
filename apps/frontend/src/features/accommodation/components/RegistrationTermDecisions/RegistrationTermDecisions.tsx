@@ -9,15 +9,13 @@ import {
   registrationAccommodationQueryOptions,
   termEvaluationQueryOptions,
 } from "@/features/accommodation/api/evaluationQueryOptions"
-import {
-  ParticipationDecisionDialog,
-  type ParticipationDecisionTarget,
-} from "@/features/accommodation/components/ParticipationDecisionDialog/ParticipationDecisionDialog"
+import { ParticipationDecisionDialog } from "@/features/accommodation/components/ParticipationDecisionDialog/ParticipationDecisionDialog"
 import {
   TermDecisions,
   type DecisionTerm,
 } from "@/features/accommodation/components/RegistrationTermDecisions/TermDecisions"
 import { useAttributeLabels } from "@/features/accommodation/hooks/useAttributeLabels"
+import { type ParticipationDecisionTarget } from "@/features/accommodation/lib/decisionTargets"
 import { reasonText } from "@/features/accommodation/lib/proposal"
 
 type RegistrationTerm = {

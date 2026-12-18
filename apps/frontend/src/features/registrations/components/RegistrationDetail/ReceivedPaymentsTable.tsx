@@ -1,10 +1,11 @@
 import { useState } from "react"
 
 import { Money } from "@/components/Money"
-import { nextSort, SortableTableHead, type SortDirection } from "@/components/SortableTableHead"
+import { SortableTableHead } from "@/components/SortableTableHead"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table"
 import { formatCalendarDate } from "@/lib/date"
+import { nextSort, type SortDirection } from "@/lib/sort"
 
 import { type RegistrationDetail } from "@/features/registrations/api/eventRegistrationSchemas"
 

@@ -6,6 +6,7 @@ import { readApiError, type ApiErrorCode } from "@/lib/apiError"
 import { TermDecisionDialog } from "@/features/accommodation/components/ParticipationDecisionDialog/TermDecisionDialog"
 import { useAttributeLabels } from "@/features/accommodation/hooks/useAttributeLabels"
 import { useDecideParticipation } from "@/features/accommodation/hooks/useDecideParticipation"
+import { type ParticipationDecisionTarget } from "@/features/accommodation/lib/decisionTargets"
 
 /** The refusals the server explains in its message; the decision was not saved. */
 const REFUSALS: ApiErrorCode[] = [
@@ -19,25 +20,6 @@ const REFUSALS: ApiErrorCode[] = [
   "no_hard_attribute",
   "registration_unavailable",
 ]
-
-export type ParticipationDecisionTarget = {
-  termId: string
-  /** Already formatted, e.g. "1. turnus, 4.–11. 7. 2027". */
-  term: string
-  registrationId: string
-  /** E.g. "Alex Šimek". */
-  person: string
-  decision: "confirm" | "waitlist"
-  /**
-   * Confirming a person without an effective value determines it here, in
-   * the same step (spec v4 §3). Missing: nothing to determine.
-   */
-  determination?: {
-    hardAttribute: { attribute: string; determiningValues: string[] }
-    /** The participant's answer as the API stores it. */
-    answer: string | null
-  }
-}
 
 type ParticipationDecisionDialogProps = {
   organizationId: string

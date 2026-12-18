@@ -1,9 +1,10 @@
 import { DefinitionList } from "@/components/DefinitionList"
 import { DefinitionRow } from "@/components/DefinitionRow"
 import { Money } from "@/components/Money"
-import { paymentDisplayState, PaymentStateBadge } from "@/components/PaymentStateBadge"
+import { PaymentStateBadge } from "@/components/PaymentStateBadge"
 import { formatPragueDate } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
+import { paymentDisplayState } from "@/lib/paymentState"
 
 import { type ParticipantTerm } from "@/features/registrations/api/participantRegistrationSchemas"
 import { type PaymentInstructions } from "@/features/registrations/api/registrationSchemas"

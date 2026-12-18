@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { paymentDisplayState } from "@/components/PaymentStateBadge"
+import { paymentDisplayState } from "@/lib/paymentState"
 
 describe("paymentDisplayState", () => {
   it.each([

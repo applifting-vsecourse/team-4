@@ -1,9 +1,11 @@
 import { useState } from "react"
 
 import { type TermEvaluationData } from "@/features/accommodation/api/evaluationSchemas"
-import { type DeterminationTarget } from "@/features/accommodation/components/DeterminationDialog"
-import { type ParticipationDecisionTarget } from "@/features/accommodation/components/ParticipationDecisionDialog/ParticipationDecisionDialog"
-import { isMovable } from "@/features/accommodation/components/TermEvaluationSection/MoveInQueueDialog/MoveInQueueDialog"
+import { isMovable } from "@/features/accommodation/components/TermEvaluationSection/lib/queueMove"
+import {
+  type DeterminationTarget,
+  type ParticipationDecisionTarget,
+} from "@/features/accommodation/lib/decisionTargets"
 import {
   type OrderPerson,
   type PersonDecisions,

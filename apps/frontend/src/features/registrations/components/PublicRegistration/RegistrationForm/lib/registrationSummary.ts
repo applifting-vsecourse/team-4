@@ -1,6 +1,6 @@
 import type { FormQuestion } from "@/features/registrations/api/questionSchemas"
 import { type SelectableTerm } from "@/features/registrations/api/registrationSchemas"
-import { type AnsweredQuestion } from "@/features/registrations/components/QuestionAnswersList"
+import { type AnsweredQuestion } from "@/features/registrations/lib/questionAnswers"
 
 type TypedContact = { firstName?: string; lastName?: string; email?: string }
 

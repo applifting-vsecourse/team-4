@@ -1,7 +1,6 @@
 import { useRef } from "react"
 import { IconSearch, IconX } from "@tabler/icons-react"
 
-import { PAYMENT_FILTER_OPTIONS } from "@/components/PaymentStateBadge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -12,6 +11,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import { PARTICIPATION_LABELS } from "@/lib/participation"
+import { PAYMENT_FILTER_OPTIONS } from "@/lib/paymentState"
 
 import { type RegistrationFilter } from "@/features/registrations/api/eventRegistrationSchemas"
 import { activeParticipationStatusSchema } from "@/features/registrations/api/registrationSchemas"
