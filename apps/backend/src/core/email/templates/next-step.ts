@@ -14,9 +14,11 @@ export const nextStep = (
   overview: PaymentOverview,
   terms: readonly { status: string }[],
 ): NextStep => {
+  const settle = (minor: number): string =>
+    `O naložení s přeplatkem ${formatMoney(minor)} se domluvte s organizátorem.`;
   const overpaid = (minor: number): NextStep => ({
     kind: 'none',
-    text: `Další platba není potřeba. O naložení s přeplatkem ${formatMoney(minor)} se domluvte s organizátorem.`,
+    text: `Další platba není potřeba. ${settle(minor)}`,
   });
   if (overview.kind === 'cancelled') {
     return overview.overpaidMinor > 0
@@ -24,15 +26,16 @@ export const nextStep = (
       : { kind: 'none', text: 'Nemusíte nic dělat.' };
   }
   if (overview.kind === 'preliminary') {
-    return terms.some((term) => term.status === 'pending')
-      ? {
-          kind: 'none',
-          text: 'Zatím nic neplaťte. O čekajících termínech rozhodne organizátor; platit budete jen za potvrzené termíny.',
-        }
-      : {
-          kind: 'none',
-          text: 'Zatím nic neplaťte. Pokud se uvolní místo a organizátor vás potvrdí, pošleme vám e-mail.',
-        };
+    const wait = terms.some((term) => term.status === 'pending')
+      ? 'Zatím nic neplaťte. O čekajících termínech rozhodne organizátor; platit budete jen za potvrzené termíny.'
+      : 'Zatím nic neplaťte. Pokud se uvolní místo a organizátor vás potvrdí, pošleme vám e-mail.';
+    return {
+      kind: 'none',
+      text:
+        overview.overpaidMinor > 0
+          ? `${wait} ${settle(overview.overpaidMinor)}`
+          : wait,
+    };
   }
   if (overview.remainingMinor > 0) {
     return {
