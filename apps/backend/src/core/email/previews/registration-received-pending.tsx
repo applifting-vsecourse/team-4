@@ -22,6 +22,7 @@ const RegistrationReceivedPending = (): React.JSX.Element => (
     selectedPriceMinor={640_000}
     payment={null}
     url={SIGN_IN_URL}
+    payUrl={null}
   />
 );
 

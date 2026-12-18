@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Heading, Section, Text } from 'react-email';
 import { EmailLayout } from './email-layout';
 import { EmailNextStep } from './email-next-step';
+import { EmailSecondaryLink } from './email-secondary-link';
 import { paymentOverview } from '@/modules/registrations/domain/payment-overview';
 import { Row } from './email-row';
 import { EmailSectionTitle } from './email-section-title';
@@ -31,8 +32,14 @@ export interface RegistrationConfirmationProps {
   selectedPriceMinor: number;
   /** Null when nothing is due: no reminder date and no request to pay. */
   payment: ConfirmationPayment | null;
+  /** The participant's registrations, through a sign-in link. */
   url: string;
+  /** The payment page; null when nothing is owed. */
+  payUrl: string | null;
 }
+
+const SIGN_IN_NOTE =
+  'Přihlašovací odkaz platí 15 minut a jde použít jen jednou. Až vyprší, na stránce si můžete vyžádat nový.';
 
 export const confirmationSubject = (eventName: string): string =>
   `akc.io — přihláška přijata: ${eventName}`;
@@ -47,6 +54,7 @@ export const RegistrationConfirmation = ({
   selectedPriceMinor,
   payment,
   url,
+  payUrl,
 }: RegistrationConfirmationProps): React.JSX.Element => {
   const hasPending = terms.some((term) => term.status === 'pending');
   const hasWaitlisted = terms.some((term) => term.status === 'waitlisted');
@@ -60,6 +68,11 @@ export const RegistrationConfirmation = ({
     paidMinor: 0,
   });
   const step = nextStep(overview, terms);
+  const payAction =
+    step.kind === 'pay' && payUrl
+      ? { href: payUrl, label: 'Otevřít platbu' }
+      : null;
+  const paying = payAction !== null;
   return (
     <EmailLayout preview={`Vaši přihlášku jsme přijali: ${eventName}`}>
       <Heading className="text-2xl font-bold text-foreground mt-6 mb-0">
@@ -76,8 +89,8 @@ export const RegistrationConfirmation = ({
       <TermOutcome terms={terms} />
       <EmailNextStep
         text={payment ? `${step.text} Platební údaje najdete níže.` : step.text}
-        action={{ href: url, label: 'Moje přihlášky' }}
-        note="Přihlašovací odkaz platí 15 minut a jde použít jen jednou. Až vyprší, na stránce si můžete vyžádat nový."
+        action={payAction ?? { href: url, label: 'Moje přihlášky' }}
+        note={paying ? undefined : SIGN_IN_NOTE}
       />
 
       <TermList title="Termíny" terms={terms} />
@@ -106,7 +119,25 @@ export const RegistrationConfirmation = ({
             label="Datum připomenutí platby"
             value={formatPragueDate(payment.reminderAt)}
           />
+          {payUrl ? (
+            <>
+              <Text className="text-xs text-muted-foreground leading-5 mt-2 mb-0">
+                Odkaz na platbu:
+              </Text>
+              <Text className="text-xs text-primary leading-5 break-all m-0">
+                {payUrl}
+              </Text>
+            </>
+          ) : null}
         </>
+      ) : null}
+      {paying ? (
+        <EmailSecondaryLink
+          text="Své přihlášky najdete v"
+          href={url}
+          label="akc.io"
+          note={SIGN_IN_NOTE}
+        />
       ) : null}
     </EmailLayout>
   );

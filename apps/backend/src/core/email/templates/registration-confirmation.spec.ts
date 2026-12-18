@@ -36,6 +36,10 @@ const payment: ConfirmationPayment = {
   reminderAt: new Date('2026-11-01T23:30:00Z'),
 };
 
+const SIGN_IN_URL = 'http://app.test/my-registrations/verify?token=abc';
+const PAY_URL = 'http://app.test/platba/tok';
+
+/** As sent: a registration owing money has payment details and a pay link. */
 const render = (
   terms: ConfirmationTerm[],
   paying: ConfirmationPayment | null,
@@ -46,9 +50,16 @@ const render = (
       terms,
       selectedPriceMinor: terms.reduce((sum, t) => sum + t.priceMinor, 0),
       payment: paying,
-      url: 'http://app.test/my-registrations/verify?token=abc',
+      url: SIGN_IN_URL,
+      payUrl: paying ? PAY_URL : null,
     }),
   );
+
+/** The `href` of the primary (filled green) button. */
+const primaryHref = (html: string): string | undefined =>
+  (html.match(/<a[^>]+>/g) ?? [])
+    .find((tag) => /background-color:(#185b37|rgb\(24,\s?91,\s?55\))/.test(tag))
+    ?.match(/href="([^"]+)"/)?.[1];
 
 // Entities and non-breaking spaces made readable for plain-text assertions.
 const text = (html: string): string =>
@@ -86,15 +97,34 @@ describe('RegistrationConfirmation', () => {
     expect(out).toContain('Čeká na rozhodnutí organizátora: 3. turnus');
   });
 
-  it('opens a debt with the amount of the confirmed terms, then the details', async () => {
-    const out = text(await render([confirmed, waitlisted], payment));
+  it('opens a debt with the amount and a payment button, the registrations as a secondary link', async () => {
+    const html = await render([confirmed, waitlisted], payment);
+    const out = text(html);
 
     expect(out).toContain(
       'Zaplaťte prosím 4 500 Kč za potvrzené termíny. Platební údaje najdete níže.',
     );
+    expect(primaryHref(html)).toBe(PAY_URL);
+    expect(out).toContain('Otevřít platbu');
+    expect(html.indexOf('Otevřít platbu')).toBeLessThan(
+      html.lastIndexOf(PAY_URL),
+    );
     expect(out.indexOf('Zaplaťte prosím')).toBeLessThan(
       out.indexOf('Platební údaje Číslo účtu'),
     );
+    expect(out).toContain(`Odkaz na platbu: ${PAY_URL}`);
+    expect(html).toContain(`href="${SIGN_IN_URL}"`);
+    expect(out).toContain('Své přihlášky najdete v akc.io');
+    expect(out).toContain('platí 15 minut');
+  });
+
+  it('opens the registrations, never a payment, when nothing is owed', async () => {
+    const html = await render([pending], null);
+
+    expect(primaryHref(html)).toBe(SIGN_IN_URL);
+    expect(text(html)).toContain('Moje přihlášky');
+    expect(html).not.toContain('Otevřít platbu');
+    expect(html).not.toContain(PAY_URL);
   });
 
   it('asks for nothing when the confirmed participation is free', async () => {
@@ -159,7 +189,7 @@ describe('RegistrationConfirmation', () => {
   });
 
   it('links the button to the magic link and states how long it lasts', async () => {
-    const html = await render([confirmed], payment);
+    const html = await render([pending], null);
 
     expect(html).toContain(
       'href="http://app.test/my-registrations/verify?token=abc"',

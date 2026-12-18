@@ -4,6 +4,7 @@ import {
   confirmationTerm,
   EVENT_NAME,
   FIRST,
+  PAY_URL,
   SECOND,
   SIGN_IN_URL,
   THIRD,
@@ -26,6 +27,7 @@ const RegistrationReceivedMixed = (): React.JSX.Element => (
       reminderAt: new Date('2027-06-14T22:00:00.000Z'),
     }}
     url={SIGN_IN_URL}
+    payUrl={PAY_URL}
   />
 );
 

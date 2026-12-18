@@ -1,8 +1,9 @@
 import * as React from 'react';
-import { Heading, Link, Text } from 'react-email';
+import { Heading, Text } from 'react-email';
 import { ParticipantUpdatePayload } from '@/modules/registrations/domain/participant-update';
 import { EmailLayout } from './email-layout';
 import { EmailNextStep } from './email-next-step';
+import { EmailSecondaryLink } from './email-secondary-link';
 import { EmailSectionTitle } from './email-section-title';
 import { TermList, TermOutcome } from './email-terms';
 import {
@@ -73,18 +74,12 @@ export const ParticipantUpdate = ({
       <Contact organizer={update.organizer} />
 
       {paying ? (
-        <>
-          <Text className="text-sm text-foreground leading-5 mt-6 mb-0">
-            Celou přihlášku najdete v{' '}
-            <Link href={url} className="text-primary underline">
-              akc.io
-            </Link>
-            .
-          </Text>
-          <Text className="text-muted-foreground text-xs leading-5 mt-1 mb-0">
-            {signInNote(update.hasMagicLink)}
-          </Text>
-        </>
+        <EmailSecondaryLink
+          text="Celou přihlášku najdete v"
+          href={url}
+          label="akc.io"
+          note={signInNote(update.hasMagicLink)}
+        />
       ) : null}
     </EmailLayout>
   );

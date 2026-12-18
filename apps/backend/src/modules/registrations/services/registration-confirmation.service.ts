@@ -13,6 +13,7 @@ import { ParticipantAccessService } from '@/modules/participant-access/services/
 import { EmailDeliveriesRepository } from '@/modules/registrations/repositories/email-deliveries.repository';
 import { RegistrationsRepository } from '@/modules/registrations/repositories/registrations.repository';
 import { runLeased } from '@/modules/registrations/services/leased-attempt';
+import { Config } from '@/shared/config/config.service';
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 
 /**
@@ -32,6 +33,7 @@ export class RegistrationConfirmationService implements OnModuleDestroy {
     private readonly repository: RegistrationsRepository,
     private readonly deliveries: EmailDeliveriesRepository,
     private readonly access: ParticipantAccessService,
+    private readonly config: Config,
     @Inject('EmailService') private readonly email: EmailService,
   ) {}
 
@@ -73,7 +75,7 @@ export class RegistrationConfirmationService implements OnModuleDestroy {
   async process(deliveryId: string): Promise<void> {
     const attempt = await this.deliveries.claim(deliveryId, new Date());
     if (attempt === null) return;
-    let url: string | undefined;
+    const secrets: string[] = [];
     let messageId: string | null = null;
     try {
       await runLeased(
@@ -90,7 +92,16 @@ export class RegistrationConfirmationService implements OnModuleDestroy {
           }
           const { result } = pending;
 
-          url = await this.access.issueConfirmationLink(pending.accountId);
+          const url = await this.access.issueConfirmationLink(
+            pending.accountId,
+          );
+          secrets.push(url, new URL(url).searchParams.get('token') ?? '');
+          // The same payment page as the update e-mails; only a debt has one.
+          const token = result.paymentLinkToken;
+          const payUrl = token
+            ? `${this.config.frontendUrl}/platba/${token}`
+            : null;
+          if (token) secrets.push(token);
           const html = await renderEmail(RegistrationConfirmation, {
             eventName: result.event.name,
             // A change before the mail went out may have released a term.
@@ -102,6 +113,7 @@ export class RegistrationConfirmationService implements OnModuleDestroy {
             selectedPriceMinor: result.selectedPriceMinor,
             payment: result.paymentInstructions,
             url,
+            payUrl,
           });
           const sent = await send(() =>
             this.email.sendEmail(
@@ -121,7 +133,7 @@ export class RegistrationConfirmationService implements OnModuleDestroy {
         },
       );
     } catch (error) {
-      const reason = this.sanitize(error, url);
+      const reason = this.sanitize(error, secrets);
       this.logger.error(
         `Confirmation e-mail ${deliveryId} failed (attempt ${attempt}): ${reason}`,
       );
@@ -142,14 +154,12 @@ export class RegistrationConfirmationService implements OnModuleDestroy {
       );
   }
 
-  /** Never keeps the link or its token, which may sit in a provider error. */
-  private sanitize(error: unknown, url: string | undefined): string {
+  /** Never keeps a link or token, which may sit in a provider error. */
+  private sanitize(error: unknown, secrets: string[]): string {
     const message = (error as { message?: unknown } | null)?.message;
     let reason = typeof message === 'string' ? message : 'unknown error';
-    if (url) {
-      const token = new URL(url).searchParams.get('token');
-      reason = reason.split(url).join('[redacted]');
-      if (token) reason = reason.split(token).join('[redacted]');
+    for (const secret of secrets.filter(Boolean)) {
+      reason = reason.split(secret).join('[redacted]');
     }
     return reason.slice(0, 1000);
   }
