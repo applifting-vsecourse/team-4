@@ -73,7 +73,7 @@ export const participantUpdateSubject = (
   const subject =
     freed.length === 0
       ? PARTICIPANT_UPDATE_COPY[update.reason].subject
-      : `uvolnilo se místo ${freed.length === 1 ? 'v termínu' : 'v termínech'} ${freed.join(', ')}`;
+      : `uvolnilo se místo, účast potvrzena ${freed.length === 1 ? 'v termínu' : 'v termínech'} ${freed.join(', ')}`;
   return `akc.io — ${subject}: ${update.eventName}`;
 };
 

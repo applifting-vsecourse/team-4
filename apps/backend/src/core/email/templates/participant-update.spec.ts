@@ -422,7 +422,7 @@ describe('ParticipantUpdate', () => {
     const out = text(await render(value));
 
     expect(participantUpdateSubject(value)).toBe(
-      'akc.io — uvolnilo se místo v termínu 2. turnus: Letní tábor Lipnice 2027',
+      'akc.io — uvolnilo se místo, účast potvrzena v termínu 2. turnus: Letní tábor Lipnice 2027',
     );
     expect(out).toContain(
       'V termínu 2. turnus (11. 7. – 18. 7. 2027), kde jste byli náhradník, se uvolnilo místo a vaše účast v něm je potvrzená.',
@@ -437,7 +437,7 @@ describe('ParticipantUpdate', () => {
         freedTerms: [confirmed, { ...waitlisted, status: 'confirmed' }],
       }),
     ).toBe(
-      'akc.io — uvolnilo se místo v termínech 1. turnus, 2. turnus: Tábor',
+      'akc.io — uvolnilo se místo, účast potvrzena v termínech 1. turnus, 2. turnus: Tábor',
     );
   });
 
