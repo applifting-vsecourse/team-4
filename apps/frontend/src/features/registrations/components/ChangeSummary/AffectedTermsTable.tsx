@@ -1,9 +1,9 @@
 import { ComparisonTable } from "@/features/registrations/components/ChangeSummary/ComparisonTable"
 import { FirstCell } from "@/features/registrations/components/ChangeSummary/FirstCell"
-import { type AffectedTerm } from "@/features/registrations/components/ChangeSummary/lib/changeSummaryTypes"
 import { SideCell } from "@/features/registrations/components/ChangeSummary/SideCell"
 import { StackedRow } from "@/features/registrations/components/ChangeSummary/StackedRow"
 import { TermStateBadge } from "@/features/registrations/components/ChangeSummary/TermStateBadge"
+import { type AffectedTerm } from "@/features/registrations/lib/changeSummaryTypes"
 
 type AffectedTermsTableProps = {
   terms: AffectedTerm[]

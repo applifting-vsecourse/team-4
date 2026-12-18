@@ -1,12 +1,12 @@
 import { AffectedTermsTable } from "@/features/registrations/components/ChangeSummary/AffectedTermsTable"
 import { ChangedValuesTable } from "@/features/registrations/components/ChangeSummary/ChangedValuesTable"
+import { MobileChangeBlocks } from "@/features/registrations/components/ChangeSummary/MobileChangeBlocks"
+import { MoneyLinesTable } from "@/features/registrations/components/ChangeSummary/MoneyLinesTable"
 import {
   type AffectedTerm,
   type ChangedValue,
   type MoneyLine,
-} from "@/features/registrations/components/ChangeSummary/lib/changeSummaryTypes"
-import { MobileChangeBlocks } from "@/features/registrations/components/ChangeSummary/MobileChangeBlocks"
-import { MoneyLinesTable } from "@/features/registrations/components/ChangeSummary/MoneyLinesTable"
+} from "@/features/registrations/lib/changeSummaryTypes"
 
 export type ChangeSummaryProps = {
   values?: ChangedValue[]

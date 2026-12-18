@@ -6,8 +6,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
-import { HardAttributeSection } from "@/features/accommodation/components/HardAttributeSection"
-import { RoomProposalPreferencesSection } from "@/features/accommodation/components/RoomProposalPreferencesSection"
+import { HardAttributeSection } from "@/features/accommodation/components/HardAttributeSection/HardAttributeSection"
+import { RoomProposalPreferencesSection } from "@/features/accommodation/components/RoomProposalPreferencesSection/RoomProposalPreferencesSection"
 
 /** The existing, independently saved event rules, opened from the room split. */
 export function RoomSplitRulesDialog({

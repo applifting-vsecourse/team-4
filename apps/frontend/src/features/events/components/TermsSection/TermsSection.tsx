@@ -25,8 +25,8 @@ import { formatCalendarRange } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 
 import { type EventDetail } from "@/features/events/api/eventSchemas"
+import { TermDialog } from "@/features/events/components/TermDialog/TermDialog"
 import { DeleteTermDialog } from "@/features/events/components/TermsSection/DeleteTermDialog"
-import { TermDialog } from "@/features/events/components/TermsSection/TermDialog"
 
 // "Bez položek", "1 položka", "4 položky", "8 položek".
 function formatProgrammeItems(count: number) {

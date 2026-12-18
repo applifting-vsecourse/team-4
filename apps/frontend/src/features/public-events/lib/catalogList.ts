@@ -2,8 +2,20 @@ import { formatCalendarRange } from "@/lib/date"
 
 import { catalogPhotoUrl } from "@/features/public-events/api/publicEventQueryOptions"
 import { type CatalogItem } from "@/features/public-events/api/publicEventSchemas"
-import { type CatalogEventItem } from "@/features/public-events/components/EventCatalogList"
+import { type PublicEventRegistrationStatus } from "@/features/public-events/components/PublicEventDetail/PublicEventDetail"
 import { getPublicEventRegistrationStatus } from "@/features/public-events/lib/publicEventDetail"
+
+export type CatalogEventItem = {
+  publicId: string
+  name: string
+  organizationName: string
+  location: string
+  registrationStatus: PublicEventRegistrationStatus
+  /** Already formatted, one entry per term; the label only when there are several. */
+  terms: { id: string; label: string | null; dates: string }[]
+  /** Image uploaded by the organizer; `null` shows the default image. */
+  imageUrl: string | null
+}
 
 /**
  * A catalog item as the card shows it. The term label is shown only when there

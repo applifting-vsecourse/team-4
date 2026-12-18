@@ -12,8 +12,8 @@ import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
 import { EventBreadcrumb } from "@/features/events/components/EventBreadcrumb"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { eventRegistrationQueryOptions } from "@/features/registrations/api/eventRegistrationQueryOptions"
-import { OrganizerRegistrationEdit } from "@/features/registrations/components/OrganizerRegistrationEdit"
-import { ORGANIZER_REGISTRATION_TABS } from "@/features/registrations/components/RegistrationDetail"
+import { OrganizerRegistrationEdit } from "@/features/registrations/components/OrganizerRegistrationEdit/OrganizerRegistrationEdit"
+import { ORGANIZER_REGISTRATION_TABS } from "@/features/registrations/components/RegistrationDetail/RegistrationDetail"
 
 export const Route = createFileRoute(
   "/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/$registrationId_/edit",

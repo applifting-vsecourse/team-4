@@ -8,7 +8,7 @@ import { type CatalogEvent } from "@/features/public-events/api/publicEventSchem
 import {
   type PublicEventDetailProps,
   type PublicEventRegistrationStatus,
-} from "@/features/public-events/components/PublicEventDetail"
+} from "@/features/public-events/components/PublicEventDetail/PublicEventDetail"
 
 /**
  * A closed registration says so even without terms; otherwise an event without

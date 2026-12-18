@@ -3,10 +3,10 @@ import { createFileRoute, notFound } from "@tanstack/react-router"
 import { ThemeSwitcher } from "@/components/Header/ThemeSwitcher"
 import { Seo } from "@/components/Seo"
 
-import { ControlsSection } from "@/features/design-system/components/ControlsSection"
-import { DataDisplaySection } from "@/features/design-system/components/DataDisplaySection"
+import { ControlsSection } from "@/features/design-system/components/ControlsSection/ControlsSection"
+import { DataDisplaySection } from "@/features/design-system/components/DataDisplaySection/DataDisplaySection"
 import { FoundationsSection } from "@/features/design-system/components/FoundationsSection"
-import { OverlaysNavigationSection } from "@/features/design-system/components/OverlaysNavigationSection"
+import { OverlaysNavigationSection } from "@/features/design-system/components/OverlaysNavigationSection/OverlaysNavigationSection"
 
 export const Route = createFileRoute("/design-system")({
   // Development preview only; production builds answer with 404.

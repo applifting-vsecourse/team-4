@@ -9,7 +9,7 @@ import { registrationAccommodationQueryOptions } from "@/features/accommodation/
 import {
   EvaluationHistory,
   type HistoryEntry,
-} from "@/features/accommodation/components/EvaluationHistory"
+} from "@/features/accommodation/components/EvaluationHistory/EvaluationHistory"
 import { useAttributeLabels } from "@/features/accommodation/hooks/useAttributeLabels"
 import { toHistoryMove } from "@/features/accommodation/lib/evaluationView"
 

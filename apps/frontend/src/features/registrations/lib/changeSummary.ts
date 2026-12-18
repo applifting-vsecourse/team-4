@@ -9,7 +9,7 @@ import {
   type RegistrationChange,
 } from "@/features/registrations/api/registrationChangeSchemas"
 import { type ChangeSummaryProps } from "@/features/registrations/components/ChangeSummary/ChangeSummary"
-import { type ChangedValue } from "@/features/registrations/components/ChangeSummary/lib/changeSummaryTypes"
+import { type ChangedValue } from "@/features/registrations/lib/changeSummaryTypes"
 import { genderText } from "@/features/registrations/lib/gender"
 import { formatDiet, formatTransport } from "@/features/registrations/lib/registrationNeeds"
 

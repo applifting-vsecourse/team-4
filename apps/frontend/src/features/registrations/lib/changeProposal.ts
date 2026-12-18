@@ -8,9 +8,10 @@ import {
   type RegistrationNeeds,
 } from "@/features/registrations/api/registrationSchemas"
 import { type AnswerValues } from "@/features/registrations/components/QuestionAnswersFields"
-import { type ContactErrors } from "@/features/registrations/components/RegistrationChangeForm"
 import { toGenderAnswer } from "@/features/registrations/lib/gender"
 import { normalizeNeeds, sameNeeds } from "@/features/registrations/lib/registrationNeeds"
+
+export type ContactErrors = Partial<Record<"firstName" | "lastName" | "phone", string>>
 
 /** What the edit form currently holds. */
 export type EditState = {

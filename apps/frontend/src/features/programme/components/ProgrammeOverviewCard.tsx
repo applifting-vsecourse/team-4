@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
-import { czechCountForm, OverviewCard, OverviewMetric } from "@/components/OverviewCard"
+import { czechCountForm, OverviewCard } from "@/components/OverviewCard"
+import { OverviewMetric } from "@/components/OverviewMetric"
 import { Button } from "@/components/ui/button"
 
 type ProgrammeOverviewCardProps = {
