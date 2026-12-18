@@ -89,6 +89,7 @@ model User {
   accommodationDecisions     AccommodationDecision[]
   roomPlacements             RoomPlacement[]
   roomPublications           RoomPublication[]
+  transportBoardings         TransportBoarding[]
 
   username        String? @db.VarChar(50)
   displayUsername String? @db.VarChar(50)
@@ -255,6 +256,7 @@ model EventTerm {
   roomPlacements             RoomPlacement[]
   roomPublication            RoomPublication?
   programmeItems             ProgrammeItem[]
+  transportBoardings         TransportBoarding[]
 
   @@unique([id, eventId])
   @@index([eventId, startDate])
@@ -488,6 +490,7 @@ model Registration {
   roommateWishes             RoommateWish[]              @relation("RoommateWishFrom")
   wishedAsRoommate           RoommateWish[]              @relation("RoommateWishTo")
   answers                    RegistrationAnswer[]
+  transportBoardings         TransportBoarding[]
 
   @@unique([eventId, participantAccountId])
   @@unique([id, eventId])
@@ -517,6 +520,40 @@ model RegistrationTerm {
   @@id([registrationId, termId])
   @@index([termId, status])
   @@map("registration_term")
+}
+
+// One of the two journeys of a stay: arriving at its first term's start or
+// leaving at its last term's end.
+enum TransportDirection {
+  there
+  back
+
+  @@map("transport_direction")
+}
+
+// A traveller marked as boarded on one journey of the shared transport. The
+// journey is the term, the direction and its date, so a mark never carries
+// over to another journey, nor to the same term once its date moves. A row of
+// someone no longer on the journey's list is kept but neither shown nor
+// counted. It changes no participation, payment, capacity or room.
+model TransportBoarding {
+  registrationId String             @db.Uuid
+  termId         String             @db.Uuid
+  eventId        String             @db.Uuid
+  direction      TransportDirection
+  tripDate       DateTime           @db.Date
+  boardedById    String
+  boardedAt      DateTime           @default(now()) @db.Timestamptz(3)
+
+  registration Registration @relation(fields: [registrationId, eventId], references: [id, eventId], onDelete: Cascade)
+  term         EventTerm    @relation(fields: [termId, eventId], references: [id, eventId], onDelete: Cascade)
+  boardedBy    User         @relation(fields: [boardedById], references: [id], onDelete: Restrict)
+
+  @@id([registrationId, termId, direction, tripDate])
+  @@index([eventId])
+  @@index([termId])
+  @@index([boardedById])
+  @@map("transport_boarding")
 }
 
 // A change of a registration (F35-2a): the participant's, executed at once

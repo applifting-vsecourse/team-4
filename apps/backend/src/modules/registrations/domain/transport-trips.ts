@@ -24,6 +24,14 @@ export type TripRegistration = {
   transportBackNote: string;
 };
 
+/** A traveller marked as boarded on one journey: its term, direction and date. */
+export type TripBoarding = {
+  registrationId: string;
+  termId: string;
+  direction: TransportDirection;
+  tripDate: string;
+};
+
 export type Traveller = {
   registrationId: string;
   firstName: string;
@@ -31,6 +39,8 @@ export type Traveller = {
   phone: string;
   /** The note for this direction; "" is none. */
   note: string;
+  /** Marked as boarded on exactly this journey. */
+  isBoarded: boolean;
 };
 
 /** One journey of a term: everyone arriving at its start or leaving at its end. */
@@ -88,14 +98,39 @@ const endsOf = (stay: TripTerm[]): { first: TripTerm; last: TripTerm } => ({
   ),
 });
 
+const boardingKey = (boarding: TripBoarding): string =>
+  [
+    boarding.termId,
+    boarding.direction,
+    boarding.tripDate,
+    boarding.registrationId,
+  ].join('|');
+
 /**
  * Správa akce → Doprava (S5-03): per term and direction, who travels and how.
- * The same choice holds for every separate stay of a registration.
+ * The same choice holds for every separate stay of a registration. A boarding
+ * counts only for someone on the journey's list and only on the journey it
+ * was marked on (S6-02); any other is left out.
  */
 export const transportTrips = (
   terms: readonly TripTerm[],
   registrations: readonly TripRegistration[],
+  boardings: readonly TripBoarding[] = [],
 ): TermTrips[] => {
+  const boarded = new Set(boardings.map(boardingKey));
+  const isBoarded = (
+    term: TripTerm,
+    direction: TransportDirection,
+    registrationId: string,
+  ): boolean =>
+    boarded.has(
+      boardingKey({
+        termId: term.id,
+        direction,
+        tripDate: direction === 'there' ? term.startDate : term.endDate,
+        registrationId,
+      }),
+    );
   const trips = new Map(
     terms.map((term) => [
       term.id,
@@ -113,8 +148,18 @@ export const transportTrips = (
     });
     for (const stay of staysOf(confirmed)) {
       const { first, last } = endsOf(stay);
-      add(trips.get(first.id)!.there, registration, 'there');
-      add(trips.get(last.id)!.back, registration, 'back');
+      add(
+        trips.get(first.id)!.there,
+        registration,
+        'there',
+        isBoarded(first, 'there', registration.id),
+      );
+      add(
+        trips.get(last.id)!.back,
+        registration,
+        'back',
+        isBoarded(last, 'back', registration.id),
+      );
     }
   }
   return terms.map((term) => {
@@ -135,6 +180,7 @@ const add = (
   trip: Trip,
   registration: TripRegistration,
   direction: TransportDirection,
+  isBoarded: boolean,
 ): void => {
   const choice =
     direction === 'there'
@@ -153,6 +199,7 @@ const add = (
         direction === 'there'
           ? registration.transportThereNote
           : registration.transportBackNote,
+      isBoarded,
     });
   }
 };
@@ -167,3 +214,22 @@ const sorted = (trip: Trip): Trip => ({
       collator.compare(a.firstName, b.firstName),
   ),
 });
+
+/**
+ * Whether the registration is on the shared list of the journey as it is
+ * now: the term and direction, on the same date (S6-02).
+ */
+export const travelsOn = (
+  trips: readonly TermTrips[],
+  boarding: TripBoarding,
+): boolean => {
+  const trip = trips.find((term) => term.id === boarding.termId)?.[
+    boarding.direction
+  ];
+  return (
+    trip?.date === boarding.tripDate &&
+    trip.travellers.some(
+      (traveller) => traveller.registrationId === boarding.registrationId,
+    )
+  );
+};
