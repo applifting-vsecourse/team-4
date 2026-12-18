@@ -28,10 +28,13 @@ type FormValues = z.infer<typeof schema>
 type OrganizationFormProps = {
   isLoading: boolean
   errorMessage?: string | null
-  // Server-side rejection of the name (duplicate), shown at the field.
-  nameError?: string | null
+  /** Server-side rejection of the name (duplicate), shown at the field. */
+  nameError?: OrganizationNameError | null
   onSubmit: (values: FormValues) => void | Promise<void>
 }
+
+/** A new object for every refusal, so a repeated one is shown and focused again. */
+export type OrganizationNameError = { message: string }
 
 // The name stays filled in after a failed attempt: the form is never reset.
 export function OrganizationForm({
@@ -40,10 +43,10 @@ export function OrganizationForm({
   nameError,
   onSubmit,
 }: OrganizationFormProps) {
-  // A refusal is shown and focused at the name each time it changes. The page
-  // clears it before every attempt, so a repeated refusal counts as a new one.
+  // The page keeps the refusal in state, so the object only changes with a new
+  // refusal; each new one is shown and focused at the name.
   const refused = useMemo<FieldErrors<FormValues> | undefined>(
-    () => (nameError ? { name: { type: "server", message: nameError } } : undefined),
+    () => (nameError ? { name: { type: "server", message: nameError.message } } : undefined),
     [nameError],
   )
   const form = useForm<FormValues>({

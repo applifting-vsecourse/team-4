@@ -39,8 +39,8 @@ function renderForm(initialValues: TermFormValues, options: { fieldError?: TermF
     </Dialog>
   )
   const { rerender } = render(ui(options.fieldError))
-  // The dialog keeps the refusal in state and drops it when the form is sent again.
-  const answer = (fieldError: TermFieldError | null) => rerender(ui(fieldError))
+  // The dialog passes the server's refusal after a failed save.
+  const answer = (fieldError: TermFieldError) => rerender(ui(fieldError))
   return { onSubmit, answer }
 }
 
@@ -127,7 +127,7 @@ describe("TermForm", () => {
     expect(screen.getByLabelText("Označení")).toHaveValue("1. turnus")
   })
 
-  it("moves the focus to a date the server refused and clears it after a corrected save", async () => {
+  it("moves the focus to a date the server refused and clears it on the next valid save", async () => {
     const { onSubmit, answer } = renderForm(JULY)
     const label = screen.getByLabelText("Označení")
     await userEvent.type(label, " A")
@@ -143,8 +143,8 @@ describe("TermForm", () => {
     await userEvent.clear(label)
     await userEvent.type(label, "2. turnus")
     await save()
-    answer(null)
 
+    // The refusal is still passed in: the form itself clears it when it is sent again.
     expect(onSubmit).toHaveBeenCalledTimes(2)
     expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ label: "2. turnus" }))
     expect(screen.queryByText(OVERLAP.message)).not.toBeInTheDocument()
