@@ -1,6 +1,7 @@
 import {
   ParticipantUpdatePayload,
   ParticipantUpdateReason,
+  UpdateTerm,
 } from '@/modules/registrations/domain/participant-update';
 import {
   PaymentOverview,
@@ -9,7 +10,10 @@ import {
 import { formatDateRange, formatMoney } from './format';
 import { NextStep, nextStep } from './next-step';
 
-/** Fixed copy per reason; the event name is the only variable (F45-1). */
+/**
+ * Copy per reason. The event name is the variable of every subject; a
+ * recorded payment and a freed place add their own details (`updateLead`).
+ */
 export const PARTICIPANT_UPDATE_COPY: Record<
   ParticipantUpdateReason,
   { subject: string; heading: string; lead: string }
@@ -56,17 +60,41 @@ export const PARTICIPANT_UPDATE_COPY: Record<
   },
 };
 
-export const participantUpdateSubject = (
-  reason: ParticipantUpdateReason,
-  eventName: string,
-): string =>
-  `akc.io — ${PARTICIPANT_UPDATE_COPY[reason].subject}: ${eventName}`;
+/** The terms that got a freed place; none on messages queued before they were recorded. */
+const freedTerms = (
+  update: Pick<ParticipantUpdatePayload, 'reason' | 'freedTerms'>,
+): UpdateTerm[] =>
+  update.reason === 'waitlistConfirmed' ? (update.freedTerms ?? []) : [];
 
-/** The opening sentence; a recorded payment is named with its amount and day. */
+export const participantUpdateSubject = (
+  update: Pick<ParticipantUpdatePayload, 'reason' | 'eventName' | 'freedTerms'>,
+): string => {
+  const freed = freedTerms(update).map((term) => term.label);
+  const subject =
+    freed.length === 0
+      ? PARTICIPANT_UPDATE_COPY[update.reason].subject
+      : `uvolnilo se místo ${freed.length === 1 ? 'v termínu' : 'v termínech'} ${freed.join(', ')}`;
+  return `akc.io — ${subject}: ${update.eventName}`;
+};
+
+/**
+ * The opening sentence: a recorded payment with its amount and day, a freed
+ * place with the terms and dates it confirms.
+ */
 export const updateLead = (update: ParticipantUpdatePayload): string => {
   const { recorded } = update.payment;
   if (update.reason === 'paymentRecorded' && recorded) {
     return `Zaznamenali jsme platbu ${formatMoney(recorded.amountMinor)} ze dne ${formatDateRange(recorded.receivedOn, recorded.receivedOn)}.`;
+  }
+  const freed = freedTerms(update).map(
+    (term) =>
+      `${term.label} (${formatDateRange(term.startDate, term.endDate)})`,
+  );
+  if (freed.length === 1) {
+    return `V termínu ${freed[0]}, kde jste byli náhradník, se uvolnilo místo a vaše účast v něm je potvrzená.`;
+  }
+  if (freed.length > 1) {
+    return `V termínech ${freed.join(', ')}, kde jste byli náhradník, se uvolnilo místo a vaše účast v nich je potvrzená.`;
   }
   return PARTICIPANT_UPDATE_COPY[update.reason].lead;
 };

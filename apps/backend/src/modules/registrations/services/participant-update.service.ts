@@ -147,7 +147,7 @@ export class ParticipantUpdateService implements OnModuleDestroy {
           const sent = await send(() =>
             this.email.sendEmail(
               claimed.recipient,
-              participantUpdateSubject(update.reason, update.eventName),
+              participantUpdateSubject(update),
               html,
               images,
             ),

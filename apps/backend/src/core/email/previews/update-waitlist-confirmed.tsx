@@ -9,6 +9,7 @@ const UpdateWaitlistConfirmed = (): React.JSX.Element => (
       {
         reason: 'waitlistConfirmed',
         terms: [FIRST, { ...SECOND, status: 'confirmed' }],
+        freedTerms: [{ ...SECOND, status: 'confirmed' }],
       },
       { receivedMinor: 300_000, balanceMinor: 350_000 },
     )}

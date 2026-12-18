@@ -94,7 +94,7 @@ const requestChange = {
 };
 
 describe('ParticipantUpdate', () => {
-  it('is styled in brand G and keeps its palette in a dark mailbox', async () => {
+  it('is styled in brand G and declares a light-only colour scheme', async () => {
     const html = await render(update());
     expectBrandG(html);
     expect(html).toContain('<meta name="color-scheme" content="light"/>');
@@ -407,6 +407,52 @@ describe('ParticipantUpdate', () => {
     ['requestRejected', 'akc.io — žádost o změnu zamítnuta: Tábor'],
     ['paymentRecorded', 'akc.io — platba přijata: Tábor'],
   ])('names the %s and the event in the subject', (reason, subject) => {
-    expect(participantUpdateSubject(reason, 'Tábor')).toBe(subject);
+    expect(participantUpdateSubject({ reason, eventName: 'Tábor' })).toBe(
+      subject,
+    );
+  });
+
+  it('names the term that got a freed place in the subject and the opening', async () => {
+    const freed = { ...waitlisted, status: 'confirmed' as const };
+    const value = update({
+      reason: 'waitlistConfirmed',
+      terms: [confirmed, freed],
+      freedTerms: [freed],
+    });
+    const out = text(await render(value));
+
+    expect(participantUpdateSubject(value)).toBe(
+      'akc.io — uvolnilo se místo v termínu 2. turnus: Letní tábor Lipnice 2027',
+    );
+    expect(out).toContain(
+      'V termínu 2. turnus (11. 7. – 18. 7. 2027), kde jste byli náhradník, se uvolnilo místo a vaše účast v něm je potvrzená.',
+    );
+  });
+
+  it('names several freed terms together', () => {
+    expect(
+      participantUpdateSubject({
+        reason: 'waitlistConfirmed',
+        eventName: 'Tábor',
+        freedTerms: [confirmed, { ...waitlisted, status: 'confirmed' }],
+      }),
+    ).toBe(
+      'akc.io — uvolnilo se místo v termínech 1. turnus, 2. turnus: Tábor',
+    );
+  });
+
+  it('keeps the general freed-place wording for a message queued without the freed terms', async () => {
+    const out = text(
+      await render(
+        update({
+          reason: 'waitlistConfirmed',
+          terms: [confirmed, { ...waitlisted, status: 'confirmed' }],
+        }),
+      ),
+    );
+
+    expect(out).toContain(
+      'V termínu, kde jste byli náhradník, se uvolnilo místo a vaše účast je potvrzená.',
+    );
   });
 });
