@@ -2,7 +2,10 @@ import { brandLogo } from '@/core/email/brand-logo';
 import { EmailService } from '@/core/email/interfaces/email-service.interface';
 import { renderEmail } from '@/core/email/render';
 import { ResetPassword } from '@/core/email/templates/reset-password';
-import { VerifyEmail } from '@/core/email/templates/verify-email';
+import {
+  VERIFY_EMAIL_SUBJECT,
+  VerifyEmail,
+} from '@/core/email/templates/verify-email';
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { betterAuthCoreConfig } from '@/shared/auth/config/better-auth.config';
 import { rejectUnchangedPassword } from '@/shared/auth/hooks/reject-unchanged-password.hook';
@@ -53,11 +56,9 @@ const createAuth = (
     emailVerification: {
       sendVerificationEmail: async ({ user, url }) => {
         const html = await renderEmail(VerifyEmail, { url });
-        await emailProvider.sendEmail(
-          user.email,
-          'Verify your email address',
-          html,
-        );
+        await emailProvider.sendEmail(user.email, VERIFY_EMAIL_SUBJECT, html, [
+          brandLogo,
+        ]);
       },
       sendOnSignUp: true,
     },
