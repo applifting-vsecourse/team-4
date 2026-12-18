@@ -7,12 +7,16 @@ import { formatMoney } from './format';
 /**
  * The amounts of a participant e-mail, worded as in the app (S5-02): a
  * preliminary price before confirmation, the confirmed price, what was paid
- * and what remains after it.
+ * and what remains after it. What to do about them is the message's next
+ * step (`nextStep`), so the rows carry no advice of their own.
  */
 export const PaymentOverviewRows = ({
   overview,
+  paidLabel = 'Zaplaceno',
 }: {
   overview: PaymentOverview;
+  /** "Zaplaceno celkem" where one payment is listed above the total. */
+  paidLabel?: string;
 }): React.JSX.Element => {
   if (overview.kind === 'cancelled') {
     return (
@@ -27,22 +31,15 @@ export const PaymentOverviewRows = ({
             strong
           />
         ) : null}
-        {overview.overpaidMinor > 0 ? <Settle /> : null}
       </>
     );
   }
   if (overview.kind === 'preliminary') {
     return (
-      <>
-        <Row
-          label="Předběžná cena vybraných termínů"
-          value={formatMoney(overview.priceMinor)}
-        />
-        <Text className="text-sm font-semibold text-foreground leading-5 mt-1">
-          Zatím nic neplaťte. Platit budete až za termíny, které organizátor
-          potvrdí.
-        </Text>
-      </>
+      <Row
+        label="Předběžná cena vybraných termínů"
+        value={formatMoney(overview.priceMinor)}
+      />
     );
   }
   const { dueMinor, paidMinor, remainingMinor, overpaidMinor } = overview;
@@ -56,12 +53,9 @@ export const PaymentOverviewRows = ({
   return (
     <>
       <Row label="Cena potvrzených termínů" value={formatMoney(dueMinor)} />
-      <Row label="Zaplaceno" value={formatMoney(paidMinor)} />
+      <Row label={paidLabel} value={formatMoney(paidMinor)} />
       {overpaidMinor > 0 ? (
-        <>
-          <Row label="Přeplatek" value={formatMoney(overpaidMinor)} strong />
-          <Settle />
-        </>
+        <Row label="Přeplatek" value={formatMoney(overpaidMinor)} strong />
       ) : (
         <Row
           label="Zbývá zaplatit"
@@ -69,19 +63,6 @@ export const PaymentOverviewRows = ({
           strong
         />
       )}
-      {remainingMinor === 0 && overpaidMinor === 0 ? (
-        <Text className="text-sm text-foreground leading-5">
-          Vše je uhrazeno.
-        </Text>
-      ) : null}
     </>
   );
 };
-
-/** An overpayment is settled with the organizer; no further payment is asked for. */
-const Settle = (): React.JSX.Element => (
-  <Text className="text-sm text-muted-foreground leading-5">
-    O naložení s přeplatkem se domluvte s organizátorem. Další platba není
-    potřeba.
-  </Text>
-);

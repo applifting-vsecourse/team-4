@@ -1,13 +1,15 @@
 import {
   ParticipantUpdatePayload,
+  ParticipantUpdateReason,
   UpdateTerm,
 } from '@/modules/registrations/domain/participant-update';
 import { expectBrandG } from '@/testing/email-brand-g';
 import * as React from 'react';
+import { ParticipantUpdate } from './participant-update';
 import {
-  ParticipantUpdate,
+  asksForPayment,
   participantUpdateSubject,
-} from './participant-update';
+} from './participant-update-copy';
 import { renderMarkup } from './render-markup';
 
 const confirmed: UpdateTerm = {
@@ -21,6 +23,12 @@ const waitlisted: UpdateTerm = {
   startDate: '2027-07-11',
   endDate: '2027-07-18',
   status: 'waitlisted',
+};
+const pending: UpdateTerm = {
+  label: '3. turnus',
+  startDate: '2027-07-18',
+  endDate: '2027-07-25',
+  status: 'pending',
 };
 
 const update = (
@@ -55,12 +63,15 @@ const update = (
   ...overrides,
 });
 
+const PAY_URL = 'http://app.test/platba/tok';
+const SIGN_IN_URL = 'http://app.test/my-registrations/verify?token=abc';
+
 const render = (value: ParticipantUpdatePayload): Promise<string> =>
   renderMarkup(
     React.createElement(ParticipantUpdate, {
       update: value,
-      url: 'http://app.test/my-registrations/verify?token=abc',
-      payUrl: 'http://app.test/platba/tok',
+      url: SIGN_IN_URL,
+      payUrl: PAY_URL,
     }),
   );
 
@@ -70,26 +81,47 @@ const text = (html: string): string =>
     .replace(/&quot;|&#x27;/g, "'")
     .replace(/[\s\u00a0]+/g, ' ');
 
+/** The `href` of the primary (filled green) button. */
+const primaryHref = (html: string): string | undefined =>
+  (html.match(/<a[^>]+>/g) ?? [])
+    .find((tag) => /background-color:(#185b37|rgb\(24,\s?91,\s?55\))/.test(tag))
+    ?.match(/href="([^"]+)"/)?.[1];
+
+const requestChange = {
+  label: 'Doprava tam',
+  original: 'Vlastní doprava',
+  proposed: 'Společná doprava',
+};
+
 describe('ParticipantUpdate', () => {
-  it('is styled in brand G', async () => {
-    expectBrandG(await render(update()));
+  it('is styled in brand G and keeps its palette in a dark mailbox', async () => {
+    const html = await render(update());
+    expectBrandG(html);
+    expect(html).toContain('<meta name="color-scheme" content="light"/>');
   });
 
-  it('shows each term with its own status, the compact payment summary, bank details and a QR code', async () => {
+  it('opens a debt with the amount and a payment button before the QR code and the written link', async () => {
     const html = await render(update());
     const out = text(html);
 
     expect(out).toContain('Výsledek vyhodnocení');
-    expect(out).toContain('1. turnus');
-    expect(out).toContain('Potvrzeno');
-    expect(out).toContain('Náhradník');
+    expect(out).toContain('Potvrzeno: 1. turnus');
+    expect(out).toContain('Náhradník: 2. turnus');
+    expect(out).toContain('Zaplaťte prosím 3 000 Kč za potvrzené termíny.');
+    expect(primaryHref(html)).toBe(PAY_URL);
+    expect(out).toContain('Otevřít platbu');
+    const button = html.indexOf('Otevřít platbu');
+    // React also preloads the image in the head, so the `<img>` itself is compared.
+    expect(button).toBeLessThan(html.search(/<img[^>]+cid:akcio-payment-qr/));
+    expect(button).toBeLessThan(html.lastIndexOf(PAY_URL));
+    expect(out.indexOf('Zaplaťte prosím')).toBeLessThan(
+      out.indexOf('Vaše termíny'),
+    );
+
     expect(out).toContain('Cena potvrzených termínů 3 000 Kč');
     expect(out).toContain('Zaplaceno 0 Kč');
     expect(out).toContain('Zbývá zaplatit 3 000 Kč');
-    expect(out).not.toContain('Cena celkem');
     expect(out).not.toContain('9 000 Kč');
-    expect(out).not.toContain('Celkem přijato');
-    expect(out).not.toContain('Přijatá platba');
     expect(out).toContain('2301234567/2010');
     expect(out).toContain('2027014');
     expect(out).toContain('Datum připomenutí platby');
@@ -97,47 +129,117 @@ describe('ParticipantUpdate', () => {
     expect(html).toMatch(/<img[^>]+src="cid:akcio-payment-qr"[^>]*>/);
     expect(html).toContain('alt="QR kód pro platbu"');
     expect(html).not.toContain('<svg');
+    // The registration stays reachable as a secondary link, with the sign-in note.
+    expect(html).toContain(`href="${SIGN_IN_URL}"`);
+    expect(out).toContain('Přihlašovací odkaz platí 15 minut');
     expect(out).not.toMatch(/undefined|null|\{\{/);
+    expect(asksForPayment(update())).toBe(true);
   });
 
-  it('shows the selected total but no payment instructions when every term is waitlisted', async () => {
-    const out = text(
-      await render(
-        update(
-          { terms: [waitlisted] },
-          { balanceMinor: 0, bank: update().payment.bank },
-        ),
+  it.each<[string, ParticipantUpdatePayload]>([
+    ['waitlisted only', update({ terms: [waitlisted] }, { balanceMinor: 0 })],
+    ['pending only', update({ terms: [pending] }, { balanceMinor: 0 })],
+    [
+      'free',
+      update(
+        { terms: [confirmed], selectedPriceMinor: 0 },
+        { balanceMinor: 0, bank: null },
       ),
+    ],
+    [
+      'paid',
+      update(
+        { reason: 'requestApproved', terms: [confirmed] },
+        { receivedMinor: 300_000, balanceMinor: 0 },
+      ),
+    ],
+    [
+      'overpaid',
+      update(
+        { reason: 'organizerChange', terms: [confirmed] },
+        { receivedMinor: 350_000, balanceMinor: -50_000 },
+      ),
+    ],
+    [
+      'a waiting request on a debt',
+      update({ reason: 'requestReceived', changes: [requestChange] }),
+    ],
+  ])(
+    'asks for no payment when the participation is %s',
+    async (_case, value) => {
+      const html = await render(value);
+      const out = text(html);
+
+      expect(out).not.toContain('Otevřít platbu');
+      expect(out).not.toContain('Zaplaťte');
+      expect(out).not.toContain('Platební údaje');
+      expect(html).not.toContain('akcio-payment-qr');
+      expect(primaryHref(html)).toBe(SIGN_IN_URL);
+      expect(out).toContain('Zobrazit přihlášku');
+      expect(asksForPayment(value)).toBe(false);
+    },
+  );
+
+  it('tells a waitlisted participant to wait, with the preliminary price only', async () => {
+    const out = text(
+      await render(update({ terms: [waitlisted] }, { balanceMinor: 0 })),
     );
 
-    expect(out).not.toContain('Platební údaje');
+    expect(out).toContain('Zatím nic neplaťte.');
     expect(out).toContain('Předběžná cena vybraných termínů 9 000 Kč');
-    expect(out).toContain('Zatím nic neplaťte');
     expect(out).not.toContain('Zbývá zaplatit');
-    expect(out).not.toContain('Celkem přijato');
-    expect(out).not.toContain('Vše je uhrazeno');
   });
 
-  it('confirms a payment that settles the debt', async () => {
+  it('tells a pending participant that the organizer decides', async () => {
+    const out = text(
+      await render(update({ terms: [pending] }, { balanceMinor: 0 })),
+    );
+
+    expect(out).toContain('Čeká na rozhodnutí organizátora: 3. turnus');
+    expect(out).toContain('O čekajících termínech rozhodne organizátor');
+  });
+
+  it('confirms the recorded payment with its amount and day, then the total and the rest', async () => {
     const html = await render(
       update(
         { reason: 'paymentRecorded', terms: [confirmed] },
         {
-          recorded: { amountMinor: 450_000, receivedOn: '2026-10-28' },
-          receivedMinor: 750_000,
-          balanceMinor: 0,
+          recorded: { amountMinor: 100_000, receivedOn: '2027-05-20' },
+          receivedMinor: 250_000,
+          balanceMinor: 50_000,
         },
       ),
     );
     const out = text(html);
 
     expect(out).toContain('Přijali jsme vaši platbu');
-    expect(out).toContain('Cena potvrzených termínů 7 500 Kč');
-    expect(out).toContain('Zaplaceno 7 500 Kč');
+    expect(out).toContain(
+      'Zaznamenali jsme platbu 1 000 Kč ze dne 20. 5. 2027.',
+    );
+    expect(out).toContain(
+      'Přijatá platba 1 000 Kč Datum platby 20. 5. 2027 Cena potvrzených termínů 3 000 Kč Zaplaceno celkem 2 500 Kč Zbývá zaplatit 500 Kč',
+    );
+    expect(out).toContain('Zaplaťte prosím zbývajících 500 Kč.');
+    expect(primaryHref(html)).toBe(PAY_URL);
+  });
+
+  it('confirms a payment that settles the debt without asking for more', async () => {
+    const html = await render(
+      update(
+        { reason: 'paymentRecorded', terms: [confirmed] },
+        {
+          recorded: { amountMinor: 200_000, receivedOn: '2026-10-28' },
+          receivedMinor: 300_000,
+          balanceMinor: 0,
+        },
+      ),
+    );
+    const out = text(html);
+
+    expect(out).toContain('Přijatá platba 2 000 Kč');
+    expect(out).toContain('Zaplaceno celkem 3 000 Kč');
     expect(out).toContain('Zbývá zaplatit 0 Kč');
-    expect(out).not.toContain('Přijatá platba');
-    expect(out).not.toContain('Celkem přijato');
-    expect(out).toContain('Vše je uhrazeno');
+    expect(out).toContain('Nemusíte nic dělat. Vše je uhrazeno.');
     expect(out).not.toContain('Platební údaje');
     expect(html).not.toContain('akcio-payment-qr');
   });
@@ -156,7 +258,7 @@ describe('ParticipantUpdate', () => {
       ),
     );
 
-    expect(out).toContain('Zaplaceno 8 000 Kč');
+    expect(out).toContain('Zaplaceno celkem 8 000 Kč');
     expect(out).toContain('Přeplatek 500 Kč');
     expect(out).not.toContain('Zbývá zaplatit');
     expect(out).toContain('domluvte s organizátorem');
@@ -195,31 +297,17 @@ describe('ParticipantUpdate', () => {
     expect(out).not.toContain('Zbývá zaplatit');
     expect(out).not.toContain('Předběžná cena');
     expect(out).not.toContain('Platební údaje');
+    // No terms remain: no empty list of them.
+    expect(out).not.toContain('Vaše termíny');
   });
 
-  it('keeps a proposal apart from what still holds and promises nothing', async () => {
+  it('says a waiting request changes nothing yet and keeps it apart from what still holds', async () => {
     const out = text(
       await render(
         update({
           reason: 'requestReceived',
           terms: [confirmed],
-          proposedTerms: [confirmed, { ...waitlisted, status: 'proposed' }],
-        }),
-      ),
-    );
-
-    expect(out).toContain('Žádost čeká na schválení');
-    expect(out).toContain('Stále platí');
-    expect(out).toContain('Navrhovaná změna');
-    expect(out).toContain('Čeká na schválení');
-    expect(out).not.toContain('Platební údaje');
-  });
-
-  it('lists the values a request would change, before and after', async () => {
-    const out = text(
-      await render(
-        update({
-          reason: 'requestReceived',
+          proposedTerms: [confirmed, { ...pending, status: 'proposed' }],
           changes: [
             {
               label: 'Telefon',
@@ -231,10 +319,75 @@ describe('ParticipantUpdate', () => {
       ),
     );
 
-    expect(out).toContain('Navrhované změny údajů');
-    expect(out).toContain('Telefon');
+    expect(out).toContain('Žádost o změnu čeká na schválení');
+    expect(out).toContain('změna zatím neplatí');
+    expect(out).toContain('platí vaše dosavadní přihláška');
+    expect(out).toContain('Požadované změny');
     expect(out).toContain('Dosud: +420600000000');
-    expect(out).toContain('Nově: +420731987654');
+    expect(out).toContain('Požadováno: +420731987654');
+    expect(out).not.toContain('Nově');
+    expect(out).toContain('Požadované termíny');
+    expect(out).toContain('Čeká na schválení');
+    expect(out).toContain('Stále platí');
+    expect(out).not.toContain('Platby');
+  });
+
+  it('names an approved change as made', async () => {
+    const out = text(
+      await render(
+        update({ reason: 'requestApproved', changes: [requestChange] }),
+      ),
+    );
+
+    expect(out).toContain('Žádost o změnu byla schválena');
+    expect(out).toContain('změna je provedená');
+    expect(out).toContain('Provedené změny');
+    expect(out).toContain('Nově: Společná doprava');
+  });
+
+  it('says a rejected request leaves the registration as it was, never calling its values new', async () => {
+    const html = await render(
+      update({ reason: 'requestRejected', changes: [requestChange] }),
+    );
+    const out = text(html);
+
+    expect(out).toContain('Žádost o změnu byla zamítnuta');
+    expect(out).toContain('Vaše přihláška zůstává beze změny.');
+    expect(out).toContain('Zamítnuté změny');
+    expect(out).toContain('Zůstává: Vlastní doprava');
+    expect(out).toContain('Požadováno a zamítnuto: Společná doprava');
+    expect(out).not.toContain('Nově');
+    // The rejection reads first; the debt's details follow it.
+    expect(out.indexOf('Zamítnuté změny')).toBeLessThan(
+      out.indexOf('Platební údaje'),
+    );
+  });
+
+  it('leaves out optional details that are missing, without empty sections', async () => {
+    const out = text(
+      await render(
+        update(
+          {
+            reason: 'organizerChange',
+            organizer: { name: 'Spolek Lipnice', email: null, phone: null },
+          },
+          {
+            bank: {
+              prefix: null,
+              number: '2301234567',
+              bankCode: '2010',
+              variableSymbol: '2027014',
+              reminderAt: null,
+            },
+          },
+        ),
+      ),
+    );
+
+    expect(out).toContain('Kontakt na organizátora Spolek Lipnice');
+    expect(out).not.toContain('Provedené změny');
+    expect(out).not.toContain('Datum připomenutí platby');
+    expect(out).not.toMatch(/undefined|null/);
   });
 
   it('leaves out the sign-in link text when the contact differs from the account', async () => {
@@ -244,9 +397,16 @@ describe('ParticipantUpdate', () => {
     expect(out).not.toContain('Přihlašovací odkaz platí 15 minut');
   });
 
-  it('puts the event in the subject', () => {
-    expect(participantUpdateSubject('paymentRecorded', 'Tábor')).toBe(
-      'akc.io — platba přijata: Tábor',
-    );
+  it.each<[ParticipantUpdateReason, string]>([
+    ['evaluation', 'akc.io — rozhodnutí o účasti: Tábor'],
+    ['waitlistConfirmed', 'akc.io — uvolnilo se místo, účast potvrzena: Tábor'],
+    ['organizerChange', 'akc.io — organizátor upravil přihlášku: Tábor'],
+    ['balanceChanged', 'akc.io — změnila se částka k úhradě: Tábor'],
+    ['requestReceived', 'akc.io — žádost o změnu čeká na schválení: Tábor'],
+    ['requestApproved', 'akc.io — žádost o změnu schválena: Tábor'],
+    ['requestRejected', 'akc.io — žádost o změnu zamítnuta: Tábor'],
+    ['paymentRecorded', 'akc.io — platba přijata: Tábor'],
+  ])('names the %s and the event in the subject', (reason, subject) => {
+    expect(participantUpdateSubject(reason, 'Tábor')).toBe(subject);
   });
 });
