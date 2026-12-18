@@ -63,6 +63,16 @@ const DETAIL = {
 
 const answer = (value: unknown) => ({ json: () => Promise.resolve(value) })
 
+const FUTURE_DATE = "Datum přijetí nesmí být v budoucnosti."
+
+const refuseDate = () => {
+  throw new FakeHttpError(400, {
+    code: "received_on_future",
+    field: "receivedOn",
+    message: FUTURE_DATE,
+  })
+}
+
 async function openDialog() {
   const user = userEvent.setup()
   render(
@@ -155,21 +165,52 @@ describe("RecordPaymentDialog", () => {
     expect(sentBody(1).submissionKey).not.toBe(sentBody(0).submissionKey)
   })
 
-  it("shows a date refused by the server at the date field", async () => {
-    post.mockImplementationOnce(() => {
-      throw new FakeHttpError(400, {
-        code: "received_on_future",
-        field: "receivedOn",
-        message: "Datum přijetí nesmí být v budoucnosti.",
-      })
-    })
+  it("shows a date refused by the server at the date field and moves the focus there", async () => {
+    post.mockImplementationOnce(refuseDate)
     const user = await openDialog()
 
     await user.type(screen.getByLabelText("Přijatá částka (Kč)"), "600")
     await user.click(screen.getByRole("button", { name: "Uložit platbu" }))
 
-    expect(await screen.findByText("Datum přijetí nesmí být v budoucnosti.")).toBeInTheDocument()
+    expect(await screen.findByText(FUTURE_DATE)).toBeInTheDocument()
+    expect(screen.getByLabelText("Datum přijetí")).toHaveFocus()
+    expect(screen.getByLabelText("Datum přijetí")).toHaveAttribute("aria-invalid", "true")
+    expect(screen.getByLabelText("Přijatá částka (Kč)")).toHaveValue("600")
     expect(toastSuccess).not.toHaveBeenCalled()
+  })
+
+  it("shows the date refusal again when the server repeats it", async () => {
+    post.mockImplementationOnce(refuseDate).mockImplementationOnce(refuseDate)
+    const user = await openDialog()
+
+    await user.type(screen.getByLabelText("Přijatá částka (Kč)"), "600")
+    await user.click(screen.getByRole("button", { name: "Uložit platbu" }))
+    await screen.findByText(FUTURE_DATE)
+    await user.click(screen.getByRole("button", { name: "Uložit platbu" }))
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText(FUTURE_DATE)).toBeInTheDocument()
+    expect(screen.getByLabelText("Datum přijetí")).toHaveFocus()
+  })
+
+  it("clears the date refusal when the next save is answered differently", async () => {
+    post.mockImplementationOnce(refuseDate).mockImplementationOnce(() => {
+      throw new FakeHttpError(500, {})
+    })
+    const user = await openDialog()
+
+    const amount = screen.getByLabelText("Přijatá částka (Kč)")
+    await user.type(amount, "600")
+    await user.click(screen.getByRole("button", { name: "Uložit platbu" }))
+    await screen.findByText(FUTURE_DATE)
+    await user.clear(amount)
+    await user.type(amount, "700")
+    await user.click(screen.getByRole("button", { name: "Uložit platbu" }))
+
+    expect(await screen.findByText(/Platbu se nepodařilo uložit/)).toBeInTheDocument()
+    expect(screen.queryByText(FUTURE_DATE)).not.toBeInTheDocument()
+    expect(screen.getByLabelText("Datum přijetí")).toHaveAttribute("aria-invalid", "false")
+    expect(amount).toHaveValue("700")
   })
 
   it("records one payment for a double click", async () => {

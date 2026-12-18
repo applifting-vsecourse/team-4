@@ -42,4 +42,34 @@ describe("OrganizationForm", () => {
     expect(screen.getByText("Organizace s tímto názvem už existuje.")).toBeInTheDocument()
     expect(screen.getByLabelText("Název organizace")).toHaveAttribute("aria-invalid", "true")
   })
+
+  it("moves the focus to a name the server refused and clears it after a corrected save", async () => {
+    const onSubmit = vi.fn()
+    // The page keeps the refusal in state and drops it when the form is sent again.
+    const ui = (nameError: string | null) => (
+      <OrganizationForm
+        isLoading={false}
+        nameError={nameError}
+        onSubmit={onSubmit}
+      />
+    )
+    const { rerender } = render(ui(null))
+    const name = screen.getByLabelText("Název organizace")
+    const create = () => userEvent.click(screen.getByRole("button", { name: "Založit organizaci" }))
+    await userEvent.type(name, "Tábor")
+    await create()
+    rerender(ui("Organizace s tímto názvem už existuje."))
+
+    expect(await screen.findByText("Organizace s tímto názvem už existuje.")).toBeInTheDocument()
+    expect(name).toHaveFocus()
+    expect(name).toHaveValue("Tábor")
+
+    await userEvent.type(name, " Podlesí")
+    await create()
+    rerender(ui(null))
+
+    expect(onSubmit).toHaveBeenLastCalledWith({ name: "Tábor Podlesí" }, expect.anything())
+    expect(screen.queryByText("Organizace s tímto názvem už existuje.")).not.toBeInTheDocument()
+    expect(name).toHaveAttribute("aria-invalid", "false")
+  })
 })
