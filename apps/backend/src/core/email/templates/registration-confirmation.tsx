@@ -4,12 +4,10 @@ import { EmailLayout } from './email-layout';
 import { EmailNextStep } from './email-next-step';
 import { EmailSecondaryLink } from './email-secondary-link';
 import { paymentOverview } from '@/modules/registrations/domain/payment-overview';
-import { Row } from './email-row';
-import { EmailSectionTitle } from './email-section-title';
-import { TermList, TermOutcome } from './email-terms';
-import { PaymentOverviewRows } from './payment-overview';
+import { TermList } from './email-terms';
+import { hasOverviewRows, PaymentOverviewRows } from './payment-overview';
+import { PaymentDetails } from './payment-details';
 import { nextStep } from './next-step';
-import { formatBankAccount, formatPragueDate } from './format';
 
 export interface ConfirmationTerm {
   label: string;
@@ -45,8 +43,8 @@ export const confirmationSubject = (eventName: string): string =>
   `akc.io — přihláška přijata: ${eventName}`;
 
 /**
- * A received registration is not a confirmed participation: the opening
- * names the state of each term and what to do now, the details follow.
+ * A received registration is not a confirmed participation: the opening and
+ * its next step say what to do now, the terms list the state of each once.
  */
 export const RegistrationConfirmation = ({
   eventName,
@@ -56,8 +54,6 @@ export const RegistrationConfirmation = ({
   url,
   payUrl,
 }: RegistrationConfirmationProps): React.JSX.Element => {
-  const hasPending = terms.some((term) => term.status === 'pending');
-  const hasWaitlisted = terms.some((term) => term.status === 'waitlisted');
   // Nothing is paid before the e-mail goes out; only confirmed terms are due.
   const overview = paymentOverview({
     terms,
@@ -68,11 +64,12 @@ export const RegistrationConfirmation = ({
     paidMinor: 0,
   });
   const step = nextStep(overview, terms);
-  const payAction =
-    step.kind === 'pay' && payUrl
-      ? { href: payUrl, label: 'Otevřít platbu' }
-      : null;
-  const paying = payAction !== null;
+  const paying = step.kind === 'pay' && payUrl !== null && payment !== null;
+  // Without a payment the next step itself says who decides on waiting terms.
+  const lead =
+    paying && terms.some((term) => term.status === 'pending')
+      ? 'Vaši přihlášku jsme přijali. O čekajících termínech rozhodne organizátor.'
+      : 'Vaši přihlášku jsme přijali.';
   return (
     <EmailLayout preview={`Vaši přihlášku jsme přijali: ${eventName}`}>
       <Heading className="text-2xl font-bold text-foreground mt-6 mb-0">
@@ -81,56 +78,37 @@ export const RegistrationConfirmation = ({
       <Text className="text-base text-muted-foreground mt-1 mb-0">
         {eventName}
       </Text>
-      <Text className="text-foreground text-base leading-6 mb-2">
-        {hasPending
-          ? 'Vaši přihlášku jsme přijali. Přijetí ještě neznamená potvrzenou účast: o čekajících termínech rozhodne organizátor.'
-          : 'Vaši přihlášku jsme přijali.'}
-      </Text>
-      <TermOutcome terms={terms} />
-      <EmailNextStep
-        text={payment ? `${step.text} Platební údaje najdete níže.` : step.text}
-        action={payAction ?? { href: url, label: 'Moje přihlášky' }}
-        note={paying ? undefined : SIGN_IN_NOTE}
-      />
+      <Text className="text-foreground text-base leading-6 mb-2">{lead}</Text>
+      {paying ? (
+        <EmailNextStep
+          text={step.text}
+          action={{ href: payUrl, label: 'Otevřít platbu' }}
+        >
+          <PaymentDetails
+            bank={{
+              ...payment.account,
+              variableSymbol: payment.variableSymbol,
+              reminderAt: payment.reminderAt,
+            }}
+            payUrl={payUrl}
+            withQr={false}
+          />
+        </EmailNextStep>
+      ) : (
+        <EmailNextStep
+          text={step.text}
+          action={{ href: url, label: 'Moje přihlášky' }}
+          note={SIGN_IN_NOTE}
+        />
+      )}
 
       <TermList title="Termíny" terms={terms} />
-      <Section className="mt-3">
-        <PaymentOverviewRows overview={overview} />
-      </Section>
-      {hasPending ? (
-        <Text className="text-sm text-muted-foreground leading-5">
-          Za termíny označené „Čeká na rozhodnutí organizátora“ zatím nic
-          neplatíte; po potvrzení vám pošleme platební údaje.
-        </Text>
-      ) : null}
-      {hasWaitlisted ? (
-        <Text className="text-sm text-muted-foreground leading-5">
-          U termínů označených „Náhradník“ zatím nemáte zajištěné místo. Za tyto
-          termíny nic neplatíte.
-        </Text>
+      {hasOverviewRows(overview) ? (
+        <Section className="mt-3">
+          <PaymentOverviewRows overview={overview} />
+        </Section>
       ) : null}
 
-      {payment ? (
-        <>
-          <EmailSectionTitle>Platební údaje</EmailSectionTitle>
-          <Row label="Číslo účtu" value={formatBankAccount(payment.account)} />
-          <Row label="Variabilní symbol" value={payment.variableSymbol} />
-          <Row
-            label="Datum připomenutí platby"
-            value={formatPragueDate(payment.reminderAt)}
-          />
-          {payUrl ? (
-            <>
-              <Text className="text-xs text-muted-foreground leading-5 mt-2 mb-0">
-                Odkaz na platbu:
-              </Text>
-              <Text className="text-xs text-primary leading-5 break-all m-0">
-                {payUrl}
-              </Text>
-            </>
-          ) : null}
-        </>
-      ) : null}
       {paying ? (
         <EmailSecondaryLink
           text="Své přihlášky najdete v"

@@ -5,16 +5,19 @@ import { EmailButton } from './email-layout';
 /**
  * What the recipient should do now, right under the opening: one sentence
  * and the single primary button of the message. `note` explains the link
- * (its validity), never a second action.
+ * (its validity), never a second action; `children` carry what the step
+ * needs below the button, such as the bank transfer details of a payment.
  */
 export const EmailNextStep = ({
   text,
   action,
   note,
+  children,
 }: {
   text: string;
   action: { href: string; label: string };
   note?: string;
+  children?: React.ReactNode;
 }): React.JSX.Element => (
   <Section className="bg-secondary rounded-card p-4 mt-4">
     <Text className="text-base font-semibold leading-6 text-secondary-foreground m-0 mb-4">
@@ -26,5 +29,6 @@ export const EmailNextStep = ({
         {note}
       </Text>
     ) : null}
+    {children}
   </Section>
 );

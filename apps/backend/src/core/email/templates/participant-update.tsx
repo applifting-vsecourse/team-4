@@ -5,7 +5,7 @@ import { EmailLayout } from './email-layout';
 import { EmailNextStep } from './email-next-step';
 import { EmailSecondaryLink } from './email-secondary-link';
 import { EmailSectionTitle } from './email-section-title';
-import { TermList, TermOutcome } from './email-terms';
+import { TermList } from './email-terms';
 import {
   PARTICIPANT_UPDATE_COPY,
   showsAmounts,
@@ -14,7 +14,7 @@ import {
   updateOverview,
 } from './participant-update-copy';
 import { PaymentDetails } from './payment-details';
-import { PaymentOverviewRows } from './payment-overview';
+import { hasOverviewRows, PaymentOverviewRows } from './payment-overview';
 import { AMOUNT_REASONS, TERM_REASONS, UpdateFacts } from './update-facts';
 
 export interface ParticipantUpdateProps {
@@ -31,8 +31,9 @@ const signInNote = (hasMagicLink: boolean): string =>
     : 'Přihlaste se e-mailem, který jste použili při registraci. Tento e-mail neobsahuje přihlašovací odkaz.';
 
 /**
- * A participant update: what happened and what to do first, then the details
- * of the event, then the rest of the registration as a summary.
+ * A participant update: what happened, then what to do with everything the
+ * step needs (a payment with its transfer details), then the details of the
+ * event and the rest of the registration, each said once.
  */
 export const ParticipantUpdate = ({
   update,
@@ -41,7 +42,15 @@ export const ParticipantUpdate = ({
 }: ParticipantUpdateProps): React.JSX.Element => {
   const copy = PARTICIPANT_UPDATE_COPY[update.reason];
   const step = updateNextStep(update);
-  const paying = step.kind === 'pay';
+  const bank = step.kind === 'pay' ? update.payment.bank : null;
+  const overview = updateOverview(update);
+  const paidLabel =
+    update.reason === 'paymentRecorded' ? 'Zaplaceno celkem' : 'Zaplaceno';
+  const amounts =
+    bank === null &&
+    AMOUNT_REASONS.has(update.reason) &&
+    showsAmounts(update) &&
+    hasOverviewRows(overview);
   return (
     <EmailLayout preview={`${copy.heading}: ${update.eventName}`}>
       <Heading className="text-2xl font-bold text-foreground mt-6 mb-0">
@@ -53,27 +62,48 @@ export const ParticipantUpdate = ({
       <Text className="text-foreground text-base leading-6 mb-2">
         {updateLead(update)}
       </Text>
-      {TERM_REASONS.has(update.reason) ? (
-        <TermOutcome terms={update.terms} />
-      ) : null}
-      <EmailNextStep
-        text={step.text}
-        action={
-          paying
-            ? { href: payUrl, label: 'Otevřít platbu' }
-            : { href: url, label: 'Zobrazit přihlášku' }
-        }
-        note={paying ? undefined : signInNote(update.hasMagicLink)}
-      />
+      {bank ? (
+        <EmailNextStep
+          text={step.text}
+          action={{ href: payUrl, label: 'Otevřít platbu' }}
+        >
+          <PaymentDetails
+            bank={{
+              ...bank,
+              reminderAt: bank.reminderAt ? new Date(bank.reminderAt) : null,
+            }}
+            payUrl={payUrl}
+            withQr
+          >
+            <PaymentOverviewRows overview={overview} paidLabel={paidLabel} />
+          </PaymentDetails>
+        </EmailNextStep>
+      ) : (
+        <EmailNextStep
+          text={step.text}
+          action={{ href: url, label: 'Zobrazit přihlášku' }}
+          note={signInNote(update.hasMagicLink)}
+        />
+      )}
 
       <UpdateFacts update={update} />
-      <UpdateSummary update={update} />
-      {paying && update.payment.bank ? (
-        <PaymentDetails bank={update.payment.bank} payUrl={payUrl} />
+      {amounts ? (
+        <>
+          <EmailSectionTitle>Platby</EmailSectionTitle>
+          <PaymentOverviewRows overview={overview} paidLabel={paidLabel} />
+        </>
       ) : null}
+      {TERM_REASONS.has(update.reason) ? null : (
+        <TermList
+          title={
+            update.reason === 'requestReceived' ? 'Stále platí' : 'Vaše termíny'
+          }
+          terms={update.terms}
+        />
+      )}
       <Contact organizer={update.organizer} />
 
-      {paying ? (
+      {bank ? (
         <EmailSecondaryLink
           text="Celou přihlášku najdete v"
           href={url}
@@ -84,33 +114,6 @@ export const ParticipantUpdate = ({
     </EmailLayout>
   );
 };
-
-/** The terms and amounts the event's own details did not already show. */
-const UpdateSummary = ({
-  update,
-}: {
-  update: ParticipantUpdatePayload;
-}): React.JSX.Element => (
-  <>
-    {TERM_REASONS.has(update.reason) ? null : (
-      <TermList
-        title={
-          update.reason === 'requestReceived' ? 'Stále platí' : 'Vaše termíny'
-        }
-        terms={update.terms}
-      />
-    )}
-    {/* A waiting request changes no amount, so it shows none. */}
-    {update.reason === 'requestReceived' ||
-    AMOUNT_REASONS.has(update.reason) ||
-    !showsAmounts(update) ? null : (
-      <>
-        <EmailSectionTitle>Platby</EmailSectionTitle>
-        <PaymentOverviewRows overview={updateOverview(update)} />
-      </>
-    )}
-  </>
-);
 
 const Contact = ({
   organizer,

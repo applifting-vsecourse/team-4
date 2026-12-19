@@ -79,6 +79,8 @@ const text = (html: string): string =>
   html
     .replace(/<[^>]+>/g, ' ')
     .replace(/&quot;|&#x27;/g, "'")
+    // The button pads its label with hair spaces for Outlook.
+    .replace(/&#820[23];/g, '')
     .replace(/[\s\u00a0]+/g, ' ');
 
 /** The `href` of the primary (filled green) button. */
@@ -105,8 +107,9 @@ describe('ParticipantUpdate', () => {
     const out = text(html);
 
     expect(out).toContain('Výsledek vyhodnocení');
-    expect(out).toContain('Potvrzeno: 1. turnus');
-    expect(out).toContain('Náhradník: 2. turnus');
+    // The state of each term is listed once, in the terms.
+    expect(out.match(/Potvrzeno/g)).toHaveLength(1);
+    expect(out.match(/Náhradník/g)).toHaveLength(1);
     expect(out).toContain('Zaplaťte prosím 3 000 Kč za potvrzené termíny.');
     expect(primaryHref(html)).toBe(PAY_URL);
     expect(out).toContain('Otevřít platbu');
@@ -118,13 +121,15 @@ describe('ParticipantUpdate', () => {
       out.indexOf('Vaše termíny'),
     );
 
-    expect(out).toContain('Cena potvrzených termínů 3 000 Kč');
-    expect(out).toContain('Zaplaceno 0 Kč');
-    expect(out).toContain('Zbývá zaplatit 3 000 Kč');
+    // The transfer details follow the button in the same step; nothing is
+    // paid yet, so no amount rows repeat the amount.
+    expect(out).toContain(
+      'Otevřít platbu Číslo účtu 2301234567/2010 Variabilní symbol 2027014 Datum připomenutí platby',
+    );
+    expect(out.match(/3 000 Kč/g)).toHaveLength(1);
+    expect(out).not.toContain('Zaplaceno');
+    expect(out).not.toContain('Zbývá zaplatit');
     expect(out).not.toContain('9 000 Kč');
-    expect(out).toContain('2301234567/2010');
-    expect(out).toContain('2027014');
-    expect(out).toContain('Datum připomenutí platby');
     // The code is an attached image: inline SVG is stripped by mail clients.
     expect(html).toMatch(/<img[^>]+src="cid:akcio-payment-qr"[^>]*>/);
     expect(html).toContain('alt="QR kód pro platbu"');
@@ -172,7 +177,7 @@ describe('ParticipantUpdate', () => {
 
       expect(out).not.toContain('Otevřít platbu');
       expect(out).not.toContain('Zaplaťte');
-      expect(out).not.toContain('Platební údaje');
+      expect(out).not.toContain('Číslo účtu');
       expect(html).not.toContain('akcio-payment-qr');
       expect(primaryHref(html)).toBe(SIGN_IN_URL);
       expect(out).toContain('Zobrazit přihlášku');
@@ -180,13 +185,13 @@ describe('ParticipantUpdate', () => {
     },
   );
 
-  it('tells a waitlisted participant to wait, with the preliminary price only', async () => {
+  it('tells a waitlisted participant to wait, without amounts', async () => {
     const out = text(
       await render(update({ terms: [waitlisted] }, { balanceMinor: 0 })),
     );
 
     expect(out).toContain('Zatím nic neplaťte.');
-    expect(out).toContain('Předběžná cena vybraných termínů 9 000 Kč');
+    expect(out).not.toContain('Předběžná cena');
     expect(out).not.toContain('Zbývá zaplatit');
   });
 
@@ -195,7 +200,7 @@ describe('ParticipantUpdate', () => {
       await render(update({ terms: [pending] }, { balanceMinor: 0 })),
     );
 
-    expect(out).toContain('Čeká na rozhodnutí organizátora: 3. turnus');
+    expect(out.match(/Čeká na rozhodnutí organizátora/g)).toHaveLength(1);
     expect(out).toContain('O čekajících termínech rozhodne organizátor');
   });
 
@@ -216,10 +221,14 @@ describe('ParticipantUpdate', () => {
     expect(out).toContain(
       'Zaznamenali jsme platbu 1 000 Kč ze dne 20. 5. 2027.',
     );
+    // The payment is the opening's; the step asks for the rest, with the
+    // total of all payments behind it.
+    expect(out.match(/1 000 Kč/g)).toHaveLength(1);
     expect(out).toContain(
-      'Přijatá platba 1 000 Kč Datum platby 20. 5. 2027 Cena potvrzených termínů 3 000 Kč Zaplaceno celkem 2 500 Kč Zbývá zaplatit 500 Kč',
+      'Zaplaťte prosím zbývajících 500 Kč. Otevřít platbu Cena potvrzených termínů 3 000 Kč Zaplaceno celkem 2 500 Kč Číslo účtu',
     );
-    expect(out).toContain('Zaplaťte prosím zbývajících 500 Kč.');
+    expect(out).not.toContain('Přijatá platba');
+    expect(out).not.toContain('Zbývá zaplatit');
     expect(primaryHref(html)).toBe(PAY_URL);
   });
 
@@ -236,11 +245,15 @@ describe('ParticipantUpdate', () => {
     );
     const out = text(html);
 
-    expect(out).toContain('Přijatá platba 2 000 Kč');
-    expect(out).toContain('Zaplaceno celkem 3 000 Kč');
-    expect(out).toContain('Zbývá zaplatit 0 Kč');
+    expect(out).toContain(
+      'Zaznamenali jsme platbu 2 000 Kč ze dne 28. 10. 2026.',
+    );
     expect(out).toContain('Nemusíte nic dělat. Vše je uhrazeno.');
-    expect(out).not.toContain('Platební údaje');
+    expect(out).toContain(
+      'Platby Cena potvrzených termínů 3 000 Kč Zaplaceno celkem 3 000 Kč',
+    );
+    expect(out).not.toContain('Zbývá zaplatit');
+    expect(out).not.toContain('Číslo účtu');
     expect(html).not.toContain('akcio-payment-qr');
   });
 
@@ -259,11 +272,13 @@ describe('ParticipantUpdate', () => {
     );
 
     expect(out).toContain('Zaplaceno celkem 8 000 Kč');
-    expect(out).toContain('Přeplatek 500 Kč');
+    expect(out).toContain(
+      'O naložení s přeplatkem 500 Kč se domluvte s organizátorem.',
+    );
+    expect(out).not.toContain('Přeplatek');
     expect(out).not.toContain('Zbývá zaplatit');
-    expect(out).toContain('domluvte s organizátorem');
     expect(out).not.toMatch(/vrát|refund/i);
-    expect(out).not.toContain('Platební údaje');
+    expect(out).not.toContain('Číslo účtu');
   });
 
   it('leaves out the price of waitlisted terms from what remains to pay', async () => {
@@ -276,9 +291,10 @@ describe('ParticipantUpdate', () => {
       ),
     );
 
-    expect(out).toContain('Cena potvrzených termínů 4 500 Kč');
-    expect(out).toContain('Zaplaceno 2 000 Kč');
-    expect(out).toContain('Zbývá zaplatit 2 500 Kč');
+    expect(out).toContain('Zaplaťte prosím zbývajících 2 500 Kč.');
+    expect(out).toContain(
+      'Cena potvrzených termínů 4 500 Kč Zaplaceno 2 000 Kč',
+    );
     expect(out).not.toContain('9 000 Kč');
   });
 
@@ -292,11 +308,14 @@ describe('ParticipantUpdate', () => {
       ),
     );
 
-    expect(out).toContain('Účast zrušena');
-    expect(out).toContain('Přeplatek 2 000 Kč');
+    expect(out).toContain(
+      'Účast je zrušená. O naložení s přeplatkem 2 000 Kč se domluvte s organizátorem.',
+    );
+    expect(out.match(/2 000 Kč/g)).toHaveLength(1);
+    expect(out).not.toContain('Platby');
     expect(out).not.toContain('Zbývá zaplatit');
     expect(out).not.toContain('Předběžná cena');
-    expect(out).not.toContain('Platební údaje');
+    expect(out).not.toContain('Číslo účtu');
     // No terms remain: no empty list of them.
     expect(out).not.toContain('Vaše termíny');
   });
@@ -357,9 +376,9 @@ describe('ParticipantUpdate', () => {
     expect(out).toContain('Zůstává: Vlastní doprava');
     expect(out).toContain('Požadováno a zamítnuto: Společná doprava');
     expect(out).not.toContain('Nově');
-    // The rejection reads first; the debt's details follow it.
-    expect(out.indexOf('Zamítnuté změny')).toBeLessThan(
-      out.indexOf('Platební údaje'),
+    // The rejection is the opening; the debt's step follows it.
+    expect(out.indexOf('zůstává beze změny')).toBeLessThan(
+      out.indexOf('Otevřít platbu'),
     );
   });
 

@@ -66,6 +66,8 @@ const text = (html: string): string =>
   html
     .replace(/<[^>]+>/g, ' ')
     .replace(/&quot;|&#x27;/g, "'")
+    // The button pads its label with hair spaces for Outlook.
+    .replace(/&#820[23];/g, '')
     .replace(/[\s\u00a0]+/g, ' ');
 
 describe('RegistrationConfirmation', () => {
@@ -77,9 +79,12 @@ describe('RegistrationConfirmation', () => {
     const out = text(await render([pending], null));
 
     expect(out).toContain('Čeká na rozhodnutí organizátora');
-    expect(out).toContain('zatím nic neplatíte');
     expect(out).toContain('Předběžná cena vybraných termínů 4 100 Kč');
-    expect(out).toContain('Zatím nic neplaťte');
+    expect(out).toContain(
+      'Zatím nic neplaťte. O čekajících termínech rozhodne organizátor; platit budete jen za potvrzené termíny.',
+    );
+    // Said once, in the next step, not again in the opening or below the terms.
+    expect(out.match(/rozhodne organizátor/g)).toHaveLength(1);
     expect(out).not.toContain('Cena potvrzených termínů');
     expect(out).not.toContain('Zbývá zaplatit');
     expect(out).not.toContain('Platební údaje');
@@ -91,26 +96,27 @@ describe('RegistrationConfirmation', () => {
     const out = text(await render([confirmed, pending], payment));
 
     expect(out).toContain(
-      'Přijetí ještě neznamená potvrzenou účast: o čekajících termínech rozhodne organizátor.',
+      'Vaši přihlášku jsme přijali. O čekajících termínech rozhodne organizátor.',
     );
-    expect(out).toContain('Potvrzeno: 1. turnus');
-    expect(out).toContain('Čeká na rozhodnutí organizátora: 3. turnus');
+    expect(out).toContain('Zaplaťte prosím 4 500 Kč za potvrzené termíny.');
+    // The state of each term is listed once, in the terms.
+    expect(out.match(/Potvrzeno/g)).toHaveLength(1);
+    expect(out.match(/Čeká na rozhodnutí organizátora/g)).toHaveLength(1);
   });
 
   it('opens a debt with the amount and a payment button, the registrations as a secondary link', async () => {
     const html = await render([confirmed, waitlisted], payment);
     const out = text(html);
 
-    expect(out).toContain(
-      'Zaplaťte prosím 4 500 Kč za potvrzené termíny. Platební údaje najdete níže.',
-    );
+    expect(out).toContain('Zaplaťte prosím 4 500 Kč za potvrzené termíny.');
     expect(primaryHref(html)).toBe(PAY_URL);
-    expect(out).toContain('Otevřít platbu');
+    // The amount, the button and the transfer details form one step above the terms.
+    expect(out).toMatch(
+      /Zaplaťte prosím 4 500 Kč za potvrzené termíny\. Otevřít platbu Číslo účtu 19-2501234567\/2010 Variabilní symbol 2610190042/,
+    );
+    expect(out.indexOf('Číslo účtu')).toBeLessThan(out.indexOf('Termíny'));
     expect(html.indexOf('Otevřít platbu')).toBeLessThan(
       html.lastIndexOf(PAY_URL),
-    );
-    expect(out.indexOf('Zaplaťte prosím')).toBeLessThan(
-      out.indexOf('Platební údaje Číslo účtu'),
     );
     expect(out).toContain(`Odkaz na platbu: ${PAY_URL}`);
     expect(html).toContain(`href="${SIGN_IN_URL}"`);
@@ -144,20 +150,20 @@ describe('RegistrationConfirmation', () => {
     expect(out).toContain('6. 7. – 12. 7. 2026');
     expect(out).toContain('Potvrzeno');
     expect(out).toContain('Náhradník');
-    expect(out).toContain('Cena potvrzených termínů 4 500 Kč');
-    expect(out).toContain('Zaplaceno 0 Kč');
-    expect(out).toContain('Zbývá zaplatit 4 500 Kč');
+    // The amount is the next step's own; nothing is paid yet, so no rows repeat it.
+    expect(out.match(/4 500 Kč/g)).toHaveLength(1);
+    expect(out).not.toContain('Cena potvrzených termínů');
+    expect(out).not.toContain('Zaplaceno');
+    expect(out).not.toContain('Zbývá zaplatit');
     expect(out).not.toContain('Cena celkem');
     expect(out).not.toContain('8 400,50 Kč');
     expect(out).not.toContain('3 900,50 Kč');
-    expect(out).not.toContain('Částka 4 500 Kč');
-    expect(out).toContain('Za tyto termíny nic neplatíte');
+    expect(out).not.toContain('Platební údaje najdete');
   });
 
   it('gives the stored account, symbol and the reminder date in Prague', async () => {
     const out = text(await render([confirmed], payment));
 
-    expect(out).toContain('Platební údaje');
     expect(out).toContain(
       'Datum připomenutí platby 2. 11. 2026 (Europe/Prague)',
     );
@@ -183,7 +189,7 @@ describe('RegistrationConfirmation', () => {
   it('says the participation is cancelled when every term is released', async () => {
     const out = text(await render([], null));
 
-    expect(out).toContain('Účast zrušena');
+    expect(out).toContain('Účast je zrušená. Nemusíte nic dělat.');
     expect(out).not.toContain('Předběžná cena');
     expect(out).not.toContain('Zbývá zaplatit');
   });

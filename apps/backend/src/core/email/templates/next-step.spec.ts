@@ -56,6 +56,6 @@ describe('nextStep', () => {
     expect(step(['confirmed'], 0, 0).text).toBe(
       'Nemusíte nic dělat. Potvrzená účast je zdarma.',
     );
-    expect(step([], 0, 0).text).toBe('Nemusíte nic dělat.');
+    expect(step([], 0, 0).text).toBe('Účast je zrušená. Nemusíte nic dělat.');
   });
 });

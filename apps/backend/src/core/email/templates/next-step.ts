@@ -20,10 +20,15 @@ export const nextStep = (
     kind: 'none',
     text: `Další platba není potřeba. ${settle(minor)}`,
   });
+  // A cancelled participation has no amounts below, so the step names it.
   if (overview.kind === 'cancelled') {
-    return overview.overpaidMinor > 0
-      ? overpaid(overview.overpaidMinor)
-      : { kind: 'none', text: 'Nemusíte nic dělat.' };
+    return {
+      kind: 'none',
+      text:
+        overview.overpaidMinor > 0
+          ? `Účast je zrušená. ${settle(overview.overpaidMinor)}`
+          : 'Účast je zrušená. Nemusíte nic dělat.',
+    };
   }
   if (overview.kind === 'preliminary') {
     const wait = terms.some((term) => term.status === 'pending')

@@ -73,29 +73,3 @@ export const TermList = ({
       <EmailRule className="my-0" />
     </>
   );
-
-const OUTCOME_ORDER: TermStatus[] = ['confirmed', 'waitlisted', 'pending'];
-
-/**
- * The state of each term in one line per state, for the opening of a
- * message: "Potvrzeno: 1. turnus, 3. turnus".
- */
-export const TermOutcome = ({
-  terms,
-}: {
-  terms: Term[];
-}): React.JSX.Element => (
-  <>
-    {OUTCOME_ORDER.map((status) => {
-      const labels = terms
-        .filter((term) => term.status === status)
-        .map((term) => term.label);
-      return labels.length === 0 ? null : (
-        <Text key={status} className="text-base text-foreground leading-6 m-0">
-          <strong>{`${TERM_STATUS_LABELS[status]}:`}</strong>
-          {` ${labels.join(', ')}`}
-        </Text>
-      );
-    })}
-  </>
-);
