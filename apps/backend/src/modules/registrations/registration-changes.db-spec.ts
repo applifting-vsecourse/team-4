@@ -3,11 +3,15 @@ import { PrismaService } from '@/core/prisma/prisma.service';
 import { Registration } from '@/generated/prisma/client';
 import { ParticipantRegistrationsController } from '@/modules/registrations/controllers/participant-registrations.controller';
 import { RegistrationChangesController } from '@/modules/registrations/controllers/registration-changes.controller';
+import { ChangeApprovalsRepository } from '@/modules/registrations/repositories/change-approvals.repository';
+import { OrganizerChangesRepository } from '@/modules/registrations/repositories/organizer-changes.repository';
+import { ParticipantChangesRepository } from '@/modules/registrations/repositories/participant-changes.repository';
 import { ParticipantRegistrationsRepository } from '@/modules/registrations/repositories/participant-registrations.repository';
-import { RegistrationChangesRepository } from '@/modules/registrations/repositories/registration-changes.repository';
 import { RoommateWishesRepository } from '@/modules/registrations/repositories/roommate-wishes.repository';
+import { ChangeApprovalsService } from '@/modules/registrations/services/change-approvals.service';
+import { OrganizerChangesService } from '@/modules/registrations/services/organizer-changes.service';
+import { ParticipantChangesService } from '@/modules/registrations/services/participant-changes.service';
 import { ParticipantRegistrationsService } from '@/modules/registrations/services/participant-registrations.service';
-import { RegistrationChangesService } from '@/modules/registrations/services/registration-changes.service';
 import { Mailbox, updateProviders } from '@/testing/confirmation-mail';
 import {
   CreatedEvent,
@@ -93,8 +97,12 @@ beforeAll(async () => {
     providers: [
       ParticipantRegistrationsService,
       ParticipantRegistrationsRepository,
-      RegistrationChangesService,
-      RegistrationChangesRepository,
+      ParticipantChangesService,
+      ParticipantChangesRepository,
+      OrganizerChangesService,
+      OrganizerChangesRepository,
+      ChangeApprovalsService,
+      ChangeApprovalsRepository,
       RoommateWishesRepository,
       ...updateProviders(new Mailbox()),
     ],
