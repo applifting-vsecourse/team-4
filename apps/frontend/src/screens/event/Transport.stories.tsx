@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { http, HttpResponse } from "msw"
 import { toast } from "sonner"
-import { expect, userEvent, waitFor, within } from "storybook/test"
+import { expect, spyOn, userEvent, waitFor, within } from "storybook/test"
 
 import { apiError, apiUrl, failOn, neverAnswer } from "@/screens/msw"
 import {
@@ -16,7 +16,7 @@ import {
 import { showsText } from "@/screens/steps"
 
 import { transportHandlers } from "@/features/transport/fixtures/handlers"
-import { LONG_TRANSPORT } from "@/features/transport/fixtures/transport"
+import { EVENT_TRANSPORT, LONG_TRANSPORT } from "@/features/transport/fixtures/transport"
 
 const TRANSPORT = "/organizations/:organizationId/events/:eventId/transport"
 const BOARDING_PATH = `${TRANSPORT}/terms/:termId/:direction/travellers/:registrationId/boarding`
@@ -181,6 +181,56 @@ export const BoardingLeftTheList: Story = {
     await userEvent.click(boardingOf(canvas, "Tomáš Svoboda"))
     await showsText("Nástup se neuložil: cestující už v seznamu této jízdy není.")
     await expect(boardingOf(canvas, "Tomáš Svoboda")).not.toBeChecked()
+  },
+}
+
+/**
+ * Printing loads the list again first, so the printout shows the marks other
+ * organizers saved meanwhile, dated by that load.
+ */
+export const PrintReloadsFirst: Story = {
+  beforeEach: ({ msw }) => {
+    let loads = 0
+    const later = {
+      ...EVENT_TRANSPORT,
+      terms: EVENT_TRANSPORT.terms.map((term, index) =>
+        index === 0
+          ? {
+              ...term,
+              there: {
+                ...term.there,
+                travellers: term.there.travellers.map((traveller) => ({
+                  ...traveller,
+                  isBoarded: true,
+                })),
+              },
+            }
+          : term,
+      ),
+    }
+    msw.use(
+      http.get(apiUrl(TRANSPORT), () => {
+        loads += 1
+        return HttpResponse.json(loads === 1 ? EVENT_TRANSPORT : later)
+      }),
+    )
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await showsHeading("Cesta tam · 4. 7. 2027")({ canvas })
+    const sheet = canvasElement.querySelector<HTMLElement>("[data-transport-print-list]")!
+    await expect(sheet).toHaveTextContent("nastoupilo: 1/3")
+    // What the printer would get at the moment of printing.
+    const printed: string[] = []
+    const print = spyOn(window, "print").mockImplementation(() => {
+      printed.push(sheet.textContent ?? "")
+    })
+    try {
+      await userEvent.click(canvas.getByRole("button", { name: "Vytisknout seznam" }))
+      await waitFor(() => expect(printed).toHaveLength(1))
+      await expect(printed[0]).toContain("nastoupilo: 3/3")
+    } finally {
+      print.mockRestore()
+    }
   },
 }
 

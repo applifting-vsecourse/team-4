@@ -43,14 +43,7 @@ export function TravellersTable({
     >
       <TableHeader>
         <TableRow>
-          {/* On screen the boxes speak for themselves and leave the width to the names and notes. */}
-          {isPrint ? (
-            <TableHead className="w-24">Nastoupil</TableHead>
-          ) : (
-            <TableHead>
-              <span className="sr-only">Nastoupil</span>
-            </TableHead>
-          )}
+          <TableHead className={isPrint ? "w-24" : undefined}>Nastoupil</TableHead>
           <TableHead>Cestující společnou dopravou</TableHead>
           <TableHead>Telefon</TableHead>
           <TableHead>Poznámka</TableHead>
@@ -82,7 +75,8 @@ export function TravellersTable({
                   link={link}
                   canWrap
                 >
-                  <span className="wrap-break-word">{traveller.note}</span>
+                  {/* The cell keeps a table cell's single line; the note itself wraps. */}
+                  <span className="wrap-break-word whitespace-normal">{traveller.note}</span>
                 </RegistrationCell>
               </TableRow>
             )

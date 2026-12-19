@@ -18,8 +18,8 @@ type BoardingCellProps = {
 // The boarding mark of one traveller. It sits outside the row's link, so
 // ticking never opens the registration. The box shows only what is saved:
 // while saving it is disabled, and a failed save keeps the previous state,
-// marked invalid, until the next attempt. The label makes the target taller
-// than the box for a finger without widening the column.
+// marked invalid, until the next attempt. The label gives a finger a larger
+// target than the box.
 export function BoardingCell({
   organizationId,
   eventId,
@@ -31,7 +31,7 @@ export function BoardingCell({
 
   return (
     <TableCell>
-      <Label className="min-h-10 min-w-6">
+      <Label className="min-h-10 min-w-10">
         <Checkbox
           checked={isBoarded}
           disabled={save.isPending}

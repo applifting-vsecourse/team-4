@@ -21,8 +21,8 @@ type TransportPrintListProps = {
 
 // The list for the bus on paper: the event, the term, the day and direction of
 // the journey, and the shared travellers with their phones and notes, the
-// saved boarding marks and an empty box for everyone else. It is dated when
-// its data was loaded or last saved, which is what the marks show. No
+// saved boarding marks and an empty box for everyone else. It is dated by the
+// list's last load, which Vytisknout seznam repeats just before printing. No
 // payments or health data, and no app navigation; it is on the page only
 // while printing.
 export function TransportPrintList({

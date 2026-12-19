@@ -25,10 +25,19 @@ export function useSetBoarded(organizationId: string, eventId: string, boarding:
           )
           .json(),
       ).isBoarded,
-    onSuccess: (isBoarded) => {
-      queryClient.setQueryData<EventTransport>(key, (transport) =>
-        transport ? withBoarding(transport, boarding, isBoarded) : transport,
+    onSuccess: async (isBoarded) => {
+      // A reload that started before the save would answer without the mark
+      // and overwrite it: drop it, apply the mark, then load again.
+      const isReloading = queryClient.isFetching({ queryKey: key }) > 0
+      await queryClient.cancelQueries({ queryKey: key })
+      // The rest of the list is as old as its last load, which the printout
+      // states, so a mark does not move that time.
+      queryClient.setQueryData<EventTransport>(
+        key,
+        (transport) => (transport ? withBoarding(transport, boarding, isBoarded) : transport),
+        { updatedAt: queryClient.getQueryState(key)?.dataUpdatedAt },
       )
+      if (isReloading) void queryClient.invalidateQueries({ queryKey: key })
     },
     onError: async (error) => {
       if (readApiError(error).code === "transport_traveller_not_on_trip") {
