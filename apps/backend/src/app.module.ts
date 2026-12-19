@@ -8,6 +8,7 @@ import { ParticipantAccessModule } from './modules/participant-access/participan
 import { ParticipantNotificationsModule } from './modules/participant-notifications/participant-notifications.module';
 import { ParticipantProfileModule } from './modules/participant-profile/participant-profile.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { PlansModule } from './modules/plans/plans.module';
 import { ProgrammeModule } from './modules/programme/programme.module';
 import { RegistrationsModule } from './modules/registrations/registrations.module';
 import { RoomsModule } from './modules/rooms/rooms.module';
@@ -29,6 +30,7 @@ const imports = [
   ParticipantProfileModule,
   ParticipantNotificationsModule,
   OrganizationsModule,
+  PlansModule,
   WelcomeModule,
 ];
 
