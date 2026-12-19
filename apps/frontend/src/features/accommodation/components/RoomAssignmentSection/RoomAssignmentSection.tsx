@@ -15,6 +15,10 @@ import {
   useSavePlacement,
   type PlacementChange,
 } from "@/features/accommodation/components/RoomAssignmentSection/hooks/useSavePlacement"
+import {
+  withPendingMove,
+  type PendingMove,
+} from "@/features/accommodation/components/RoomAssignmentSection/lib/pendingMove"
 import { PlacementWarningDialog } from "@/features/accommodation/components/RoomAssignmentSection/PlacementWarningDialog"
 import { RoomAssignment } from "@/features/accommodation/components/RoomAssignmentSection/RoomAssignment"
 import { RoomPublicationControl } from "@/features/accommodation/components/RoomAssignmentSection/RoomPublicationControl"
@@ -75,6 +79,8 @@ export function RoomAssignmentSection({
   const setPublication = useSetPublication(organizationId, eventId)
   const [pending, setPending] = useState<Pending | null>(null)
   const [saveError, setSaveError] = useState<string>()
+  // A move being saved shows at its target until the server answers.
+  const [moving, setMoving] = useState<PendingMove | null>(null)
   const data = placements.data
 
   const askToConfirm = (
@@ -105,6 +111,15 @@ export function RoomAssignmentSection({
   }
 
   const store = async (personId: string, change: PlacementChange, success: string) => {
+    const move: PendingMove | null =
+      change.kind === "lock"
+        ? null
+        : {
+            termId: selectedTermId,
+            personId,
+            roomId: change.kind === "place" ? change.roomId : null,
+          }
+    setMoving(move)
     try {
       const result = await save.mutateAsync({ registrationId: personId, change })
       if (result.kind === "needs_confirmation" && change.kind === "place") {
@@ -135,6 +150,8 @@ export function RoomAssignmentSection({
         setPending(null)
         toast.error(`Umístění se nepodařilo uložit. ${text}`)
       }
+    } finally {
+      setMoving((current) => (current === move ? null : current))
     }
   }
 
@@ -170,7 +187,14 @@ export function RoomAssignmentSection({
   return (
     <AttributeLabelsContext.Provider value={labels}>
       <RoomAssignment
-        board={data ? toPlacementBoard(data, labels) : undefined}
+        board={
+          data
+            ? withPendingMove(
+                toPlacementBoard(data, labels),
+                moving?.termId === selectedTermId ? moving : null,
+              )
+            : undefined
+        }
         isLoadFailed={placements.isError}
         onRetryLoad={placements.refetch}
         isSwitching={placements.isPlaceholderData}
