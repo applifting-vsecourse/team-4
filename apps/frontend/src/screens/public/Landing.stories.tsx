@@ -1,5 +1,5 @@
 import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
-import { expect, within } from "storybook/test"
+import { expect, userEvent, within } from "storybook/test"
 
 import { screenMeta, showsHeading } from "@/screens/screenMeta"
 
@@ -104,6 +104,10 @@ export const Mobile: Story = {
       }),
     )
     await expect(tour.getAllByRole("listitem")[0]).toHaveTextContent("Založíte akci a termíny")
+    const comparison = within(context.canvasElement).getByRole("region", {
+      name: "Srovnání funkcí Free a Premium",
+    })
+    await expect(comparison.scrollWidth).toBeLessThanOrEqual(comparison.clientWidth)
     const page = context.canvasElement.ownerDocument.documentElement
     await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
   },
@@ -152,5 +156,53 @@ export const CatalogFailed: Story = {
     await expect(section.getByRole("button", { name: "Zkusit znovu" })).toBeInTheDocument()
     await expect(section.queryByText("Zatím žádné veřejné akce")).not.toBeInTheDocument()
     await keepsWaysIn(context)
+  },
+}
+
+/** The price list: four plans with final prices, the Free/Premium split and the FAQ. */
+export const Pricing: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...publicEventHandlers.catalogListEmpty())
+  },
+  play: async ({ canvasElement }) => {
+    const header = within(within(canvasElement).getByRole("banner"))
+    await expect(header.getByRole("link", { name: "Ceník" })).toHaveAttribute("href", "/#cenik")
+
+    const pricing = within(
+      within(canvasElement).getByRole("region", { name: "Ceník pro organizátory" }),
+    )
+    await expect(pricing.getByText(/Uvedené ceny jsou konečné/)).toBeInTheDocument()
+    for (const [plan, text] of [
+      ["Free", "0 Kč"],
+      ["Premium měsíčně", "399 Kč / měsíc"],
+      ["Premium ročně", "133,25 Kč / měsíc"],
+      ["Premium pro jednu akci", "20 Kč / účastník"],
+    ] as const) {
+      const card = pricing.getByRole("heading", { name: plan }).closest("article")!
+      await expect(card).toHaveTextContent(text)
+    }
+    await expect(pricing.getByText("1 599 Kč za rok, platba předem")).toBeVisible()
+    await expect(pricing.getByText("O 67 % levnější než měsíčně")).toBeVisible()
+
+    const table = within(pricing.getByRole("table"))
+    const row = (name: string) => within(table.getByRole("row", { name: new RegExp(name) }))
+    await expect(row("Ruční správa pokojů").getAllByText("Ano")).toHaveLength(2)
+    await expect(row("Návrhy pokojů").getByText("Ne")).toBeInTheDocument()
+    await expect(row("Ekonomika").getByText("Ano")).toBeInTheDocument()
+
+    const question = pricing.getByRole("button", { name: "Kdy vzniká poplatek za účastníka?" })
+    await expect(question).toHaveAttribute("aria-expanded", "false")
+    await userEvent.click(question)
+    await expect(question).toHaveAttribute("aria-expanded", "true")
+    await expect(pricing.getByText(/Při začátku prvního potvrzeného termínu/)).toBeVisible()
+
+    await expect(pricing.getByRole("link", { name: "Založit účet" })).toHaveAttribute(
+      "href",
+      "/signup",
+    )
+    await expect(pricing.getByRole("link", { name: "Přihlásit se" })).toHaveAttribute(
+      "href",
+      "/login",
+    )
   },
 }

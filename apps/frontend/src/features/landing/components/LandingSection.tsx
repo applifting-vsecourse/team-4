@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils"
 import { LANDING_WRAP } from "@/features/landing/lib/landingLayout"
 
 type LandingSectionProps = {
+  /** Anchor for links that land on the section; it clears the sticky header. */
+  id?: string
   /** Unique on the page; the section is labelled by its heading. */
   headingId: string
   title: string
@@ -16,6 +18,7 @@ type LandingSectionProps = {
 
 /** One block of the landing page under an `h2`. */
 export function LandingSection({
+  id,
   headingId,
   title,
   eyebrow,
@@ -36,8 +39,9 @@ export function LandingSection({
 
   return (
     <section
+      id={id}
       aria-labelledby={headingId}
-      className={LANDING_WRAP}
+      className={cn(LANDING_WRAP, id && "scroll-mt-24")}
     >
       {aside ? (
         <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">

@@ -36,6 +36,8 @@ export const ROUTES = {
 
 /** Sections a link can land on with the router's `hash`; the page gives the section this `id`. */
 export const SECTIONS = {
+  /** Ceník on the public landing page. */
+  pricing: "cenik",
   /** Participant's term states in their registration detail. */
   registrationTerms: "terminy",
   /** Resolved change requests heading in the participant registration detail. */

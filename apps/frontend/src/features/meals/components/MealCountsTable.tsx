@@ -144,7 +144,7 @@ export function MealCountsTable({
         <div
           aria-hidden="true"
           data-meal-overflow-cue
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 flex w-9 items-center justify-end bg-gradient-to-l from-card via-card/90 to-transparent pr-1 text-muted-foreground print:hidden"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 flex w-9 items-center justify-end bg-linear-to-l from-card via-card/90 to-transparent pr-1 text-muted-foreground print:hidden"
         >
           <IconChevronRight className="size-4" />
         </div>

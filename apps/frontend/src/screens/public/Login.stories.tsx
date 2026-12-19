@@ -51,6 +51,7 @@ export const MobileParticipantAccount: Story = {
       "Katalog akcí",
       "Pro účastníky",
       "Pro organizátory",
+      "Ceník",
       "Moje přihlášky",
       "Správa akcí",
     ])
