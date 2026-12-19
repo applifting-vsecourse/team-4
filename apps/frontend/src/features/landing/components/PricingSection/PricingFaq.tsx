@@ -8,7 +8,7 @@ import { PRICING_QUESTIONS } from "@/features/landing/lib/pricing"
 /** Short answers that help choose a plan; each opens on its own. */
 export function PricingFaq() {
   return (
-    <ul className="divide-y divide-border border-y border-border">
+    <ul>
       {PRICING_QUESTIONS.map(({ id, question, answer }) => (
         <li key={id}>
           <Collapsible>

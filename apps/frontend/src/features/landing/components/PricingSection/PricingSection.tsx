@@ -42,10 +42,12 @@ export function PricingSection() {
 
         <div className="space-y-4">
           <h3 className="text-h3">Co je v tarifu</h3>
-          <PlanComparison />
-          <p className="text-sm text-muted-foreground">
-            Všechny placené varianty mají stejné funkce Premium.
-          </p>
+          <div className="mx-auto w-full space-y-4 md:w-9/10">
+            <PlanComparison />
+            <p className="text-sm text-muted-foreground">
+              Měsíční i roční předplatné mají stejné funkce Premium.
+            </p>
+          </div>
         </div>
 
         <div className="space-y-4">

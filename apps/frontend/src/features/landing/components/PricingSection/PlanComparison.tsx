@@ -17,8 +17,12 @@ export function PlanComparison() {
       <TableHeader>
         <TableRow>
           <TableHead scope="col">Funkce</TableHead>
-          <TableHead scope="col">Free</TableHead>
-          <TableHead scope="col">Premium</TableHead>
+          <TableHead scope="col">
+            <span className="mx-auto block w-20 text-center">Free</span>
+          </TableHead>
+          <TableHead scope="col">
+            <span className="mx-auto block w-20 text-center">Premium</span>
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

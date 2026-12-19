@@ -176,7 +176,6 @@ export const Pricing: Story = {
       ["Free", "0 Kč"],
       ["Premium měsíčně", "399 Kč / měsíc"],
       ["Premium ročně", "133,25 Kč / měsíc"],
-      ["Premium pro jednu akci", "20 Kč / účastník"],
     ] as const) {
       const card = pricing.getByRole("heading", { name: plan }).closest("article")!
       await expect(card).toHaveTextContent(text)
@@ -190,11 +189,11 @@ export const Pricing: Story = {
     await expect(row("Návrhy pokojů").getByText("Ne")).toBeInTheDocument()
     await expect(row("Ekonomika").getByText("Ano")).toBeInTheDocument()
 
-    const question = pricing.getByRole("button", { name: "Kdy vzniká poplatek za účastníka?" })
+    const question = pricing.getByRole("button", { name: "Jak se počítají limity ve Free?" })
     await expect(question).toHaveAttribute("aria-expanded", "false")
     await userEvent.click(question)
     await expect(question).toHaveAttribute("aria-expanded", "true")
-    await expect(pricing.getByText(/Při začátku prvního potvrzeného termínu/)).toBeVisible()
+    await expect(pricing.getByText(/celkem 3 akce/)).toBeVisible()
 
     await expect(pricing.getByRole("link", { name: "Založit účet" })).toHaveAttribute(
       "href",

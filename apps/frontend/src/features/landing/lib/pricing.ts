@@ -17,7 +17,7 @@ export const PRICING_PLANS: PricingPlan[] = [
     name: "Free",
     price: "0 Kč",
     unit: "",
-    lines: ["3 akce za 12 měsíců", "Do 25 účastníků na akci"],
+    lines: ["3 akce celkem", "Do 25 účastníků na akci"],
   },
   {
     id: "monthly",
@@ -34,13 +34,6 @@ export const PRICING_PLANS: PricingPlan[] = [
     lines: ["1 599 Kč za rok, platba předem"],
     isHighlighted: true,
     badge: "O 67 % levnější než měsíčně",
-  },
-  {
-    id: "event",
-    name: "Premium pro jednu akci",
-    price: "20 Kč",
-    unit: "/ účastník",
-    lines: ["za akci"],
   },
 ]
 
@@ -61,20 +54,21 @@ export type PricingQuestion = { id: string; question: string; answer: string }
 
 export const PRICING_QUESTIONS: PricingQuestion[] = [
   {
-    id: "poplatek",
-    question: "Kdy vzniká poplatek za účastníka?",
-    answer: "Při začátku prvního potvrzeného termínu akce. Platí organizátor, ne účastník.",
+    id: "free",
+    question: "Jak se počítají limity ve Free?",
+    answer:
+      "Free má celkem 3 akce za dobu existence organizace, každou s nejvýše 25 potvrzenými účastníky napříč termíny. Akce se započítá už vytvořením, i jako koncept, a smazáním se nevrací.",
   },
   {
-    id: "free",
-    question: "Jak se počítá limit ve Free?",
+    id: "predplatne",
+    question: "Na co se vztahuje předplatné?",
     answer:
-      "Akce se započítá vytvořením a místo se uvolní po 12 měsících. Limit 25 účastníků platí pro všechny termíny akce dohromady.",
+      "Na všechny akce organizace po dobu měsíčního nebo ročního předplatného. Obě mají stejné funkce Premium.",
   },
   {
     id: "konec",
     question: "Co se stane po skončení předplatného?",
     answer:
-      "Data zůstanou a organizace se vrací k tarifu Free. Premium pro jednu akci u ní zůstává napořád.",
+      "Organizace se vrací k tarifu Free. Akce, data i potvrzené účasti zůstanou a po nové aktivaci jsou uložená data znovu dostupná.",
   },
 ]
