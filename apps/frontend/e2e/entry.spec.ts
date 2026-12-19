@@ -113,11 +113,11 @@ test("the price list opens without an account, by direct link too, and leads to 
   page,
 }) => {
   await page.goto("/#cenik")
-  const pricing = page.getByRole("region", { name: "Čtyři varianty, konečné ceny" })
+  const pricing = page.getByRole("region", { name: "Ceník pro organizátory" })
   await expect(pricing).toBeInViewport()
   await page.reload()
   await expect(pricing).toBeInViewport()
-  await expect(pricing.getByText(/133,25 Kč \/ měsíc/)).toBeVisible()
+  await expect(pricing.getByText("1 599 Kč za rok, platba předem")).toBeVisible()
 
   await page.goto("/for-organizers")
   await page.getByRole("main").getByRole("link", { name: "Ceník" }).click()

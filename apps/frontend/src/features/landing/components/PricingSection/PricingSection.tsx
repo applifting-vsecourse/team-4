@@ -15,16 +15,14 @@ export function PricingSection() {
     <LandingSection
       id={SECTIONS.pricing}
       headingId="cenik-nadpis"
-      eyebrow="Ceník pro organizátory"
-      title="Čtyři varianty, konečné ceny"
+      title="Ceník pro organizátory"
     >
       <div className="space-y-12">
         <div className="space-y-4">
           <PricingPlans />
-          <div className="text-sm text-muted-foreground">
-            <p>Uvedené ceny jsou konečné.</p>
-            <p>Platí organizátor. Účastníkovi akc.io nepřidává samostatný poplatek.</p>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            Uvedené ceny jsou konečné. Platí organizátor, účastník nic nepřidává.
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-3">
@@ -46,7 +44,7 @@ export function PricingSection() {
           <h3 className="text-h3">Co je v tarifu</h3>
           <PlanComparison />
           <p className="text-sm text-muted-foreground">
-            Všechny tři placené varianty mají stejné funkce Premium pro akce, které pokrývají.
+            Všechny placené varianty mají stejné funkce Premium.
           </p>
         </div>
 

@@ -169,24 +169,24 @@ export const Pricing: Story = {
     await expect(header.getByRole("link", { name: "Ceník" })).toHaveAttribute("href", "/#cenik")
 
     const pricing = within(
-      within(canvasElement).getByRole("region", { name: "Čtyři varianty, konečné ceny" }),
+      within(canvasElement).getByRole("region", { name: "Ceník pro organizátory" }),
     )
-    await expect(pricing.getByText("Uvedené ceny jsou konečné.")).toBeInTheDocument()
+    await expect(pricing.getByText(/Uvedené ceny jsou konečné/)).toBeInTheDocument()
     for (const [plan, text] of [
       ["Free", "0 Kč"],
       ["Premium měsíčně", "399 Kč / měsíc"],
-      ["Premium ročně", "1 599 Kč / rok"],
-      ["Premium pro jednu akci", "20 Kč / účastník za akci"],
+      ["Premium ročně", "133,25 Kč / měsíc"],
+      ["Premium pro jednu akci", "20 Kč / účastník"],
     ] as const) {
-      const card = pricing.getByRole("heading", { name: plan }).closest("li")!
+      const card = pricing.getByRole("heading", { name: plan }).closest("article")!
       await expect(card).toHaveTextContent(text)
     }
-    await expect(pricing.getByText(/133,25 Kč \/ měsíc/)).toBeVisible()
+    await expect(pricing.getByText("1 599 Kč za rok, platba předem")).toBeVisible()
 
     const table = within(pricing.getByRole("table"))
     const row = (name: string) => within(table.getByRole("row", { name: new RegExp(name) }))
     await expect(row("Ruční správa pokojů").getAllByText("Ano")).toHaveLength(2)
-    await expect(row("Algoritmické návrhy pokojů").getByText("Ne")).toBeInTheDocument()
+    await expect(row("Návrhy pokojů").getByText("Ne")).toBeInTheDocument()
     await expect(row("Ekonomika").getByText("Ano")).toBeInTheDocument()
 
     const question = pricing.getByRole("button", { name: "Kdy vzniká poplatek za účastníka?" })
