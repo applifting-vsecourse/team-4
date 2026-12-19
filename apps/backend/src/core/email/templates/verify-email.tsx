@@ -1,58 +1,34 @@
-import {
-  Body,
-  Button,
-  Container,
-  Head,
-  Heading,
-  Hr,
-  Html,
-  Preview,
-  Section,
-  Tailwind,
-  Text,
-} from 'react-email';
+import { Heading, Text } from 'react-email';
+import { EmailLayout } from './email-layout';
+import { EmailNextStep } from './email-next-step';
 import * as React from 'react';
 
 export interface VerifyEmailProps {
   url: string;
 }
 
-export const VerifyEmail = ({ url }: VerifyEmailProps): React.JSX.Element => (
-  <Html>
-    <Head />
-    <Preview>Verify your akc.io email address</Preview>
-    <Tailwind>
-      <Body className="bg-gray-50 font-sans py-10">
-        <Container className="bg-white rounded-lg mx-auto p-8 max-w-xl">
-          <Heading className="text-2xl font-bold text-gray-900 m-0">
-            Welcome to akc.io
-          </Heading>
-          <Text className="text-gray-700 text-base leading-6 mt-4">
-            Tap the button below to verify your email address and finish setting
-            up your account.
-          </Text>
-          <Section className="text-center my-8">
-            <Button
-              href={url}
-              className="bg-yellow-400 text-gray-900 font-semibold rounded-md px-6 py-3"
-            >
-              Verify email
-            </Button>
-          </Section>
-          <Text className="text-gray-600 text-sm leading-5">
-            If the button doesn&apos;t work, copy and paste this link into your
-            browser:
-          </Text>
-          <Text className="text-blue-600 text-sm break-all">{url}</Text>
-          <Hr className="border-gray-200 my-6" />
-          <Text className="text-gray-400 text-xs">
-            If you didn&apos;t create an akc.io account, you can safely ignore
-            this email.
-          </Text>
-        </Container>
-      </Body>
-    </Tailwind>
-  </Html>
-);
+export const VERIFY_EMAIL_SUBJECT = 'Ověřte svůj e-mail v akc.io';
 
-export default VerifyEmail;
+/** Sent when an organizer signs up; the link verifies the account's e-mail. */
+export const VerifyEmail = ({ url }: VerifyEmailProps): React.JSX.Element => (
+  <EmailLayout preview="Ověřte svůj e-mail a dokončete registraci v akc.io">
+    <Heading className="text-2xl font-bold text-foreground mt-6 mb-0">
+      Ověřte svůj e-mail
+    </Heading>
+    <Text className="text-foreground text-base leading-6 mt-4 mb-0">
+      Děkujeme za registraci v akc.io. Zbývá potvrdit, že tato e-mailová adresa
+      patří vám.
+    </Text>
+    <EmailNextStep
+      text="Ověřte e-mail tlačítkem níže a dokončete registraci."
+      action={{ href: url, label: 'Ověřit e-mail' }}
+    />
+    <Text className="text-muted-foreground text-sm leading-5 mt-6 mb-0">
+      Pokud tlačítko nefunguje, zkopírujte tento odkaz do prohlížeče:
+    </Text>
+    <Text className="text-primary text-sm break-all mt-1">{url}</Text>
+    <Text className="text-muted-foreground text-xs mt-6">
+      Pokud jste si účet v akc.io nezakládali, můžete tento e-mail ignorovat.
+    </Text>
+  </EmailLayout>
+);

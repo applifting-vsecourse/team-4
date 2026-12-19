@@ -207,9 +207,31 @@ export const queueParticipantUpdate = async (
       );
     }
 
+    // The decision that gave a waitlisted term its place names that term.
+    const freedTerms: UpdateTerm[] = [];
+    if (input.reason === 'waitlistConfirmed' && input.result) {
+      for (const decided of input.result.decided) {
+        if (decided.from !== 'waitlisted' || decided.to !== 'confirmed') {
+          continue;
+        }
+        const term = input.result.terms.find(
+          (candidate) => candidate.termId === decided.termId,
+        );
+        if (term) {
+          freedTerms.push({
+            label: term.label,
+            startDate: term.startDate,
+            endDate: term.endDate,
+            status: 'confirmed',
+          });
+        }
+      }
+    }
+
     return {
       reason: input.reason,
       eventName: row.event.name,
+      ...(freedTerms.length > 0 ? { freedTerms } : {}),
       selectedPriceMinor,
       organizer: {
         name: row.event.contactName ?? row.event.organization.name,

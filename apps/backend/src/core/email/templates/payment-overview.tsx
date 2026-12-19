@@ -1,87 +1,47 @@
 import * as React from 'react';
-import { Text } from 'react-email';
 import { PaymentOverview } from '@/modules/registrations/domain/payment-overview';
 import { Row } from './email-row';
 import { formatMoney } from './format';
 
 /**
- * The amounts of a participant e-mail, worded as in the app (S5-02): a
- * preliminary price before confirmation, the confirmed price, what was paid
- * and what remains after it.
+ * Whether the amounts add anything to the message's next step (`nextStep`),
+ * which already names the remaining amount, the overpayment, a free or a
+ * cancelled participation. What is left: a preliminary price, and the price
+ * and the payments behind a remaining amount or an overpayment.
+ */
+export const hasOverviewRows = (overview: PaymentOverview): boolean =>
+  overview.kind === 'preliminary' ||
+  (overview.kind === 'confirmed' && overview.paidMinor > 0);
+
+/**
+ * The amounts of a participant e-mail, worded as in the app (S5-02). The
+ * result of them, what remains or was overpaid, is the next step's own text.
  */
 export const PaymentOverviewRows = ({
   overview,
+  paidLabel = 'Zaplaceno',
 }: {
   overview: PaymentOverview;
-}): React.JSX.Element => {
-  if (overview.kind === 'cancelled') {
-    return (
-      <>
-        <Text className="text-sm font-semibold text-foreground leading-5 m-0">
-          Účast zrušena
-        </Text>
-        {overview.overpaidMinor > 0 ? (
-          <Row
-            label="Přeplatek"
-            value={formatMoney(overview.overpaidMinor)}
-            strong
-          />
-        ) : null}
-        {overview.overpaidMinor > 0 ? <Settle /> : null}
-      </>
-    );
-  }
+  /** "Zaplaceno celkem" where the message reports one payment of several. */
+  paidLabel?: string;
+}): React.JSX.Element | null => {
+  if (!hasOverviewRows(overview)) return null;
   if (overview.kind === 'preliminary') {
     return (
-      <>
-        <Row
-          label="Předběžná cena vybraných termínů"
-          value={formatMoney(overview.priceMinor)}
-        />
-        <Text className="text-sm font-semibold text-foreground leading-5 mt-1">
-          Zatím nic neplaťte. Platit budete až za termíny, které organizátor
-          potvrdí.
-        </Text>
-      </>
+      <Row
+        label="Předběžná cena vybraných termínů"
+        value={formatMoney(overview.priceMinor)}
+      />
     );
   }
-  const { dueMinor, paidMinor, remainingMinor, overpaidMinor } = overview;
-  if (dueMinor === 0 && paidMinor === 0) {
-    return (
-      <Text className="text-sm font-semibold text-foreground leading-5 m-0">
-        Potvrzená účast je zdarma, nic neplatíte.
-      </Text>
-    );
-  }
+  if (overview.kind !== 'confirmed') return null;
   return (
     <>
-      <Row label="Cena potvrzených termínů" value={formatMoney(dueMinor)} />
-      <Row label="Zaplaceno" value={formatMoney(paidMinor)} />
-      {overpaidMinor > 0 ? (
-        <>
-          <Row label="Přeplatek" value={formatMoney(overpaidMinor)} strong />
-          <Settle />
-        </>
-      ) : (
-        <Row
-          label="Zbývá zaplatit"
-          value={formatMoney(remainingMinor)}
-          strong
-        />
-      )}
-      {remainingMinor === 0 && overpaidMinor === 0 ? (
-        <Text className="text-sm text-foreground leading-5">
-          Vše je uhrazeno.
-        </Text>
-      ) : null}
+      <Row
+        label="Cena potvrzených termínů"
+        value={formatMoney(overview.dueMinor)}
+      />
+      <Row label={paidLabel} value={formatMoney(overview.paidMinor)} />
     </>
   );
 };
-
-/** An overpayment is settled with the organizer; no further payment is asked for. */
-const Settle = (): React.JSX.Element => (
-  <Text className="text-sm text-muted-foreground leading-5">
-    O naložení s přeplatkem se domluvte s organizátorem. Další platba není
-    potřeba.
-  </Text>
-);

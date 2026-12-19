@@ -6,10 +6,11 @@ import {
 import { EmailService } from '@/core/email/interfaces/email-service.interface';
 import { paymentQrImage } from '@/core/email/qr-code';
 import { renderEmail } from '@/core/email/render';
+import { ParticipantUpdate } from '@/core/email/templates/participant-update';
 import {
-  ParticipantUpdate,
+  asksForPayment,
   participantUpdateSubject,
-} from '@/core/email/templates/participant-update';
+} from '@/core/email/templates/participant-update-copy';
 import { ParticipantAccessService } from '@/modules/participant-access/services/participant-access.service';
 import { EmailDeliveriesRepository } from '@/modules/registrations/repositories/email-deliveries.repository';
 import {
@@ -133,13 +134,9 @@ export class ParticipantUpdateService implements OnModuleDestroy {
           }
           const payUrl = `${this.config.frontendUrl}/platba/${claimed.paymentToken}`;
           secrets.push(claimed.paymentToken);
-          // Only a debt asks for payment, and a waiting request shows no payments.
+          // The QR code travels only with a message that shows it.
           const images = [brandLogo];
-          if (
-            update.reason !== 'requestReceived' &&
-            update.payment.balanceMinor > 0 &&
-            update.payment.bank
-          ) {
+          if (asksForPayment(update)) {
             images.push(await paymentQrImage(payUrl));
           }
           const html = await renderEmail(ParticipantUpdate, {
@@ -150,7 +147,7 @@ export class ParticipantUpdateService implements OnModuleDestroy {
           const sent = await send(() =>
             this.email.sendEmail(
               claimed.recipient,
-              participantUpdateSubject(update.reason, update.eventName),
+              participantUpdateSubject(update),
               html,
               images,
             ),

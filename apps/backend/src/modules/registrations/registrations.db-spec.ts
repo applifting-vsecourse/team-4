@@ -903,6 +903,7 @@ describe('confirmation e-mail (S2-15)', () => {
       reminderAt: string;
     } | null;
     url: string;
+    payUrl: string | null;
   };
 
   const lastMail = (): { to: string; subject: string; props: Sent } => {
@@ -945,6 +946,7 @@ describe('confirmation e-mail (S2-15)', () => {
     // confirmed yet, so there are no payment instructions (S3-01).
     expect(props.selectedPriceMinor).toBe(840_050);
     expect(props.payment).toBeNull();
+    expect(props.payUrl).toBeNull();
 
     // The link is single-use and signs the participant in; the e-mail is
     // not stored, only the hash of the token.

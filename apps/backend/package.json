@@ -38,8 +38,8 @@
     "prisma:studio": "prisma studio",
     "auth:generate": "npx @better-auth/cli generate --config ./src/shared/auth/utils/cli-auth-client.ts",
     "db:reset": "prisma migrate reset --force",
-    "email:dev": "email dev --dir ./src/core/email/templates",
-    "email:export": "email export --dir ./src/core/email/templates"
+    "email:dev": "email dev --dir ./src/core/email/previews",
+    "email:export": "email export --dir ./src/core/email/previews"
   },
   "dependencies": {
     "@applifting-io/nestjs-decorated-config": "^1.0.8",
