@@ -14,7 +14,11 @@ export const travellerSchema = z.object({
   phone: z.string(),
   /** The note for this direction; "" is none. */
   note: z.string(),
+  /** Marked as boarded on exactly this journey. */
+  isBoarded: z.boolean(),
 })
+
+export const boardingSchema = z.object({ isBoarded: z.boolean() })
 
 export const tripSchema = z.object({
   /** The term's start there, its end back. */

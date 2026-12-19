@@ -5,4 +5,13 @@
     border-radius: 0;
     background-color: transparent;
   }
+
+  /* Over several pages: the column headings repeat and no traveller is cut in half. */
+  [data-transport-print-list] thead {
+    display: table-header-group;
+  }
+
+  [data-transport-print-list] tr {
+    break-inside: avoid;
+  }
 }

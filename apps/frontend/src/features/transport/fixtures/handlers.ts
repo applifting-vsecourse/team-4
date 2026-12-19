@@ -10,8 +10,17 @@ import { EVENT_TRANSPORT } from "@/features/transport/fixtures/transport"
 
 const TRANSPORT = `${env.VITE_API_URL}/organizations/:organizationId/events/:eventId/transport`
 
+const BOARDING = `${TRANSPORT}/terms/:termId/:direction/travellers/:registrationId/boarding`
+
 export const transportHandlers = {
   overview: (transport: EventTransport = EVENT_TRANSPORT) => [
     http.get(TRANSPORT, () => HttpResponse.json(transport)),
+  ],
+  /** Saves every boarding mark as asked. */
+  boarding: () => [
+    http.put(BOARDING, async ({ request }) => {
+      const { isBoarded } = (await request.json()) as { isBoarded: boolean }
+      return HttpResponse.json({ isBoarded })
+    }),
   ],
 }
