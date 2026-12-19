@@ -90,6 +90,27 @@ export function PaymentsTab({ registration, hasConfirmedTerm }: PaymentsTabProps
           }))}
         />
       </DetailCard>
+
+      {registration.refunds.length > 0 ? (
+        <DetailCard
+          id="vratky"
+          title="Vráceno"
+        >
+          <ul className="space-y-2 text-sm">
+            {registration.refunds.map((refund) => (
+              <li
+                key={refund.id}
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
+              >
+                <span className="text-muted-foreground">
+                  {formatCalendarDate(refund.refundedOn)}
+                </span>
+                <span className="font-mono tabular-nums">{formatCzk(refund.amountMinor)}</span>
+              </li>
+            ))}
+          </ul>
+        </DetailCard>
+      ) : null}
     </section>
   )
 }

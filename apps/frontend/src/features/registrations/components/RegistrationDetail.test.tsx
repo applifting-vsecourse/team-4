@@ -37,6 +37,7 @@ const MIXED: Detail = {
   selectedPriceMinor: 1_180_000,
   amountDueMinor: 790_000,
   paidMinor: 190_000,
+  refundedMinor: 0,
   balanceMinor: 600_000,
   paymentState: "partial",
   needs: NO_NEEDS,
@@ -48,6 +49,7 @@ const MIXED: Detail = {
   // 28 June 2027, 10:00 in Prague.
   reminderAt: "2027-06-28T08:00:00.000Z",
   variableSymbol: "2027094",
+  refunds: [],
   payments: [
     {
       id: "0190c0de-0000-7000-8000-0000000000b1",

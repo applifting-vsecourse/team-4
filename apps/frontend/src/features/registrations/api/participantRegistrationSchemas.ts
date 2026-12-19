@@ -7,6 +7,7 @@ import {
   participationStatusSchema,
   paymentInstructionsSchema,
   receivedPaymentSchema,
+  recordedRefundSchema,
   registrationNeedsSchema,
 } from "@/features/registrations/api/registrationSchemas"
 
@@ -38,6 +39,9 @@ export const participantRegistrationSchema = z.object({
   /** Token of the QR payment link; only while a debt remains. */
   paymentLinkToken: z.string().nullable(),
   payments: z.array(receivedPaymentSchema),
+  /** Refunds already made to the participant, oldest first; the organizer's note stays internal. */
+  refunds: z.array(recordedRefundSchema.omit({ note: true })),
+  refundedMinor: z.number().int(),
   /** The e-mail is the sign-in identity and cannot be changed. */
   contact: z.object({
     firstName: z.string(),

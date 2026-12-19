@@ -58,6 +58,10 @@ const registrationSelect = {
     orderBy: [{ receivedOn: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
     select: { id: true, receivedOn: true, amountMinor: true, source: true },
   },
+  refunds: {
+    orderBy: [{ refundedOn: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+    select: { id: true, refundedOn: true, amountMinor: true, note: true },
+  },
 } satisfies Prisma.RegistrationSelect;
 
 /** The list leaves out what only the detail shows (F63). */
@@ -108,6 +112,12 @@ const registrationOf = (
     manualValue: row.accommodationManualValue,
     answers: row.answers,
   },
+  row.refunds.map((refund) => ({
+    id: refund.id,
+    refundedOn: fromDate(refund.refundedOn),
+    amountMinor: refund.amountMinor,
+    note: refund.note,
+  })),
 ];
 
 const toModel = (

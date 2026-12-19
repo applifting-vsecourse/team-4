@@ -7,6 +7,7 @@ import {
   PaymentSource,
   PaymentState,
   ReceivedPayment,
+  RecordedRefund,
   RegistrationList,
 } from '@/modules/registrations/domain/managed-registration';
 import { RegistrationNeedsDto } from '@/modules/registrations/dto/registration-needs.dto';
@@ -46,8 +47,13 @@ export class RegistrationSummaryDto {
   @ApiProperty({ description: 'Σ confirmed terms, in haléře.' })
   amountDueMinor!: number;
 
-  @ApiProperty({ description: 'Σ received payments, in haléře.' })
+  @ApiProperty({
+    description: 'Σ received payments minus refunds made, in haléře.',
+  })
   paidMinor!: number;
+
+  @ApiProperty({ description: 'Σ refunds made, in haléře.' })
+  refundedMinor!: number;
 
   @ApiProperty({
     description: 'Due − paid: positive a debt, 0 settled, negative overpaid.',
@@ -68,6 +74,7 @@ export class RegistrationSummaryDto {
       terms: model.terms.map(RegistrationTermResultDto.from),
       amountDueMinor: model.amountDueMinor,
       paidMinor: model.paidMinor,
+      refundedMinor: model.refundedMinor,
       balanceMinor: model.balanceMinor,
       paymentState: model.paymentState,
     };
@@ -117,6 +124,24 @@ export class ReceivedPaymentDto {
   }
 }
 
+export class RecordedRefundDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'date' })
+  refundedOn!: string;
+
+  @ApiProperty({ description: 'In haléře.' })
+  amountMinor!: number;
+
+  @ApiProperty({ type: String, nullable: true })
+  note!: string | null;
+
+  static from(model: RecordedRefund): RecordedRefundDto {
+    return { ...model };
+  }
+}
+
 export class RegistrationDetailDto extends RegistrationSummaryDto {
   @ApiProperty({ description: 'Σ all selected terms, in haléře.' })
   selectedPriceMinor!: number;
@@ -142,6 +167,12 @@ export class RegistrationDetailDto extends RegistrationSummaryDto {
     description: 'By the day received, oldest first.',
   })
   payments!: ReceivedPaymentDto[];
+
+  @ApiProperty({
+    type: [RecordedRefundDto],
+    description: 'Refunds already made, by the day refunded, oldest first.',
+  })
+  refunds!: RecordedRefundDto[];
 
   @ApiProperty({ type: RegistrationNeedsDto })
   needs!: RegistrationNeedsDto;
@@ -189,6 +220,7 @@ export class RegistrationDetailDto extends RegistrationSummaryDto {
       reminderAt: model.reminderAt?.toISOString() ?? null,
       variableSymbol: hasObligation ? model.variableSymbol : null,
       payments: model.payments.map(ReceivedPaymentDto.from),
+      refunds: model.refunds.map(RecordedRefundDto.from),
       needs: RegistrationNeedsDto.from(model.needs),
       version: model.version,
       gender: model.gender,

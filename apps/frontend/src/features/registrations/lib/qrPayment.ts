@@ -1,6 +1,5 @@
 import { formatCzk } from "@/lib/money"
-
-import { parsePaymentAmount } from "@/features/registrations/lib/paymentInput"
+import { parsePaymentAmount } from "@/lib/paymentInput"
 
 export type QrAmount = { minor: number; error?: never } | { minor?: never; error: string }
 

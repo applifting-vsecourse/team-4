@@ -16,6 +16,7 @@ import {
 import { SolverResult } from '@/modules/accommodation/solver/solver.types';
 import { fromDate } from '@/modules/events/domain/calendar-date';
 import { EventScope } from '@/modules/events/repositories/events.repository';
+import { netPaidMinor } from '@/modules/registrations/domain/managed-registration';
 import { paymentReminderAt } from '@/modules/registrations/domain/registration';
 import { Injectable } from '@nestjs/common';
 
@@ -515,6 +516,7 @@ export class TermDecisionRepository {
             },
           },
           payments: { select: { amountMinor: true } },
+          refunds: { select: { amountMinor: true } },
         },
       });
       await tx.registrationResultEvent.create({
@@ -534,9 +536,9 @@ export class TermDecisionRepository {
               status: term.status,
               priceMinor: term.priceMinor,
             })),
-            paidMinor: registration.payments.reduce(
-              (sum, payment) => sum + payment.amountMinor,
-              0,
+            paidMinor: netPaidMinor(
+              registration.payments,
+              registration.refunds,
             ),
             variableSymbol: registration.variableSymbol,
             reminderAt: registration.paymentReminderAt,

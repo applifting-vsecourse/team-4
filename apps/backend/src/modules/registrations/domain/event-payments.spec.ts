@@ -2,6 +2,7 @@ import { eventPayments } from '@/modules/registrations/domain/event-payments';
 import {
   ManagedRegistrationModel,
   ReceivedPayment,
+  RecordedRefund,
 } from '@/modules/registrations/domain/managed-registration';
 import { ParticipationStatus } from '@/modules/registrations/domain/registration';
 
@@ -9,6 +10,7 @@ const registration = (
   id: string,
   status: ParticipationStatus,
   payments: Omit<ReceivedPayment, 'source'>[] = [],
+  refunds: RecordedRefund[] = [],
 ): ManagedRegistrationModel =>
   new ManagedRegistrationModel(
     id,
@@ -33,6 +35,7 @@ const registration = (
     null,
     null,
     { hardAttribute: null, manualValue: null, answers: [] },
+    refunds,
   );
 
 describe('eventPayments', () => {
@@ -72,6 +75,7 @@ describe('eventPayments', () => {
       },
       amountDueMinor: owing.amountDueMinor,
       paidMinor: owing.paidMinor,
+      refundedMinor: 0,
       balanceMinor: owing.balanceMinor,
       paymentState: owing.paymentState,
     });
@@ -107,7 +111,34 @@ describe('eventPayments', () => {
     expect(overview.payments[0].registration.variableSymbol).toBeNull();
   });
 
+  it('lists refunds and nets them in the balance', () => {
+    const overview = eventPayments([
+      registration(
+        'a',
+        'confirmed',
+        [{ id: '0001', receivedOn: '2026-10-01', amountMinor: 100_000 }],
+        [
+          {
+            id: 'r1',
+            refundedOn: '2026-10-04',
+            amountMinor: 30_000,
+            note: null,
+          },
+        ],
+      ),
+    ]);
+
+    expect(overview.refunds.map((refund) => refund.id)).toEqual(['r1']);
+    expect(overview.balances).toMatchObject([
+      { paidMinor: 70_000, refundedMinor: 30_000, balanceMinor: 30_000 },
+    ]);
+  });
+
   it('is empty for an event without registrations', () => {
-    expect(eventPayments([])).toEqual({ payments: [], balances: [] });
+    expect(eventPayments([])).toEqual({
+      payments: [],
+      refunds: [],
+      balances: [],
+    });
   });
 });

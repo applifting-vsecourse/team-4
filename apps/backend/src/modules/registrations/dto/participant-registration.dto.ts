@@ -2,6 +2,7 @@ import { Gender, GENDERS } from '@/modules/registrations/domain/gender';
 import {
   PAYMENT_STATES,
   PaymentState,
+  RecordedRefund,
 } from '@/modules/registrations/domain/managed-registration';
 import { ParticipantRegistrationModel } from '@/modules/registrations/domain/participant-registration';
 import { questionsVersion } from '@/modules/registrations/domain/questions';
@@ -18,6 +19,26 @@ import {
   RegistrationTermResultDto,
 } from '@/modules/registrations/dto/registration-result.dto';
 import { ApiProperty } from '@nestjs/swagger';
+
+/** A refund as its participant sees it: the organizer's note stays internal. */
+export class ParticipantRefundDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'date' })
+  refundedOn!: string;
+
+  @ApiProperty({ description: 'In haléře.' })
+  amountMinor!: number;
+
+  static from(model: RecordedRefund): ParticipantRefundDto {
+    return {
+      id: model.id,
+      refundedOn: model.refundedOn,
+      amountMinor: model.amountMinor,
+    };
+  }
+}
 
 export class ParticipantContactDto {
   @ApiProperty()
@@ -88,7 +109,9 @@ export class ParticipantRegistrationDto {
   @ApiProperty({ description: 'Σ confirmed terms in haléře.' })
   amountDueMinor!: number;
 
-  @ApiProperty({ description: 'Σ received payments in haléře.' })
+  @ApiProperty({
+    description: 'Σ received payments minus refunds made, in haléře.',
+  })
   paidMinor!: number;
 
   @ApiProperty({
@@ -122,6 +145,15 @@ export class ParticipantRegistrationDto {
     description: 'By the day received, oldest first.',
   })
   payments!: ReceivedPaymentDto[];
+
+  @ApiProperty({
+    type: [ParticipantRefundDto],
+    description: 'Refunds already made to the participant, oldest first.',
+  })
+  refunds!: ParticipantRefundDto[];
+
+  @ApiProperty({ description: 'Σ refunds made, in haléře.' })
+  refundedMinor!: number;
 
   @ApiProperty({ type: ParticipantContactDto })
   contact!: ParticipantContactDto;
@@ -164,6 +196,8 @@ export class ParticipantRegistrationDto {
       },
       paymentLinkToken: model.paymentLinkToken,
       payments: model.payments.map(ReceivedPaymentDto.from),
+      refunds: model.refunds.map(ParticipantRefundDto.from),
+      refundedMinor: model.refundedMinor,
       contact: { ...model.contact },
       version: model.version,
       needs: RegistrationNeedsDto.from(model.needs),

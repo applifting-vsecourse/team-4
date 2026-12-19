@@ -1,5 +1,6 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { toDate } from '@/modules/events/domain/calendar-date';
+import { netPaidMinor } from '@/modules/registrations/domain/managed-registration';
 import { todayInPrague } from '@/modules/registrations/domain/payment';
 import {
   checkQrPayment,
@@ -41,6 +42,7 @@ export class QrPaymentsRepository {
         event: { select: { name: true } },
         terms: { select: { status: true, priceMinor: true } },
         payments: { select: { amountMinor: true } },
+        refunds: { select: { amountMinor: true } },
       },
     });
     if (!row) return null;
@@ -83,6 +85,7 @@ export class QrPaymentsRepository {
         select: {
           terms: { select: { status: true, priceMinor: true } },
           payments: { select: { amountMinor: true } },
+          refunds: { select: { amountMinor: true } },
         },
       });
       const balanceMinor = balanceOf(row);
@@ -143,8 +146,9 @@ export class QrPaymentsRepository {
 const balanceOf = (row: {
   terms: { status: string; priceMinor: number }[];
   payments: { amountMinor: number }[];
+  refunds: { amountMinor: number }[];
 }): number =>
   row.terms
     .filter((term) => term.status === 'confirmed')
     .reduce((sum, term) => sum + term.priceMinor, 0) -
-  row.payments.reduce((sum, payment) => sum + payment.amountMinor, 0);
+  netPaidMinor(row.payments, row.refunds);

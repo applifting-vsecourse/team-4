@@ -56,6 +56,16 @@ export const receivedPaymentSchema = z.object({
   source: paymentSourceSchema,
 })
 
+/** A refund already made to the participant, as recorded by hand. */
+export const recordedRefundSchema = z.object({
+  id: z.string().uuid(),
+  refundedOn: z.string(),
+  amountMinor: z.number().int(),
+  note: z.string().nullable(),
+})
+
+export type RecordedRefund = z.infer<typeof recordedRefundSchema>
+
 export type ReceivedPayment = z.infer<typeof receivedPaymentSchema>
 
 export type PaymentInstructions = z.infer<typeof paymentInstructionsSchema>

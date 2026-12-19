@@ -41,6 +41,8 @@ const DETAIL = {
   selectedPriceMinor: 100_000,
   amountDueMinor: 100_000,
   paidMinor: 60_000,
+  refundedMinor: 0,
+  refunds: [],
   balanceMinor: 40_000,
   paymentState: "partial",
   reminderAt: null,

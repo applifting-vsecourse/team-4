@@ -96,6 +96,7 @@ describe("EventNavigation", () => {
       "Přehled",
       "Přihlášky",
       "Platby",
+      "Ekonomika",
       "Ubytování",
       "Stravování",
       "Doprava",

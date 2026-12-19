@@ -12,6 +12,7 @@
 export const SPEC_AREAS = {
   'access.spec.ts': ['events', 'registrations'],
   'accommodation-rules.spec.ts': ['accommodation', 'events', 'registrations'],
+  'economy.spec.ts': ['economy', 'payments', 'registrations'],
   'entry.spec.ts': ['landing', 'events'],
   'gender.spec.ts': ['registrations', 'accommodation', 'participant'],
   'layout.spec.ts': ['landing', 'events', 'registrations'],
@@ -137,6 +138,7 @@ const FOLDER_AREAS = {
   transport: 'registrations',
   meals: 'meals',
   payments: 'payments',
+  economy: 'economy',
   programme: 'programme',
   'participant-access': 'participant',
   'participant-notifications': 'participant',
@@ -150,6 +152,7 @@ const ROUTE_AREAS = [
   [new RegExp(`^${EVENT_ROUTES}(rooms|accommodation)`), 'accommodation'],
   [new RegExp(`^${EVENT_ROUTES}(registrations|transport)`), 'registrations'],
   [new RegExp(`^${EVENT_ROUTES}(payments|platby)`), 'payments'],
+  [new RegExp(`^${EVENT_ROUTES}economy`), 'economy'],
   [new RegExp(`^${EVENT_ROUTES}programme`), 'programme'],
   [new RegExp(`^${EVENT_ROUTES}meals`), 'meals'],
   [new RegExp(`^${EVENT_ROUTES}`), 'events'],

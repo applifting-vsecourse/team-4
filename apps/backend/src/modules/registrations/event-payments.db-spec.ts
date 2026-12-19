@@ -171,6 +171,7 @@ describe('the payments overview of an event', () => {
         },
         amountDueMinor: 100_000,
         paidMinor: 30_000,
+        refundedMinor: 0,
         balanceMinor: 70_000,
         paymentState: 'partial',
       },
@@ -194,7 +195,11 @@ describe('the payments overview of an event', () => {
     );
 
     expect(result.status).toBe(200);
-    expect(result.body).toEqual({ payments: [], balances: [] });
+    expect(result.body).toEqual({
+      payments: [],
+      refunds: [],
+      balances: [],
+    });
   });
 
   it('holds only the selected event', async () => {
@@ -205,7 +210,11 @@ describe('the payments overview of an event', () => {
     });
     const result = await get(f.ownerId, pathOf(f.organizationId, other.id));
 
-    expect(result.body).toEqual({ payments: [], balances: [] });
+    expect(result.body).toEqual({
+      payments: [],
+      refunds: [],
+      balances: [],
+    });
   });
 });
 

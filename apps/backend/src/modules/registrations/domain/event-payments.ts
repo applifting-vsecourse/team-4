@@ -2,6 +2,7 @@ import {
   ManagedRegistrationModel,
   PaymentState,
   ReceivedPayment,
+  RecordedRefund,
 } from '@/modules/registrations/domain/managed-registration';
 
 /** Who a payment or a balance belongs to, as the organizer recognizes it. */
@@ -18,11 +19,18 @@ export type EventPayment = ReceivedPayment & {
   registration: PaymentRegistration;
 };
 
+/** A refund made, with the registration it was recorded to (S6-01). */
+export type EventRefund = RecordedRefund & {
+  registration: PaymentRegistration;
+};
+
 /** The amounts of one registration, computed as in the registration list (S2-11). */
 export type RegistrationBalance = {
   registration: PaymentRegistration;
   amountDueMinor: number;
+  /** Received payments minus refunds made. */
   paidMinor: number;
+  refundedMinor: number;
   balanceMinor: number;
   paymentState: PaymentState;
 };
@@ -31,6 +39,8 @@ export type RegistrationBalance = {
 export type EventPayments = {
   /** Newest first: by the day received, then the latest recorded. */
   payments: EventPayment[];
+  /** Newest first: by the day refunded, then the latest recorded. */
+  refunds: EventRefund[];
   /** Registrations with something due or paid, in the registration list's order. */
   balances: RegistrationBalance[];
 };
@@ -67,15 +77,28 @@ export const eventPayments = (
         b.id.localeCompare(a.id),
     );
 
+  const refunds = registrations
+    .flatMap((registration) =>
+      registration.refunds.map((refund) => ({
+        ...refund,
+        registration: registrationOf(registration),
+      })),
+    )
+    .sort(
+      (a, b) =>
+        b.refundedOn.localeCompare(a.refundedOn) || b.id.localeCompare(a.id),
+    );
+
   const balances = registrations
     .filter((registration) => registration.paymentState !== 'none')
     .map((registration) => ({
       registration: registrationOf(registration),
       amountDueMinor: registration.amountDueMinor,
       paidMinor: registration.paidMinor,
+      refundedMinor: registration.refundedMinor,
       balanceMinor: registration.balanceMinor,
       paymentState: registration.paymentState,
     }));
 
-  return { payments, balances };
+  return { payments, refunds, balances };
 };

@@ -12,6 +12,7 @@ import {
   genderSchema,
   participationStatusSchema,
   receivedPaymentSchema,
+  recordedRefundSchema,
   registrationNeedsSchema,
 } from "@/features/registrations/api/registrationSchemas"
 
@@ -44,7 +45,9 @@ export const registrationSummarySchema = z.object({
   phone: z.string(),
   terms: z.array(registrationTermSchema),
   amountDueMinor: z.number().int(),
+  /** Received payments minus refunds made. */
   paidMinor: z.number().int(),
+  refundedMinor: z.number().int(),
   /** Positive a debt, zero settled, negative an overpayment. */
   balanceMinor: z.number().int(),
   paymentState: paymentStateSchema,
@@ -62,6 +65,8 @@ export const registrationDetailSchema = registrationSummarySchema.extend({
   reminderAt: z.string().nullable(),
   variableSymbol: z.string().nullable(),
   payments: z.array(receivedPaymentSchema),
+  /** Refunds already made, oldest first. */
+  refunds: z.array(recordedRefundSchema),
   /** Transport, diet and health. */
   needs: registrationNeedsSchema,
   /** Sent back as `expectedVersion` when correcting the needs. */
@@ -111,11 +116,18 @@ export const eventPaymentSchema = receivedPaymentSchema.extend({
   registration: paymentRegistrationSchema,
 })
 
+/** A refund of the event, with the registration it was recorded to. */
+export const eventRefundSchema = recordedRefundSchema.extend({
+  registration: paymentRegistrationSchema,
+})
+
 /** Amounts of one registration, computed by the server as in the list and detail. */
 export const registrationBalanceSchema = z.object({
   registration: paymentRegistrationSchema,
   amountDueMinor: z.number().int(),
+  /** Received payments minus refunds made. */
   paidMinor: z.number().int(),
+  refundedMinor: z.number().int(),
   /** Positive a debt, zero settled, negative an overpayment. */
   balanceMinor: z.number().int(),
   paymentState: paymentStateSchema,
@@ -124,10 +136,12 @@ export const registrationBalanceSchema = z.object({
 /** Payments newest first, balances by the oldest registration. */
 export const eventPaymentsSchema = z.object({
   payments: z.array(eventPaymentSchema),
+  refunds: z.array(eventRefundSchema),
   balances: z.array(registrationBalanceSchema),
 })
 
 export type EventPayment = z.infer<typeof eventPaymentSchema>
+export type EventRefund = z.infer<typeof eventRefundSchema>
 export type RegistrationBalance = z.infer<typeof registrationBalanceSchema>
 export type EventPayments = z.infer<typeof eventPaymentsSchema>
 

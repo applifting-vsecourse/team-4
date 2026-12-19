@@ -16,8 +16,7 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { todayInPrague } from "@/lib/date"
-
-import { parsePaymentAmount } from "@/features/registrations/lib/paymentInput"
+import { parsePaymentAmount } from "@/lib/paymentInput"
 
 const schema = z.object({
   amount: z.string().superRefine((value, context) => {

@@ -1,0 +1,189 @@
+import type { Meta, StoryObj } from "@storybook/react-vite"
+import { expect, screen, userEvent, waitFor, within } from "storybook/test"
+
+import { failOn, failsOnRefresh, neverAnswer } from "@/screens/msw"
+import {
+  AT_1024_900,
+  eventUrl,
+  fitsTheWindow,
+  organizerBackend,
+  screenMeta,
+} from "@/screens/screenMeta"
+import { openDialog, showsText, submitDialog } from "@/screens/steps"
+
+import { makeEventEconomy } from "@/features/economy/fixtures/economy"
+import { economyHandlers } from "@/features/economy/fixtures/handlers"
+
+const ECONOMY = "/organizations/:organizationId/events/:eventId/economy"
+
+const meta = {
+  title: "Screens/Event/Economy",
+  ...screenMeta,
+  args: { url: eventUrl("/economy") },
+  beforeEach: ({ msw }) => {
+    msw.use(...organizerBackend(), ...economyHandlers.backend())
+  },
+} satisfies Meta<typeof screenMeta.component>
+
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+const TIMEOUT = { timeout: 5000 }
+
+/** The check example: expected 8 000, actual 4 500, expenses 2 000. */
+export const Overview: Story = {
+  globals: AT_1024_900,
+  play: async ({ canvas }) => {
+    const summary = await canvas.findByRole("region", { name: "Souhrn ekonomiky akce" }, TIMEOUT)
+    const card = (name: string) => within(summary).getByRole("article", { name })
+    await expect(within(card("Očekávané příjmy")).getByText("8 000 Kč")).toBeVisible()
+    await expect(within(card("Skutečné příjmy")).getByText("4 500 Kč")).toBeVisible()
+    await expect(within(card("Zaplacené výdaje")).getByText("2 000 Kč")).toBeVisible()
+    await expect(within(card("Očekávaný výsledek")).getByText("6 000 Kč")).toBeVisible()
+    await expect(within(card("Skutečná bilance")).getByText("2 500 Kč")).toBeVisible()
+    await expect(
+      await canvas.findByRole("region", { name: "Tabulka zaplacených výdajů" }),
+    ).toBeVisible()
+    await fitsTheWindow()
+  },
+}
+
+export const OverviewDark: Story = {
+  globals: { ...AT_1024_900, theme: "dark" },
+  play: Overview.play,
+}
+
+/** Without expenses the income stays visible and the list offers the first expense. */
+export const NoExpenses: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...economyHandlers.backend([]))
+  },
+  play: async ({ canvas }) => {
+    await showsText("Zatím žádné zaplacené výdaje")
+    const summary = canvas.getByRole("region", { name: "Souhrn ekonomiky akce" })
+    await expect(
+      within(within(summary).getByRole("article", { name: "Skutečná bilance" })).getByText(
+        "4 500 Kč",
+      ),
+    ).toBeVisible()
+    await expect(canvas.getByRole("button", { name: "Přidat první výdaj" })).toBeEnabled()
+  },
+}
+
+/** Nothing confirmed or paid: zeros, and a recorded expense gives a negative result with its sign. */
+export const NegativeResult: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...economyHandlers.backend(
+        [
+          {
+            id: "0190c0de-0000-7000-8000-000000000903",
+            name: "Pronájem",
+            amountMinor: 250_000,
+            paidOn: "2027-03-20",
+            note: null,
+          },
+        ],
+        { expectedIncomeMinor: 0, receivedMinor: 0, refundedMinor: 0 },
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    const summary = await canvas.findByRole("region", { name: "Souhrn ekonomiky akce" }, TIMEOUT)
+    const balance = within(summary).getByRole("article", { name: "Skutečná bilance" })
+    await expect(balance).toHaveTextContent(/[-−]2\s?500\s?Kč/)
+    await expect(
+      within(within(summary).getByRole("article", { name: "Očekávané příjmy" })).getByText("0 Kč"),
+    ).toBeVisible()
+  },
+}
+
+/** Adding, changing and removing an expense reload the sums from the server. */
+export const ManageExpenses: Story = {
+  play: async ({ canvas }) => {
+    const dialog = await openDialog(canvas, "Přidat výdaj", "Přidat výdaj")
+    await submitDialog(dialog, "Uložit výdaj")
+    await within(dialog).findByText("Zadejte název výdaje.")
+    await within(dialog).findByText("Zadejte částku.")
+
+    await userEvent.type(within(dialog).getByLabelText("Název"), "Doprava")
+    await userEvent.type(within(dialog).getByLabelText("Částka (Kč)"), "1 000")
+    await submitDialog(dialog, "Uložit výdaj")
+    await showsText("Výdaj „Doprava“ 1 000 Kč přidán")
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument(), TIMEOUT)
+    const summary = canvas.getByRole("region", { name: "Souhrn ekonomiky akce" })
+    await waitFor(
+      () =>
+        expect(
+          within(within(summary).getByRole("article", { name: "Zaplacené výdaje" })).getByText(
+            "3 000 Kč",
+          ),
+        ).toBeVisible(),
+      TIMEOUT,
+    )
+
+    await userEvent.click(canvas.getByRole("button", { name: "Odstranit výdaj Doprava" }))
+    const confirm = await screen.findByRole("dialog", {}, TIMEOUT)
+    await submitDialog(confirm, "Odstranit")
+    await waitFor(
+      () =>
+        expect(
+          within(within(summary).getByRole("article", { name: "Zaplacené výdaje" })).getByText(
+            "2 000 Kč",
+          ),
+        ).toBeVisible(),
+      TIMEOUT,
+    )
+  },
+}
+
+/** A refused save keeps the dialog and the typed values and shows no success. */
+export const SaveFails: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...failOn("post", "/organizations/:organizationId/events/:eventId/expenses"))
+  },
+  play: async ({ canvas }) => {
+    const dialog = await openDialog(canvas, "Přidat výdaj", "Přidat výdaj")
+    await userEvent.type(within(dialog).getByLabelText("Název"), "Doprava")
+    await userEvent.type(within(dialog).getByLabelText("Částka (Kč)"), "1000")
+    await submitDialog(dialog, "Uložit výdaj")
+    await within(dialog).findByText(/Výdaj se nepodařilo uložit/)
+    await expect(within(dialog).getByLabelText("Název")).toHaveValue("Doprava")
+    await expect(within(dialog).getByLabelText("Částka (Kč)")).toHaveValue("1000")
+  },
+}
+
+/** A failed first load is not shown as zeros. */
+export const LoadFails: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...failOn("get", ECONOMY))
+  },
+  play: async () => {
+    await showsText("Ekonomiku akce se nepodařilo načíst")
+  },
+}
+
+export const Loading: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...neverAnswer("get", ECONOMY))
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("status", { name: "Načítání ekonomiky akce" }, TIMEOUT),
+    ).toBeVisible()
+  },
+}
+
+/** A failed refresh keeps the loaded figures and says they are old. */
+export const RefreshFails: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...failsOnRefresh("get", ECONOMY, makeEventEconomy()))
+  },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("region", { name: "Souhrn ekonomiky akce" }, TIMEOUT)
+    await userEvent.click(canvas.getByRole("button", { name: "Aktualizovat" }))
+    await showsText(/Data se nepodařilo načíst/)
+    await expect(canvas.getByRole("region", { name: "Souhrn ekonomiky akce" })).toBeVisible()
+  },
+}

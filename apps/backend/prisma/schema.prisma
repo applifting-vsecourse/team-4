@@ -96,6 +96,8 @@ model User {
   organizationMemberships OrganizationMember[]
   ownedOrganizations      Organization[]       @relation("OrganizationOwner")
   recordedPayments        Payment[]
+  recordedRefunds         Refund[]
+  eventExpenses           EventExpense[]
   registrationChanges     RegistrationChange[]
   importedTransactions    BankTransaction[]
 
@@ -131,6 +133,8 @@ model Organization {
   events          Event[]
   registrations   Registration[]
   payments        Payment[]
+  refunds         Refund[]
+  expenses        EventExpense[]
   transactions    BankTransaction[]
   movementCredits BankMovementCredit[]
 
@@ -211,6 +215,7 @@ model Event {
   programmeItems             ProgrammeItem[]
   photos                     EventPhoto[]
   bankTransactions           BankTransaction[]
+  expenses                   EventExpense[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
@@ -479,6 +484,7 @@ model Registration {
   participantAccount         ParticipantAccount          @relation(fields: [participantAccountId], references: [id], onDelete: Restrict)
   terms                      RegistrationTerm[]
   payments                   Payment[]
+  refunds                    Refund[]
   emails                     EmailDelivery[]
   changes                    RegistrationChange[]
   accommodationManualValue   AccommodationManualValue?
@@ -597,6 +603,51 @@ model Payment {
 
   @@index([registrationId])
   @@map("payment")
+}
+
+// A refund already made to a participant, entered by hand (S6-01); the app
+// moves no money. It lowers what the registration has paid, so the balance
+// everywhere follows it, and its amount never exceeds what the registration's
+// payments still hold (checked under a row lock on the registration).
+model Refund {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @db.Uuid
+  registrationId String   @db.Uuid
+  submissionKey  String   @unique @db.Uuid
+  amountMinor    Int // > 0 (CHECK in the migration)
+  refundedOn     DateTime @db.Date
+  note           String?  @db.VarChar(500)
+  recordedById   String
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  registration Registration @relation(fields: [registrationId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  recordedBy   User         @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([registrationId])
+  @@map("refund")
+}
+
+// An operating expense of an event that has been paid (S6-01).
+model EventExpense {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @db.Uuid
+  eventId        String   @db.Uuid
+  name           String   @db.VarChar(200)
+  amountMinor    Int // > 0 (CHECK in the migration)
+  paidOn         DateTime @db.Date
+  note           String?  @db.VarChar(500)
+  createdById    String
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  event        Event        @relation(fields: [eventId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  createdBy    User         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([eventId, paidOn])
+  @@map("event_expense")
 }
 
 // A received transaction from an imported bank statement (F23). Only incoming

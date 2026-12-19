@@ -54,6 +54,7 @@ export function makeRegistrationSummary(
     terms: [TERM_JULY],
     amountDueMinor: 450_000,
     paidMinor: 0,
+    refundedMinor: 0,
     balanceMinor: 450_000,
     paymentState: "unpaid",
     ...overrides,
@@ -119,6 +120,7 @@ export function makeRegistrationDetail(
     reminderAt: "2027-03-16T09:15:00.000Z",
     variableSymbol: "2700001",
     payments: [],
+    refunds: [],
     needs: NO_NEEDS,
     version: 0,
     gender: "female",
@@ -171,6 +173,7 @@ const balancesOf = (registrations: RegistrationSummary[]) =>
             registration: paymentRegistration(registration, index),
             amountDueMinor: registration.amountDueMinor,
             paidMinor: registration.paidMinor,
+            refundedMinor: registration.refundedMinor,
             balanceMinor: registration.balanceMinor,
             paymentState: registration.paymentState,
           },
@@ -186,6 +189,7 @@ export function makeEventPayments(): EventPayments {
     return paymentRegistration(registration, index)
   }
   return eventPaymentsSchema.parse({
+    refunds: [],
     payments: [
       {
         id: uuid(803),
@@ -232,7 +236,7 @@ export function makeEventWithoutPayments(): EventPayments {
           paymentState: "unpaid" as const,
         },
   )
-  return eventPaymentsSchema.parse({ payments: [], balances: balancesOf(unpaid) })
+  return eventPaymentsSchema.parse({ payments: [], refunds: [], balances: balancesOf(unpaid) })
 }
 
 /**
