@@ -182,6 +182,7 @@ export const Pricing: Story = {
       await expect(card).toHaveTextContent(text)
     }
     await expect(pricing.getByText("1 599 Kč za rok, platba předem")).toBeVisible()
+    await expect(pricing.getByText("O 67 % levnější než měsíčně")).toBeVisible()
 
     const table = within(pricing.getByRole("table"))
     const row = (name: string) => within(table.getByRole("row", { name: new RegExp(name) }))

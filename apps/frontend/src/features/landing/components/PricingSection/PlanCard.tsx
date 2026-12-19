@@ -4,18 +4,23 @@ import type { PricingPlan } from "@/features/landing/lib/pricing"
 
 /** One plan, read at a glance: its name, the price it is chosen by and a line or two. */
 export function PlanCard({ plan }: { plan: PricingPlan }) {
-  const { id, name, price, unit, lines, isHighlighted } = plan
+  const { id, name, price, unit, lines, isHighlighted, badge } = plan
 
   return (
     <article
       aria-labelledby={`plan-${id}`}
       className={cn(
-        "flex w-full flex-col gap-6 rounded-3xl p-6 md:p-8",
+        "relative flex w-full flex-col gap-6 rounded-3xl p-6 md:p-8",
         isHighlighted
           ? "bg-primary text-primary-foreground"
           : "border border-border bg-card text-card-foreground",
       )}
     >
+      {badge ? (
+        <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-foreground px-3 py-1 text-xs font-medium whitespace-nowrap text-background dark:bg-success-subtle dark:text-success">
+          {badge}
+        </span>
+      ) : null}
       <h3
         id={`plan-${id}`}
         className="text-sm font-medium"

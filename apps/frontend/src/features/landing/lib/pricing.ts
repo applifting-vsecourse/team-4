@@ -7,6 +7,8 @@ export type PricingPlan = {
   /** One or two short lines that finish the price: who pays, what it covers. */
   lines: string[]
   isHighlighted?: boolean
+  /** A claim that the prices themselves prove, shown on the top edge of the card. */
+  badge?: string
 }
 
 export const PRICING_PLANS: PricingPlan[] = [
@@ -31,6 +33,7 @@ export const PRICING_PLANS: PricingPlan[] = [
     unit: "/ měsíc",
     lines: ["1 599 Kč za rok, platba předem"],
     isHighlighted: true,
+    badge: "O 67 % levnější než měsíčně",
   },
   {
     id: "event",
