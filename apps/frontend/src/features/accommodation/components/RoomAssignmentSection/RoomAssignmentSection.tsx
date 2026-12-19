@@ -81,6 +81,8 @@ export function RoomAssignmentSection({
   const [saveError, setSaveError] = useState<string>()
   // A move being saved shows at its target until the server answers.
   const [moving, setMoving] = useState<PendingMove | null>(null)
+  // After a refused move the board waits for the reload that words the dialog.
+  const [isReloading, setIsReloading] = useState(false)
   const data = placements.data
 
   const askToConfirm = (
@@ -120,10 +122,19 @@ export function RoomAssignmentSection({
             roomId: change.kind === "place" ? change.roomId : null,
           }
     setMoving(move)
+    const answered = () => setMoving((current) => (current === move ? null : current))
     try {
       const result = await save.mutateAsync({ registrationId: personId, change })
+      // Saved or refused, the move is no longer in flight.
+      answered()
       if (result.kind === "needs_confirmation" && change.kind === "place") {
-        // The placements reloaded with the answer; word the server's warnings from them.
+        setIsReloading(true)
+        try {
+          await result.reloaded
+        } finally {
+          setIsReloading(false)
+        }
+        // Word the server's warnings from the reloaded placements.
         const fresh =
           queryClient.getQueryData<TermPlacements>(
             placementKeys.term(organizationId, eventId, selectedTermId),
@@ -151,7 +162,7 @@ export function RoomAssignmentSection({
         toast.error(`Umístění se nepodařilo uložit. ${text}`)
       }
     } finally {
-      setMoving((current) => (current === move ? null : current))
+      answered()
     }
   }
 
@@ -198,7 +209,7 @@ export function RoomAssignmentSection({
         isLoadFailed={placements.isError}
         onRetryLoad={placements.refetch}
         isSwitching={placements.isPlaceholderData}
-        isSaving={save.isPending}
+        isSaving={save.isPending || isReloading}
         onMove={handleMove}
         onLock={handleLock}
         actions={
@@ -245,7 +256,7 @@ export function RoomAssignmentSection({
           onShouldLockChange={(shouldLock) =>
             setPending((current) => current && { ...current, shouldLock })
           }
-          isSaving={save.isPending}
+          isSaving={save.isPending || isReloading}
           saveError={saveError}
           onConfirm={() => {
             setSaveError(undefined)

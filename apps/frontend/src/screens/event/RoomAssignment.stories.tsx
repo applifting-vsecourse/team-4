@@ -1,5 +1,5 @@
 import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
-import { http, HttpResponse } from "msw"
+import { delay, http, HttpResponse } from "msw"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { apiUrl, failOn, neverAnswer } from "@/screens/msw"
@@ -499,10 +499,26 @@ export const MoveSaving: Story = {
   },
 }
 
-/** A failed save returns the person to the saved placement, with the error. */
+/**
+ * The placements load once; every reload after that never answers, so a story
+ * sees the board between the server's answer and the reload.
+ */
+const reloadNeverAnswers = () => {
+  let isFirst = true
+  return http.get(apiUrl(PLACEMENTS), async () => {
+    if (isFirst) {
+      isFirst = false
+      return undefined
+    }
+    await delay("infinite")
+    return HttpResponse.json(null)
+  })
+}
+
+/** A failed save returns the person to the saved placement, with the error, before the reload. */
 export const MoveFailed: Story = {
   beforeEach: ({ msw }) => {
-    msw.use(...failOn("put", `${PLACEMENTS}/:registrationId`))
+    msw.use(...failOn("put", `${PLACEMENTS}/:registrationId`), reloadNeverAnswers())
   },
   play: async ({ canvas }) => {
     await drag(canvas, "Matěj Procházka", "Chatka 2")
@@ -663,6 +679,32 @@ export const WarningFoundByServer: Story = {
     await expect(
       await (await zoneOf(canvas, "Chatka 2")).findByText("Matěj Procházka"),
     ).toBeVisible()
+  },
+}
+
+const sentBeforeReload: unknown[] = []
+
+/**
+ * The board showed no warning, but the server found one: the move stops
+ * showing as saving as soon as the server refuses it, while the placements
+ * reload for the dialog.
+ */
+export const WarningFoundByServerWhileReloading: Story = {
+  beforeEach: ({ msw }) => {
+    sentBeforeReload.length = 0
+    msw.use(roomChangedOnce(["over_capacity"], sentBeforeReload), reloadNeverAnswers())
+  },
+  play: async ({ canvas }) => {
+    const chatka2 = await zoneOf(canvas, "Chatka 2")
+    await drag(canvas, "Matěj Procházka", "Chatka 2")
+    await waitFor(() => expect(sentBeforeReload).toHaveLength(1))
+    const board = await section(canvas)
+    await waitFor(() => expect(board.queryByText("Ukládá se…")).not.toBeInTheDocument())
+    await expect(chatka2.queryByText("Matěj Procházka")).toBeNull()
+    await expect(
+      within(await zone(canvas, "Bez pokoje (2)")).getByText("Matěj Procházka"),
+    ).toBeVisible()
+    await expect(within(document.body).queryByRole("dialog")).not.toBeInTheDocument()
   },
 }
 
