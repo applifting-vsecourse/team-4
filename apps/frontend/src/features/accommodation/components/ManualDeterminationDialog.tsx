@@ -14,6 +14,7 @@ import {
   DeterminationFields,
   type DeterminationFieldsProps,
 } from "@/features/accommodation/components/DeterminationFields"
+import { checkEntry } from "@/features/accommodation/lib/reason"
 
 export type ManualDeterminationDialogProps = DeterminationFieldsProps & {
   isOpen: boolean
@@ -26,21 +27,6 @@ export type ManualDeterminationDialogProps = DeterminationFieldsProps & {
   /** With it the dialog checks and sends what was entered. */
   onSubmit?: (determination: { value: string; reason: string }) => void
   isSaving?: boolean
-}
-
-/** The server's limit of the reason. */
-const REASON_MAX_LENGTH = 500
-
-export function checkEntry(value: string, reason: string) {
-  const trimmed = reason.trim()
-  return {
-    valueError: value ? undefined : "Vyberte hodnotu.",
-    reasonError: !trimmed
-      ? "Uveďte důvod."
-      : trimmed.length > REASON_MAX_LENGTH
-        ? `Důvod může mít nejvýše ${REASON_MAX_LENGTH} znaků.`
-        : undefined,
-  }
 }
 
 // The effective value of a person whose answer determines no room. It holds for

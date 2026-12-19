@@ -17,7 +17,7 @@ import {
   DeterminationFields,
   type DeterminationFieldsProps,
 } from "@/features/accommodation/components/DeterminationFields"
-import { checkEntry } from "@/features/accommodation/components/ManualDeterminationDialog"
+import { checkEntry } from "@/features/accommodation/lib/reason"
 
 export type TermDecision = "confirm" | "waitlist"
 
