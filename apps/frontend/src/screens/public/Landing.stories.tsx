@@ -1,5 +1,5 @@
 import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
-import { expect, within } from "storybook/test"
+import { expect, userEvent, within } from "storybook/test"
 
 import { screenMeta, showsHeading } from "@/screens/screenMeta"
 
@@ -152,5 +152,52 @@ export const CatalogFailed: Story = {
     await expect(section.getByRole("button", { name: "Zkusit znovu" })).toBeInTheDocument()
     await expect(section.queryByText("Zatím žádné veřejné akce")).not.toBeInTheDocument()
     await keepsWaysIn(context)
+  },
+}
+
+/** The price list: four plans with final prices, the Free/Premium split and the FAQ. */
+export const Pricing: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...publicEventHandlers.catalogListEmpty())
+  },
+  play: async ({ canvasElement }) => {
+    const header = within(within(canvasElement).getByRole("banner"))
+    await expect(header.getByRole("link", { name: "Ceník" })).toHaveAttribute("href", "/#cenik")
+
+    const pricing = within(
+      within(canvasElement).getByRole("region", { name: "Čtyři varianty, konečné ceny" }),
+    )
+    await expect(pricing.getByText("Uvedené ceny jsou konečné.")).toBeInTheDocument()
+    for (const [plan, text] of [
+      ["Free", "0 Kč"],
+      ["Premium měsíčně", "399 Kč / měsíc"],
+      ["Premium ročně", "1 599 Kč / rok"],
+      ["Premium pro jednu akci", "20 Kč / účastník za akci"],
+    ] as const) {
+      const card = pricing.getByRole("heading", { name: plan }).closest("li")!
+      await expect(card).toHaveTextContent(text)
+    }
+    await expect(pricing.getByText(/133,25 Kč \/ měsíc/)).toBeVisible()
+
+    const table = within(pricing.getByRole("table"))
+    const row = (name: string) => within(table.getByRole("row", { name: new RegExp(name) }))
+    await expect(row("Ruční správa pokojů").getAllByText("Ano")).toHaveLength(2)
+    await expect(row("Algoritmické návrhy pokojů").getByText("Ne")).toBeInTheDocument()
+    await expect(row("Ekonomika").getByText("Ano")).toBeInTheDocument()
+
+    const question = pricing.getByRole("button", { name: "Kdy vzniká poplatek za účastníka?" })
+    await expect(question).toHaveAttribute("aria-expanded", "false")
+    await userEvent.click(question)
+    await expect(question).toHaveAttribute("aria-expanded", "true")
+    await expect(pricing.getByText(/Při začátku prvního potvrzeného termínu/)).toBeVisible()
+
+    await expect(pricing.getByRole("link", { name: "Založit účet" })).toHaveAttribute(
+      "href",
+      "/signup",
+    )
+    await expect(pricing.getByRole("link", { name: "Přihlásit se" })).toHaveAttribute(
+      "href",
+      "/login",
+    )
   },
 }

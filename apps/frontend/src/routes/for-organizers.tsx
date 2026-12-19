@@ -9,7 +9,7 @@ import {
 } from "@tabler/icons-react"
 import { createFileRoute, Link } from "@tanstack/react-router"
 
-import { ROUTES } from "@/app/routes"
+import { ROUTES, SECTIONS } from "@/app/routes"
 import { OrganizerToolkitIllustration } from "@/components/Illustrations"
 import { Seo } from "@/components/Seo"
 import { Button } from "@/components/ui/button"
@@ -80,6 +80,18 @@ function ForOrganizersPage() {
               variant="outline"
             >
               <Link to={ROUTES.login}>Přihlásit se</Link>
+            </Button>
+            <Button
+              asChild
+              size="lg"
+              variant="ghost"
+            >
+              <Link
+                to={ROUTES.home}
+                hash={SECTIONS.pricing}
+              >
+                Ceník
+              </Link>
             </Button>
           </>
         }

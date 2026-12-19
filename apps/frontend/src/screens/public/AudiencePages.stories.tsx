@@ -54,6 +54,7 @@ export const ForOrganizers: Story = {
     await linksTo({
       "Založit účet": "/signup",
       "Přihlásit se": "/login",
+      Ceník: "/#cenik",
       Úvod: "/",
       "Pro účastníky": "/for-participants",
     })(context)
@@ -123,6 +124,7 @@ export const StableHeaderNavigation: Story = {
         "Katalog akcí",
         "Pro účastníky",
         "Pro organizátory",
+        "Ceník",
         "Moje přihlášky",
         "Správa akcí",
       ])

@@ -108,3 +108,22 @@ test("signing up with a used e-mail offers to sign in instead", async ({ page, p
   await page.goto("/organizations")
   await expect(page).toHaveURL(/\/login/)
 })
+
+test("the price list opens without an account, by direct link too, and leads to sign-up", async ({
+  page,
+}) => {
+  await page.goto("/#cenik")
+  const pricing = page.getByRole("region", { name: "Čtyři varianty, konečné ceny" })
+  await expect(pricing).toBeInViewport()
+  await page.reload()
+  await expect(pricing).toBeInViewport()
+  await expect(pricing.getByText(/133,25 Kč \/ měsíc/)).toBeVisible()
+
+  await page.goto("/for-organizers")
+  await page.getByRole("main").getByRole("link", { name: "Ceník" }).click()
+  await expect(page).toHaveURL(/\/#cenik$/)
+  await expect(pricing).toBeInViewport()
+
+  await pricing.getByRole("link", { name: "Založit účet" }).click()
+  await expect(page).toHaveURL(/\/signup$/)
+})
