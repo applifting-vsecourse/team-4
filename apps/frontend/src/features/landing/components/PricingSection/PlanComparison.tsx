@@ -24,7 +24,9 @@ export function PlanComparison() {
       <TableBody>
         {PLAN_FEATURES.map(({ name, isPremiumOnly }) => (
           <TableRow key={name}>
-            <TableCell>{name}</TableCell>
+            <TableCell>
+              <span className="block whitespace-normal">{name}</span>
+            </TableCell>
             <TableCell>
               <PlanMark isIncluded={!isPremiumOnly} />
             </TableCell>

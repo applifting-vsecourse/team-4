@@ -104,6 +104,10 @@ export const Mobile: Story = {
       }),
     )
     await expect(tour.getAllByRole("listitem")[0]).toHaveTextContent("Založíte akci a termíny")
+    const comparison = within(context.canvasElement).getByRole("region", {
+      name: "Srovnání funkcí Free a Premium",
+    })
+    await expect(comparison.scrollWidth).toBeLessThanOrEqual(comparison.clientWidth)
     const page = context.canvasElement.ownerDocument.documentElement
     await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
   },
