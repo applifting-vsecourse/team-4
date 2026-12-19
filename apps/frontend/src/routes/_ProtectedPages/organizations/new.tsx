@@ -9,7 +9,10 @@ import { Card, CardContent } from "@/components/ui/card"
 import { WorkspacePage } from "@/components/WorkspacePage"
 import { HTTPError } from "@/lib/api-client"
 
-import { OrganizationForm } from "@/features/organizations/components/OrganizationForm"
+import {
+  OrganizationForm,
+  type OrganizationNameError,
+} from "@/features/organizations/components/OrganizationForm"
 import { useCreateOrganization } from "@/features/organizations/hooks/useCreateOrganization"
 
 export const Route = createFileRoute("/_ProtectedPages/organizations/new")({
@@ -20,7 +23,7 @@ function NewOrganizationPage() {
   const router = useRouter()
   const createOrganization = useCreateOrganization()
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [nameError, setNameError] = useState<string | null>(null)
+  const [nameError, setNameError] = useState<OrganizationNameError | null>(null)
 
   const handleSubmit = async (values: { name: string }) => {
     setErrorMessage(null)
@@ -30,7 +33,7 @@ function NewOrganizationPage() {
       await router.navigate({ href: `/organizations/${organization.id}/` })
     } catch (error) {
       if (error instanceof HTTPError && error.response.status === 409) {
-        setNameError("Organizace s tímto názvem už existuje.")
+        setNameError({ message: "Organizace s tímto názvem už existuje." })
         return
       }
       setErrorMessage("Organizaci se nepodařilo založit. Zkuste to prosím znovu.")

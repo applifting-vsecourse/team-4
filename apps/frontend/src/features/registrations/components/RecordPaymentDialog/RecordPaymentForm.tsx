@@ -1,6 +1,6 @@
-import { useEffect } from "react"
+import { useMemo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { useForm, type FieldErrors } from "react-hook-form"
 import { z } from "zod"
 
 import { DialogActions } from "@/components/DialogActions"
@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { todayInPrague } from "@/lib/date"
 
+import { type PaymentSaveError } from "@/features/registrations/lib/paymentErrors"
 import { parsePaymentAmount } from "@/features/registrations/lib/paymentInput"
 
 const schema = z.object({
@@ -34,29 +35,29 @@ export type RecordPaymentFormValues = z.infer<typeof schema>
 
 type RecordPaymentFormProps = {
   isLoading: boolean
-  errorMessage?: string
-  /** A field the server refused, shown at that field. */
-  fieldError?: { field: "receivedOn"; message: string }
+  /** The last failed save: at its field when the server refused one, above the form otherwise. */
+  failure?: PaymentSaveError | null
   onSubmit: (values: { amountMinor: number; receivedOn: string }) => void
 }
 
 // Amount in CZK and the day it arrived. Nothing is sent while a value is
 // invalid, and the typed values stay after a failed save.
-export function RecordPaymentForm({
-  isLoading,
-  errorMessage,
-  fieldError,
-  onSubmit,
-}: RecordPaymentFormProps) {
+export function RecordPaymentForm({ isLoading, failure, onSubmit }: RecordPaymentFormProps) {
+  // The dialog keeps the failure in state, so the object only changes with a new
+  // failure; each refused field is shown and focused again.
+  const refused = useMemo<FieldErrors<RecordPaymentFormValues> | undefined>(
+    () =>
+      failure?.field
+        ? { [failure.field]: { type: "server", message: failure.message } }
+        : undefined,
+    [failure],
+  )
   const form = useForm<RecordPaymentFormValues>({
     resolver: zodResolver(schema),
     defaultValues: { amount: "", receivedOn: todayInPrague() },
+    errors: refused,
   })
-  const { setError } = form
-
-  useEffect(() => {
-    if (fieldError) setError(fieldError.field, { type: "server", message: fieldError.message })
-  }, [fieldError, setError])
+  const errorMessage = failure?.field ? null : failure?.message
 
   return (
     <Form {...form}>
