@@ -413,6 +413,13 @@ describe('the boarding checklist (S6-02)', () => {
     expect(
       (await put(organization.ownerId, path, { date: '2027-07-01' })).status,
     ).toBe(400);
+    // Not a calendar day: refused as malformed, not as another journey.
+    for (const date of ['2027-02-30', '2027-7-1', 20270701]) {
+      expect(
+        (await put(organization.ownerId, path, { date, isBoarded: true }))
+          .status,
+      ).toBe(400);
+    }
     expect(
       (
         await put(organization.ownerId, path.replace('/there/', '/sideways/'), {

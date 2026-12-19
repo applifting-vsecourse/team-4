@@ -1,4 +1,4 @@
--- Boarding of the shared transport (S6-02): one row per traveller marked as
+-- Boarding of the shared transport: one row per traveller marked as
 -- boarded on one journey (term, direction and its date). Unmarking deletes it.
 
 -- CreateEnum

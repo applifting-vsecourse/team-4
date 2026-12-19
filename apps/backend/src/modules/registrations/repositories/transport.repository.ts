@@ -83,7 +83,7 @@ export class TransportRepository {
   }
 
   /**
-   * Marks the traveller as boarded on the journey (S6-02); marking again
+   * Marks the traveller as boarded on the journey; marking again
    * keeps who marked it first and when. The event is the caller's.
    */
   async markBoarded(

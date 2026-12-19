@@ -110,7 +110,7 @@ const boardingKey = (boarding: TripBoarding): string =>
  * Správa akce → Doprava (S5-03): per term and direction, who travels and how.
  * The same choice holds for every separate stay of a registration. A boarding
  * counts only for someone on the journey's list and only on the journey it
- * was marked on (S6-02); any other is left out.
+ * was marked on; any other is left out.
  */
 export const transportTrips = (
   terms: readonly TripTerm[],
@@ -217,7 +217,7 @@ const sorted = (trip: Trip): Trip => ({
 
 /**
  * Whether the registration is on the shared list of the journey as it is
- * now: the term and direction, on the same date (S6-02).
+ * now: the term and direction, on the same date.
  */
 export const travelsOn = (
   trips: readonly TermTrips[],

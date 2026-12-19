@@ -12,7 +12,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
-/** A foreign event looks the same as a missing one (S2-03). */
+/** A foreign event or term looks the same as a missing one. */
 const notAvailable = (): NotFoundException =>
   new NotFoundException('Záznam není dostupný');
 
@@ -34,7 +34,7 @@ export class TransportService {
   }
 
   /**
-   * Marks or unmarks a traveller as boarded on one journey (S6-02). Only
+   * Marks or unmarks a traveller as boarded on one journey. Only
    * someone on the journey's shared list as it is now, on the same date, can
    * be marked, so a stale list never marks another journey. It changes no
    * participation, payment, capacity or room.

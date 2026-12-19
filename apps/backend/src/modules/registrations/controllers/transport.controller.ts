@@ -29,7 +29,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 
-// Správa akce → Doprava (S5-03) and its boarding checklist (S6-02).
+// Správa akce → Doprava and its boarding checklist.
 @ApiTags('registrations')
 @ApiCookieAuth('better-auth.session_token')
 @Controller('organizations/:organizationId/events/:eventId/transport')
