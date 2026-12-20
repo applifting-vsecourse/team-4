@@ -3,6 +3,7 @@ import { PrismaModule } from '@/core/prisma/prisma.module';
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { TOO_MANY_REQUESTS_MESSAGE } from '@/core/rate-limit/rate-limit';
 import { RateLimiter } from '@/core/rate-limit/rate-limiter.service';
+import { trustProxies } from '@/core/rate-limit/trust-proxy';
 import { AccommodationEvaluationRepository } from '@/modules/accommodation/repositories/accommodation-evaluation.repository';
 import {
   HardAttributeAnswers,
@@ -91,7 +92,8 @@ const startInstance = async (): Promise<void> => {
     })
     .compile();
   const app = moduleRef.createNestApplication();
-  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  // The start-up wiring, as behind Coolify's Traefik.
+  trustProxies(app, { hops: 1, rateLimitEnabled: true });
   await app.listen(0);
   apps.push(app);
   urls.push(await app.getUrl());

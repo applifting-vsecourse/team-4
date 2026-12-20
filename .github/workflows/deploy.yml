@@ -94,6 +94,8 @@ jobs:
           context: .
           file: apps/backend/Dockerfile.deploy
           push: true
+          # The backend sits behind Coolify's Traefik: one trusted proxy, so the
+          # rate limits key on each client's IP (ADR-0011).
           build-args: |
             SMTP_HOST=${{ vars.SMTP_HOST }}
             SMTP_PORT=${{ vars.SMTP_PORT || '587' }}
@@ -101,6 +103,7 @@ jobs:
             SMTP_USERNAME=${{ vars.SMTP_USERNAME }}
             SMTP_PASSWORD=${{ secrets.SMTP_PASSWORD }}
             EMAIL_FROM=${{ vars.EMAIL_FROM }}
+            TRUST_PROXY_HOPS=${{ vars.TRUST_PROXY_HOPS || '1' }}
           tags: ${{ env.REGISTRY }}/${{ steps.slug.outputs.slug }}-backend:latest
       - name: Build & push frontend
         if: steps.stale.outputs.stale != 'true'
