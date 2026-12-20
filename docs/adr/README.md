@@ -84,3 +84,4 @@ applies or changes an accepted decision mentions the ADR in its description.
 | [0012](0012-one-merge-rule.md)                                | Merge to main by one ruleset without code owners        |
 | [0013](0013-accept-adrs-by-pr-merge.md)                       | Accept ADRs by approving and merging their PR           |
 | [0014](0014-restart-safe-email-sending.md)                    | Send e-mails from the database with leases and retries  |
+| [0015](0015-organization-subscription-periods.md)             | Grant Premium from stored subscription periods          |

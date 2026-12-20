@@ -41,6 +41,7 @@ erDiagram
     User ||--o{ OrganizationMember : "is member"
     Organization ||--o{ OrganizationMember : has
     Organization ||--o{ Event : owns
+    Organization ||--o{ OrganizationSubscription : "pays for"
     Event ||--o{ EventTerm : has
     Event ||--o{ Room : has
     Room ||--o{ RoomTermAvailability : "available in"
@@ -66,6 +67,7 @@ erDiagram
 | `User` (+ `Session`, `Account`, `Verification`) | existing                                         | BetterAuth organizer identity. Unchanged apart from back-relations.                               |
 | `Organization`                                  | `organization`                                   | Tenant.                                                                                           |
 | `OrganizationMember`                            | `organization_member`                            | User ↔ organization with a role. Sprint 2 has only `owner`.                                       |
+| `OrganizationSubscription`                      | `organization_subscription`                      | One paid Premium period of the organization; none covering now is Free (#649, ADR-0015).          |
 | `Event`                                         | `event`                                          | Event, lifecycle state, payment configuration for **new** registrations.                          |
 | `EventTerm`                                     | `event_term`                                     | Dated run with price. Named _EventTerm_ so it does not collide with "terms and conditions" (F07). |
 | `Room`                                          | `room`                                           | Accommodation unit; its beds and availability are per term.                                       |
@@ -580,6 +582,18 @@ current data; a run only proposes and never changes a participation, a debt or a
 | `organization.ownerId`                         | text FK `user`         | Creator. Unique with `lower(name)`; names are stored trimmed (CHECK) (S2-02).                      |
 | `organization_member.(organizationId, userId)` | PK                     | Membership is the authorization check.                                                             |
 | `organization_member.role`                     | enum `owner`           | The creator becomes `owner` in the same transaction as the organization. More roles come with F42. |
+
+### OrganizationSubscription
+
+Premium is the organization's subscription and covers all its events (ADR-0015). Every paid period is one row; a renewal or a scheduled change adds a row, so the history stays.
+
+| Field                | Type                       | Notes                                                                                  |
+| -------------------- | -------------------------- | -------------------------------------------------------------------------------------- |
+| `organizationId`     | uuid FK `organization`     | Restrict on delete.                                                                    |
+| `plan`               | enum `monthly` \| `yearly` | Both grant the same features; prices and Free limits live in `plans/domain`, not here. |
+| `startsAt`, `endsAt` | timestamptz                | The period `[startsAt, endsAt)`. CHECK `endsAt > startsAt`.                            |
+
+An exclusion constraint on `organizationId` and `tstzrange(startsAt, endsAt, '[)')` keeps one organization's periods from overlapping; a renewal may start where the previous period ends. `EntitlementsService` grants Premium when a period covers the moment of the check, otherwise Free; nothing is deleted when a period ends.
 
 ### Event
 

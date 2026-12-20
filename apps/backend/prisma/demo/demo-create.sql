@@ -83,6 +83,7 @@ BEGIN
   DELETE FROM event_term WHERE "eventId" = ANY (v_events);
   DELETE FROM event WHERE id = ANY (v_events);
 
+  DELETE FROM organization_subscription WHERE "organizationId" = ANY (v_orgs);
   DELETE FROM organization_member
     WHERE "organizationId" = ANY (v_orgs) OR "userId" = p_owner;
   DELETE FROM organization WHERE id = ANY (v_orgs);
