@@ -26,17 +26,22 @@ export type PlacementChange =
 
 export type PlacementResult =
   | { kind: "saved"; placements: TermPlacements }
-  /** The room would warn about more than confirmed; nothing was saved. */
-  | { kind: "needs_confirmation"; warnings: ConfirmableWarning[] }
+  /**
+   * The room would warn about more than confirmed; nothing was saved. The board
+   * was behind the room the server checked: `reloaded` settles once the
+   * placements have reloaded.
+   */
+  | { kind: "needs_confirmation"; warnings: ConfirmableWarning[]; reloaded: Promise<void> }
 
 /**
  * Saves one change of a participant's room or lock in the term. The answer is
  * the term's placements read back from the database; it replaces the cache, so
- * the board never shows an unsaved placement. A 409 `placement_warnings` is an
- * answer, not a failure: the organizer is asked to confirm. A failed save
- * reloads the placements. A saved one makes the room proposals and the wish
- * states of the event's terms out of date: they reload, without the board
- * waiting for them.
+ * the cache never holds an unsaved placement. A 409 `placement_warnings` is an
+ * answer, not a failure: the organizer is asked to confirm. A refused or failed
+ * save reloads the placements without holding back its answer, so the caller
+ * can stop showing the move as soon as the server has answered. A saved one
+ * makes the room proposals and the wish states of the event's terms out of
+ * date: they reload, without the board waiting for them.
  */
 export function useSavePlacement(organizationId: string, eventId: string, termId: string) {
   const queryClient = useQueryClient()
@@ -69,20 +74,27 @@ export function useSavePlacement(organizationId: string, eventId: string, termId
           error instanceof HTTPError && error.response.status === 409
             ? placementWarningsErrorSchema.safeParse(error.data)
             : null
-        if (refused?.success) return { kind: "needs_confirmation", warnings: refused.data.warnings }
+        if (refused?.success) {
+          return {
+            kind: "needs_confirmation",
+            warnings: refused.data.warnings,
+            reloaded: queryClient.invalidateQueries({ queryKey }),
+          }
+        }
         throw error
       }
     },
-    onSuccess: async (result) => {
-      if (result.kind === "saved") {
-        queryClient.setQueryData(queryKey, result.placements)
-        void queryClient.invalidateQueries({
-          queryKey: roomProposalKeys.terms(organizationId, eventId),
-        })
-      }
-      // The board was behind the room the server checked.
-      else await queryClient.invalidateQueries({ queryKey })
+    onSuccess: (result) => {
+      if (result.kind !== "saved") return
+      queryClient.setQueryData(queryKey, result.placements)
+      void queryClient.invalidateQueries({
+        queryKey: roomProposalKeys.terms(organizationId, eventId),
+      })
     },
-    onError: () => queryClient.invalidateQueries({ queryKey }),
+    // Not awaited: the saved placements are already in the cache, so the board
+    // can show them while the reload runs.
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey })
+    },
   })
 }
