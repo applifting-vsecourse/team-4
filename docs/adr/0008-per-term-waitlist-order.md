@@ -30,7 +30,7 @@ interest in that term was recorded:
   term, so existing behaviour is unchanged for terms submitted with the form.
 - A change that adds, moves to or re-adds a term (from no row or a
   `cancelled` one) sets it to the moment of the change; every other change
-  leaves it as it is. This is done in `RegistrationChangesRepository.apply`,
+  leaves it as it is. This is done in `applyChange` (`registration-change-engine.ts`),
   the single place where participants' and organizers' changes are applied.
 - A re-added person is removed from the term's stored manual order
   (`accommodation_term_order`), so the manual order cannot restore the old

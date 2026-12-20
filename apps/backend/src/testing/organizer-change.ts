@@ -1,7 +1,7 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { EventScope } from '@/modules/events/repositories/events.repository';
 import { ChangeProposal } from '@/modules/registrations/domain/registration-change';
-import { RegistrationChangesRepository } from '@/modules/registrations/repositories/registration-changes.repository';
+import { OrganizerChangesRepository } from '@/modules/registrations/repositories/organizer-changes.repository';
 import { INestApplication } from '@nestjs/common';
 
 /**
@@ -20,7 +20,7 @@ export const organizerChange = async (
     select: { version: true },
   });
   // Only the database is needed: the module under test may not provide it.
-  const outcome = await new RegistrationChangesRepository(prisma).submitManaged(
+  const outcome = await new OrganizerChangesRepository(prisma).submitManaged(
     scope,
     registrationId,
     {

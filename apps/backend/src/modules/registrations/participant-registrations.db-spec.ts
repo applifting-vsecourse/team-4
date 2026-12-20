@@ -8,14 +8,18 @@ import { ParticipantSessionGuard } from '@/modules/participant-access/guards/par
 import { ParticipantAccessRepository } from '@/modules/participant-access/repositories/participant-access.repository';
 import { ParticipantAccessService } from '@/modules/participant-access/services/participant-access.service';
 import { ParticipantRegistrationsController } from '@/modules/registrations/controllers/participant-registrations.controller';
+import { ChangeApprovalsRepository } from '@/modules/registrations/repositories/change-approvals.repository';
 import { EmailDeliveriesRepository } from '@/modules/registrations/repositories/email-deliveries.repository';
+import { OrganizerChangesRepository } from '@/modules/registrations/repositories/organizer-changes.repository';
+import { ParticipantChangesRepository } from '@/modules/registrations/repositories/participant-changes.repository';
 import { ParticipantRegistrationsRepository } from '@/modules/registrations/repositories/participant-registrations.repository';
 import { ParticipantUpdatesRepository } from '@/modules/registrations/repositories/participant-updates.repository';
-import { RegistrationChangesRepository } from '@/modules/registrations/repositories/registration-changes.repository';
 import { RoommateWishesRepository } from '@/modules/registrations/repositories/roommate-wishes.repository';
+import { ChangeApprovalsService } from '@/modules/registrations/services/change-approvals.service';
+import { OrganizerChangesService } from '@/modules/registrations/services/organizer-changes.service';
+import { ParticipantChangesService } from '@/modules/registrations/services/participant-changes.service';
 import { ParticipantRegistrationsService } from '@/modules/registrations/services/participant-registrations.service';
 import { ParticipantUpdateService } from '@/modules/registrations/services/participant-update.service';
-import { RegistrationChangesService } from '@/modules/registrations/services/registration-changes.service';
 import { Config } from '@/shared/config/config.service';
 import {
   createEvent,
@@ -58,8 +62,12 @@ beforeAll(async () => {
       ParticipantSessionGuard,
       ParticipantRegistrationsService,
       ParticipantRegistrationsRepository,
-      RegistrationChangesService,
-      RegistrationChangesRepository,
+      ParticipantChangesService,
+      ParticipantChangesRepository,
+      OrganizerChangesService,
+      OrganizerChangesRepository,
+      ChangeApprovalsService,
+      ChangeApprovalsRepository,
       RoommateWishesRepository,
       ParticipantUpdateService,
       ParticipantUpdatesRepository,
@@ -227,7 +235,7 @@ describe('access', () => {
   });
 
   it('lists a registration’s terms only to its own account, without a prior check', async () => {
-    const repository = app.get(RegistrationChangesRepository);
+    const repository = app.get(ParticipantChangesRepository);
     const own = await register(newEmail(), ['confirmed']);
     const other = await register(newEmail(), ['confirmed']);
     const accountOf = async (id: string): Promise<string> =>

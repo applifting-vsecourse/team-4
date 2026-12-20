@@ -6,7 +6,8 @@ import {
   RegistrationChangeDto,
   RegistrationChangeListDto,
 } from '@/modules/registrations/dto/registration-change.dto';
-import { RegistrationChangesService } from '@/modules/registrations/services/registration-changes.service';
+import { ChangeApprovalsService } from '@/modules/registrations/services/change-approvals.service';
+import { OrganizerChangesService } from '@/modules/registrations/services/organizer-changes.service';
 import { User } from '@/shared/auth/decorators/user.decorator';
 import { Identity } from '@/shared/auth/domain/identity';
 import { AuthenticatedUserGuard } from '@/shared/auth/guards/authenticated-user.guard';
@@ -43,7 +44,10 @@ import {
   }),
 )
 export class RegistrationChangesController {
-  constructor(private readonly changes: RegistrationChangesService) {}
+  constructor(
+    private readonly changes: OrganizerChangesService,
+    private readonly approvals: ChangeApprovalsService,
+  ) {}
 
   @Get('change-requests')
   @ApiOperation({
@@ -56,7 +60,7 @@ export class RegistrationChangesController {
     @Param('eventId', ParseUUIDPipe) eventId: string,
   ): Promise<RegistrationChangeListDto> {
     return RegistrationChangeListDto.from(
-      await this.changes.listPending({
+      await this.approvals.listPending({
         organizationId,
         ownerId: user.id,
         eventId,
@@ -197,7 +201,7 @@ export class RegistrationChangesController {
     @Param('changeId', ParseUUIDPipe) changeId: string,
   ): Promise<RegistrationChangeDto> {
     return RegistrationChangeDto.from(
-      await this.changes.approve(
+      await this.approvals.approve(
         { organizationId, ownerId: user.id, eventId },
         registrationId,
         changeId,
@@ -222,7 +226,7 @@ export class RegistrationChangesController {
     @Param('changeId', ParseUUIDPipe) changeId: string,
   ): Promise<RegistrationChangeDto> {
     return RegistrationChangeDto.from(
-      await this.changes.reject(
+      await this.approvals.reject(
         { organizationId, ownerId: user.id, eventId },
         registrationId,
         changeId,

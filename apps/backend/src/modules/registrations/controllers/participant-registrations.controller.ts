@@ -18,8 +18,8 @@ import {
   SubmitChangeDto,
   SubmittedChangeDto,
 } from '@/modules/registrations/dto/registration-change.dto';
+import { ParticipantChangesService } from '@/modules/registrations/services/participant-changes.service';
 import { ParticipantRegistrationsService } from '@/modules/registrations/services/participant-registrations.service';
-import { RegistrationChangesService } from '@/modules/registrations/services/registration-changes.service';
 import {
   Body,
   Controller,
@@ -54,7 +54,7 @@ import {
 export class ParticipantRegistrationsController {
   constructor(
     private readonly registrations: ParticipantRegistrationsService,
-    private readonly changes: RegistrationChangesService,
+    private readonly changes: ParticipantChangesService,
   ) {}
 
   @Get()
