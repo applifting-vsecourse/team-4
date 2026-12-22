@@ -77,6 +77,7 @@ erDiagram
 | `Registration`                                  | `registration`                                   | Submission: personal data snapshot, VS, payment snapshot, reminder date.                          |
 | `RegistrationTerm`                              | `registration_term`                              | Selected term + participation outcome + price snapshot.                                           |
 | `RegistrationChange`                            | `registration_change`                            | A participant's change of an own registration, executed or awaiting approval (§3.13).             |
+| `TransportBoarding`                             | `transport_boarding`                             | A traveller marked as boarded on one journey of the shared transport (S6-02).                     |
 | `RegistrationQuestion` (+ `…Option`)            | `registration_question` (+ `_option`)            | The organizer's own categorical questions of the form and their options (#485, §3.14).            |
 | `RegistrationAnswer`                            | `registration_answer`                            | A participant's chosen option of one question; no row is no answer (#485).                        |
 | `AccommodationRules`                            | `accommodation_rules`                            | Hard attribute, its non-determining answers and ranked soft attributes of an event (§3.14).       |
@@ -656,6 +657,16 @@ An exclusion constraint on `organizationId` and `tstzrange(startsAt, endsAt, '[)
 | `proposal`                  | jsonb                                    | Names, phone, term moves with waitlist consent, cancelled term ids.                                                      |
 | `summary`                   | jsonb                                    | Original and proposed values, terms, price and balance; frozen on decision. Never the health text, only `health` (#561). |
 | `createdAt`, `decidedAt`    | timestamptz, timestamptz?                | `decidedAt` is null exactly while `pending` (CHECK).                                                                     |
+
+### TransportBoarding
+
+A traveller marked as boarded on one journey of the shared transport (S6-02). Unmarking deletes the row. The journeys are derived from the confirmed terms (Doprava, S5-03), so a row counts only while its registration is on that journey's shared list and the journey still has its date; any other row is kept but neither shown nor counted. It changes no participation, payment, capacity or room.
+
+| Field                                               | Type                                | Notes                                                                    |
+| --------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------ |
+| `registrationId`, `termId`, `direction`, `tripDate` | uuid, uuid, enum `there/back`, date | Primary key: the person and the journey. Date: the term's start or end.  |
+| `eventId`                                           | uuid                                | Composite FKs pin registration and term to the same event; both cascade. |
+| `boardedById`, `boardedAt`                          | text, timestamptz                   | Who marked it and when; marking again keeps the first.                   |
 
 ### Accommodation evaluation
 

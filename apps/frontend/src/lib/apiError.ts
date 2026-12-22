@@ -77,6 +77,7 @@ export type ApiErrorCode =
   | "answer_required"
   | "answer_invalid"
   | "too_many_requests"
+  | "transport_traveller_not_on_trip"
 
 export type ApiError = {
   status: number | null

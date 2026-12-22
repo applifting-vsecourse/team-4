@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query"
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { PageSection } from "@/components/PageSection"
+import { PendingButton } from "@/components/PendingButton"
 import { RefreshButton } from "@/components/RefreshButton"
-import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatCalendarDate, formatCalendarRange } from "@/lib/date"
@@ -13,6 +13,7 @@ import { formatCalendarDate, formatCalendarRange } from "@/lib/date"
 import { eventTransportQueryOptions } from "@/features/transport/api/transportQueryOptions"
 import { tripDirectionSchema, type TripDirection } from "@/features/transport/api/transportSchemas"
 import { TripView } from "@/features/transport/components/TripView"
+import { usePrintAfterReload } from "@/features/transport/hooks/usePrintAfterReload"
 import { DIRECTION_TITLES } from "@/features/transport/lib/directions"
 
 type TransportSectionProps = {
@@ -37,6 +38,7 @@ export function TransportSection({
   const query = useQuery(eventTransportQueryOptions(organizationId, eventId))
   const term = query.data?.terms.find((item) => item.id === termId)
   const trip = term?.[direction]
+  const printing = usePrintAfterReload(query)
 
   return (
     <Tabs
@@ -77,13 +79,14 @@ export function TransportSection({
                 onRefresh={() => query.refetch()}
               />
               {trip && trip.shared > 0 ? (
-                <Button
+                <PendingButton
                   variant="default"
-                  onClick={() => window.print()}
+                  isPending={printing.isPreparing}
+                  icon={<IconPrinter aria-hidden="true" />}
+                  onClick={() => void printing.print()}
                 >
-                  <IconPrinter aria-hidden="true" />
                   Vytisknout seznam
-                </Button>
+                </PendingButton>
               ) : null}
             </>
           }
@@ -99,6 +102,7 @@ export function TransportSection({
           {trip ? (
             <TripView
               trip={trip}
+              termId={termId}
               direction={direction}
               organizationId={organizationId}
               eventId={eventId}

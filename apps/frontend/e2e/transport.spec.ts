@@ -138,3 +138,50 @@ test("another organizer sees neither the page nor the list", async ({ page, brow
   expect(response.status()).toBe(404)
   await context.close()
 })
+
+test("a boarding mark is saved for one journey, survives a reload and can be taken back", async ({
+  page,
+  browser,
+}) => {
+  const event = await setUpEvent(page.request, { terms, rooms })
+  const anna = newParticipant("Anna")
+  const registration = await register(page.request, event.publicId, anna, [event.termIds[0]!])
+  await decideTerms(registration.id, "confirmed")
+  const boarded = page.getByRole("checkbox", { name: "Nastoupil – Anna Nováková" })
+  const count = page.getByRole("article", { name: "Nastoupilo" })
+
+  await openTrip(page, event, 0, "there")
+  await expect(count).toHaveText(/0\/1/)
+  await boarded.click()
+  await expect(boarded).toBeChecked()
+  await expect(count).toHaveText(/1\/1/)
+  // Ticking stays on the list instead of opening the registration.
+  await expect(page).toHaveURL(/\/transport\?/)
+
+  await page.reload()
+  await expect(boarded).toBeChecked()
+  await expect(count).toHaveText(/1\/1/)
+
+  // The way back is another journey.
+  await openTrip(page, event, 0, "back")
+  await expect(boarded).not.toBeChecked()
+  await expect(count).toHaveText(/0\/1/)
+
+  await openTrip(page, event, 0, "there")
+  await boarded.click()
+  await expect(boarded).not.toBeChecked()
+  await page.reload()
+  await expect(boarded).not.toBeChecked()
+
+  // Another organizer cannot mark anyone, even by a direct request.
+  const context = await browser.newContext()
+  await signUpOrganizer(context.request)
+  const response = await context.request.put(
+    `${API_URL}/organizations/${event.organizationId}/events/${event.eventId}/transport/terms/${event.termIds[0]}/there/travellers/${registration.id}/boarding`,
+    { data: { date: terms[0]!.startDate, isBoarded: true } },
+  )
+  expect(response.status()).toBe(404)
+  await context.close()
+  await page.reload()
+  await expect(boarded).not.toBeChecked()
+})

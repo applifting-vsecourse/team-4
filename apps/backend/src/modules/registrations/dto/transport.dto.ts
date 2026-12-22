@@ -20,6 +20,9 @@ export class TravellerDto implements Traveller {
 
   @ApiProperty({ description: 'The note for this direction; "" is none.' })
   note!: string;
+
+  @ApiProperty({ description: 'Marked as boarded on exactly this journey.' })
+  isBoarded!: boolean;
 }
 
 export class TripDto implements Trip {
