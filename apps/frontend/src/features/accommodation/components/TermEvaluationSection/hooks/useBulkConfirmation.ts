@@ -87,10 +87,10 @@ export function useBulkConfirmation(
         : isOverLimit
           ? ("refused" as const)
           : error
-          ? ("failed" as const)
-          : confirmProposal.isPending
-            ? ("saving" as const)
-            : ("review" as const),
+            ? ("failed" as const)
+            : confirmProposal.isPending
+              ? ("saving" as const)
+              : ("review" as const),
       people: bulk?.people ?? [],
       remaining: bulk?.remaining,
       staleReason: isStale ? (error?.message ?? undefined) : undefined,

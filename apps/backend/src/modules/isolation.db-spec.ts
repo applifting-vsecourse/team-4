@@ -15,6 +15,8 @@ import { EventsService } from '@/modules/events/services/events.service';
 import { OrganizationsController } from '@/modules/organizations/controllers/organizations.controller';
 import { OrganizationsRepository } from '@/modules/organizations/repositories/organizations.repository';
 import { OrganizationsService } from '@/modules/organizations/services/organizations.service';
+import { FreeLimitsRepository } from '@/modules/plans/repositories/free-limits.repository';
+import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import { RoomsController } from '@/modules/rooms/controllers/rooms.controller';
 import { RoomsRepository } from '@/modules/rooms/repositories/rooms.repository';
 import { RoomsService } from '@/modules/rooms/services/rooms.service';
@@ -24,8 +26,6 @@ import {
   createOrganizer,
   createRegistration,
 } from '@/testing/factories';
-import { FreeLimitsRepository } from '@/modules/plans/repositories/free-limits.repository';
-import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 

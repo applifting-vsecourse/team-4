@@ -14,6 +14,8 @@ import { TermDecisionRepository } from '@/modules/accommodation/repositories/ter
 import { TermEvaluationRepository } from '@/modules/accommodation/repositories/term-evaluation.repository';
 import { RegistrationAccommodationService } from '@/modules/accommodation/services/registration-accommodation.service';
 import { TermEvaluationService } from '@/modules/accommodation/services/term-evaluation.service';
+import { FreeLimitsRepository } from '@/modules/plans/repositories/free-limits.repository';
+import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import { EventRegistrationsRepository } from '@/modules/registrations/repositories/event-registrations.repository';
 import {
   CreatedEvent,
@@ -22,8 +24,6 @@ import {
   createRegistration,
 } from '@/testing/factories';
 import { organizerChange } from '@/testing/organizer-change';
-import { FreeLimitsRepository } from '@/modules/plans/repositories/free-limits.repository';
-import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 

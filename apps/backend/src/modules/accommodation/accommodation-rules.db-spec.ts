@@ -18,6 +18,8 @@ import { AccommodationEvaluationService } from '@/modules/accommodation/services
 import { AccommodationRulesService } from '@/modules/accommodation/services/accommodation-rules.service';
 import { TermDecisionService } from '@/modules/accommodation/services/term-decision.service';
 import { TermFeasibility } from '@/modules/accommodation/services/term-feasibility';
+import { FreeLimitsRepository } from '@/modules/plans/repositories/free-limits.repository';
+import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import {
   CreatedEvent,
   createEvent,
@@ -25,8 +27,6 @@ import {
   createRegistration,
   RoomInput,
 } from '@/testing/factories';
-import { FreeLimitsRepository } from '@/modules/plans/repositories/free-limits.repository';
-import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
