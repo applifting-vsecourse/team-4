@@ -79,6 +79,9 @@ export const FreeEventLimit: Story = {
     await create(context)
     await showsText(/Ve Free lze vytvořit nejvýše 3 akce/)
     await expect(context.canvas.getByLabelText("Název akce")).toHaveValue("Podzimní víkend 2027")
+    await expect(
+      context.canvas.getByRole("link", { name: /Přejít na Premium/ }),
+    ).toHaveAttribute("target", "_blank")
   },
 }
 

@@ -315,6 +315,10 @@ export const BulkConfirmOverFreeLimit: Story = {
     await showsText(PARTICIPANT_LIMIT.message)
     await expect(within(dialog).queryByRole("button", { name: /Potvrdit/ })).not.toBeInTheDocument()
     await expect(within(dialog).getByRole("button", { name: "Zavřít" })).toBeVisible()
+    await expect(within(dialog).getByRole("link", { name: /Přejít na Premium/ })).toHaveAttribute(
+      "href",
+      "/#cenik",
+    )
   },
 }
 
@@ -337,6 +341,7 @@ export const DecisionOverFreeLimit: Story = {
     await userEvent.click(within(dialog).getByRole("button", { name: "Potvrdit účast" }))
     await showsText("Účast nebyla potvrzena")
     await showsText(/potvrzených je 25/)
+    await expect(within(dialog).getByRole("link", { name: /Přejít na Premium/ })).toBeVisible()
   },
 }
 
@@ -356,6 +361,7 @@ export const DecisionRejected: Story = {
     const dialog = await screen.findByRole("dialog", { name: "Potvrdit účast" })
     await userEvent.click(within(dialog).getByRole("button", { name: "Potvrdit účast" }))
     await showsText("Účast nebyla potvrzena")
+    await expect(within(dialog).queryByRole("link", { name: /Přejít na Premium/ })).toBeNull()
   },
 }
 
