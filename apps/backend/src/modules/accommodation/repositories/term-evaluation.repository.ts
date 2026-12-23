@@ -20,7 +20,7 @@ import {
 } from '@/modules/accommodation/repositories/accommodation-evaluation.repository';
 import { SolverResult } from '@/modules/accommodation/solver/solver.types';
 import { fromDate } from '@/modules/events/domain/calendar-date';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import { EventScope, organizerEvent } from '@/shared/auth/organizer-scope';
 import { splitPage } from '@/shared/pagination/page-cursor';
 import { Injectable } from '@nestjs/common';
 
@@ -91,13 +91,6 @@ const newestFirst = [
   { id: 'desc' },
 ] satisfies Prisma.AccommodationRunOrderByWithRelationInput[];
 
-/** Only an event of an organization the caller owns (§3.2). */
-export const ownedEvent = (scope: EventScope): Prisma.EventWhereInput => ({
-  id: scope.eventId,
-  organizationId: scope.organizationId,
-  organization: { ownerId: scope.ownerId },
-});
-
 @Injectable()
 export class TermEvaluationRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -105,7 +98,7 @@ export class TermEvaluationRepository {
   /** Null when the event is not in an organization of the caller. */
   async findMode(scope: EventScope): Promise<EvaluationMode | null> {
     const event = await this.prisma.event.findFirst({
-      where: ownedEvent(scope),
+      where: organizerEvent(scope),
       select: { accommodationEvaluationMode: true },
     });
     return event?.accommodationEvaluationMode ?? null;
@@ -118,7 +111,7 @@ export class TermEvaluationRepository {
   async saveMode(scope: EventScope, mode: EvaluationMode): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
       const { count } = await tx.event.updateMany({
-        where: ownedEvent(scope),
+        where: organizerEvent(scope),
         data: { accommodationEvaluationMode: mode },
       });
       if (count !== 1) return false;
@@ -135,7 +128,11 @@ export class TermEvaluationRepository {
   /** Whether the term belongs to an event of an organization the caller owns. */
   async isTermInScope(scope: EventScope, termId: string): Promise<boolean> {
     const term = await this.prisma.eventTerm.findFirst({
-      where: { id: termId, eventId: scope.eventId, event: ownedEvent(scope) },
+      where: {
+        id: termId,
+        eventId: scope.eventId,
+        event: organizerEvent(scope),
+      },
       select: { id: true },
     });
     return term !== null;
@@ -147,7 +144,11 @@ export class TermEvaluationRepository {
     termId: string,
   ): Promise<TermEvaluationData | null> {
     const term = await this.prisma.eventTerm.findFirst({
-      where: { id: termId, eventId: scope.eventId, event: ownedEvent(scope) },
+      where: {
+        id: termId,
+        eventId: scope.eventId,
+        event: organizerEvent(scope),
+      },
       select: {
         id: true,
         label: true,
@@ -315,7 +316,11 @@ export class TermEvaluationRepository {
   /** One run of the scope's event; null for a run of another event or owner. */
   async findRun(scope: EventScope, runId: string): Promise<RunEvidence | null> {
     const row = await this.prisma.accommodationRun.findFirst({
-      where: { id: runId, eventId: scope.eventId, event: ownedEvent(scope) },
+      where: {
+        id: runId,
+        eventId: scope.eventId,
+        event: organizerEvent(scope),
+      },
       select: {
         ...runSelect,
         term: {

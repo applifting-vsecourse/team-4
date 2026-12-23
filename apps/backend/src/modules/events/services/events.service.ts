@@ -24,10 +24,10 @@ import {
 } from '@/modules/events/domain/payment-settings';
 import { PresentationInput } from '@/modules/events/domain/presentation';
 import {
-  EventScope,
   EventsRepository,
   LockedEvent,
 } from '@/modules/events/repositories/events.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   decodeCursor,
   encodeCursor,

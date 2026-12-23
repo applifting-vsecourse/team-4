@@ -6,7 +6,6 @@ import {
   questionAttributesSelect,
 } from '@/modules/accommodation/domain/attributes';
 import { fromDate } from '@/modules/events/domain/calendar-date';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   ManagedRegistrationDetailModel,
   ManagedRegistrationModel,
@@ -18,6 +17,11 @@ import {
   needsSelect,
 } from '@/modules/registrations/domain/registration-needs';
 import { questionSelect } from '@/modules/registrations/repositories/registration-questions.repository';
+import {
+  EventScope,
+  organizerEvent,
+  organizerRegistration,
+} from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 const registrationSelect = {
@@ -125,13 +129,6 @@ const toDetail = (
     answersView(row.event.questions, row.answers),
   );
 
-/** Registrations of the scope's event only, of an organization of the caller (§3.2). */
-const inScope = (scope: EventScope): Prisma.RegistrationWhereInput => ({
-  eventId: scope.eventId,
-  organizationId: scope.organizationId,
-  event: { organization: { ownerId: scope.ownerId } },
-});
-
 export type NeedsCorrection =
   | { kind: 'corrected'; registration: ManagedRegistrationDetailModel }
   | { kind: 'not_found' }
@@ -157,11 +154,7 @@ export class EventRegistrationsRepository {
     registrations: ManagedRegistrationModel[];
   } | null> {
     const event = await this.prisma.event.findFirst({
-      where: {
-        id: scope.eventId,
-        organizationId: scope.organizationId,
-        organization: { ownerId: scope.ownerId },
-      },
+      where: organizerEvent(scope),
       select: { id: true },
     });
     if (!event) return null;
@@ -170,9 +163,9 @@ export class EventRegistrationsRepository {
         ? { terms: { some: { termId: filter.termId, status: filter.status } } }
         : {};
     const [total, rows] = await this.prisma.$transaction([
-      this.prisma.registration.count({ where: inScope(scope) }),
+      this.prisma.registration.count({ where: organizerRegistration(scope) }),
       this.prisma.registration.findMany({
-        where: { ...inScope(scope), ...byTerm },
+        where: { ...organizerRegistration(scope), ...byTerm },
         orderBy: [{ receivedAt: 'asc' }, { id: 'asc' }],
         select: registrationSelect,
       }),
@@ -186,7 +179,7 @@ export class EventRegistrationsRepository {
     registrationId: string,
   ): Promise<ManagedRegistrationDetailModel | null> {
     const row = await this.prisma.registration.findFirst({
-      where: { id: registrationId, ...inScope(scope) },
+      where: { id: registrationId, ...organizerRegistration(scope) },
       select: detailSelect,
     });
     return row ? toDetail(row) : null;

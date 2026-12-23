@@ -1,4 +1,3 @@
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import { ManagedRegistrationDetailModel } from '@/modules/registrations/domain/managed-registration';
 import {
   isFutureDate,
@@ -9,6 +8,7 @@ import { EventRegistrationsRepository } from '@/modules/registrations/repositori
 import { PaymentsRepository } from '@/modules/registrations/repositories/payments.repository';
 import { ParticipantUpdateService } from '@/modules/registrations/services/participant-update.service';
 import { isUniqueViolation } from '@/modules/rooms/repositories/rooms.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   BadRequestException,
   ConflictException,

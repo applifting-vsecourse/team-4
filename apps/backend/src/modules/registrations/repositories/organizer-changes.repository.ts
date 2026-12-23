@@ -1,5 +1,4 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   ChangePlan,
   ChangeProposal,
@@ -20,7 +19,6 @@ import {
   ChangeForm,
   changeSelect,
   Db,
-  inScope,
   invalid,
   isRoommatesOnly,
   PreviewOutcome,
@@ -36,6 +34,10 @@ import {
   toModel,
   toTermInfo,
 } from '@/modules/registrations/repositories/registration-change-records';
+import {
+  EventScope,
+  organizerRegistration,
+} from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 /** The organizer's own changes of a registration of the event (F10-1). */
@@ -48,7 +50,10 @@ export class OrganizerChangesRepository {
     scope: EventScope,
     registrationId: string,
   ): Promise<RegistrationChangeModel[] | null> {
-    return changesOf(this.prisma, { id: registrationId, ...inScope(scope) });
+    return changesOf(this.prisma, {
+      id: registrationId,
+      ...organizerRegistration(scope),
+    });
   }
 
   /** The organizer's edit form of a registration of the scope's event (F10-1). */
@@ -57,7 +62,7 @@ export class OrganizerChangesRepository {
     registrationId: string,
   ): Promise<ChangeForm | null> {
     const snapshot = await this.prisma.registration.findFirst({
-      where: { id: registrationId, ...inScope(scope) },
+      where: { id: registrationId, ...organizerRegistration(scope) },
       select: snapshotSelect,
     });
     if (!snapshot) return null;
@@ -79,7 +84,7 @@ export class OrganizerChangesRepository {
     proposal: ChangeProposal,
   ): Promise<PreviewOutcome> {
     const snapshot = await this.prisma.registration.findFirst({
-      where: { id: registrationId, ...inScope(scope) },
+      where: { id: registrationId, ...organizerRegistration(scope) },
       select: snapshotSelect,
     });
     if (!snapshot) return { kind: 'not_found' };
@@ -144,7 +149,7 @@ export class OrganizerChangesRepository {
   > {
     return this.prisma.$transaction(async (tx) => {
       const found = await tx.registration.findFirst({
-        where: { id: registrationId, ...inScope(scope) },
+        where: { id: registrationId, ...organizerRegistration(scope) },
         select: { id: true },
       });
       if (!found) return { kind: 'not_found' };

@@ -1,4 +1,3 @@
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   allows,
   Entitlement,
@@ -6,6 +5,7 @@ import {
 } from '@/modules/plans/domain/entitlement';
 import { PremiumFeature } from '@/modules/plans/domain/plan-catalog';
 import { SubscriptionsRepository } from '@/modules/plans/repositories/subscriptions.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   ForbiddenException,
   Injectable,

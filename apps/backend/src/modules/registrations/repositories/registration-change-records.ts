@@ -1,7 +1,6 @@
 import { Prisma } from '@/generated/prisma/client';
 import { answersSelect } from '@/modules/accommodation/domain/attributes';
 import { fromDate } from '@/modules/events/domain/calendar-date';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import { formOf } from '@/modules/registrations/domain/questions';
 import {
   ChangeKind,
@@ -323,12 +322,6 @@ export const invalid = (
   if (error instanceof InvalidChangeError) return { kind: 'invalid', error };
   throw error;
 };
-
-export const inScope = (scope: EventScope): Prisma.RegistrationWhereInput => ({
-  eventId: scope.eventId,
-  organizationId: scope.organizationId,
-  event: { organization: { ownerId: scope.ownerId } },
-});
 
 /** Whether a proposal changes nothing but the roommate wishes. */
 export const isRoommatesOnly = (
