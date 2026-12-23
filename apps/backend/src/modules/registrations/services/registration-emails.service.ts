@@ -1,8 +1,8 @@
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   RegistrationEmail,
   RegistrationEmailsRepository,
 } from '@/modules/registrations/repositories/registration-emails.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 @Injectable()

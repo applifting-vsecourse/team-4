@@ -1,6 +1,6 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { Prisma } from '@/generated/prisma/client';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import { EventScope, organizerEvent } from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 /** Whether the room placements of a term are published (S4-02, #341). */
@@ -76,10 +76,7 @@ export class RoomPublicationRepository {
     return {
       id: termId,
       eventId: scope.eventId,
-      event: {
-        organizationId: scope.organizationId,
-        organization: { ownerId: scope.ownerId },
-      },
+      event: organizerEvent(scope),
     };
   }
 }

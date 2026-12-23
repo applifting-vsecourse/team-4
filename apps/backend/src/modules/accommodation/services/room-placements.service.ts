@@ -7,7 +7,7 @@ import {
   TermPlacements,
   TermWish,
 } from '@/modules/accommodation/repositories/room-placements.repository';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   ConflictException,
   Injectable,

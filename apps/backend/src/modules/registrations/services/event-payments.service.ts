@@ -1,9 +1,9 @@
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   EventPayments,
   eventPayments,
 } from '@/modules/registrations/domain/event-payments';
 import { EventRegistrationsRepository } from '@/modules/registrations/repositories/event-registrations.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 @Injectable()

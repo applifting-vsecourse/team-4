@@ -1,5 +1,4 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import { ChangePlan } from '@/modules/registrations/domain/registration-change';
 import { queueParticipantUpdate } from '@/modules/registrations/repositories/participant-update-queue';
 import {
@@ -14,7 +13,6 @@ import {
   changeSelect,
   Db,
   DecisionOutcome,
-  inScope,
   invalid,
   needsConsent,
   RegistrationChangeModel,
@@ -23,6 +21,11 @@ import {
   storedSummary,
   toModel,
 } from '@/modules/registrations/repositories/registration-change-records';
+import {
+  EventScope,
+  organizerEvent,
+  organizerRegistration,
+} from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 /** The organizer's decisions on the participant's requests (F35-2a). */
@@ -35,11 +38,7 @@ export class ChangeApprovalsRepository {
     scope: EventScope,
   ): Promise<RegistrationChangeModel[] | null> {
     const event = await this.prisma.event.findFirst({
-      where: {
-        id: scope.eventId,
-        organizationId: scope.organizationId,
-        organization: { ownerId: scope.ownerId },
-      },
+      where: organizerEvent(scope),
       select: { id: true },
     });
     if (!event) return null;
@@ -140,7 +139,11 @@ export class ChangeApprovalsRepository {
     wanted: 'approved' | 'rejected',
   ): Promise<DecisionOutcome> {
     const owned = await this.prisma.registrationChange.findFirst({
-      where: { id: changeId, registrationId, registration: inScope(scope) },
+      where: {
+        id: changeId,
+        registrationId,
+        registration: organizerRegistration(scope),
+      },
       select: { id: true },
     });
     if (!owned) return { kind: 'not_found' };

@@ -1,4 +1,3 @@
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import { ChangeApprovalsRepository } from '@/modules/registrations/repositories/change-approvals.repository';
 import {
   DecisionOutcome,
@@ -10,6 +9,7 @@ import {
   refuse,
 } from '@/modules/registrations/services/change-refusals';
 import { ParticipantUpdateService } from '@/modules/registrations/services/participant-update.service';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 /** The organizer's decisions on the participant's requests (F35-2a). */

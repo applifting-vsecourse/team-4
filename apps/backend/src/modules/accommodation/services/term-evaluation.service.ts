@@ -11,7 +11,7 @@ import {
   TermEvaluationRepository,
   TermSummary,
 } from '@/modules/accommodation/repositories/term-evaluation.repository';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   decodeCursor,
   encodeCursor,

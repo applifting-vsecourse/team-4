@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { Prisma } from '@/generated/prisma/client';
 import { fromDate, toDate } from '@/modules/events/domain/calendar-date';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   isSameMovement,
   MovementIdentity,
@@ -15,13 +14,8 @@ import {
 } from '@/modules/payments/domain/pairing';
 import { queueParticipantUpdate } from '@/modules/registrations/repositories/participant-update-queue';
 import { isUniqueViolation } from '@/modules/rooms/repositories/rooms.repository';
+import { EventScope, organizerEvent } from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
-
-const ownEvent = (scope: EventScope): Prisma.EventWhereInput => ({
-  id: scope.eventId,
-  organizationId: scope.organizationId,
-  organization: { ownerId: scope.ownerId },
-});
 
 type Client = Prisma.TransactionClient | PrismaService;
 
@@ -70,7 +64,7 @@ export class BankTransactionsRepository {
 
   async isOwnEvent(scope: EventScope): Promise<boolean> {
     const event = await this.prisma.event.findFirst({
-      where: ownEvent(scope),
+      where: organizerEvent(scope),
       select: { id: true },
     });
     return event !== null;
@@ -83,7 +77,11 @@ export class BankTransactionsRepository {
    */
   async listUnpaired(scope: EventScope): Promise<BankTransactionModel[]> {
     const unpaired = await this.prisma.bankTransaction.findMany({
-      where: { eventId: scope.eventId, event: ownEvent(scope), payment: null },
+      where: {
+        eventId: scope.eventId,
+        event: organizerEvent(scope),
+        payment: null,
+      },
       orderBy: [{ bookedOn: 'desc' }, { bankTransactionId: 'desc' }],
     });
     const rows = await notCreditedElsewhere(
@@ -165,7 +163,7 @@ export class BankTransactionsRepository {
     const unpaired = await this.prisma.bankTransaction.findMany({
       where: {
         eventId: scope.eventId,
-        event: ownEvent(scope),
+        event: organizerEvent(scope),
         payment: null,
         OR: [{ sourceAccount }, { sourceAccount: null }],
         bankTransactionId: {
@@ -194,7 +192,7 @@ export class BankTransactionsRepository {
       this.prisma.bankTransaction.findMany({
         where: {
           eventId: scope.eventId,
-          event: ownEvent(scope),
+          event: organizerEvent(scope),
           payment: null,
         },
         orderBy: [{ bookedOn: 'asc' }, { bankTransactionId: 'asc' }],
@@ -209,7 +207,7 @@ export class BankTransactionsRepository {
         where: {
           eventId: scope.eventId,
           organizationId: scope.organizationId,
-          event: ownEvent(scope),
+          event: organizerEvent(scope),
         },
         select: { id: true, variableSymbol: true },
       }),
@@ -251,7 +249,7 @@ export class BankTransactionsRepository {
           where: {
             id: transactionId,
             eventId: scope.eventId,
-            event: ownEvent(scope),
+            event: organizerEvent(scope),
           },
           select: {
             amountMinor: true,

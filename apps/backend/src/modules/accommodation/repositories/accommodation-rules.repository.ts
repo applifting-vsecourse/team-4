@@ -13,12 +13,11 @@ import {
   SoftNeutralValues,
   storedPreferences,
 } from '@/modules/accommodation/domain/room-proposal-preferences';
-import { ownedEvent } from '@/modules/accommodation/repositories/term-evaluation.repository';
 import {
   termInputsChanged,
   termLayoutChanged,
 } from '@/modules/accommodation/repositories/term-inputs';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import { EventScope, organizerEvent } from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 /**
@@ -128,7 +127,7 @@ export class AccommodationRulesRepository {
     scope: EventScope,
   ): Promise<StoredHardAttribute | undefined> {
     const event = await this.prisma.event.findFirst({
-      where: ownedEvent(scope),
+      where: organizerEvent(scope),
       select: {
         accommodationRules: {
           select: { hardAttribute: true, nonDeterminingValues: true },
@@ -163,7 +162,7 @@ export class AccommodationRulesRepository {
   ): Promise<HardAttributeSave> {
     return this.prisma.$transaction(async (tx) => {
       const event = await tx.event.findFirst({
-        where: ownedEvent(scope),
+        where: organizerEvent(scope),
         select: { id: true },
       });
       if (!event) return null;
@@ -223,7 +222,7 @@ export class AccommodationRulesRepository {
     scope: EventScope,
   ): Promise<StoredPreferences | undefined> {
     const event = await this.prisma.event.findFirst({
-      where: ownedEvent(scope),
+      where: organizerEvent(scope),
       select: {
         accommodationRules: {
           select: {
@@ -258,7 +257,7 @@ export class AccommodationRulesRepository {
   ): Promise<PreferencesSave> {
     return this.prisma.$transaction(async (tx) => {
       const event = await tx.event.findFirst({
-        where: ownedEvent(scope),
+        where: organizerEvent(scope),
         select: { id: true },
       });
       if (!event) return null;

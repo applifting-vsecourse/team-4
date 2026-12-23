@@ -6,10 +6,10 @@ import {
   OrganizationSubscription,
   SubscriptionPlan,
 } from '@/generated/prisma/client';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import { EntitlementsController } from '@/modules/plans/controllers/entitlements.controller';
 import { SubscriptionsRepository } from '@/modules/plans/repositories/subscriptions.repository';
 import { EntitlementsService } from '@/modules/plans/services/entitlements.service';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import { createEvent, createOrganization } from '@/testing/factories';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
