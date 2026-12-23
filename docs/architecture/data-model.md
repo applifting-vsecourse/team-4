@@ -42,6 +42,7 @@ erDiagram
     Organization ||--o{ OrganizationMember : has
     Organization ||--o{ Event : owns
     Organization ||--o{ OrganizationSubscription : "pays for"
+    Organization ||--o{ FreeEventUsage : "has used in Free"
     Event ||--o{ EventTerm : has
     Event ||--o{ Room : has
     Room ||--o{ RoomTermAvailability : "available in"
@@ -68,6 +69,7 @@ erDiagram
 | `Organization`                                  | `organization`                                   | Tenant.                                                                                           |
 | `OrganizationMember`                            | `organization_member`                            | User ↔ organization with a role. Sprint 2 has only `owner`.                                       |
 | `OrganizationSubscription`                      | `organization_subscription`                      | One paid Premium period of the organization; none covering now is Free (#649, ADR-0015).          |
+| `FreeEventUsage`                                | `free_event_usage`                               | One event created in Free; outlives the event and counts toward the Free limit (#652, ADR-0016).  |
 | `Event`                                         | `event`                                          | Event, lifecycle state, payment configuration for **new** registrations.                          |
 | `EventTerm`                                     | `event_term`                                     | Dated run with price. Named _EventTerm_ so it does not collide with "terms and conditions" (F07). |
 | `Room`                                          | `room`                                           | Accommodation unit; its beds and availability are per term.                                       |
@@ -223,6 +225,13 @@ SELECT id FROM event_term WHERE id = ANY($termIds) ORDER BY id FOR UPDATE;
   the version is still the one checked; otherwise it checks again, at most three times,
   and then refuses with 409 `term_changed`. A proposal confirmed as a whole (Potvrdit
   všechny vhodné) compares the version of its run the same way.
+- **The Free limit of confirmed people (#652, ADR-0016):** a confirmation takes an
+  advisory lock of its event (`'free_participants'`, `eventId`) **after the registration
+  locks and before the term lock**. Under it, in Free, it counts the distinct people with
+  a confirmed term in the event and refuses with 403 `free_participant_limit` when the
+  people it adds would exceed the limit; a proposal confirmed as a whole is refused as a
+  whole. The lock serializes confirmations across the terms of one event, which the term
+  lock alone does not.
 - **Room edit/delete/availability change (S2-05, #560):** check, then write. The check
   covers every term in which the room loses beds or availability (`shrunkTerms`); adding
   a room, adding beds or renaming checks nothing. The write locks the event row
@@ -595,6 +604,18 @@ Premium is the organization's subscription and covers all its events (ADR-0015).
 
 An exclusion constraint on `organizationId` and `tstzrange(startsAt, endsAt, '[)')` keeps one organization's periods from overlapping; a renewal may start where the previous period ends. `EntitlementsService` grants Premium when a period covers the moment of the check, otherwise Free; nothing is deleted when a period ends.
 
+### FreeEventUsage
+
+Free creates `FREE_LIMITS.events` events over the organization's life (#652, ADR-0016). Each event created in Free leaves one row; an event created with Premium leaves none and never counts later.
+
+| Field            | Type                    | Notes                                                                 |
+| ---------------- | ----------------------- | --------------------------------------------------------------------- |
+| `organizationId` | uuid FK `organization`  | Restrict on delete. The count is per organization.                    |
+| `eventId`        | uuid? unique FK `event` | Set null when the event is deleted: the row, and so the count, stays. |
+| `createdAt`      | timestamptz             | For the record only: the count never expires.                         |
+
+Creating an event locks the organization row (`FOR NO KEY UPDATE`), reads the plan and the count, and writes the event with its row in the same transaction, so two concurrent creates cannot both take the last event. `event.creationKey` (unique) makes a retry return the event it created instead of a second one.
+
 ### Event
 
 | Field                             | Type                     | Notes                                                                                                                |
@@ -607,6 +628,7 @@ An exclusion constraint on `organizationId` and `tstzrange(startsAt, endsAt, '[)
 | `bankAccountPrefix`               | varchar(6)?              | Optional prefix, digits only.                                                                                        |
 | `bankAccountNumber`, `bankCode`   | varchar(10)?, char(4)?   | Nullable until configured, required for opening. Validate digits and the Czech mod-11 checksum on prefix and number. |
 | `paymentReminderDays`             | int?                     | `> 0`. Required for opening.                                                                                         |
+| `creationKey`                     | uuid? unique             | The key of the create request; a retry returns this event (#652).                                                    |
 
 ### EventTerm, Room, RoomTermAvailability
 

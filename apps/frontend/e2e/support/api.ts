@@ -86,6 +86,7 @@ export async function setUpEvent(
   const location = `Tábořiště ${uniqueSuffix()}`
   const eventPath = `/organizations/${organization.id}/events`
   const created = await post<EventDetail>(request, eventPath, {
+    submissionKey: randomUUID(),
     name,
     description: "Týden v lesích.",
     location,

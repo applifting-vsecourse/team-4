@@ -296,6 +296,50 @@ export const BulkConfirmStale: Story = {
   },
 }
 
+const PARTICIPANT_LIMIT = {
+  code: "free_participant_limit" as const,
+  message:
+    "Ve Free lze v akci potvrdit nejvýše 25 účastníků a potvrzených je 24. " +
+    "Nikdo nebyl potvrzen; další potvrzení vyžaduje Premium.",
+}
+
+/** Free allows no more confirmed people: nobody is confirmed and the reason is shown, not a retry. */
+export const BulkConfirmOverFreeLimit: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...failOn("post", `${TERM}/confirmations`, 403, PARTICIPANT_LIMIT))
+  },
+  play: async ({ canvas }) => {
+    const dialog = await openDialog(canvas, "Potvrdit navržené (3)", "Potvrdit navržené")
+    await userEvent.click(within(dialog).getByRole("button", { name: "Potvrdit 3 účasti" }))
+    await showsText("Nikdo nebyl potvrzen")
+    await showsText(PARTICIPANT_LIMIT.message)
+    await expect(within(dialog).queryByRole("button", { name: /Potvrdit/ })).not.toBeInTheDocument()
+    await expect(within(dialog).getByRole("button", { name: "Zavřít" })).toBeVisible()
+  },
+}
+
+/** One confirmation over the Free limit says why it was not saved. */
+export const DecisionOverFreeLimit: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...failOn("post", `${TERM}/registrations/:registrationId/decision`, 403, {
+        code: "free_participant_limit",
+        message:
+          "Ve Free lze v akci potvrdit nejvýše 25 účastníků a potvrzených je 25. " +
+          "Nikdo nebyl potvrzen; další potvrzení vyžaduje Premium.",
+      }),
+    )
+  },
+  play: async ({ canvas }) => {
+    const menu = await openRowMenu(canvas, "Lucie Sedláčková")
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Potvrdit účast" }))
+    const dialog = await screen.findByRole("dialog", { name: "Potvrdit účast" })
+    await userEvent.click(within(dialog).getByRole("button", { name: "Potvrdit účast" }))
+    await showsText("Účast nebyla potvrzena")
+    await showsText(/potvrzených je 25/)
+  },
+}
+
 /** A capacity check refused one decision. */
 export const DecisionRejected: Story = {
   beforeEach: ({ msw }) => {

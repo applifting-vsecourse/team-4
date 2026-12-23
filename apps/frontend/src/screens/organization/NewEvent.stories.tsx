@@ -63,6 +63,25 @@ export const Refused: Story = {
   },
 }
 
+/** Free has created its three events; the form keeps what was typed and says why. */
+export const FreeEventLimit: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...failOn("post", CREATE, 403, {
+        code: "free_event_limit",
+        message:
+          "Ve Free lze vytvořit nejvýše 3 akce za celou dobu existence organizace " +
+          "a všechny už jsou využité. Smazání akce místo nevrací. Další akci vytvoříte s Premium.",
+      }),
+    )
+  },
+  play: async (context) => {
+    await create(context)
+    await showsText(/Ve Free lze vytvořit nejvýše 3 akce/)
+    await expect(context.canvas.getByLabelText("Název akce")).toHaveValue("Podzimní víkend 2027")
+  },
+}
+
 export const CreateFailed: Story = {
   beforeEach: ({ msw }) => {
     msw.use(...failOn("post", CREATE))

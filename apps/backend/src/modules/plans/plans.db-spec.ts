@@ -4,13 +4,20 @@ import {
   Event,
   Organization,
   OrganizationSubscription,
+  ParticipationStatus,
   SubscriptionPlan,
 } from '@/generated/prisma/client';
 import { EventScope } from '@/modules/events/repositories/events.repository';
 import { EntitlementsController } from '@/modules/plans/controllers/entitlements.controller';
+import { FreeLimitsRepository } from '@/modules/plans/repositories/free-limits.repository';
 import { SubscriptionsRepository } from '@/modules/plans/repositories/subscriptions.repository';
 import { EntitlementsService } from '@/modules/plans/services/entitlements.service';
-import { createEvent, createOrganization } from '@/testing/factories';
+import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
+import {
+  createEvent,
+  createOrganization,
+  createRegistration,
+} from '@/testing/factories';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
@@ -47,7 +54,12 @@ beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({
     imports: [PrismaModule],
     controllers: [EntitlementsController],
-    providers: [EntitlementsService, SubscriptionsRepository],
+    providers: [
+      EntitlementsService,
+      SubscriptionsRepository,
+      FreeLimitsService,
+      FreeLimitsRepository,
+    ],
   }).compile();
   app = moduleRef.createNestApplication();
   await app.listen(0);
@@ -117,16 +129,20 @@ const FREE = {
   limits: { events: 3, confirmedParticipantsPerEvent: 25 },
 };
 
+/** Nothing counted yet: the factory's events were not created in Free. */
+const UNUSED = { events: 0 };
+const UNUSED_EVENT = { events: 0, confirmedParticipants: 0 };
+
 describe('reading the plan', () => {
   it('is Free without a stored period, for the organization and its event', async () => {
     const { ownerId, orgPath, eventPath } = await setUp();
     expect(await get(`${orgPath}/plan`, ownerId)).toEqual({
       status: 200,
-      body: FREE,
+      body: { ...FREE, usage: UNUSED },
     });
     expect(await get(`${eventPath}/plan`, ownerId)).toEqual({
       status: 200,
-      body: FREE,
+      body: { ...FREE, usage: UNUSED_EVENT },
     });
   });
 
@@ -156,11 +172,17 @@ describe('reading the plan', () => {
         ],
         limits: null,
       };
-      expect((await get(`${orgPath}/plan`, ownerId)).body).toEqual(premium);
-      expect((await get(`${eventPath}/plan`, ownerId)).body).toEqual(premium);
+      expect((await get(`${orgPath}/plan`, ownerId)).body).toEqual({
+        ...premium,
+        usage: UNUSED,
+      });
+      expect((await get(`${eventPath}/plan`, ownerId)).body).toEqual({
+        ...premium,
+        usage: UNUSED_EVENT,
+      });
       expect(
         (await get(`${orgPath}/events/${other.event.id}/plan`, ownerId)).body,
-      ).toEqual(premium);
+      ).toEqual({ ...premium, usage: UNUSED_EVENT });
     },
   );
 
@@ -168,7 +190,10 @@ describe('reading the plan', () => {
     const { organization, ownerId, eventPath } = await setUp();
     await subscribe(organization.id, 'monthly', fromNow(-60), fromNow(-30));
     await subscribe(organization.id, 'yearly', fromNow(1), fromNow(366));
-    expect((await get(`${eventPath}/plan`, ownerId)).body).toEqual(FREE);
+    expect((await get(`${eventPath}/plan`, ownerId)).body).toEqual({
+      ...FREE,
+      usage: UNUSED_EVENT,
+    });
   });
 
   it('includes the start and excludes the end of a stored period', async () => {
@@ -189,9 +214,10 @@ describe('reading the plan', () => {
     const free = await setUp();
     await subscribe(paid.organization.id, 'yearly', fromNow(-1), fromNow(30));
 
-    expect((await get(`${free.eventPath}/plan`, free.ownerId)).body).toEqual(
-      FREE,
-    );
+    expect((await get(`${free.eventPath}/plan`, free.ownerId)).body).toEqual({
+      ...FREE,
+      usage: UNUSED_EVENT,
+    });
     // The paid organization's plan and event are not readable by another owner.
     expect((await get(`${paid.orgPath}/plan`, free.ownerId)).status).toBe(404);
     expect((await get(`${paid.eventPath}/plan`, free.ownerId)).status).toBe(
@@ -208,6 +234,61 @@ describe('reading the plan', () => {
         'economics',
       ),
     ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('shows the events counted in Free and the distinct confirmed people of the event', async () => {
+    const { organization, event, ownerId, orgPath, eventPath } = await setUp();
+    const created = await createEvent(prisma, {
+      organizationId: organization.id,
+      terms: [
+        {
+          label: 'T1',
+          startDate: '2027-07-01',
+          endDate: '2027-07-07',
+          priceMinor: 0,
+        },
+        {
+          label: 'T2',
+          startDate: '2027-08-01',
+          endDate: '2027-08-07',
+          priceMinor: 0,
+        },
+      ],
+    });
+    await prisma.freeEventUsage.createMany({
+      data: [
+        { organizationId: organization.id, eventId: event.id },
+        { organizationId: organization.id, eventId: null },
+      ],
+    });
+    const [first, second] = created.terms;
+    const people: ParticipationStatus[][] = [
+      ['confirmed', 'confirmed'],
+      ['confirmed', 'cancelled'],
+      ['pending', 'waitlisted'],
+      ['cancelled', 'cancelled'],
+    ];
+    for (const [inFirst, inSecond] of people) {
+      await createRegistration(prisma, {
+        event: created.event,
+        terms: [
+          { term: first, status: inFirst },
+          { term: second, status: inSecond },
+        ],
+      });
+    }
+
+    expect((await get(`${orgPath}/plan`, ownerId)).body.usage).toEqual({
+      events: 2,
+    });
+    expect(
+      (await get(`${orgPath}/events/${created.event.id}/plan`, ownerId)).body
+        .usage,
+    ).toEqual({ events: 2, confirmedParticipants: 2 });
+    expect((await get(`${eventPath}/plan`, ownerId)).body.usage).toEqual({
+      events: 2,
+      confirmedParticipants: 0,
+    });
   });
 
   it('gates a Premium feature by the stored period', async () => {

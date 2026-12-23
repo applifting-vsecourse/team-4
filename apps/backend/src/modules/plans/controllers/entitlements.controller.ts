@@ -31,27 +31,30 @@ export class EntitlementsController {
     @User() user: Identity,
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
   ): Promise<EntitlementDto> {
-    return EntitlementDto.from(
-      await this.entitlements.ofOrganization(organizationId, user.id),
+    const plan = await this.entitlements.planOfOrganization(
+      organizationId,
+      user.id,
     );
+    return EntitlementDto.from(plan.entitlement, plan.usage);
   }
 
   @Get('events/:eventId/plan')
   @ApiOperation({
     summary: 'What the event may use now, from its organization’s plan',
-    description: '404 for a missing or foreign event.',
+    description:
+      'With the events and the distinct confirmed participants counted ' +
+      'toward Free. 404 for a missing or foreign event.',
   })
   async ofEvent(
     @User() user: Identity,
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Param('eventId', ParseUUIDPipe) eventId: string,
   ): Promise<EntitlementDto> {
-    return EntitlementDto.from(
-      await this.entitlements.ofEvent({
-        organizationId,
-        ownerId: user.id,
-        eventId,
-      }),
-    );
+    const plan = await this.entitlements.planOfEvent({
+      organizationId,
+      ownerId: user.id,
+      eventId,
+    });
+    return EntitlementDto.from(plan.entitlement, plan.usage);
   }
 }

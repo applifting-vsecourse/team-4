@@ -33,6 +33,7 @@ export function useBulkConfirmation(
     error?.code === "proposal_stale" ||
     error?.code === "proposal_unavailable" ||
     error?.code === "nothing_to_confirm"
+  const isOverLimit = error?.code === "free_participant_limit"
   const confirmableRunId =
     data?.status === "current" && data.proposalRun?.isCurrent ? data.proposalRun.id : undefined
   const close = () => {
@@ -83,7 +84,9 @@ export function useBulkConfirmation(
       isOpen: bulk !== null,
       state: isStale
         ? ("stale" as const)
-        : error
+        : isOverLimit
+          ? ("refused" as const)
+          : error
           ? ("failed" as const)
           : confirmProposal.isPending
             ? ("saving" as const)
@@ -91,6 +94,7 @@ export function useBulkConfirmation(
       people: bulk?.people ?? [],
       remaining: bulk?.remaining,
       staleReason: isStale ? (error?.message ?? undefined) : undefined,
+      refusedReason: isOverLimit ? (error?.message ?? undefined) : undefined,
       onOpenChange: (isOpen: boolean) => (isOpen ? undefined : close()),
       onReload: close,
       onConfirm: confirm,

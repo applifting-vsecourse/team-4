@@ -17,9 +17,10 @@ import {
  * review: before the one explicit confirmation.
  * saving: the confirmation is being written; it cannot be sent twice.
  * stale: the re-check at execution failed; nothing was confirmed.
+ * refused: the plan allows no more confirmed people; nothing was confirmed.
  * failed: the write failed; states and payments are unchanged.
  */
-export type BulkConfirmationState = "review" | "saving" | "stale" | "failed"
+export type BulkConfirmationState = "review" | "saving" | "stale" | "refused" | "failed"
 
 export type BulkConfirmationDialogProps = {
   isOpen: boolean
@@ -32,6 +33,8 @@ export type BulkConfirmationDialogProps = {
   remaining?: string
   /** Why the proposal is no longer valid, worded from the error code (state stale). */
   staleReason?: string
+  /** Why the plan refused the confirmation, from the server (state refused). */
+  refusedReason?: string
   onOpenChange?: (isOpen: boolean) => void
   /** The one explicit confirmation. */
   onConfirm?: () => void
@@ -55,12 +58,14 @@ export function BulkConfirmationDialog({
   people,
   remaining,
   staleReason,
+  refusedReason,
   onOpenChange,
   onConfirm,
   onReload,
 }: BulkConfirmationDialogProps) {
   const isSaving = state === "saving"
   const isStale = state === "stale"
+  const isRefused = state === "refused"
   const count = people.length
 
   return (
@@ -93,6 +98,13 @@ export function BulkConfirmationDialog({
           />
         ) : null}
 
+        {isRefused ? (
+          <FormError
+            title="Nikdo nebyl potvrzen"
+            message={refusedReason}
+          />
+        ) : null}
+
         {state === "failed" ? (
           <FormError
             title="Potvrzení se nepodařilo uložit"
@@ -106,10 +118,10 @@ export function BulkConfirmationDialog({
               variant="outline"
               disabled={isSaving}
             >
-              {isStale ? "Zavřít" : "Zrušit"}
+              {isStale || isRefused ? "Zavřít" : "Zrušit"}
             </Button>
           </DialogClose>
-          {isStale ? (
+          {isRefused ? null : isStale ? (
             <Button onClick={onReload}>
               <IconRefresh />
               Načíst nový návrh

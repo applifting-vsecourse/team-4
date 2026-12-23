@@ -25,6 +25,8 @@ import {
   createRegistration,
   RoomInput,
 } from '@/testing/factories';
+import { FreeLimitsRepository } from '@/modules/plans/repositories/free-limits.repository';
+import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
@@ -67,6 +69,8 @@ beforeAll(async () => {
       AccommodationRulesRepository,
       TermDecisionService,
       TermDecisionRepository,
+      FreeLimitsService,
+      FreeLimitsRepository,
       OrderMovesRepository,
       RegistrationAccommodationRepository,
       TermEvaluationRepository,

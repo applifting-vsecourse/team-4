@@ -22,6 +22,8 @@ import {
   createRegistration,
 } from '@/testing/factories';
 import { organizerChange } from '@/testing/organizer-change';
+import { FreeLimitsRepository } from '@/modules/plans/repositories/free-limits.repository';
+import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
@@ -69,6 +71,8 @@ beforeAll(async () => {
       RegistrationAccommodationRepository,
       OrderMovesRepository,
       TermDecisionRepository,
+      FreeLimitsService,
+      FreeLimitsRepository,
       EventRegistrationsRepository,
       TermEvaluationService,
       TermEvaluationRepository,

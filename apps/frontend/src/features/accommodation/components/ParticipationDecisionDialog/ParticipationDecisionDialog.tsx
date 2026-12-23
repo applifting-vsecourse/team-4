@@ -19,6 +19,7 @@ const REFUSALS: ApiErrorCode[] = [
   "determination_not_needed",
   "no_hard_attribute",
   "registration_unavailable",
+  "free_participant_limit",
 ]
 
 type ParticipationDecisionDialogProps = {

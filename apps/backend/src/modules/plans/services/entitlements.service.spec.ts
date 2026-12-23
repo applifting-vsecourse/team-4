@@ -1,5 +1,7 @@
+import { PrismaService } from '@/core/prisma/prisma.service';
 import { SubscriptionsRepository } from '@/modules/plans/repositories/subscriptions.repository';
 import { EntitlementsService } from '@/modules/plans/services/entitlements.service';
+import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 
 const scope = { organizationId: 'org', ownerId: 'owner', eventId: 'event' };
@@ -13,7 +15,11 @@ const current = {
 const serviceWith = (
   repository: Partial<SubscriptionsRepository>,
 ): EntitlementsService =>
-  new EntitlementsService(repository as SubscriptionsRepository);
+  new EntitlementsService(
+    repository as SubscriptionsRepository,
+    {} as FreeLimitsService,
+    {} as PrismaService,
+  );
 
 describe('EntitlementsService', () => {
   it('reads a missing or foreign event as unavailable, not as Free', async () => {

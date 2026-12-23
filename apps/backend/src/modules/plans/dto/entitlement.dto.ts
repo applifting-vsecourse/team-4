@@ -27,6 +27,20 @@ export class FreeLimitsDto {
   confirmedParticipantsPerEvent!: number;
 }
 
+export class FreeUsageDto {
+  @ApiProperty({
+    description:
+      'Events created in Free over the organization’s life, deleted ones too.',
+  })
+  events!: number;
+
+  @ApiProperty({
+    required: false,
+    description: 'Distinct people with a confirmed term; on an event only.',
+  })
+  confirmedParticipants?: number;
+}
+
 export class EntitlementDto {
   @ApiProperty({ enum: ['free', 'premium'] })
   tier!: 'free' | 'premium';
@@ -48,7 +62,13 @@ export class EntitlementDto {
   })
   limits!: FreeLimitsDto | null;
 
-  static from(entitlement: Entitlement): EntitlementDto {
+  @ApiProperty({
+    type: FreeUsageDto,
+    description: 'What counts toward the Free limits, in either plan.',
+  })
+  usage!: FreeUsageDto;
+
+  static from(entitlement: Entitlement, usage: FreeUsageDto): EntitlementDto {
     return {
       tier: entitlement.tier,
       subscription:
@@ -61,6 +81,7 @@ export class EntitlementDto {
           : null,
       features: [...entitlement.features],
       limits: entitlement.limits && { ...entitlement.limits },
+      usage,
     };
   }
 }

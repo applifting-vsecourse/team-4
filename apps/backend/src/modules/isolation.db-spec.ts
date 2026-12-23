@@ -24,6 +24,8 @@ import {
   createOrganizer,
   createRegistration,
 } from '@/testing/factories';
+import { FreeLimitsRepository } from '@/modules/plans/repositories/free-limits.repository';
+import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
@@ -77,6 +79,8 @@ beforeAll(async () => {
       OrganizationsRepository,
       EventsService,
       EventsRepository,
+      FreeLimitsService,
+      FreeLimitsRepository,
       RoomsService,
       RoomsRepository,
       TermFeasibility,
@@ -215,7 +219,7 @@ const organizationOperations = (organizationId: string): Operation[] => {
   return [
     ['GET', path],
     ['GET', `${path}/events`],
-    ['POST', `${path}/events`, BASICS],
+    ['POST', `${path}/events`, { ...BASICS, submissionKey: randomUUID() }],
   ];
 };
 
@@ -331,6 +335,7 @@ describe('own data', () => {
     const w = await world();
 
     const created = await call(w.a, 'POST', `organizations/${w.A2}/events`, {
+      submissionKey: randomUUID(),
       name: 'Nová v A2',
       description: 'Popis',
       location: 'Místo',
@@ -508,7 +513,11 @@ describe('identifiers swapped in the body', () => {
     const path = `organizations/${w.A1}/events`;
 
     const attempts = [
-      await call(w.a, 'POST', path, { ...BASICS, organizationId: w.B1 }),
+      await call(w.a, 'POST', path, {
+        ...BASICS,
+        submissionKey: randomUUID(),
+        organizationId: w.B1,
+      }),
       await call(w.a, 'PUT', `${path}/${w.E1.id}`, {
         ...BASICS,
         organizationId: w.B1,
