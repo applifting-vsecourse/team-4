@@ -29,14 +29,13 @@ import { FreeLimitRefusal } from '@/modules/plans/domain/free-limits';
 import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import { formOf } from '@/modules/registrations/domain/questions';
 import { questionSelect } from '@/modules/registrations/repositories/registration-questions.repository';
+import {
+  EventScope,
+  organizerEvent,
+  organizerEventSql,
+  organizerOrganization,
+} from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
-
-/** Every lookup carries the organization and its owner (data-model.md §3.2). */
-export type EventScope = {
-  organizationId: string;
-  ownerId: string;
-  eventId: string;
-};
 
 export type CreateOutcome =
   | { kind: 'created'; eventId: string }
@@ -388,7 +387,7 @@ export class EventsRepository {
     ownerId: string,
   ): Promise<EventSummaryModel[] | null> {
     const organization = await this.prisma.organization.findFirst({
-      where: { id: organizationId, ownerId },
+      where: { id: organizationId, ...organizerOrganization(ownerId) },
       select: {
         events: {
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -426,11 +425,7 @@ export class EventsRepository {
 
   async findDetail(scope: EventScope): Promise<EventDetailModel | null> {
     const event = await this.prisma.event.findFirst({
-      where: {
-        id: scope.eventId,
-        organizationId: scope.organizationId,
-        organization: { ownerId: scope.ownerId },
-      },
+      where: organizerEvent(scope),
       select: {
         id: true,
         publicId: true,
@@ -500,11 +495,7 @@ export class EventsRepository {
     const photo = await this.prisma.eventPhoto.findFirst({
       where: {
         id: photoId,
-        event: {
-          id: scope.eventId,
-          organizationId: scope.organizationId,
-          organization: { ownerId: scope.ownerId },
-        },
+        event: organizerEvent(scope),
       },
       select: { data: true, contentType: true },
     });
@@ -523,7 +514,7 @@ export class EventsRepository {
     creationKey: string,
   ): Promise<CreateOutcome> {
     const organization = await this.prisma.organization.findFirst({
-      where: { id: organizationId, ownerId },
+      where: { id: organizationId, ...organizerOrganization(ownerId) },
       select: { id: true },
     });
     if (!organization) return { kind: 'not_found' };
@@ -598,10 +589,7 @@ export class EventsRepository {
       >`
         SELECT e."firstOpenedAt", e."status"
         FROM "event" e
-        JOIN "organization" o ON o."id" = e."organizationId"
-        WHERE e."id" = ${scope.eventId}::uuid
-          AND e."organizationId" = ${scope.organizationId}::uuid
-          AND o."ownerId" = ${scope.ownerId}
+        WHERE ${organizerEventSql(scope, 'e')}
         FOR UPDATE OF e`;
       const row = rows[0];
       if (!row) return { found: false };

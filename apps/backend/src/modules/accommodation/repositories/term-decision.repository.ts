@@ -15,10 +15,14 @@ import {
 } from '@/modules/accommodation/repositories/term-inputs';
 import { SolverResult } from '@/modules/accommodation/solver/solver.types';
 import { fromDate } from '@/modules/events/domain/calendar-date';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import { FreeLimitRefusal } from '@/modules/plans/domain/free-limits';
 import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import { paymentReminderAt } from '@/modules/registrations/domain/registration';
+import {
+  EventScope,
+  organizerEvent,
+  organizerRegistration,
+} from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 type Db = Prisma.TransactionClient;
@@ -81,12 +85,6 @@ type SavedBatch = {
   registrationIds: string[];
 };
 
-const ownedEvent = (scope: EventScope): Prisma.EventWhereInput => ({
-  id: scope.eventId,
-  organizationId: scope.organizationId,
-  organization: { ownerId: scope.ownerId },
-});
-
 @Injectable()
 export class TermDecisionRepository {
   constructor(
@@ -130,7 +128,7 @@ export class TermDecisionRepository {
         id: input.runId,
         termId,
         eventId: scope.eventId,
-        event: ownedEvent(scope),
+        event: organizerEvent(scope),
       },
       select: { status: true, result: true, inputVersion: true },
     });
@@ -240,10 +238,7 @@ export class TermDecisionRepository {
         termId,
         registrationId,
         eventId: scope.eventId,
-        registration: {
-          organizationId: scope.organizationId,
-          event: { organization: { ownerId: scope.ownerId } },
-        },
+        registration: organizerRegistration(scope),
       },
       select: { termId: true },
     });
@@ -327,9 +322,7 @@ export class TermDecisionRepository {
     const registration = await this.prisma.registration.findFirst({
       where: {
         id: registrationId,
-        eventId: scope.eventId,
-        organizationId: scope.organizationId,
-        event: { organization: { ownerId: scope.ownerId } },
+        ...organizerRegistration(scope),
       },
       select: { id: true },
     });

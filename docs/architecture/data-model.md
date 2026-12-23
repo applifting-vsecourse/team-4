@@ -147,6 +147,10 @@ erDiagram
   it in the `WHERE`. Lookups by id alone are not allowed. A missing row and a foreign row
   are therefore indistinguishable and both become `404` "Záznam není dostupný"
   ("Record not available") (S2-03).
+- Who may manage an organization is defined once, in
+  `apps/backend/src/shared/auth/organizer-scope.ts`: the Prisma predicates for the
+  organization, event and registration, and the same event check for raw SQL. Today it
+  is the organization's owner; a change of the rule is made there, not per query.
 - The **active organization** is part of the URL (`/organizations/:organizationId/…`),
   not server state. Switching organizations is navigation, so two tabs cannot leak into
   each other. The frontend may remember the last one in `localStorage`.

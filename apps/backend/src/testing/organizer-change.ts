@@ -1,7 +1,7 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import { ChangeProposal } from '@/modules/registrations/domain/registration-change';
 import { OrganizerChangesRepository } from '@/modules/registrations/repositories/organizer-changes.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import { INestApplication } from '@nestjs/common';
 
 /**

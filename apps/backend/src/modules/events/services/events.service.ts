@@ -24,11 +24,11 @@ import {
 } from '@/modules/events/domain/payment-settings';
 import { PresentationInput } from '@/modules/events/domain/presentation';
 import {
-  EventScope,
   EventsRepository,
   LockedEvent,
 } from '@/modules/events/repositories/events.repository';
 import { freeLimitReached } from '@/modules/plans/services/free-limits.service';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   decodeCursor,
   encodeCursor,

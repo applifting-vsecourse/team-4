@@ -1,6 +1,7 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { Prisma } from '@/generated/prisma/client';
 import { OrganizationModel } from '@/modules/organizations/domain/organization';
+import { organizerOrganization } from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 @Injectable()
@@ -9,7 +10,7 @@ export class OrganizationsRepository {
 
   async findAllByOwner(userId: string): Promise<OrganizationModel[]> {
     const rows = await this.prisma.organization.findMany({
-      where: { ownerId: userId },
+      where: organizerOrganization(userId),
       orderBy: { name: 'asc' },
       select: { id: true, name: true },
     });
@@ -21,7 +22,7 @@ export class OrganizationsRepository {
     userId: string,
   ): Promise<OrganizationModel | null> {
     const row = await this.prisma.organization.findFirst({
-      where: { id: organizationId, ownerId: userId },
+      where: { id: organizationId, ...organizerOrganization(userId) },
       select: { id: true, name: true },
     });
     return row ? new OrganizationModel(row.id, row.name) : null;

@@ -1,5 +1,4 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   allows,
   Entitlement,
@@ -9,6 +8,7 @@ import { PremiumFeature } from '@/modules/plans/domain/plan-catalog';
 import { FreeUsage } from '@/modules/plans/repositories/free-limits.repository';
 import { SubscriptionsRepository } from '@/modules/plans/repositories/subscriptions.repository';
 import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   ForbiddenException,
   Injectable,

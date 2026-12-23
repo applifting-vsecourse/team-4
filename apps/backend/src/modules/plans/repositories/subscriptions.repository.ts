@@ -1,7 +1,11 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { Prisma } from '@/generated/prisma/client';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import { SubscriptionPeriod } from '@/modules/plans/domain/entitlement';
+import {
+  EventScope,
+  organizerEvent,
+  organizerOrganization,
+} from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 const PERIOD = { plan: true, startsAt: true, endsAt: true } as const;
@@ -32,7 +36,7 @@ export class SubscriptionsRepository {
     at: Date,
   ): Promise<SubscriptionPeriod[] | null> {
     const row = await this.prisma.organization.findFirst({
-      where: { id: organizationId, ownerId },
+      where: { id: organizationId, ...organizerOrganization(ownerId) },
       select: { subscriptions: covering(at) },
     });
     return row?.subscriptions ?? null;
@@ -43,11 +47,7 @@ export class SubscriptionsRepository {
     at: Date,
   ): Promise<SubscriptionPeriod[] | null> {
     const row = await this.prisma.event.findFirst({
-      where: {
-        id: scope.eventId,
-        organizationId: scope.organizationId,
-        organization: { ownerId: scope.ownerId },
-      },
+      where: organizerEvent(scope),
       select: { organization: { select: { subscriptions: covering(at) } } },
     });
     return row?.organization.subscriptions ?? null;

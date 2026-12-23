@@ -1,4 +1,3 @@
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   isCalendarDate,
   isEndAfterStart,
@@ -8,6 +7,7 @@ import {
   ProgrammeTerm,
 } from '@/modules/programme/domain/programme-item';
 import { ProgrammeRepository } from '@/modules/programme/repositories/programme.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   BadRequestException,
   Injectable,

@@ -7,12 +7,12 @@ import {
   ParticipationStatus,
   SubscriptionPlan,
 } from '@/generated/prisma/client';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import { EntitlementsController } from '@/modules/plans/controllers/entitlements.controller';
 import { FreeLimitsRepository } from '@/modules/plans/repositories/free-limits.repository';
 import { SubscriptionsRepository } from '@/modules/plans/repositories/subscriptions.repository';
 import { EntitlementsService } from '@/modules/plans/services/entitlements.service';
 import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   createEvent,
   createOrganization,

@@ -1,10 +1,10 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { fromDate } from '@/modules/events/domain/calendar-date';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   buildMealOverview,
   MealOverviewModel,
 } from '@/modules/meals/domain/meal-overview';
+import { EventScope, organizerEvent } from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 @Injectable()
@@ -24,10 +24,7 @@ export class MealsRepository {
       where: {
         id: termId,
         eventId: scope.eventId,
-        event: {
-          organizationId: scope.organizationId,
-          organization: { ownerId: scope.ownerId },
-        },
+        event: organizerEvent(scope),
       },
       select: {
         id: true,

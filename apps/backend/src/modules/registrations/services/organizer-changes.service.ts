@@ -1,4 +1,3 @@
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import { ChangeProposal } from '@/modules/registrations/domain/registration-change';
 import { OrganizerChangesRepository } from '@/modules/registrations/repositories/organizer-changes.repository';
 import {
@@ -13,6 +12,7 @@ import {
   refuse,
 } from '@/modules/registrations/services/change-refusals';
 import { ParticipantUpdateService } from '@/modules/registrations/services/participant-update.service';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 /** The organizer's own changes of a registration of the event (F10-1). */

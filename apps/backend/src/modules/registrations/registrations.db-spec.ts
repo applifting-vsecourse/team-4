@@ -7,7 +7,6 @@ import {
   RegistrationHardAttributeAnswers,
 } from '@/modules/accommodation/repositories/hard-attribute-answers.repository';
 import { TermFeasibility } from '@/modules/accommodation/services/term-feasibility';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import { ParticipantAccessService } from '@/modules/participant-access/services/participant-access.service';
 import { PublicRegistrationsController } from '@/modules/registrations/controllers/public-registrations.controller';
 import {
@@ -19,6 +18,7 @@ import { RegistrationConfirmationService } from '@/modules/registrations/service
 import { RegistrationsService } from '@/modules/registrations/services/registrations.service';
 import { RoomsRepository } from '@/modules/rooms/repositories/rooms.repository';
 import { RoomsService } from '@/modules/rooms/services/rooms.service';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import { confirmationProviders, Mailbox } from '@/testing/confirmation-mail';
 import {
   CreatedEvent,

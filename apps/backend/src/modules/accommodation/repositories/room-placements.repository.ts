@@ -29,7 +29,11 @@ import {
   termLayoutChanged,
 } from '@/modules/accommodation/repositories/term-inputs';
 import { RoomProposalResult } from '@/modules/accommodation/solver/room-proposal.types';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import {
+  EventScope,
+  organizerEvent,
+  organizerEventSql,
+} from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 type Db = Prisma.TransactionClient;
@@ -501,10 +505,7 @@ export class RoomPlacementsRepository {
     const owned = await tx.$queryRaw<{ id: string }[]>`
       SELECT t."id" FROM "event_term" t
       JOIN "event" e ON e."id" = t."eventId"
-      JOIN "organization" o ON o."id" = e."organizationId"
-      WHERE e."id" = ${scope.eventId}::uuid
-        AND e."organizationId" = ${scope.organizationId}::uuid
-        AND o."ownerId" = ${scope.ownerId}
+      WHERE ${organizerEventSql(scope, 'e')}
       ORDER BY t."id"`;
     if (!owned.some((term) => term.id === termId)) return false;
     for (const { id } of owned) {
@@ -542,10 +543,7 @@ export class RoomPlacementsRepository {
       where: {
         id: termId,
         eventId: scope.eventId,
-        event: {
-          organizationId: scope.organizationId,
-          organization: { ownerId: scope.ownerId },
-        },
+        event: organizerEvent(scope),
       },
       select: {
         event: {

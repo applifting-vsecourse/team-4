@@ -1,8 +1,6 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { Prisma } from '@/generated/prisma/client';
 import { lockedRules } from '@/modules/accommodation/repositories/accommodation-rules.repository';
-import { ownedEvent } from '@/modules/accommodation/repositories/term-evaluation.repository';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   formOf,
   planQuestions,
@@ -12,6 +10,7 @@ import {
   QuestionUsage,
   RegistrationForm,
 } from '@/modules/registrations/domain/questions';
+import { EventScope, organizerEvent } from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 type Db = Prisma.TransactionClient;
@@ -109,7 +108,7 @@ export class RegistrationQuestionsRepository {
   /** Undefined for an event outside the caller's organizations. */
   async find(scope: EventScope): Promise<ManagedQuestion[] | undefined> {
     const event = await this.prisma.event.findFirst({
-      where: ownedEvent(scope),
+      where: organizerEvent(scope),
       select: {
         accommodationRules: {
           select: { hardAttribute: true, softAttributes: true },
@@ -138,7 +137,7 @@ export class RegistrationQuestionsRepository {
   ): Promise<QuestionsSave> {
     return this.prisma.$transaction(async (tx) => {
       const event = await tx.event.findFirst({
-        where: ownedEvent(scope),
+        where: organizerEvent(scope),
         select: { id: true },
       });
       if (!event) return { kind: 'not_found' };

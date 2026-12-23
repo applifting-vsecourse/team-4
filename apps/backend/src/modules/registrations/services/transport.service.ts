@@ -1,9 +1,9 @@
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   TermTrips,
   transportTrips,
 } from '@/modules/registrations/domain/transport-trips';
 import { TransportRepository } from '@/modules/registrations/repositories/transport.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 @Injectable()
