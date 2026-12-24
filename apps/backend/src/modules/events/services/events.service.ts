@@ -27,6 +27,7 @@ import {
   EventsRepository,
   LockedEvent,
 } from '@/modules/events/repositories/events.repository';
+import { freeLimitReached } from '@/modules/plans/services/free-limits.service';
 import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   decodeCursor,
@@ -76,19 +77,36 @@ export class EventsService {
     return event;
   }
 
-  /** Creating an event needs no term, accommodation or payment settings. */
+  /**
+   * Creating an event needs no term, accommodation or payment settings. In
+   * Free it counts toward the organization's events (ADR-0016).
+   */
   async create(
     organizationId: string,
     ownerId: string,
     input: EventInput,
+    creationKey: string,
   ): Promise<EventDetailModel> {
-    const eventId = await this.repository.create(
+    const outcome = await this.repository.create(
       organizationId,
       ownerId,
       trimEvent(input),
+      creationKey,
     );
-    if (!eventId) throw notAvailable();
-    return this.get({ organizationId, ownerId, eventId });
+    switch (outcome.kind) {
+      case 'not_found':
+        throw notAvailable();
+      case 'key_reused':
+        throw new ConflictException({
+          statusCode: 409,
+          code: 'submission_key_reused',
+          message: 'Tato akce už byla odeslána jinde. Načtěte stránku znovu.',
+        });
+      case 'refused':
+        throw freeLimitReached(outcome.refusal);
+      case 'created':
+        return this.get({ organizationId, ownerId, eventId: outcome.eventId });
+    }
   }
 
   async update(

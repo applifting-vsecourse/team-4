@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { useState } from "react"
 
 import { FormError } from "@/components/FormError"
@@ -29,6 +30,8 @@ export type TermDecisionDialogProps = {
   term: string
   /** Why the decision was not saved (capacity, rules), worded from the error code. */
   rejectedReason?: string
+  /** A way on from the refusal, e.g. to Premium when Free allows no more people. */
+  rejectedAction?: ReactNode
   /**
    * Confirming a person without an effective value: the organizer determines
    * it in the same dialog (spec v4 §3). Waitlisting needs no value.
@@ -60,6 +63,7 @@ export function TermDecisionDialog({
   person,
   term,
   rejectedReason,
+  rejectedAction,
   determination,
   saveError,
   onOpenChange,
@@ -116,6 +120,7 @@ export function TermDecisionDialog({
           <FormError
             title={REJECTED[decision]}
             message={rejectedReason}
+            action={rejectedAction}
           />
         ) : null}
 

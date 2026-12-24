@@ -18,6 +18,8 @@ import { AccommodationEvaluationService } from '@/modules/accommodation/services
 import { RegistrationAccommodationService } from '@/modules/accommodation/services/registration-accommodation.service';
 import { TermDecisionService } from '@/modules/accommodation/services/term-decision.service';
 import { TermFeasibility } from '@/modules/accommodation/services/term-feasibility';
+import { FreeLimitsRepository } from '@/modules/plans/repositories/free-limits.repository';
+import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import {
   CreatedEvent,
   createEvent,
@@ -66,6 +68,8 @@ beforeAll(async () => {
     providers: [
       TermDecisionService,
       TermDecisionRepository,
+      FreeLimitsService,
+      FreeLimitsRepository,
       OrderMovesRepository,
       TermEvaluationRepository,
       AccommodationEvaluationService,
@@ -680,5 +684,169 @@ describe('the history of a registration', () => {
         where: { registrationId: person.id },
       }),
     ).rejects.toThrow();
+  });
+});
+
+// #652, ADR-0016: Free confirms at most 25 distinct people per event.
+describe('the Free limit of confirmed people', () => {
+  const ROOMY: RoomInput[] = [{ baseBeds: 40, termIndexes: [0, 1] }];
+
+  /** `count` people confirmed in the first term only. */
+  const confirmedPeople = async (f: Fixture, count: number): Promise<void> => {
+    for (let index = 0; index < count; index++) {
+      await createRegistration(prisma, {
+        event: f.event,
+        terms: [{ term: f.terms[0], status: 'confirmed' }],
+      });
+    }
+  };
+
+  const decisionsOf = (registration: Registration): Promise<number> =>
+    prisma.accommodationDecision.count({
+      where: { registrationId: registration.id },
+    });
+
+  const subscribe = (f: Fixture, endsAt: Date) =>
+    prisma.organizationSubscription.create({
+      data: {
+        organizationId: f.event.organizationId,
+        plan: 'yearly',
+        startsAt: new Date(Date.now() - 60_000),
+        endsAt,
+      },
+    });
+
+  it('confirms the 25th person and refuses the 26th, saving nothing', async () => {
+    const f = await setup(ROOMY);
+    await confirmedPeople(f, 24);
+    const [twentyFifth, twentySixth] = [await register(f), await register(f)];
+
+    expect((await decide(f, twentyFifth, { decision: 'confirm' })).status).toBe(
+      200,
+    );
+    const refused = await decide(f, twentySixth, { decision: 'confirm' });
+
+    expect(refused.status).toBe(403);
+    expect(refused.body).toMatchObject({
+      code: 'free_participant_limit',
+      limit: 'confirmed_participants',
+      used: 25,
+      adding: 1,
+      allowed: 25,
+    });
+    expect(await statusIn(twentySixth, f)).toBe('pending');
+    expect(await decisionsOf(twentySixth)).toBe(0);
+    // Waitlisting is no confirmation and stays possible.
+    expect(
+      (await decide(f, twentySixth, { decision: 'waitlist' })).status,
+    ).toBe(200);
+  });
+
+  it('counts a person confirmed in more terms once', async () => {
+    const f = await setup(ROOMY);
+    await confirmedPeople(f, 24);
+    const both = await register(f);
+    expect((await decide(f, both, { decision: 'confirm' })).status).toBe(200);
+
+    const second = await decide(f, both, { decision: 'confirm' }, { index: 1 });
+
+    expect(second.status).toBe(200);
+    expect(await statusIn(both, f, 1)).toBe('confirmed');
+  });
+
+  it('frees the place when the last confirmed participation is cancelled', async () => {
+    const f = await setup(ROOMY);
+    await confirmedPeople(f, 25);
+    const waiting = await register(f);
+    expect((await decide(f, waiting, { decision: 'confirm' })).status).toBe(
+      403,
+    );
+
+    const leaving = await prisma.registrationTerm.findFirstOrThrow({
+      where: { eventId: f.event.id, status: 'confirmed' },
+    });
+    await prisma.registrationTerm.update({
+      where: {
+        registrationId_termId: {
+          registrationId: leaving.registrationId,
+          termId: leaving.termId,
+        },
+      },
+      data: { status: 'cancelled' },
+    });
+
+    expect((await decide(f, waiting, { decision: 'confirm' })).status).toBe(
+      200,
+    );
+  });
+
+  it('confirms nobody of a proposal that would go over the limit', async () => {
+    const f = await setup(ROOMY);
+    await confirmedPeople(f, 24);
+    const [first, second] = [await register(f), await register(f)];
+    const runId = await evaluate(f);
+
+    const refused = await confirmAll(f, runId);
+
+    expect(refused.status).toBe(403);
+    expect(refused.body).toMatchObject({
+      code: 'free_participant_limit',
+      used: 24,
+      adding: 2,
+    });
+    expect(await statusIn(first, f)).toBe('pending');
+    expect(await statusIn(second, f)).toBe('pending');
+  });
+
+  it('lets only one of two concurrent confirmations in different terms take the last place', async () => {
+    const f = await setup(ROOMY);
+    await confirmedPeople(f, 24);
+    const [inFirst, inSecond] = [await register(f), await register(f)];
+
+    const results = await Promise.all([
+      decide(f, inFirst, { decision: 'confirm' }),
+      decide(f, inSecond, { decision: 'confirm' }, { index: 1 }),
+    ]);
+
+    expect(results.map((result) => result.status).sort()).toEqual([200, 403]);
+    expect(
+      await prisma.registration.count({
+        where: {
+          eventId: f.event.id,
+          terms: { some: { status: 'confirmed' } },
+        },
+      }),
+    ).toBe(25);
+  });
+
+  it('does not limit Premium and keeps everyone confirmed after it ends', async () => {
+    const f = await setup(ROOMY);
+    await confirmedPeople(f, 25);
+    const [withPremium, afterPremium] = [await register(f), await register(f)];
+    const period = await subscribe(f, new Date(Date.now() + 60 * 60_000));
+
+    expect((await decide(f, withPremium, { decision: 'confirm' })).status).toBe(
+      200,
+    );
+
+    await prisma.organizationSubscription.update({
+      where: { id: period.id },
+      data: { endsAt: new Date(Date.now() - 1) },
+    });
+    expect(
+      (await decide(f, afterPremium, { decision: 'confirm' })).status,
+    ).toBe(403);
+    expect(await statusIn(withPremium, f)).toBe('confirmed');
+  });
+
+  it('counts the people of each event on its own', async () => {
+    const full = await setup(ROOMY);
+    await confirmedPeople(full, 25);
+    const other = await setup(ROOMY);
+    const person = await register(other);
+
+    expect((await decide(other, person, { decision: 'confirm' })).status).toBe(
+      200,
+    );
   });
 });

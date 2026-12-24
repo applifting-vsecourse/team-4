@@ -18,6 +18,8 @@ import { AccommodationEvaluationService } from '@/modules/accommodation/services
 import { AccommodationRulesService } from '@/modules/accommodation/services/accommodation-rules.service';
 import { TermDecisionService } from '@/modules/accommodation/services/term-decision.service';
 import { TermFeasibility } from '@/modules/accommodation/services/term-feasibility';
+import { FreeLimitsRepository } from '@/modules/plans/repositories/free-limits.repository';
+import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import {
   CreatedEvent,
   createEvent,
@@ -67,6 +69,8 @@ beforeAll(async () => {
       AccommodationRulesRepository,
       TermDecisionService,
       TermDecisionRepository,
+      FreeLimitsService,
+      FreeLimitsRepository,
       OrderMovesRepository,
       RegistrationAccommodationRepository,
       TermEvaluationRepository,
