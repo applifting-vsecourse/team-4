@@ -1,0 +1,123 @@
+import { useMemo } from "react"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm, type FieldErrors } from "react-hook-form"
+import { z } from "zod"
+
+import { DialogActions } from "@/components/DialogActions"
+import { FormError } from "@/components/FormError"
+import { DatePicker } from "@/components/ui/date-picker"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import { todayInPrague } from "@/lib/date"
+import { parsePaymentAmount } from "@/lib/paymentInput"
+
+import { type PaymentSaveError } from "@/features/registrations/lib/paymentErrors"
+
+const schema = z.object({
+  amount: z.string().superRefine((value, context) => {
+    const parsed = parsePaymentAmount(value)
+    if (parsed.error) context.addIssue({ code: "custom", message: parsed.error })
+  }),
+  receivedOn: z
+    .string()
+    .min(1, "Zadejte datum přijetí.")
+    .refine((value) => value <= todayInPrague(), "Datum přijetí nesmí být v budoucnosti."),
+})
+
+export type RecordPaymentFormValues = z.infer<typeof schema>
+
+type RecordPaymentFormProps = {
+  isLoading: boolean
+  /** The last failed save: at its field when the server refused one, above the form otherwise. */
+  failure?: PaymentSaveError | null
+  onSubmit: (values: { amountMinor: number; receivedOn: string }) => void
+}
+
+// Amount in CZK and the day it arrived. Nothing is sent while a value is
+// invalid, and the typed values stay after a failed save.
+export function RecordPaymentForm({ isLoading, failure, onSubmit }: RecordPaymentFormProps) {
+  // The dialog keeps the failure in state, so the object only changes with a new
+  // failure; each refused field is shown and focused again.
+  const refused = useMemo<FieldErrors<RecordPaymentFormValues> | undefined>(
+    () =>
+      failure?.field
+        ? { [failure.field]: { type: "server", message: failure.message } }
+        : undefined,
+    [failure],
+  )
+  const form = useForm<RecordPaymentFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { amount: "", receivedOn: todayInPrague() },
+    errors: refused,
+  })
+  const errorMessage = failure?.field ? null : failure?.message
+
+  return (
+    <Form {...form}>
+      <form
+        noValidate
+        aria-label="Zaznamenat platbu"
+        onSubmit={form.handleSubmit((values) => {
+          const amount = parsePaymentAmount(values.amount)
+          if (amount.minor !== undefined) {
+            onSubmit({ amountMinor: amount.minor, receivedOn: values.receivedOn })
+          }
+        })}
+        className="space-y-4"
+      >
+        {errorMessage ? <FormError message={errorMessage} /> : null}
+
+        <FormField
+          control={form.control}
+          name="amount"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Přijatá částka (Kč)</FormLabel>
+              <FormControl>
+                <Input
+                  inputMode="decimal"
+                  placeholder="např. 1 500"
+                  autoComplete="off"
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="receivedOn"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Datum přijetí</FormLabel>
+              <FormControl>
+                <DatePicker
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  disabled={field.disabled}
+                  ref={field.ref}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <DialogActions
+          submitLabel="Uložit platbu"
+          isPending={isLoading}
+        />
+      </form>
+    </Form>
+  )
+}

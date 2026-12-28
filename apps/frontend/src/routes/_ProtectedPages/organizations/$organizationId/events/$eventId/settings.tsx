@@ -18,9 +18,9 @@ import { WorkspacePage } from "@/components/WorkspacePage"
 
 import { evaluationKeys } from "@/features/accommodation/api/evaluationQueryOptions"
 import { roomProposalKeys } from "@/features/accommodation/api/roomProposalQueryOptions"
-import { EvaluationModeSection } from "@/features/accommodation/components/EvaluationModeSection"
-import { HardAttributeSection } from "@/features/accommodation/components/HardAttributeSection"
-import { RoomProposalPreferencesSection } from "@/features/accommodation/components/RoomProposalPreferencesSection"
+import { EvaluationModeSection } from "@/features/accommodation/components/EvaluationModeSection/EvaluationModeSection"
+import { HardAttributeSection } from "@/features/accommodation/components/HardAttributeSection/HardAttributeSection"
+import { RoomProposalPreferencesSection } from "@/features/accommodation/components/RoomProposalPreferencesSection/RoomProposalPreferencesSection"
 import { useSession } from "@/features/auth/hooks/useSession"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
 import { ChangeApprovalSection } from "@/features/events/components/ChangeApprovalSection/ChangeApprovalSection"
@@ -34,7 +34,7 @@ import { organizationQueryOptions } from "@/features/organizations/api/organizat
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
 import { eventRegistrationKeys } from "@/features/registrations/api/eventRegistrationQueryOptions"
 import { questionKeys } from "@/features/registrations/api/questionQueryOptions"
-import { RegistrationQuestionsSection } from "@/features/registrations/components/RegistrationQuestionsSection"
+import { RegistrationQuestionsSection } from "@/features/registrations/components/RegistrationQuestionsSection/RegistrationQuestionsSection"
 
 const settingsTabs = ["event", "registration", "payments", "accommodation", "automation"] as const
 type SettingsTab = (typeof settingsTabs)[number]

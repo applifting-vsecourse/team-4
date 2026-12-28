@@ -2,7 +2,7 @@ import { IconBuilding, IconCalendarCog, IconChartBar } from "@tabler/icons-react
 import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
-import { OrganizerBarItem } from "@/components/OrganizerBar"
+import { OrganizerBarItem } from "@/components/OrganizerBarItem"
 import { Badge } from "@/components/ui/badge"
 
 /**

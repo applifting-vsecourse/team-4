@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { IsNotEmpty, IsString, IsUUID, MaxLength } from 'class-validator';
 
 const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
@@ -27,4 +27,18 @@ export class EventInputDto {
   @IsNotEmpty({ message: 'Vyplňte místo.' })
   @MaxLength(300, { message: 'Místo může mít nejvýše 300 znaků.' })
   location!: string;
+}
+
+/** Creating an event also carries the key of the request. */
+export class CreateEventInputDto extends EventInputDto {
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'Generated when the form opens and sent with every retry. The same key ' +
+      'returns the event it created, which is counted toward Free once ' +
+      '(ADR-0016); a key used in another organization gives 409 ' +
+      '`submission_key_reused`.',
+  })
+  @IsUUID('all', { message: 'Neplatný identifikátor odeslání.' })
+  submissionKey!: string;
 }

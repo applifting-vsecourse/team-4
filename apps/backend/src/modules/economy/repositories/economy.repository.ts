@@ -1,11 +1,16 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
+import { Prisma } from '@/generated/prisma/client';
 import {
   EconomyTotals,
   EventExpenseFields,
   EventExpenseModel,
 } from '@/modules/economy/domain/economy';
 import { fromDate, toDate } from '@/modules/events/domain/calendar-date';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import {
+  EventScope,
+  organizerEvent,
+  organizerOrganization,
+} from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 const expenseSelect = {
@@ -125,17 +130,12 @@ export class EconomyRepository {
   private expenseWhere(
     scope: EventScope,
     expenseId: string,
-  ): {
-    id: string;
-    eventId: string;
-    organizationId: string;
-    organization: { ownerId: string };
-  } {
+  ): Prisma.EventExpenseWhereInput {
     return {
       id: expenseId,
       eventId: scope.eventId,
       organizationId: scope.organizationId,
-      organization: { ownerId: scope.ownerId },
+      organization: organizerOrganization(scope.ownerId),
     };
   }
 
@@ -144,11 +144,7 @@ export class EconomyRepository {
     scope: EventScope,
   ): Promise<boolean> {
     const event = await db.event.findFirst({
-      where: {
-        id: scope.eventId,
-        organizationId: scope.organizationId,
-        organization: { ownerId: scope.ownerId },
-      },
+      where: organizerEvent(scope),
       select: { id: true },
     });
     return event !== null;

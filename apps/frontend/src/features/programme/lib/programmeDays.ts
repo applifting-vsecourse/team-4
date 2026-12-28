@@ -1,7 +1,22 @@
 import { formatCalendarDate } from "@/lib/date"
 
 import { type ProgrammeItemData } from "@/features/programme/api/programmeSchemas"
-import type { ProgrammeDay } from "@/features/programme/components/ProgrammeDaySection"
+
+export type ProgrammeItem = {
+  id: string
+  /** Start and end in Europe/Prague, e.g. "18:00 – 19:30". */
+  time: string
+  title: string
+  place?: string
+  description?: string
+}
+
+export type ProgrammeDay = {
+  id: string
+  /** Formatted day, e.g. "Pátek 6. 11. 2026". */
+  label: string
+  items: ProgrammeItem[]
+}
 
 const weekday = new Intl.DateTimeFormat("cs-CZ", { weekday: "long", timeZone: "UTC" })
 

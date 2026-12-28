@@ -6,12 +6,13 @@ import { OrganizerInvite } from "@/components/OrganizerInvite"
 import { Seo } from "@/components/Seo"
 import { Button } from "@/components/ui/button"
 
-import { AudiencePanels } from "@/features/landing/components/AudiencePanels"
+import { AudiencePanels } from "@/features/landing/components/AudiencePanels/AudiencePanels"
 import { LandingEntryActions } from "@/features/landing/components/LandingEntryActions"
 import { LandingHero } from "@/features/landing/components/LandingHero"
-import { LandingLayout } from "@/features/landing/components/LandingLayout"
+import { LandingLayout } from "@/features/landing/components/LandingLayout/LandingLayout"
 import { LandingSection } from "@/features/landing/components/LandingSection"
-import { ProductTour } from "@/features/landing/components/ProductTour"
+import { PricingSection } from "@/features/landing/components/PricingSection/PricingSection"
+import { ProductTour } from "@/features/landing/components/ProductTour/ProductTour"
 import { LANDING_WRAP } from "@/features/landing/lib/landingLayout"
 import { ParticipantAwareHeader } from "@/features/participant-access/components/ParticipantAwareHeader"
 import { CatalogPreview } from "@/features/public-events/components/CatalogPreview"
@@ -48,6 +49,8 @@ function HomePage() {
         >
           <AudiencePanels />
         </LandingSection>
+
+        <PricingSection />
 
         {/* The soonest published events and the way into the whole catalog. */}
         <LandingSection

@@ -1,0 +1,109 @@
+import { IconCheck, IconX } from "@tabler/icons-react"
+import { useQuery } from "@tanstack/react-query"
+
+import { FormError } from "@/components/FormError"
+import { LoadError } from "@/components/LoadError"
+import { Notice } from "@/components/Notice"
+import { Button } from "@/components/ui/button"
+import { readApiError } from "@/lib/apiError"
+
+import { registrationChangesQueryOptions } from "@/features/registrations/api/eventRegistrationQueryOptions"
+import { ChangeRequestCard } from "@/features/registrations/components/ChangeRequestCard"
+import { RegistrationChangeHistoryCard } from "@/features/registrations/components/RegistrationChangeHistoryCard/RegistrationChangeHistoryCard"
+import { useDecideChange } from "@/features/registrations/hooks/useRegistrationChange"
+import {
+  describeKinds,
+  formatChangeTime,
+  toSummaryProps,
+} from "@/features/registrations/lib/changeSummary"
+
+type RegistrationChangeDecisionProps = {
+  organizationId: string
+  eventId: string
+  registrationId: string
+  /** Keep the history beside the decision on legacy screens; detail pages put it at the bottom. */
+  shouldShowHistory?: boolean
+}
+
+const DECISION_FAILED = "Rozhodnutí se nepodařilo uložit. Zkuste to prosím znovu."
+
+// The unresolved request that needed the organizer with its original and proposed
+// values, the decision, and the history of changes. The valid registration stays
+// below until approval.
+export function RegistrationChangeDecision({
+  organizationId,
+  eventId,
+  registrationId,
+  shouldShowHistory = true,
+}: RegistrationChangeDecisionProps) {
+  const query = useQuery(registrationChangesQueryOptions(organizationId, eventId, registrationId))
+  const decide = useDecideChange(organizationId, eventId, registrationId)
+  const changes = query.data ?? []
+  // Only an unresolved request is shown on top; a decided one is history only.
+  const shown = changes.find((change) => change.status === "pending")
+  const failure = decide.isError ? readApiError(decide.error) : null
+  // A legacy move without the participant's consent can never be approved.
+  const isConsentMissing = failure?.code === "release_consent_required"
+
+  return (
+    <div className="space-y-6">
+      {query.isError ? (
+        <LoadError
+          title="Změny přihlášky se nepodařilo načíst"
+          isRetrying={query.isFetching}
+          onRetry={() => query.refetch()}
+        />
+      ) : null}
+
+      {shown ? (
+        <ChangeRequestCard
+          status="pending"
+          kind={describeKinds(shown.kinds)}
+          submittedAt={formatChangeTime(shown.createdAt)}
+          summary={toSummaryProps(shown.summary)}
+          notice={
+            shown.isStale ? (
+              <Notice
+                tone="warning"
+                title="Přihláška se po odeslání žádosti změnila, žádost proto nelze schválit. Můžete ji zamítnout a účastník ji podá znovu."
+              />
+            ) : failure ? (
+              <FormError
+                message={
+                  failure.code === "change_already_decided"
+                    ? "O žádosti už bylo rozhodnuto jinak. Načtěte stránku znovu."
+                    : isConsentMissing
+                      ? "Účastník nesouhlasil se ztrátou potvrzeného místa. Žádost lze jen zamítnout."
+                      : failure.code === "change_invalid"
+                        ? (failure.message ?? DECISION_FAILED)
+                        : DECISION_FAILED
+                }
+              />
+            ) : undefined
+          }
+          actions={
+            <>
+              <Button
+                variant="outline"
+                disabled={decide.isPending}
+                onClick={() => decide.mutate({ changeId: shown.id, decision: "reject" })}
+              >
+                <IconX />
+                Zamítnout
+              </Button>
+              <Button
+                disabled={decide.isPending || shown.isStale || isConsentMissing}
+                onClick={() => decide.mutate({ changeId: shown.id, decision: "approve" })}
+              >
+                <IconCheck />
+                Schválit
+              </Button>
+            </>
+          }
+        />
+      ) : null}
+
+      {shouldShowHistory ? <RegistrationChangeHistoryCard changes={changes} /> : null}
+    </div>
+  )
+}

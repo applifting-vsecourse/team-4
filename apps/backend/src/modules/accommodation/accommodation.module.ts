@@ -1,6 +1,7 @@
 import { PrismaModule } from '@/core/prisma/prisma.module';
 import { TermFeasibility } from '@/modules/accommodation/services/term-feasibility';
 import { ParticipantAccessModule } from '@/modules/participant-access/participant-access.module';
+import { PlansModule } from '@/modules/plans/plans.module';
 import { AuthModule } from '@/shared/auth/auth.module';
 import { Module } from '@nestjs/common';
 import { AccommodationRulesController } from './controllers/accommodation-rules.controller';
@@ -54,7 +55,7 @@ import { TermRoomProposalService } from './services/term-room-proposal.service';
 // Manual room placement (F14-2, #337). Publication of the rooms of a term
 // and the participant's own published room (S4-02, #341).
 @Module({
-  imports: [AuthModule, PrismaModule, ParticipantAccessModule],
+  imports: [AuthModule, PrismaModule, ParticipantAccessModule, PlansModule],
   controllers: [
     AccommodationRulesController,
     OrderMovesController,

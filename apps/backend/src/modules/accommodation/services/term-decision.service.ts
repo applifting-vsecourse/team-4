@@ -8,7 +8,8 @@ import {
 } from '@/modules/accommodation/repositories/term-decision.repository';
 import { TermEvaluationRepository } from '@/modules/accommodation/repositories/term-evaluation.repository';
 import { TermFeasibility } from '@/modules/accommodation/services/term-feasibility';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import { freeLimitReached } from '@/modules/plans/services/free-limits.service';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   BadRequestException,
   ConflictException,
@@ -111,6 +112,8 @@ export class TermDecisionService {
         throw keyReused();
       case 'refused':
         throw REFUSALS[outcome.refusal]();
+      case 'limit':
+        throw freeLimitReached(outcome.refusal);
     }
   }
 
@@ -172,6 +175,8 @@ export class TermDecisionService {
           throw keyReused();
         case 'refused':
           throw REFUSALS[outcome.refusal]();
+        case 'limit':
+          throw freeLimitReached(outcome.refusal);
         case 'determination_failed':
           throw this.determinationFailure(outcome.outcome);
       }

@@ -3,7 +3,6 @@ import { PrismaModule } from '@/core/prisma/prisma.module';
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { Prisma, Registration } from '@/generated/prisma/client';
 import { resultPayload } from '@/modules/accommodation/domain/term-decision';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   hashToken,
   newToken,
@@ -20,6 +19,7 @@ import { BankTransactionsRepository } from '@/modules/payments/repositories/bank
 import { PlannedTerm } from '@/modules/registrations/domain/registration-change';
 import { PaymentsRepository } from '@/modules/registrations/repositories/payments.repository';
 import { QrPaymentsRepository } from '@/modules/registrations/repositories/qr-payments.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import { Config } from '@/shared/config/config.service';
 import {
   CreatedEvent,

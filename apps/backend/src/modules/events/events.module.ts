@@ -1,4 +1,5 @@
 import { PrismaModule } from '@/core/prisma/prisma.module';
+import { PlansModule } from '@/modules/plans/plans.module';
 import { AuthModule } from '@/shared/auth/auth.module';
 import { Module } from '@nestjs/common';
 import { EventChangeApprovalController } from './controllers/event-change-approval.controller';
@@ -14,7 +15,7 @@ import { EventPhotosService } from './services/event-photos.service';
 import { EventsService } from './services/events.service';
 
 @Module({
-  imports: [AuthModule, PrismaModule],
+  imports: [AuthModule, PrismaModule, PlansModule],
   controllers: [
     EventsController,
     EventTermsController,

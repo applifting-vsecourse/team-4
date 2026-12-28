@@ -14,6 +14,8 @@ import { TermDecisionRepository } from '@/modules/accommodation/repositories/ter
 import { TermEvaluationRepository } from '@/modules/accommodation/repositories/term-evaluation.repository';
 import { TermDecisionService } from '@/modules/accommodation/services/term-decision.service';
 import { TermFeasibility } from '@/modules/accommodation/services/term-feasibility';
+import { FreeLimitsRepository } from '@/modules/plans/repositories/free-limits.repository';
+import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import { RoomsController } from '@/modules/rooms/controllers/rooms.controller';
 import { RoomsRepository } from '@/modules/rooms/repositories/rooms.repository';
 import { RoomsService } from '@/modules/rooms/services/rooms.service';
@@ -67,6 +69,8 @@ beforeAll(async () => {
       RoomsRepository,
       TermDecisionService,
       TermDecisionRepository,
+      FreeLimitsService,
+      FreeLimitsRepository,
       OrderMovesRepository,
       RegistrationAccommodationRepository,
       TermEvaluationRepository,

@@ -1,12 +1,12 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { Prisma } from '@/generated/prisma/client';
 import { fromDate, toDate } from '@/modules/events/domain/calendar-date';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   ProgrammeItemInput,
   ProgrammeItemModel,
   ProgrammeTerm,
 } from '@/modules/programme/domain/programme-item';
+import { EventScope, organizerEvent } from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 const itemSelect = {
@@ -32,10 +32,7 @@ const chronological = [
 /** The caller's event, checked against its organization and owner. */
 const inEvent = (scope: EventScope) => ({
   eventId: scope.eventId,
-  event: {
-    organizationId: scope.organizationId,
-    organization: { ownerId: scope.ownerId },
-  },
+  event: organizerEvent(scope),
 });
 
 const inTerm = (

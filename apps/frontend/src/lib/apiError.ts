@@ -80,6 +80,8 @@ export type ApiErrorCode =
   | "answer_required"
   | "answer_invalid"
   | "too_many_requests"
+  | "free_event_limit"
+  | "free_participant_limit"
 
 export type ApiError = {
   status: number | null

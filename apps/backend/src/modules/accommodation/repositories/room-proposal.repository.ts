@@ -19,9 +19,8 @@ import {
   DEFAULT_SOFT_ATTRIBUTES,
   readNeutralValues,
 } from '@/modules/accommodation/domain/room-proposal-preferences';
-import { ownedEvent } from '@/modules/accommodation/repositories/term-evaluation.repository';
 import { RoomProposalResult } from '@/modules/accommodation/solver/room-proposal.types';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import { EventScope, organizerEvent } from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 /** What the room proposal of one term reads, before answers and placements. */
@@ -209,7 +208,7 @@ export class RoomProposalRepository {
   /** Null when the event is not in an organization of the caller. */
   async findAutomatic(scope: EventScope): Promise<boolean | null> {
     const event = await this.prisma.event.findFirst({
-      where: ownedEvent(scope),
+      where: organizerEvent(scope),
       select: { isRoomProposalAutomatic: true },
     });
     return event?.isRoomProposalAutomatic ?? null;
@@ -223,7 +222,7 @@ export class RoomProposalRepository {
   async saveAutomatic(scope: EventScope, automatic: boolean): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
       const { count } = await tx.event.updateMany({
-        where: ownedEvent(scope),
+        where: organizerEvent(scope),
         data: { isRoomProposalAutomatic: automatic },
       });
       if (count !== 1) return false;
@@ -248,7 +247,11 @@ export class RoomProposalRepository {
     termId: string,
   ): Promise<ProposalTermState | null> {
     const term = await this.prisma.eventTerm.findFirst({
-      where: { id: termId, eventId: scope.eventId, event: ownedEvent(scope) },
+      where: {
+        id: termId,
+        eventId: scope.eventId,
+        event: organizerEvent(scope),
+      },
       select: {
         accommodationState: {
           select: {

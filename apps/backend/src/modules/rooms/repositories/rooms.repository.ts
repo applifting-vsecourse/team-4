@@ -5,7 +5,6 @@ import {
   termLayoutChanged,
 } from '@/modules/accommodation/repositories/term-inputs';
 import { fromDate } from '@/modules/events/domain/calendar-date';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   RoomInput,
   RoomModel,
@@ -15,6 +14,11 @@ import {
   termCapacity,
   termOccupancy,
 } from '@/modules/rooms/domain/room';
+import {
+  EventScope,
+  organizerEvent,
+  organizerEventSql,
+} from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 /** A term with what holds its beds, shared by every capacity write (§3.6). */
@@ -169,11 +173,7 @@ export class RoomsRepository {
   /** Null when the event is not in an organization of the caller (S2-03). */
   async findOverview(scope: EventScope): Promise<RoomsOverviewModel | null> {
     const event = await this.prisma.event.findFirst({
-      where: {
-        id: scope.eventId,
-        organizationId: scope.organizationId,
-        organization: { ownerId: scope.ownerId },
-      },
+      where: organizerEvent(scope),
       select: {
         terms: {
           ...termsWithBeds,
@@ -228,10 +228,7 @@ export class RoomsRepository {
       const rows = await tx.$queryRaw<{ id: string }[]>`
         SELECT e."id"
         FROM "event" e
-        JOIN "organization" o ON o."id" = e."organizationId"
-        WHERE e."id" = ${scope.eventId}::uuid
-          AND e."organizationId" = ${scope.organizationId}::uuid
-          AND o."ownerId" = ${scope.ownerId}
+        WHERE ${organizerEventSql(scope, 'e')}
         FOR SHARE OF e`;
       if (rows.length === 0) return { found: false };
       await tx.$queryRaw`

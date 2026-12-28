@@ -1,6 +1,6 @@
-import { useEffect } from "react"
+import { useMemo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { useForm, type FieldErrors } from "react-hook-form"
 import { z } from "zod"
 
 import { FormError } from "@/components/FormError"
@@ -28,10 +28,13 @@ type FormValues = z.infer<typeof schema>
 type OrganizationFormProps = {
   isLoading: boolean
   errorMessage?: string | null
-  // Server-side rejection of the name (duplicate), shown at the field.
-  nameError?: string | null
+  /** Server-side rejection of the name (duplicate), shown at the field. */
+  nameError?: OrganizationNameError | null
   onSubmit: (values: FormValues) => void | Promise<void>
 }
+
+/** A new object for every refusal, so a repeated one is shown and focused again. */
+export type OrganizationNameError = { message: string }
 
 // The name stays filled in after a failed attempt: the form is never reset.
 export function OrganizationForm({
@@ -40,15 +43,17 @@ export function OrganizationForm({
   nameError,
   onSubmit,
 }: OrganizationFormProps) {
+  // The page keeps the refusal in state, so the object only changes with a new
+  // refusal; each new one is shown and focused at the name.
+  const refused = useMemo<FieldErrors<FormValues> | undefined>(
+    () => (nameError ? { name: { type: "server", message: nameError.message } } : undefined),
+    [nameError],
+  )
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { name: "" },
+    errors: refused,
   })
-  const { setError } = form
-
-  useEffect(() => {
-    if (nameError) setError("name", { type: "server", message: nameError })
-  }, [nameError, setError])
 
   return (
     <Form {...form}>

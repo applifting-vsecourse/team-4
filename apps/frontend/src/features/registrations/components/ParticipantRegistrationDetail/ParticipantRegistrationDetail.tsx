@@ -17,8 +17,8 @@ import {
 import { type ParticipantRegistration } from "@/features/registrations/api/participantRegistrationSchemas"
 import { type ChangeProposal } from "@/features/registrations/api/registrationChangeSchemas"
 import { ChangeRequestCard } from "@/features/registrations/components/ChangeRequestCard"
-import { ChangeReviewDialog } from "@/features/registrations/components/ChangeReviewDialog"
-import { DetailHeader } from "@/features/registrations/components/ParticipantRegistrationDetail/DetailHeader"
+import { ChangeReviewDialog } from "@/features/registrations/components/ChangeReviewDialog/ChangeReviewDialog"
+import { DetailHeader } from "@/features/registrations/components/ParticipantRegistrationDetail/DetailHeader/DetailHeader"
 import { DetailToolbar } from "@/features/registrations/components/ParticipantRegistrationDetail/DetailToolbar"
 import { useHashTargetScroll } from "@/features/registrations/components/ParticipantRegistrationDetail/hooks/useHashTargetScroll"
 import { useProgrammeTerm } from "@/features/registrations/components/ParticipantRegistrationDetail/hooks/useProgrammeTerm"
@@ -27,7 +27,7 @@ import {
   newestChangesFirst,
 } from "@/features/registrations/components/ParticipantRegistrationDetail/lib/participantRegistrationView"
 import { ParticipantBalanceCallout } from "@/features/registrations/components/ParticipantRegistrationDetail/ParticipantBalanceCallout"
-import { RegistrationTabs } from "@/features/registrations/components/ParticipantRegistrationDetail/RegistrationTabs"
+import { RegistrationTabs } from "@/features/registrations/components/ParticipantRegistrationDetail/RegistrationTabs/RegistrationTabs"
 import {
   describeKinds,
   formatChangeTime,

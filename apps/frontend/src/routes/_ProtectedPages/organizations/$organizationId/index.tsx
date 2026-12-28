@@ -12,7 +12,7 @@ import { WorkspacePage } from "@/components/WorkspacePage"
 import { useSession } from "@/features/auth/hooks/useSession"
 import { eventsQueryOptions } from "@/features/events/api/eventQueryOptions"
 import { EventsEmptyState } from "@/features/events/components/EventsEmptyState"
-import { EventsTable } from "@/features/events/components/EventsTable"
+import { EventsTable } from "@/features/events/components/EventsTable/EventsTable"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
 

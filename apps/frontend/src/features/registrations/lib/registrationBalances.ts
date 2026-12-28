@@ -1,5 +1,5 @@
-import { PAYMENT_FILTER_OPTIONS } from "@/components/PaymentStateBadge"
-import { type SortDirection } from "@/components/SortableTableHead"
+import { PAYMENT_FILTER_OPTIONS } from "@/lib/paymentState"
+import { type SortDirection } from "@/lib/sort"
 
 import type {
   PaymentFilter,

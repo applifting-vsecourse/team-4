@@ -26,7 +26,7 @@ import {
 import { TermRoomProposalService } from '@/modules/accommodation/services/term-room-proposal.service';
 import { RoommateWish } from '@/modules/accommodation/solver/room-proposal.types';
 import * as runner from '@/modules/accommodation/solver/solver-runner';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   CreatedEvent,
   createEvent,

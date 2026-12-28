@@ -1,0 +1,18 @@
+import { PlanCard } from "@/features/landing/components/PricingSection/PlanCard"
+import { PRICING_PLANS } from "@/features/landing/lib/pricing"
+
+/** The plans side by side. */
+export function PricingPlans() {
+  return (
+    <ul className="grid gap-4 pt-3 md:grid-cols-3">
+      {PRICING_PLANS.map((plan) => (
+        <li
+          key={plan.id}
+          className="flex"
+        >
+          <PlanCard plan={plan} />
+        </li>
+      ))}
+    </ul>
+  )
+}

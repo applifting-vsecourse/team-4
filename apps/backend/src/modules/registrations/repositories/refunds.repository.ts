@@ -1,13 +1,17 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { Prisma } from '@/generated/prisma/client';
 import { toDate } from '@/modules/events/domain/calendar-date';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   isSameRefund,
   refundableMinor,
   RefundFields,
   RefundInput,
 } from '@/modules/registrations/domain/refund';
+import {
+  EventScope,
+  organizerEventSql,
+  organizerRegistration,
+} from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 export type RefundOutcome =
@@ -29,12 +33,7 @@ export class RefundsRepository {
     registrationId: string,
   ): Promise<boolean> {
     const found = await this.prisma.registration.findFirst({
-      where: {
-        id: registrationId,
-        eventId: scope.eventId,
-        organizationId: scope.organizationId,
-        event: { organization: { ownerId: scope.ownerId } },
-      },
+      where: { id: registrationId, ...organizerRegistration(scope) },
       select: { id: true },
     });
     return found !== null;
@@ -142,11 +141,9 @@ export class RefundsRepository {
   ): Promise<boolean> {
     const rows = await tx.$queryRaw<{ id: string }[]>`
       SELECT r."id" FROM "registration" r
-      JOIN "organization" o ON o."id" = r."organizationId"
+      JOIN "event" e ON e."id" = r."eventId"
       WHERE r."id" = ${registrationId}::uuid
-        AND r."eventId" = ${scope.eventId}::uuid
-        AND r."organizationId" = ${scope.organizationId}::uuid
-        AND o."ownerId" = ${scope.ownerId}
+        AND ${organizerEventSql(scope, 'e')}
       FOR UPDATE OF r`;
     return rows.length > 0;
   }

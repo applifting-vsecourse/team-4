@@ -6,7 +6,7 @@
 // dark mode. All of them are decorative (DESIGN.md, Illustrations).
 import { useState } from "react"
 
-import { Monogram } from "@/components/BrandMark"
+import { Monogram } from "@/components/Monogram"
 import { cn } from "@/lib/utils"
 
 /** C2 „Věci akce“: a calendar with the day picked, a name badge on a lanyard, a ticket, a pin. */

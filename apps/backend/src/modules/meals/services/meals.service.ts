@@ -1,6 +1,6 @@
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import { MealOverviewModel } from '@/modules/meals/domain/meal-overview';
 import { MealsRepository } from '@/modules/meals/repositories/meals.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 @Injectable()

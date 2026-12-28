@@ -7,8 +7,8 @@ import { OrganizerBar } from "@/components/OrganizerBar"
 import { OrganizerBarSeparator } from "@/components/OrganizerBarSeparator"
 
 import { HeaderMenu } from "@/features/auth/components/HeaderMenu"
-import { EventNavigation } from "@/features/events/components/EventNavigation"
-import { EventSwitcher } from "@/features/events/components/EventSwitcher"
+import { EventNavigation } from "@/features/events/components/EventNavigation/EventNavigation"
+import { EventSwitcher } from "@/features/events/components/EventSwitcher/EventSwitcher"
 import { OrganizationNavigation } from "@/features/organizations/components/OrganizationNavigation"
 import { OrganizationSwitcher } from "@/features/organizations/components/OrganizationSwitcher"
 

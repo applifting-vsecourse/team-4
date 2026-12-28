@@ -5,9 +5,21 @@ import {
   type ChangeProposal,
 } from "@/features/registrations/api/registrationChangeSchemas"
 import type { Roommate } from "@/features/registrations/api/roommateWishSchemas"
-import type { ChangedValue } from "@/features/registrations/components/ChangeSummary/lib/changeSummaryTypes"
-import type { ReleaseConsent } from "@/features/registrations/components/ReleaseNotice"
 import { toSummaryProps, type HeldTerm } from "@/features/registrations/lib/changeSummary"
+import type { ChangedValue } from "@/features/registrations/lib/changeSummaryTypes"
+
+/**
+ * The move gives up a confirmed place for a term the organizer has not decided
+ * yet; it needs the participant's explicit consent.
+ */
+export type ReleaseConsent = {
+  /** The new terms, e.g. "Turnus 3". */
+  targetTerm: string
+  /** The confirmed terms the participant gives up, e.g. "Turnus 1, Turnus 2". */
+  lostTerm: string
+  /** Initial state of the consent checkbox. */
+  isGiven?: boolean
+}
 
 export const QUESTIONS_CHANGED =
   "Pořadatel mezitím změnil otázky přihlášky. Načtěte ji znovu a odpovědi zkontrolujte."

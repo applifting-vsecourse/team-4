@@ -1,4 +1,3 @@
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   MAX_STATEMENT_BYTES,
   parseStatement,
@@ -11,6 +10,7 @@ import {
 import { pairByVariableSymbol } from '@/modules/payments/domain/pairing';
 import { BankTransactionsRepository } from '@/modules/payments/repositories/bank-transactions.repository';
 import { ParticipantUpdateService } from '@/modules/registrations/services/participant-update.service';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   BadRequestException,
   ConflictException,

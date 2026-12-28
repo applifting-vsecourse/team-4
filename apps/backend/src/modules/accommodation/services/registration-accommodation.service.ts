@@ -11,7 +11,7 @@ import {
   DecisionRecord,
   TermDecisionRepository,
 } from '@/modules/accommodation/repositories/term-decision.repository';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   BadRequestException,
   ConflictException,

@@ -65,6 +65,11 @@ export type ParticipantUpdatePayload = {
   organizer: { name: string; email: string | null; phone: string | null };
   /** The valid terms after the event. */
   terms: UpdateTerm[];
+  /**
+   * Only for `waitlistConfirmed`: the terms that got the freed place. Absent
+   * on messages queued before it was recorded.
+   */
+  freedTerms?: UpdateTerm[];
   /** Only for `requestReceived`, kept apart from the valid terms. */
   proposedTerms: UpdateTerm[] | null;
   /** The values a change request touches; empty for every other event. */

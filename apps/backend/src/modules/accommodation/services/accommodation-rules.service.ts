@@ -11,7 +11,7 @@ import {
   StoredHardAttribute,
   StoredPreferences,
 } from '@/modules/accommodation/repositories/accommodation-rules.repository';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   BadRequestException,
   ConflictException,

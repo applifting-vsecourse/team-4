@@ -33,10 +33,10 @@ import {
   eventRegistrationsQueryOptions,
 } from "@/features/registrations/api/eventRegistrationQueryOptions"
 import { paymentFilterSchema } from "@/features/registrations/api/eventRegistrationSchemas"
-import { EventPaymentsTable } from "@/features/registrations/components/EventPaymentsTable"
-import { EventRefundsTable } from "@/features/registrations/components/EventRefundsTable"
-import { PaymentsSummary } from "@/features/registrations/components/PaymentsSummary"
-import { RegistrationBalancesTable } from "@/features/registrations/components/RegistrationBalancesTable"
+import { EventPaymentsTable } from "@/features/registrations/components/EventPaymentsTable/EventPaymentsTable"
+import { EventRefundsTable } from "@/features/registrations/components/EventRefundsTable/EventRefundsTable"
+import { PaymentsSummary } from "@/features/registrations/components/PaymentsSummary/PaymentsSummary"
+import { RegistrationBalancesTable } from "@/features/registrations/components/RegistrationBalancesTable/RegistrationBalancesTable"
 import { mergeEventBalances } from "@/features/registrations/lib/registrationBalances"
 
 const tabs = ["registrations", "payments", "refunds", "unmatched"] as const

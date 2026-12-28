@@ -5,8 +5,8 @@ import {
   EventExpenseModel,
 } from '@/modules/economy/domain/economy';
 import { EconomyRepository } from '@/modules/economy/repositories/economy.repository';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import { isFutureDate } from '@/modules/registrations/domain/payment';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   BadRequestException,
   Injectable,

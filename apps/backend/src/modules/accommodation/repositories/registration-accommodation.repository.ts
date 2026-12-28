@@ -19,7 +19,10 @@ import {
   termInputsChanged,
   termLayoutChanged,
 } from '@/modules/accommodation/repositories/term-inputs';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import {
+  EventScope,
+  organizerRegistration,
+} from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 type Db = Prisma.TransactionClient;
@@ -69,12 +72,6 @@ export type DeterminationOutcome =
 /** What an intervention of kind `manual_value` stores before and after. */
 type Snapshot = { answer: string | null; value: string | null };
 
-const inScope = (scope: EventScope): Prisma.RegistrationWhereInput => ({
-  eventId: scope.eventId,
-  organizationId: scope.organizationId,
-  event: { organization: { ownerId: scope.ownerId } },
-});
-
 @Injectable()
 export class RegistrationAccommodationRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -85,7 +82,7 @@ export class RegistrationAccommodationRepository {
     registrationId: string,
   ): Promise<RegistrationAccommodation | null> {
     const row = await this.prisma.registration.findFirst({
-      where: { id: registrationId, ...inScope(scope) },
+      where: { id: registrationId, ...organizerRegistration(scope) },
       select: {
         gender: true,
         answers: answersSelect,
@@ -182,7 +179,7 @@ export class RegistrationAccommodationRepository {
   ): Promise<DeterminationOutcome> {
     return this.prisma.$transaction(async (tx) => {
       const owned = await tx.registration.findFirst({
-        where: { id: registrationId, ...inScope(scope) },
+        where: { id: registrationId, ...organizerRegistration(scope) },
         select: { id: true },
       });
       if (!owned) return { kind: 'not_found' };

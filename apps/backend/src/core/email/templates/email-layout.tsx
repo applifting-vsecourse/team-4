@@ -14,8 +14,13 @@ import { EmailBrand } from './email-brand';
 import { EMAIL_COLORS, EMAIL_TAILWIND } from './email-theme';
 
 /**
- * The frame of every participant e-mail in brand G: a sand page, a light card
+ * The frame of every akc.io e-mail in brand G: a sand page, a light card
  * with the monogram and the wordmark, and the footer.
+ *
+ * The palette is declared light only: Apple Mail then keeps the brand colours
+ * in a dark mailbox instead of recolouring them partially, and clients that
+ * invert anyway (Gmail, Outlook) get an explicit colour on every text and
+ * surface to invert from.
  */
 export const EmailLayout = ({
   preview,
@@ -25,7 +30,10 @@ export const EmailLayout = ({
   children: React.ReactNode;
 }): React.JSX.Element => (
   <Html lang="cs">
-    <Head />
+    <Head>
+      <meta name="color-scheme" content="light" />
+      <meta name="supported-color-schemes" content="light" />
+    </Head>
     <Preview>{preview}</Preview>
     <Tailwind config={EMAIL_TAILWIND}>
       <Body className="bg-background font-sans py-6">

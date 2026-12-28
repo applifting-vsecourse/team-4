@@ -16,7 +16,7 @@ import { placementKeys } from "@/features/accommodation/api/placementQueryOption
 import { roomProposalKeys } from "@/features/accommodation/api/roomProposalQueryOptions"
 import { AccommodationTermTabs } from "@/features/accommodation/components/AccommodationTermTabs"
 import { RoomAssignmentSection } from "@/features/accommodation/components/RoomAssignmentSection/RoomAssignmentSection"
-import { RoommateWishStatesSection } from "@/features/accommodation/components/RoommateWishStatesSection"
+import { RoommateWishStatesSection } from "@/features/accommodation/components/RoommateWishStatesSection/RoommateWishStatesSection"
 import { RoomProposalSection } from "@/features/accommodation/components/RoomProposalSection/RoomProposalSection"
 import { useAttributeLabels } from "@/features/accommodation/hooks/useAttributeLabels"
 import { useSession } from "@/features/auth/hooks/useSession"

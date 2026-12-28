@@ -13,13 +13,11 @@ import {
   catalogFilterSchema,
   type CatalogFilter,
 } from "@/features/public-events/api/publicEventSchemas"
+import { EventCatalogEmpty } from "@/features/public-events/components/EventCatalogEmpty"
 import { EventCatalogFilters } from "@/features/public-events/components/EventCatalogFilters"
 import { EventCatalogList } from "@/features/public-events/components/EventCatalogList"
 import { EventCatalogMore } from "@/features/public-events/components/EventCatalogMore"
-import {
-  EventCatalogEmpty,
-  EventCatalogNoResults,
-} from "@/features/public-events/components/EventCatalogStates"
+import { EventCatalogNoResults } from "@/features/public-events/components/EventCatalogNoResults"
 import { isCatalogFiltered } from "@/features/public-events/lib/catalogFilter"
 import { toCatalogEventItem } from "@/features/public-events/lib/catalogList"
 

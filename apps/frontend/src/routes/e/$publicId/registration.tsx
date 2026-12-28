@@ -16,7 +16,7 @@ import { PublicEventView } from "@/features/public-events/components/PublicEvent
 import {
   PublicRegistration,
   type RegistrationContact,
-} from "@/features/registrations/components/PublicRegistration"
+} from "@/features/registrations/components/PublicRegistration/PublicRegistration"
 
 // What the profile holds, as the form's contact details; the sign-in e-mail too.
 const contactOf = (profile: ParticipantProfile): RegistrationContact => ({

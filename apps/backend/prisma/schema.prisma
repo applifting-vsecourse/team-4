@@ -128,7 +128,7 @@ model Organization {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
-  owner           User                 @relation("OrganizationOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  owner           User                       @relation("OrganizationOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   members         OrganizationMember[]
   events          Event[]
   registrations   Registration[]
@@ -137,9 +137,38 @@ model Organization {
   expenses        EventExpense[]
   transactions    BankTransaction[]
   movementCredits BankMovementCredit[]
+  freeEventUsages FreeEventUsage[]
+  subscriptions   OrganizationSubscription[]
 
   @@index([ownerId])
   @@map("organization")
+}
+
+enum SubscriptionPlan {
+  monthly
+  yearly
+
+  @@map("subscription_plan")
+}
+
+// One paid Premium period of an organization (#649, ADR-0015). Premium covers
+// every event of the organization while `startsAt <= now < endsAt`; without
+// such a row it is Free. Activation and renewal add rows, so the history stays.
+// Hand-written constraints: `endsAt > startsAt` and no overlapping periods of
+// one organization.
+model OrganizationSubscription {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  organizationId String           @db.Uuid
+  plan           SubscriptionPlan
+  startsAt       DateTime         @db.Timestamptz(3)
+  // Exclusive: the period covers `[startsAt, endsAt)`.
+  endsAt         DateTime         @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, endsAt])
+  @@map("organization_subscription")
 }
 
 model OrganizationMember {
@@ -195,10 +224,15 @@ model Event {
   contactEmail String? @db.VarChar(320)
   contactPhone String? @db.VarChar(20)
 
+  // The organizer's key of the create request: a retry returns this event
+  // instead of creating and counting a second one (#652).
+  creationKey String? @unique @db.Uuid
+
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
   organization               Organization                @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  freeUsage                  FreeEventUsage?
   terms                      EventTerm[]
   rooms                      Room[]
   roomAvailabilities         RoomTermAvailability[]
@@ -1220,4 +1254,20 @@ model RateLimitHit {
   @@index([key, at])
   @@index([at])
   @@map("rate_limit_hit")
+}
+
+// One event created in Free (#652, ADR-0016). The organization may create
+// FREE_LIMITS.events of them over its whole life: a row stays when its event
+// is deleted, and an event created with Premium has none.
+model FreeEventUsage {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @db.Uuid
+  eventId        String?  @unique @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  event        Event?       @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@map("free_event_usage")
 }

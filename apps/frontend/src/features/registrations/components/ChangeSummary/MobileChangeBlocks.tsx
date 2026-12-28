@@ -1,9 +1,9 @@
+import { TermStateBadge } from "@/features/registrations/components/ChangeSummary/TermStateBadge"
 import {
   type AffectedTerm,
   type ChangedValue,
   type MoneyLine,
-} from "@/features/registrations/components/ChangeSummary/lib/changeSummaryTypes"
-import { TermStateBadge } from "@/features/registrations/components/ChangeSummary/TermStateBadge"
+} from "@/features/registrations/lib/changeSummaryTypes"
 
 type MobileChangeBlocksProps = {
   values: ChangedValue[]

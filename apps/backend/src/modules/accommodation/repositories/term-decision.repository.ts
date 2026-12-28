@@ -15,9 +15,15 @@ import {
 } from '@/modules/accommodation/repositories/term-inputs';
 import { SolverResult } from '@/modules/accommodation/solver/solver.types';
 import { fromDate } from '@/modules/events/domain/calendar-date';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import { FreeLimitRefusal } from '@/modules/plans/domain/free-limits';
+import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import { netPaidMinor } from '@/modules/registrations/domain/managed-registration';
 import { paymentReminderAt } from '@/modules/registrations/domain/registration';
+import {
+  EventScope,
+  organizerEvent,
+  organizerRegistration,
+} from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 type Db = Prisma.TransactionClient;
@@ -33,6 +39,8 @@ export type BulkOutcome =
     }
   | { kind: 'not_found' }
   | { kind: 'refused'; refusal: DecisionRefusal }
+  /** Free allows no more confirmed people in the event; nobody was confirmed. */
+  | { kind: 'limit'; refusal: FreeLimitRefusal }
   /** The submission key belongs to another decision. */
   | { kind: 'key_reused' };
 
@@ -40,6 +48,7 @@ export type DecideOutcome =
   | { kind: 'decided'; replay: boolean; status: DecisionTerm }
   | { kind: 'not_found' }
   | { kind: 'refused'; refusal: DecisionRefusal }
+  | { kind: 'limit'; refusal: FreeLimitRefusal }
   | { kind: 'determination_failed'; outcome: DeterminationOutcome }
   /** The term's inputs moved since the check; the caller checks again. */
   | { kind: 'changed' }
@@ -77,17 +86,12 @@ type SavedBatch = {
   registrationIds: string[];
 };
 
-const ownedEvent = (scope: EventScope): Prisma.EventWhereInput => ({
-  id: scope.eventId,
-  organizationId: scope.organizationId,
-  organization: { ownerId: scope.ownerId },
-});
-
 @Injectable()
 export class TermDecisionRepository {
   constructor(
     private readonly prisma: PrismaService,
     private readonly determinations: RegistrationAccommodationRepository,
+    private readonly freeLimits: FreeLimitsService,
   ) {}
 
   /** Whether a decision request with this key was already saved. */
@@ -125,7 +129,7 @@ export class TermDecisionRepository {
         id: input.runId,
         termId,
         eventId: scope.eventId,
-        event: ownedEvent(scope),
+        event: organizerEvent(scope),
       },
       select: { status: true, result: true, inputVersion: true },
     });
@@ -142,6 +146,7 @@ export class TermDecisionRepository {
     return this.prisma.$transaction(
       async (tx): Promise<BulkOutcome> => {
         await this.lockRegistrations(tx, ids);
+        await this.freeLimits.lockConfirmations(tx, scope.eventId);
         const version = await this.lockTerm(tx, scope.eventId, termId);
 
         const saved = await this.savedBatch(tx, input.submissionKey);
@@ -179,6 +184,14 @@ export class TermDecisionRepository {
         if (undecided.length !== ids.length) {
           return { kind: 'refused', refusal: 'proposal_stale' };
         }
+        // All or nobody, as for capacity: Free never confirms a part.
+        const limit = await this.freeLimits.confirmationRefusal(
+          tx,
+          scope.organizationId,
+          scope.eventId,
+          ids,
+        );
+        if (limit) return { kind: 'limit', refusal: limit };
 
         await this.apply(tx, {
           eventId: scope.eventId,
@@ -226,10 +239,7 @@ export class TermDecisionRepository {
         termId,
         registrationId,
         eventId: scope.eventId,
-        registration: {
-          organizationId: scope.organizationId,
-          event: { organization: { ownerId: scope.ownerId } },
-        },
+        registration: organizerRegistration(scope),
       },
       select: { termId: true },
     });
@@ -238,6 +248,9 @@ export class TermDecisionRepository {
     return this.prisma.$transaction(
       async (tx): Promise<DecideOutcome> => {
         await this.lockRegistrations(tx, [registrationId]);
+        if (input.decision === 'confirm') {
+          await this.freeLimits.lockConfirmations(tx, scope.eventId);
+        }
         const version = await this.lockTerm(tx, scope.eventId, termId);
 
         const saved = await this.savedBatch(tx, input.submissionKey);
@@ -263,6 +276,16 @@ export class TermDecisionRepository {
         }
         if (input.decision === 'waitlist' && row.status === 'waitlisted') {
           return { kind: 'refused', refusal: 'already_waitlisted' };
+        }
+        if (input.decision === 'confirm') {
+          // Before the determination, so a refusal leaves nothing written.
+          const limit = await this.freeLimits.confirmationRefusal(
+            tx,
+            scope.organizationId,
+            scope.eventId,
+            [registrationId],
+          );
+          if (limit) return { kind: 'limit', refusal: limit };
         }
 
         if (input.determination) {
@@ -300,9 +323,7 @@ export class TermDecisionRepository {
     const registration = await this.prisma.registration.findFirst({
       where: {
         id: registrationId,
-        eventId: scope.eventId,
-        organizationId: scope.organizationId,
-        event: { organization: { ownerId: scope.ownerId } },
+        ...organizerRegistration(scope),
       },
       select: { id: true },
     });

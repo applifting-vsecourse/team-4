@@ -16,18 +16,19 @@ import { EventLoadError } from "@/features/events/components/EventLoadError"
 import { EventStatusBadges } from "@/features/events/components/EventStatusBadges"
 import { EventTips, getEventTips } from "@/features/events/components/EventTips"
 import { MissingTermNotice } from "@/features/events/components/MissingTermNotice"
-import { OpeningReadiness } from "@/features/events/components/PublicEventAccessSection/OpeningReadiness"
+import { OpeningReadiness } from "@/features/events/components/OpeningReadiness"
 import { MealsOverviewCard } from "@/features/meals/components/MealsOverviewCard"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
 import { ProgrammeOverviewCard } from "@/features/programme/components/ProgrammeOverviewCard"
-import { EventOverviewActions } from "@/features/registrations/components/EventOverviewActions"
+import { EventOverviewActions } from "@/features/registrations/components/EventOverviewActions/EventOverviewActions"
 import {
   EventOverviewSummary,
   OVERVIEW_TABS,
   type OverviewTab,
-} from "@/features/registrations/components/EventOverviewSummary"
-import { EventToDo, EventToDoTabLabel } from "@/features/registrations/components/EventToDo"
+} from "@/features/registrations/components/EventOverviewSummary/EventOverviewSummary"
+import { EventToDo } from "@/features/registrations/components/EventToDo/EventToDo"
+import { EventToDoTabLabel } from "@/features/registrations/components/EventToDoTabLabel/EventToDoTabLabel"
 
 // The selected tab of the overview; an unknown value falls back to Souhrn.
 const searchSchema = z.object({

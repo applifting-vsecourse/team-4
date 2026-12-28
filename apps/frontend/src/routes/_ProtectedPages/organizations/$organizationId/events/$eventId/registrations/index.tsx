@@ -11,8 +11,8 @@ import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { WorkspacePage } from "@/components/WorkspacePage"
 
-import { ACCOMMODATION_RULES_HEADING } from "@/features/accommodation/components/HardAttributeSection"
-import { TermEvaluationSection } from "@/features/accommodation/components/TermEvaluationSection"
+import { ACCOMMODATION_RULES_HEADING } from "@/features/accommodation/components/HardAttributeSection/HardAttributeSection"
+import { TermEvaluationSection } from "@/features/accommodation/components/TermEvaluationSection/TermEvaluationSection"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
 import { EventSettingsButton } from "@/features/events/components/EventSettingsButton"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
@@ -21,8 +21,8 @@ import {
   registrationFilterSchema,
   type RegistrationFilter,
 } from "@/features/registrations/api/eventRegistrationSchemas"
-import { ChangeRequestsSection } from "@/features/registrations/components/ChangeRequestsSection"
-import { RegistrationsSection } from "@/features/registrations/components/RegistrationsSection"
+import { ChangeRequestsSection } from "@/features/registrations/components/ChangeRequestsSection/ChangeRequestsSection"
+import { RegistrationsSection } from "@/features/registrations/components/RegistrationsSection/RegistrationsSection"
 
 export const Route = createFileRoute(
   "/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/",

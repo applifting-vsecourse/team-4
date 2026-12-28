@@ -4,7 +4,6 @@ import {
   Feasibility,
   TermFeasibility,
 } from '@/modules/accommodation/services/term-feasibility';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   findCapacityShortfalls,
   RoomInput,
@@ -18,6 +17,7 @@ import {
   LockedRooms,
   RoomsRepository,
 } from '@/modules/rooms/repositories/rooms.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   BadRequestException,
   ConflictException,

@@ -1,4 +1,3 @@
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import { ManagedRegistrationDetailModel } from '@/modules/registrations/domain/managed-registration';
 import { isFutureDate } from '@/modules/registrations/domain/payment';
 import {
@@ -10,6 +9,7 @@ import {
   RefundOutcome,
   RefundsRepository,
 } from '@/modules/registrations/repositories/refunds.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   BadRequestException,
   ConflictException,

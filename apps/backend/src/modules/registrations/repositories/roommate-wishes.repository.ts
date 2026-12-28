@@ -4,7 +4,6 @@ import {
   confirmedTermsOf,
   termLayoutChanged,
 } from '@/modules/accommodation/repositories/term-inputs';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   byName,
   fullName,
@@ -12,6 +11,10 @@ import {
   Roommate,
   RoommateWishes,
 } from '@/modules/registrations/domain/roommate-wish';
+import {
+  EventScope,
+  organizerRegistration,
+} from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 /** What saving the wishes did; null when the participant cannot use them. */
@@ -254,10 +257,8 @@ export class RoommateWishesRepository {
     const registration = await db.registration.findFirst({
       where: {
         id: registrationId,
-        eventId: scope.eventId,
-        organizationId: scope.organizationId,
+        ...organizerRegistration(scope),
         ...(requireConfirmed ? confirmedSomewhere : {}),
-        event: { organization: { ownerId: scope.ownerId } },
       },
       select: {
         eventId: true,

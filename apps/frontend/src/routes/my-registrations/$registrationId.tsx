@@ -5,12 +5,12 @@ import { z } from "zod"
 
 import { Seo } from "@/components/Seo"
 
-import { ParticipantRoomPlacements } from "@/features/accommodation/components/ParticipantRoomPlacements"
+import { ParticipantRoomPlacements } from "@/features/accommodation/components/ParticipantRoomPlacements/ParticipantRoomPlacements"
 import { participantSessionQueryOptions } from "@/features/participant-access/api/participantQueryOptions"
 import { MagicLinkRequest } from "@/features/participant-access/components/MagicLinkRequest"
 import { ParticipantLayout } from "@/features/participant-access/components/ParticipantLayout"
 import { ParticipantSessionEnded } from "@/features/participant-access/components/ParticipantSessionEnded"
-import { ParticipantTermProgrammes } from "@/features/programme/components/ParticipantTermProgrammes"
+import { ParticipantTermProgrammes } from "@/features/programme/components/ParticipantTermProgrammes/ParticipantTermProgrammes"
 import { ParticipantRegistrationDetail } from "@/features/registrations/components/ParticipantRegistrationDetail/ParticipantRegistrationDetail"
 import {
   PARTICIPANT_REGISTRATION_TABS,

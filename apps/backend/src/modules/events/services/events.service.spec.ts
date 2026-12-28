@@ -7,6 +7,7 @@ import {
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { EventsService } from './events.service';
@@ -95,30 +96,50 @@ describe('EventsService', () => {
   });
 
   it('creates a draft event with trimmed fields in an own organization', async () => {
-    repository.create.mockResolvedValue('event');
+    repository.create.mockResolvedValue({ kind: 'created', eventId: 'event' });
     await expect(
-      service.create('org', 'user-1', {
-        name: ' Tábor ',
-        description: ' Popis ',
-        location: ' Podlesí ',
-      }),
+      service.create(
+        'org',
+        'user-1',
+        { name: ' Tábor ', description: ' Popis ', location: ' Podlesí ' },
+        'key',
+      ),
     ).resolves.toBe(detail);
-    expect(repository.create).toHaveBeenCalledWith('org', 'user-1', {
-      name: 'Tábor',
-      description: 'Popis',
-      location: 'Podlesí',
-    });
+    expect(repository.create).toHaveBeenCalledWith(
+      'org',
+      'user-1',
+      { name: 'Tábor', description: 'Popis', location: 'Podlesí' },
+      'key',
+    );
   });
 
   it('refuses to create an event in a foreign organization', async () => {
-    repository.create.mockResolvedValue(null);
+    repository.create.mockResolvedValue({ kind: 'not_found' });
     await expect(
-      service.create('org', 'user-1', {
-        name: 'A',
-        description: 'B',
-        location: 'C',
-      }),
+      service.create(
+        'org',
+        'user-1',
+        { name: 'A', description: 'B', location: 'C' },
+        'key',
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('refuses an event over the Free limit with what is used and allowed', async () => {
+    repository.create.mockResolvedValue({
+      kind: 'refused',
+      refusal: { limit: 'events', used: 3, allowed: 3 },
+    });
+    const refusal = service.create(
+      'org',
+      'user-1',
+      { name: 'A', description: 'B', location: 'C' },
+      'key',
+    );
+    await expect(refusal).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(refusal).rejects.toMatchObject({
+      response: { code: 'free_event_limit', used: 3, allowed: 3 },
+    });
   });
 
   it('accepts a one-day term and a term starting the day after another ends', async () => {

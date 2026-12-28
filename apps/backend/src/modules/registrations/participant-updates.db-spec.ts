@@ -8,18 +8,22 @@ import { PaymentsController } from '@/modules/registrations/controllers/payments
 import { QrPaymentsController } from '@/modules/registrations/controllers/qr-payments.controller';
 import { RegistrationChangesController } from '@/modules/registrations/controllers/registration-changes.controller';
 import { ParticipantUpdatePayload } from '@/modules/registrations/domain/participant-update';
+import { ChangeApprovalsRepository } from '@/modules/registrations/repositories/change-approvals.repository';
 import { EventRegistrationsRepository } from '@/modules/registrations/repositories/event-registrations.repository';
+import { OrganizerChangesRepository } from '@/modules/registrations/repositories/organizer-changes.repository';
+import { ParticipantChangesRepository } from '@/modules/registrations/repositories/participant-changes.repository';
 import { ParticipantRegistrationsRepository } from '@/modules/registrations/repositories/participant-registrations.repository';
 import { PaymentsRepository } from '@/modules/registrations/repositories/payments.repository';
 import { QrPaymentsRepository } from '@/modules/registrations/repositories/qr-payments.repository';
-import { RegistrationChangesRepository } from '@/modules/registrations/repositories/registration-changes.repository';
 import { RoommateWishesRepository } from '@/modules/registrations/repositories/roommate-wishes.repository';
+import { ChangeApprovalsService } from '@/modules/registrations/services/change-approvals.service';
 import { EventRegistrationsService } from '@/modules/registrations/services/event-registrations.service';
+import { OrganizerChangesService } from '@/modules/registrations/services/organizer-changes.service';
+import { ParticipantChangesService } from '@/modules/registrations/services/participant-changes.service';
 import { ParticipantRegistrationsService } from '@/modules/registrations/services/participant-registrations.service';
 import { ParticipantUpdateService } from '@/modules/registrations/services/participant-update.service';
 import { PaymentsService } from '@/modules/registrations/services/payments.service';
 import { QrPaymentsService } from '@/modules/registrations/services/qr-payments.service';
-import { RegistrationChangesService } from '@/modules/registrations/services/registration-changes.service';
 import { Mailbox, updateProviders } from '@/testing/confirmation-mail';
 import {
   CreatedEvent,
@@ -110,8 +114,12 @@ beforeAll(async () => {
     providers: [
       ParticipantRegistrationsService,
       ParticipantRegistrationsRepository,
-      RegistrationChangesService,
-      RegistrationChangesRepository,
+      ParticipantChangesService,
+      ParticipantChangesRepository,
+      OrganizerChangesService,
+      OrganizerChangesRepository,
+      ChangeApprovalsService,
+      ChangeApprovalsRepository,
       RoommateWishesRepository,
       PaymentsService,
       PaymentsRepository,

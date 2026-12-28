@@ -220,6 +220,26 @@ describe('a decision result', () => {
       (m) => m.to === fixture.registration.email,
     );
     expect(update.reason).toBe('waitlistConfirmed');
+    // The term that got the place, not the one confirmed before.
+    expect(update.freedTerms).toEqual([
+      expect.objectContaining({
+        label: fixture.terms[1].label,
+        status: 'confirmed',
+      }),
+    ]);
+  });
+
+  it('names no freed term in the evaluation message', async () => {
+    const fixture = await setup(['confirmed']);
+    await decide(fixture);
+
+    await scan();
+
+    const [{ update }] = sent().filter(
+      (m) => m.to === fixture.registration.email,
+    );
+    expect(update.reason).toBe('evaluation');
+    expect(update.freedTerms).toBeUndefined();
   });
 
   it('keeps each term state of a mixed result', async () => {

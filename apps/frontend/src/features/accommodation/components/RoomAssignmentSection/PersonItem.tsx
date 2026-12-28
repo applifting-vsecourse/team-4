@@ -1,5 +1,5 @@
 import type { DragEvent } from "react"
-import { IconDotsVertical, IconGripVertical, IconLock } from "@tabler/icons-react"
+import { IconDotsVertical, IconGripVertical, IconLoader2, IconLock } from "@tabler/icons-react"
 
 import { ActionTooltip } from "@/components/ActionTooltip"
 import { Badge } from "@/components/ui/badge"
@@ -13,6 +13,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { cn } from "@/lib/utils"
 
 import type { BoardPerson, BoardRoom } from "@/features/accommodation/lib/placements"
 
@@ -47,11 +48,28 @@ export function PersonItem({
       // Its own layer, so the dragged copy keeps the rounded shape without the page behind it.
       className="flex transform-gpu items-center gap-2 rounded-md hover:bg-accent"
     >
-      <IconGripVertical
-        aria-hidden
-        className="size-4 shrink-0 cursor-grab text-muted-foreground"
-      />
-      <span className="min-w-0 flex-1 text-sm">{person.name}</span>
+      {person.isPending ? (
+        <IconLoader2
+          aria-hidden
+          className="size-4 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none"
+        />
+      ) : (
+        <IconGripVertical
+          aria-hidden
+          className="size-4 shrink-0 cursor-grab text-muted-foreground"
+        />
+      )}
+      <span className={cn("min-w-0 flex-1 text-sm", person.isPending && "text-muted-foreground")}>
+        {person.name}
+      </span>
+      {person.isPending ? (
+        <span
+          role="status"
+          className="shrink-0 text-xs text-muted-foreground"
+        >
+          Ukládá se…
+        </span>
+      ) : null}
       {person.isLocked ? (
         <ActionTooltip label="Změna pokoje vyžaduje odemčení">
           <span

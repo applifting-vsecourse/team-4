@@ -33,15 +33,6 @@ export function czechCountForm(count: number, forms: CzechCountForms): string {
   return lastTwoDigits >= 2 && lastTwoDigits <= 4 ? forms.few : forms.other
 }
 
-export function OverviewMetric({ value, label }: { value: ReactNode; label: string }) {
-  return (
-    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-      <span className="text-h2">{value}</span>
-      <span className="text-sm font-semibold">{label}</span>
-    </div>
-  )
-}
-
 // One section of the event on Přehled: a figure, a line of context and the way in.
 export function OverviewCard({ title, scope, headline, children, action }: OverviewCardProps) {
   return (

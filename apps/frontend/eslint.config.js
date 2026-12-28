@@ -12,6 +12,17 @@ import pluginReactHooks from "eslint-plugin-react-hooks"
 import globals from "globals"
 import tseslint from "typescript-eslint"
 
+import componentFolders from "./eslint-rules/component-folders.js"
+import { supportCodeZone } from "./eslint-rules/support-code-zone.js"
+
+// The component rules hold for every file, with no exceptions kept on the
+// side: ESLint would read a suppressions file silently.
+if (fs.existsSync(path.join(import.meta.dirname, "eslint-suppressions.json"))) {
+  throw new Error(
+    "apps/frontend/eslint-suppressions.json is not allowed. Fix the violations instead of suppressing them.",
+  )
+}
+
 const FEATURES_DIR = "./src/features"
 
 // Bulletproof React: each feature can only import from itself.
@@ -99,6 +110,7 @@ const importRules = {
     {
       zones: [
         ...featureZones,
+        supportCodeZone,
         {
           target: FEATURES_DIR,
           from: ["./src/app", "./src/routes"],
@@ -129,6 +141,7 @@ const shadcnRules = {
 const SHADCN_LEGACY_FILES = [
   "src/components/BrandMark.tsx",
   "src/components/Header/HeaderLogo.tsx",
+  "src/components/Monogram.tsx",
   "src/components/RecordUnavailable.tsx",
   "src/components/ui/alert.tsx",
   "src/components/ui/badge.tsx",
@@ -151,13 +164,13 @@ const SHADCN_LEGACY_FILES = [
   "src/components/ui/textarea.tsx",
   "src/components/ui/tooltip.tsx",
   "src/features/auth/components/HeaderMenu.tsx",
-  "src/features/design-system/components/ControlsSection.tsx",
-  "src/features/design-system/components/DataDisplaySection.tsx",
+  "src/features/design-system/components/ControlsSection/ControlsSection.tsx",
+  "src/features/design-system/components/DataDisplaySection/DataDisplaySection.tsx",
   "src/features/design-system/components/FoundationsSection.tsx",
-  "src/features/design-system/components/OverlaysNavigationSection.tsx",
-  "src/features/events/components/EventNavigation.tsx",
+  "src/features/design-system/components/OverlaysNavigationSection/OverlaysNavigationSection.tsx",
+  "src/features/events/components/EventNavigation/EventNavigation.tsx",
   "src/features/events/components/EventsEmptyState.tsx",
-  "src/features/events/components/EventsTable.tsx",
+  "src/features/events/components/EventsTable/EventsTable.tsx",
   "src/features/events/components/PaymentSettingsSection/PaymentSettingsForm.tsx",
   "src/features/events/components/PaymentSettingsSection/PaymentSettingsSection.tsx",
   "src/features/events/components/TermsSection/TermsSection.tsx",
@@ -219,17 +232,30 @@ export default [
   {
     ignores: ["build/**", "dist/**", "src/routeTree.gen.ts"],
   },
+  {
+    // Rules change here, for whole files, where review sees them; a comment
+    // cannot switch a rule off.
+    linterOptions: { noInlineConfig: true },
+  },
   ...projectConfig.map((config) => ({
     ...config,
     ignores: [...(config.ignores ?? []), UI_DIR],
   })),
   {
+    // TanStack Router and Vite type the app through declaration merging,
+    // which only an interface can do.
+    files: ["src/app/router.tsx", "src/config/env.ts"],
+    rules: {
+      "@typescript-eslint/consistent-type-definitions": "off",
+      "@typescript-eslint/no-empty-object-type": "off",
+    },
+  },
+  {
     // One component per file and a ceiling on function length (CLAUDE.md,
     // "Components and comments"). 200 lines is a hard stop, not a target: the
     // 100–150 signal stays a judgement. Stories define fixtures in place, tests
     // group their cases in long describe blocks, and illustrations are SVG
-    // markup without logic. Existing violations are listed in
-    // eslint-suppressions.json until their areas are refactored.
+    // markup without logic.
     files: ["src/**/*.{ts,tsx}"],
     ignores: [
       UI_DIR,
@@ -240,6 +266,18 @@ export default [
     rules: {
       "max-lines-per-function": ["error", { max: 200, skipBlankLines: true, skipComments: true }],
       "react/no-multi-comp": "error",
+    },
+  },
+  {
+    // Feature components are grouped by screen or section: at most ten in one
+    // folder, each folder named after its entry component, and only that
+    // entry imported from outside the folder (CLAUDE.md, "Components and
+    // comments").
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [UI_DIR],
+    plugins: { akcio: { rules: { "component-folders": componentFolders } } },
+    rules: {
+      "akcio/component-folders": ["error", { srcDir: path.join(import.meta.dirname, "src") }],
     },
   },
   {
@@ -296,7 +334,7 @@ export default [
   },
   {
     // This icon transition is part of the registration search affordance.
-    files: ["src/features/registrations/components/RegistrationFilters.tsx"],
+    files: ["src/features/registrations/components/RegistrationsSection/RegistrationFilters.tsx"],
     rules: {
       "shadcn/no-arbitrary-values": ["error", { allow: ["transition-[color,transform]"] }],
     },

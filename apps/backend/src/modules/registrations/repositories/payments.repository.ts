@@ -1,8 +1,11 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { toDate } from '@/modules/events/domain/calendar-date';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import { PaymentInput } from '@/modules/registrations/domain/payment';
 import { queueParticipantUpdate } from '@/modules/registrations/repositories/participant-update-queue';
+import {
+  EventScope,
+  organizerRegistration,
+} from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 export type StoredPayment = {
@@ -33,9 +36,7 @@ export class PaymentsRepository {
     const found = await this.prisma.registration.findFirst({
       where: {
         id: registrationId,
-        eventId: scope.eventId,
-        organizationId: scope.organizationId,
-        event: { organization: { ownerId: scope.ownerId } },
+        ...organizerRegistration(scope),
       },
       select: { id: true },
     });

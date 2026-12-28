@@ -5,7 +5,14 @@ import {
   type RegistrationFilter,
   type RegistrationSummary,
 } from "@/features/registrations/api/eventRegistrationSchemas"
-import { type ListTerm } from "@/features/registrations/components/TermBandContent"
+
+export type ListTerm = {
+  id: string
+  label: string
+  startDate: string
+  endDate: string
+  capacity?: number
+}
 
 type RegistrationListRow = { registration: RegistrationSummary; status: TermParticipation }
 export type RegistrationGroup = { term: ListTerm; rows: RegistrationListRow[] }

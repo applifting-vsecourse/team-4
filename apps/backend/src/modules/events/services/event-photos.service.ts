@@ -5,11 +5,11 @@ import {
   MAX_PHOTOS,
 } from '@/modules/events/domain/presentation';
 import {
-  EventScope,
   EventsRepository,
   StoredPhoto,
 } from '@/modules/events/repositories/events.repository';
 import { EventsService } from '@/modules/events/services/events.service';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   BadRequestException,
   ConflictException,

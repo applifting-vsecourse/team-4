@@ -12,7 +12,7 @@ import { BackToCatalog } from "@/routes/e/$publicId/-BackToCatalog"
 
 import { ParticipantAwareHeader } from "@/features/participant-access/components/ParticipantAwareHeader"
 import { catalogEventQueryOptions } from "@/features/public-events/api/publicEventQueryOptions"
-import { PublicEventDetail } from "@/features/public-events/components/PublicEventDetail"
+import { PublicEventDetail } from "@/features/public-events/components/PublicEventDetail/PublicEventDetail"
 import { toPublicEventDetail } from "@/features/public-events/lib/publicEventDetail"
 
 // Published events only, whatever their registration status; no sign-in.

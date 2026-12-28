@@ -20,11 +20,17 @@ function useStoreEvent(organizationId: string) {
   }
 }
 
+/**
+ * The key is one per form, so a retry after a lost response returns the event
+ * already created instead of creating, and counting toward Free, a second one.
+ */
 export function useCreateEvent(organizationId: string) {
   const store = useStoreEvent(organizationId)
   return useMutation({
-    mutationFn: async (input: EventInput) =>
-      eventDetailSchema.parse(await api.post(eventsPath(organizationId), { json: input }).json()),
+    mutationFn: async ({ submissionKey, ...input }: EventInput & { submissionKey: string }) =>
+      eventDetailSchema.parse(
+        await api.post(eventsPath(organizationId), { json: { ...input, submissionKey } }).json(),
+      ),
     onSuccess: store,
   })
 }

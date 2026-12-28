@@ -13,6 +13,8 @@ import { PublicEventsController } from '@/modules/events/controllers/public-even
 import { EventsRepository } from '@/modules/events/repositories/events.repository';
 import { EventPhotosService } from '@/modules/events/services/event-photos.service';
 import { EventsService } from '@/modules/events/services/events.service';
+import { FreeLimitsRepository } from '@/modules/plans/repositories/free-limits.repository';
+import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import { Config } from '@/shared/config/config.service';
 import {
   createEvent,
@@ -72,6 +74,8 @@ beforeAll(async () => {
       EventsService,
       EventPhotosService,
       EventsRepository,
+      FreeLimitsService,
+      FreeLimitsRepository,
       {
         provide: Config,
         useValue: {
@@ -133,7 +137,7 @@ const draftEvent = async (): Promise<{
     owner.id,
     'POST',
     `organizations/${organization.id}/events`,
-    BASICS,
+    { ...BASICS, submissionKey: randomUUID() },
   );
   expect(created.status).toBe(201);
   return {
@@ -180,7 +184,7 @@ describe('creating and editing an event', () => {
           ownerId,
           'POST',
           `organizations/${organizationId}/events`,
-          { ...BASICS, [field]: value },
+          { ...BASICS, [field]: value, submissionKey: randomUUID() },
         );
         expect(response.status).toBe(400);
       }
@@ -193,7 +197,7 @@ describe('creating and editing an event', () => {
       first.ownerId,
       'POST',
       `organizations/${first.organizationId}/events`,
-      { ...BASICS, name: 'Jiná akce' },
+      { ...BASICS, name: 'Jiná akce', submissionKey: randomUUID() },
     );
 
     const updated = await call(first.ownerId, 'PUT', first.path, {
@@ -435,7 +439,7 @@ describe('terms', () => {
       first.ownerId,
       'POST',
       `organizations/${first.organizationId}/events`,
-      BASICS,
+      { ...BASICS, submissionKey: randomUUID() },
     );
     const foreignTermId = (
       await call(
@@ -695,7 +699,7 @@ describe('organization isolation', () => {
         stranger.id,
         'POST',
         `organizations/${organizationId}/events`,
-        BASICS,
+        { ...BASICS, submissionKey: randomUUID() },
       ),
       await call(stranger.id, 'GET', path),
       await call(stranger.id, 'PUT', path, BASICS),
@@ -1796,5 +1800,201 @@ describe('public presentation and catalog detail (F55)', () => {
     });
     expect(read.status).toBe(404);
     expect((await call(ownerId, 'GET', path)).body.photos).toHaveLength(1);
+  });
+});
+
+// #652, ADR-0016: Free creates three events over the organization's life.
+describe('the Free limit of events', () => {
+  const create = (
+    ownerId: string,
+    organizationId: string,
+    submissionKey = randomUUID(),
+    body: Record<string, unknown> = BASICS,
+  ): Promise<Call> =>
+    call(ownerId, 'POST', `organizations/${organizationId}/events`, {
+      ...body,
+      submissionKey,
+    });
+
+  const usedBy = (organizationId: string): Promise<number> =>
+    prisma.freeEventUsage.count({ where: { organizationId } });
+
+  const eventsOf = (organizationId: string): Promise<number> =>
+    prisma.event.count({ where: { organizationId } });
+
+  /** An organization of its own owner with `count` events created through the API. */
+  const withEvents = async (
+    count: number,
+  ): Promise<{ ownerId: string; organizationId: string; ids: string[] }> => {
+    const owner = await createOrganizer(prisma);
+    const organization = await createOrganization(prisma, {
+      ownerId: owner.id,
+    });
+    const ids: string[] = [];
+    for (let index = 0; index < count; index++) {
+      const created = await create(owner.id, organization.id);
+      expect(created.status).toBe(201);
+      ids.push(created.body.id);
+    }
+    return { ownerId: owner.id, organizationId: organization.id, ids };
+  };
+
+  const subscribe = (organizationId: string, startsAt: Date, endsAt: Date) =>
+    prisma.organizationSubscription.create({
+      data: { organizationId, plan: 'monthly', startsAt, endsAt },
+    });
+
+  it('creates three drafts and refuses the fourth with what is used', async () => {
+    const { ownerId, organizationId } = await withEvents(3);
+
+    const refused = await create(ownerId, organizationId);
+
+    expect(refused.status).toBe(403);
+    expect(refused.body).toMatchObject({
+      code: 'free_event_limit',
+      limit: 'events',
+      used: 3,
+      allowed: 3,
+    });
+    expect(await eventsOf(organizationId)).toBe(3);
+    expect(await usedBy(organizationId)).toBe(3);
+  });
+
+  it('keeps the count when an event is deleted and after a year', async () => {
+    const { ownerId, organizationId, ids } = await withEvents(3);
+    await prisma.event.delete({ where: { id: ids[0] } });
+    await prisma.freeEventUsage.updateMany({
+      where: { organizationId },
+      data: { createdAt: new Date('2020-01-01T00:00:00Z') },
+    });
+
+    expect((await create(ownerId, organizationId)).status).toBe(403);
+    expect(await usedBy(organizationId)).toBe(3);
+    expect(
+      await prisma.freeEventUsage.count({
+        where: { organizationId, eventId: null },
+      }),
+    ).toBe(1);
+  });
+
+  it('counts an event once, at creation, not when it opens or is published', async () => {
+    const { ownerId, path, organizationId } = await readyEvent();
+    expect(await usedBy(organizationId)).toBe(1);
+
+    expect(
+      (await call(ownerId, 'POST', `${path}/open-registration`)).status,
+    ).toBe(200);
+    await call(ownerId, 'PUT', `${path}/publication`, { isPublished: true });
+    await call(ownerId, 'PUT', path, BASICS);
+
+    expect(await usedBy(organizationId)).toBe(1);
+  });
+
+  it('counts nothing for a create that fails', async () => {
+    const { ownerId, organizationId } = await withEvents(2);
+
+    const invalid = await create(ownerId, organizationId, randomUUID(), {
+      ...BASICS,
+      name: '   ',
+    });
+
+    expect(invalid.status).toBe(400);
+    expect(await usedBy(organizationId)).toBe(2);
+    expect((await create(ownerId, organizationId)).status).toBe(201);
+  });
+
+  it('answers a repeated request with the same event, counted once', async () => {
+    const { ownerId, organizationId } = await withEvents(2);
+    const key = randomUUID();
+
+    const [first, second] = await Promise.all([
+      create(ownerId, organizationId, key),
+      create(ownerId, organizationId, key),
+    ]);
+    const third = await create(ownerId, organizationId, key);
+
+    expect([first.status, second.status, third.status]).toEqual([
+      201, 201, 201,
+    ]);
+    expect(new Set([first.body.id, second.body.id, third.body.id]).size).toBe(
+      1,
+    );
+    expect(await eventsOf(organizationId)).toBe(3);
+    expect(await usedBy(organizationId)).toBe(3);
+  });
+
+  it('refuses a key that created an event in another organization', async () => {
+    const first = await withEvents(0);
+    const other = await createOrganization(prisma, { ownerId: first.ownerId });
+    const key = randomUUID();
+    expect(
+      (await create(first.ownerId, first.organizationId, key)).status,
+    ).toBe(201);
+
+    const reused = await create(first.ownerId, other.id, key);
+
+    expect(reused.status).toBe(409);
+    expect(reused.body.code).toBe('submission_key_reused');
+    expect(await eventsOf(other.id)).toBe(0);
+  });
+
+  it('refuses one key sent at once to two organizations without an error', async () => {
+    const first = await withEvents(0);
+    const other = await createOrganization(prisma, { ownerId: first.ownerId });
+    const key = randomUUID();
+
+    const results = await Promise.all([
+      create(first.ownerId, first.organizationId, key),
+      create(first.ownerId, other.id, key),
+    ]);
+
+    expect(results.map((result) => result.status).sort()).toEqual([201, 409]);
+    expect(
+      (await eventsOf(first.organizationId)) + (await eventsOf(other.id)),
+    ).toBe(1);
+  });
+
+  it('lets only one of two concurrent creates take the last event', async () => {
+    const { ownerId, organizationId } = await withEvents(2);
+
+    const results = await Promise.all([
+      create(ownerId, organizationId),
+      create(ownerId, organizationId),
+    ]);
+
+    expect(results.map((result) => result.status).sort()).toEqual([201, 403]);
+    expect(await eventsOf(organizationId)).toBe(3);
+    expect(await usedBy(organizationId)).toBe(3);
+  });
+
+  it('counts each organization on its own', async () => {
+    const full = await withEvents(3);
+    const other = await createOrganization(prisma, { ownerId: full.ownerId });
+
+    expect((await create(full.ownerId, other.id)).status).toBe(201);
+    expect((await create(full.ownerId, full.organizationId)).status).toBe(403);
+  });
+
+  it('does not limit or count events created with Premium, then counts again in Free', async () => {
+    const { ownerId, organizationId } = await withEvents(2);
+    const now = Date.now();
+    const period = await subscribe(
+      organizationId,
+      new Date(now - 60_000),
+      new Date(now + 60 * 60_000),
+    );
+
+    for (let index = 0; index < 3; index++) {
+      expect((await create(ownerId, organizationId)).status).toBe(201);
+    }
+    expect(await usedBy(organizationId)).toBe(2);
+
+    await prisma.organizationSubscription.update({
+      where: { id: period.id },
+      data: { endsAt: new Date(Date.now() - 1) },
+    });
+    expect((await create(ownerId, organizationId)).status).toBe(201);
+    expect((await create(ownerId, organizationId)).status).toBe(403);
+    expect(await eventsOf(organizationId)).toBe(6);
   });
 });
