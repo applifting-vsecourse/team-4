@@ -35,6 +35,10 @@ above a patterns-only one, so without the exclusion the catch-all took
 `@playwright/test` while `playwright` went to its family, and each PR failed on
 the version mismatch. Majors outside a family stay separate PRs.
 
+The exception is Prisma majors: `prisma` and `@prisma/*` majors are
+ignored, because Prisma 8 drops client generation and needs a planned manual
+upgrade. Remove the ignore rules with that upgrade.
+
 ## When a family update fails
 
 1. Read which check failed. A `deps:check` failure means a member was left
