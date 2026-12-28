@@ -12,6 +12,11 @@ updates:
     ignore:
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
+      # Prisma 8 drops client generation, so it needs a planned migration.
+      - dependency-name: prisma
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@prisma/*'
+        update-types: ['version-update:semver-major']
     # One PR per family of packages that must move together (scripts/deps/
     # families.mjs, docs/dependency-families.md). Dependabot gives a dependency
     # to the most specific matching group and ranks a group with update-types

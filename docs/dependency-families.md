@@ -29,7 +29,9 @@ Transitive copies are not compared.
 
 Dependabot has one group per family (`<name>-family`) with no update-type
 filter, so a patch, minor or major of any member opens one PR for the whole
-family. Everything else falls into `minor-and-patch`, which lists every family
+family. The exception is Prisma majors: `prisma` and `@prisma/*` majors are
+ignored, because Prisma 8 drops client generation and needs a planned manual
+upgrade. Remove the ignore rules with that upgrade. Everything else falls into `minor-and-patch`, which lists every family
 pattern under `exclude-patterns`: Dependabot ranks a group with `update-types`
 above a patterns-only one, so without the exclusion the catch-all took
 `@playwright/test` while `playwright` went to its family, and each PR failed on
