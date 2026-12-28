@@ -58,7 +58,7 @@
     "highs": "^1.16.1",
     "libphonenumber-js": "^1.13.19",
     "nodemailer": "^11.1.0",
-    "prisma": "^7.10.1",
+    "prisma": "^8.0.1",
     "qrcode": "^1.5.4",
     "react": "catalog:react19",
     "react-dom": "catalog:react19",
