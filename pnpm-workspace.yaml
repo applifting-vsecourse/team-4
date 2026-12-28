@@ -47,6 +47,11 @@ overrides:
   'qs@<6.16.1': ^6.16.1
   'engine.io@>=6.6.0 <6.6.10': ^6.6.10
   'source-map-js@>=1.0.0 <1.2.2': ^1.2.2
+  # prisma pins a vulnerable mysql2; akc.io uses Postgres.
+  'mysql2@<3.25.0': ^3.25.0
+  # htmlparser2 10 (react-email's plain-text rendering) only accepts domutils 3.
+  # Remove once html-to-text moves to a release that uses domutils 4.
+  'domutils@<4.1.0': ^4.1.0
   # Mostly dev tooling (Nest CLI, Jest, ESLint, npm-run-all); glob also reaches
   # rimraf and react-email. These majors are API-compatible for their consumers.
   'glob@>=9.0.0 <14.0.6': ^14.0.6
