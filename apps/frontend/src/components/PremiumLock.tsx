@@ -29,12 +29,7 @@ export function PremiumLock({ feature, section }: PremiumLockProps) {
           feature={feature}
           section={section}
         >
-          <Button
-            variant="outline"
-            size="sm"
-          >
-            Odemknout Premium
-          </Button>
+          <Button size="sm">Odemknout Premium</Button>
         </PremiumDialog>
       </div>
     </Notice>
