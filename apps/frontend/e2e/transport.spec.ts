@@ -45,7 +45,7 @@ const travellers = (page: Page) =>
 test("following terms are one stay, a separate stay travels again, and a cancelled term moves the departure", async ({
   page,
 }) => {
-  const event = await setUpEvent(page.request, { terms, rooms })
+  const event = await setUpEvent(page.request, { terms, rooms, isPremium: true })
   const anna = newParticipant("Anna")
   const annaRegistration = await register(page.request, event.publicId, anna, [
     event.termIds[0]!,
@@ -95,7 +95,7 @@ test("a participant's change inside the threshold waits for approval before it r
   page,
   browser,
 }) => {
-  const event = await setUpEvent(page.request, { terms, rooms })
+  const event = await setUpEvent(page.request, { terms, rooms, isPremium: true })
   await setChangeApprovalDays(page.request, event, 14)
   const jana = newParticipant("Jana")
   const registration = await register(page.request, event.publicId, jana, [event.termIds[0]!])
@@ -129,7 +129,7 @@ test("a participant's change inside the threshold waits for approval before it r
 })
 
 test("another organizer sees neither the page nor the list", async ({ page, browser }) => {
-  const event = await setUpEvent(page.request, { terms, rooms })
+  const event = await setUpEvent(page.request, { terms, rooms, isPremium: true })
   const context = await browser.newContext()
   await signUpOrganizer(context.request)
   const response = await context.request.get(

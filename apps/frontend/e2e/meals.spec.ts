@@ -17,7 +17,7 @@ const rooms = [{ label: "Chatka", baseBeds: 4, terms: [0] }]
 test.afterAll(closeDb)
 
 test("the CSV export holds the table's daily counts and no personal data", async ({ page }) => {
-  const event = await setUpEvent(page.request, { terms, rooms })
+  const event = await setUpEvent(page.request, { terms, rooms, isPremium: true })
   const anna = newParticipant("Anna")
   const petr = { ...newParticipant("Petr"), lastName: "Svoboda" }
   const annaRegistration = await register(page.request, event.publicId, anna, event.termIds, {

@@ -2,7 +2,7 @@ import { http, HttpResponse } from "msw"
 
 import { env } from "@/config/env"
 
-import type { SubscriptionPurchase } from "@/features/plans/api/planSchemas"
+import type { Entitlement, SubscriptionPurchase } from "@/features/plans/api/planSchemas"
 import {
   FREE_OPTIONS,
   FREE_PLAN,
@@ -62,7 +62,13 @@ const purchases = (initial: SubscriptionPurchase[] = []) => {
   ]
 }
 
+const EVENT_PLAN = `${env.VITE_API_URL}/organizations/:organizationId/events/:eventId/plan`
+
 export const planHandlers = {
+  /** What an event may use; Premium unless a story says otherwise. */
+  event: (plan: Entitlement = PREMIUM_PLAN) => [
+    http.get(EVENT_PLAN, () => HttpResponse.json(plan)),
+  ],
   /** An organization in Free that can activate either plan. */
   free: (initial?: SubscriptionPurchase[]) => [
     http.get(PLAN, () => HttpResponse.json(FREE_PLAN)),

@@ -20,6 +20,8 @@ import { makeRoomProposalPreferences } from "@/features/accommodation/fixtures/r
 import { DRAFT_EVENT, OPEN_EVENT } from "@/features/events/fixtures/events"
 import { eventHandlers } from "@/features/events/fixtures/handlers"
 import { ORGANIZATION } from "@/features/organizations/fixtures/organizations"
+import { planHandlers } from "@/features/plans/fixtures/handlers"
+import { FREE_PLAN } from "@/features/plans/fixtures/plans"
 import { registrationHandlers } from "@/features/registrations/fixtures/handlers"
 import { MANAGED_QUESTIONS } from "@/features/registrations/fixtures/questions"
 
@@ -966,6 +968,32 @@ export const AutomationMixedModes: Story = {
     await userEvent.keyboard(" ")
     await expect(evaluation).not.toBeChecked()
     await expect(rooms).not.toBeChecked()
+  },
+}
+
+/**
+ * In Free the evaluation stays, while automatic room proposals are locked
+ * and cannot be turned on; the dialog leads back to Automatizace.
+ */
+export const AutomationFree: Story = {
+  args: { url: `${eventUrl("/settings")}?tab=automation` },
+  beforeEach: ({ msw }) => {
+    msw.use(...planHandlers.event(FREE_PLAN))
+  },
+  play: async ({ canvas }) => {
+    const automation = await region(canvas, "Automatizace")
+    await expect(await automation.findByText("Návrhy pokojů jsou součástí Premium")).toBeVisible()
+    await expect(
+      automation.getByRole("switch", { name: "Automaticky navrhovat pokoje" }),
+    ).toBeDisabled()
+    await expect(
+      automation.getByRole("switch", { name: "Automaticky vyhodnocovat účast" }),
+    ).toBeEnabled()
+    const dialog = await openDialog(canvas, "Odemknout Premium")
+    await expect(within(dialog).getByRole("link", { name: "Vybrat tarif" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("section=settings"),
+    )
   },
 }
 

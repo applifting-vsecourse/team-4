@@ -29,6 +29,7 @@ export const SPEC_AREAS = {
   'participant-profile.spec.ts': ['participant', 'registrations'],
   'payments.spec.ts': ['payments', 'registrations'],
   'plans.spec.ts': ['plans'],
+  'premium-locks.spec.ts': ['plans', 'accommodation', 'meals', 'registrations'],
   'programme.spec.ts': ['programme', 'registrations', 'participant'],
   'publication.spec.ts': ['events'],
   'public-detail.spec.ts': ['events'],
@@ -138,8 +139,9 @@ const FOLDER_AREAS = {
   transport: 'registrations',
   meals: 'meals',
   payments: 'payments',
-  // The backend module also enforces the Free limits of new events and confirmations.
-  plans: ['plans', 'events', 'accommodation'],
+  // The backend module also enforces the Free limits of new events and
+  // confirmations, and decides the Premium parts of rooms, meals and transport.
+  plans: ['plans', 'events', 'accommodation', 'meals', 'registrations'],
   programme: 'programme',
   'participant-access': 'participant',
   'participant-notifications': 'participant',

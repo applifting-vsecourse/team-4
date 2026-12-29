@@ -6,6 +6,7 @@ import { z } from "zod"
 import { ROUTES } from "@/app/routes"
 import { EmptyState } from "@/components/EmptyState"
 import { PageHeader } from "@/components/PageHeader"
+import { PremiumGate } from "@/components/PremiumGate"
 import { RecordUnavailable } from "@/components/RecordUnavailable"
 import { Seo } from "@/components/Seo"
 import { Button } from "@/components/ui/button"
@@ -16,6 +17,7 @@ import { useSession } from "@/features/auth/hooks/useSession"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
+import { usePremiumAccess } from "@/features/plans/hooks/usePremiumAccess"
 import { tripDirectionSchema } from "@/features/transport/api/transportSchemas"
 import { TransportPrintList } from "@/features/transport/components/TransportPrintList"
 import { TransportSection } from "@/features/transport/components/TransportSection"
@@ -44,6 +46,7 @@ function TransportPage() {
   const { term, direction = "there" } = Route.useSearch()
   const navigate = Route.useNavigate()
   const termId = event.terms.find((t) => t.id === term)?.id ?? event.terms[0]?.id
+  const { access, retry } = usePremiumAccess(organizationId, eventId, "transport_lists")
 
   return (
     <WorkspacePage>
@@ -62,18 +65,25 @@ function TransportPage() {
               })
             }
           >
-            <TransportSection
-              organizationId={organizationId}
-              eventId={eventId}
-              termId={termId}
-              direction={direction}
-              onSelectDirection={(next) =>
-                void navigate({
-                  search: (previous) => ({ ...previous, direction: next }),
-                  resetScroll: false,
-                })
-              }
-            />
+            <PremiumGate
+              access={access}
+              onRetry={retry}
+              feature="transport_lists"
+              section="transport"
+            >
+              <TransportSection
+                organizationId={organizationId}
+                eventId={eventId}
+                termId={termId}
+                direction={direction}
+                onSelectDirection={(next) =>
+                  void navigate({
+                    search: (previous) => ({ ...previous, direction: next }),
+                    resetScroll: false,
+                  })
+                }
+              />
+            </PremiumGate>
           </AccommodationTermTabs>
         ) : (
           <EmptyState
@@ -97,7 +107,7 @@ function TransportPage() {
           />
         )}
       </div>
-      {termId ? (
+      {termId && access === "allowed" ? (
         <TransportPrintList
           organizationId={organizationId}
           eventId={eventId}

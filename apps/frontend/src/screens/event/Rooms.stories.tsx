@@ -24,6 +24,8 @@ import {
 } from "@/features/accommodation/fixtures/roomProposal"
 import { OPEN_EVENT } from "@/features/events/fixtures/events"
 import { eventHandlers } from "@/features/events/fixtures/handlers"
+import { planHandlers } from "@/features/plans/fixtures/handlers"
+import { FREE_PLAN } from "@/features/plans/fixtures/plans"
 import { OCCUPANCY_STATES, ROOMS_OVERVIEW } from "@/features/rooms/fixtures/rooms"
 
 const ROOMS = "/organizations/:organizationId/events/:eventId/rooms"
@@ -645,6 +647,27 @@ export const Proposal: Story = {
     await expect(first).toHaveAttribute("aria-selected", "true")
     await user.click(second!)
     await expect(second).toHaveAttribute("aria-selected", "true")
+  },
+}
+
+/**
+ * In Free only the proposal is locked: the saved placements stay to manage
+ * by hand, and the lock leads to Tarif a platby with the way back here.
+ */
+export const ProposalFree: Story = {
+  args: { url: assignmentUrl },
+  beforeEach: ({ msw }) => {
+    msw.use(...planHandlers.event(FREE_PLAN))
+  },
+  play: async ({ canvas }) => {
+    await showsText("Návrhy pokojů jsou součástí Premium")
+    await expect(await canvas.findByRole("region", { name: "Uložené rozdělení" })).toBeVisible()
+    await expect(canvas.queryByRole("region", { name: "Návrh pokojů" })).not.toBeInTheDocument()
+    const dialog = await openDialog(canvas, "Odemknout Premium")
+    await expect(within(dialog).getByRole("link", { name: "Vybrat tarif" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("section=rooms"),
+    )
   },
 }
 

@@ -16,6 +16,7 @@ import {
   createRegistration,
   RoomInput,
 } from '@/testing/factories';
+import { ENTITLEMENT_PROVIDERS } from '@/testing/plans';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
@@ -52,7 +53,11 @@ beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({
     imports: [PrismaModule],
     controllers: [RoomPlacementsController],
-    providers: [RoomPlacementsService, RoomPlacementsRepository],
+    providers: [
+      RoomPlacementsService,
+      RoomPlacementsRepository,
+      ...ENTITLEMENT_PROVIDERS,
+    ],
   }).compile();
   app = moduleRef.createNestApplication();
   await app.listen(0);

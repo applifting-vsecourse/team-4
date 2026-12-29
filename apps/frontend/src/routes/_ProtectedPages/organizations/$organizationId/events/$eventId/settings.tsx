@@ -32,6 +32,7 @@ import { PublicEventAccessSection } from "@/features/events/components/PublicEve
 import { TermsSection } from "@/features/events/components/TermsSection/TermsSection"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
+import { usePremiumAccess } from "@/features/plans/hooks/usePremiumAccess"
 import { eventRegistrationKeys } from "@/features/registrations/api/eventRegistrationQueryOptions"
 import { questionKeys } from "@/features/registrations/api/questionQueryOptions"
 import { RegistrationQuestionsSection } from "@/features/registrations/components/RegistrationQuestionsSection/RegistrationQuestionsSection"
@@ -77,6 +78,7 @@ function EventPage() {
   const anchorId = hash.replace(/^#/, "")
   const tabFromAnchor = tabForAnchor[anchorId]
   const activeTab = tabFromAnchor ?? tab ?? "event"
+  const proposals = usePremiumAccess(organizationId, eventId, "room_proposals")
 
   // Normalize the default and anchor-selected tab into the URL without adding
   // a history entry. User tab changes below do create entries for Back/Forward.
@@ -94,9 +96,8 @@ function EventPage() {
   // Scroll again after the tab and its section have committed to the DOM.
   useEffect(() => {
     if (!anchorId) return
-    let firstFrame = 0
     let secondFrame = 0
-    firstFrame = window.requestAnimationFrame(() => {
+    const firstFrame = window.requestAnimationFrame(() => {
       secondFrame = window.requestAnimationFrame(() => {
         const target = document.getElementById(anchorId)
         if (!target || target.closest("[hidden]")) return
@@ -267,6 +268,7 @@ function EventPage() {
               <EvaluationModeSection
                 organizationId={organizationId}
                 eventId={eventId}
+                roomProposalAccess={proposals.access}
               />
             </div>
           </TabsContent>

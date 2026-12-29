@@ -7,3 +7,12 @@ export const PREMIUM_FEATURE_NAMES = {
 } as const
 
 export type PremiumFeature = keyof typeof PREMIUM_FEATURE_NAMES
+
+/**
+ * Whether the event may use a feature now: `pending` while its plan loads,
+ * `error` when that fails, never read as Free or as Premium.
+ */
+export type PremiumAccess = "pending" | "allowed" | "locked" | "error"
+
+/** The event's page a locked feature sits on, where Tarif a platby leads back to. */
+export type PremiumSection = "rooms" | "meals" | "transport" | "settings"

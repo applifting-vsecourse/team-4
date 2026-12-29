@@ -47,6 +47,7 @@ function OrganizationSettingsPage() {
         <BackLink
           to={target.to}
           params={target.params}
+          hash={target.hash}
           className="mb-2"
         >
           {target.label}
