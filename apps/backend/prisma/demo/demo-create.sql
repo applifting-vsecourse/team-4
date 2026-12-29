@@ -83,6 +83,7 @@ BEGIN
   DELETE FROM event_term WHERE "eventId" = ANY (v_events);
   DELETE FROM event WHERE id = ANY (v_events);
 
+  DELETE FROM subscription_purchase WHERE "organizationId" = ANY (v_orgs);
   DELETE FROM organization_subscription WHERE "organizationId" = ANY (v_orgs);
   DELETE FROM free_event_usage WHERE "organizationId" = ANY (v_orgs);
   DELETE FROM organization_member
@@ -273,6 +274,10 @@ BEGIN
     VALUES (v_org, 'Spolek Lípa', v_owner, now_ts);
   INSERT INTO organization_member ("organizationId", "userId", role)
     VALUES (v_org, v_owner, 'owner');
+  -- A running yearly Premium, so the demo shows its room proposals, meal
+  -- counts and transport lists rather than their locks.
+  INSERT INTO organization_subscription (id, "organizationId", plan, "startsAt", "endsAt")
+    VALUES (gen_random_uuid(), v_org, 'yearly', now_ts, now_ts + interval '1 year');
 
   -- ── Adam's participant account with a saved profile ──
   -- It prefills a new registration together with the verified e-mail.

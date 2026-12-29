@@ -139,3 +139,16 @@ export async function addRoommateWish(
     [fromRegistrationId, toRegistrationId],
   )
 }
+
+/**
+ * Moves the organization's Premium into the past, as if it had run out: the
+ * UI has no way to end a subscription early.
+ */
+export async function endPremium(organizationId: string): Promise<void> {
+  await db().query(
+    `UPDATE organization_subscription
+     SET "startsAt" = now() - interval '40 days', "endsAt" = now() - interval '1 second'
+     WHERE "organizationId" = $1`,
+    [organizationId],
+  )
+}

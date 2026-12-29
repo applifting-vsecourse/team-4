@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { IconArrowLeft } from "@tabler/icons-react"
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
@@ -5,6 +6,7 @@ import { toast } from "sonner"
 import { z } from "zod"
 
 import { PageHeader } from "@/components/PageHeader"
+import { PremiumGate } from "@/components/PremiumGate"
 import { RecordUnavailable } from "@/components/RecordUnavailable"
 import { Seo } from "@/components/Seo"
 import { Button } from "@/components/ui/button"
@@ -24,6 +26,7 @@ import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
 import { useRefreshEvent } from "@/features/events/hooks/useEventMutations"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
+import { usePremiumAccess } from "@/features/plans/hooks/usePremiumAccess"
 import { roomsQueryOptions } from "@/features/rooms/api/roomQueryOptions"
 import { OccupancySection } from "@/features/rooms/components/OccupancySection"
 import { RoomsSection } from "@/features/rooms/components/RoomsSection"
@@ -60,6 +63,18 @@ function RoomsPage() {
   const { data: rules } = useQuery(hardAttributeQueryOptions(organizationId, eventId))
   const labels = useAttributeLabels(organizationId, eventId)
   const attribute = rules?.hardAttribute ? labels.attribute(rules.hardAttribute) : null
+  // Only the proposals are Premium; occupancy, manual placement and rooms stay in Free.
+  const proposals = usePremiumAccess(organizationId, eventId, "room_proposals")
+  const gateProposals = (section: ReactNode) => (
+    <PremiumGate
+      access={proposals.access}
+      onRetry={proposals.retry}
+      feature="room_proposals"
+      section="rooms"
+    >
+      {section}
+    </PremiumGate>
+  )
   const termId = event.terms.find((t) => t.id === term)?.id ?? event.terms[0]?.id
   const selectedTab = tab ?? "occupancy"
   const selectedSplitView = view ?? "assignment"
@@ -146,37 +161,41 @@ function RoomsPage() {
                     <IconArrowLeft aria-hidden="true" />
                     Zpět na uložené rozdělení
                   </Button>
-                  <RoomProposalSection
-                    attribute={attribute}
-                    organizationId={organizationId}
-                    eventId={eventId}
-                    terms={event.terms}
-                    termId={termId}
-                    onApplied={() => selectSplitView("assignment")}
-                  />
+                  {gateProposals(
+                    <RoomProposalSection
+                      attribute={attribute}
+                      organizationId={organizationId}
+                      eventId={eventId}
+                      terms={event.terms}
+                      termId={termId}
+                      onApplied={() => selectSplitView("assignment")}
+                    />,
+                  )}
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <RoomProposalSection
-                    attribute={attribute}
-                    organizationId={organizationId}
-                    eventId={eventId}
-                    terms={event.terms}
-                    termId={termId}
-                    presentation="summary"
-                    onViewProposal={() => selectSplitView("proposal")}
-                    canAutoOpen={selectedTab === "split" && selectedSplitView === "assignment"}
-                    onProposalReady={(readyTermId) => {
-                      if (
-                        readyTermId === termId &&
-                        selectedTab === "split" &&
-                        selectedSplitView === "assignment"
-                      ) {
-                        toast.success("Nový návrh byl vypočítán")
-                        selectSplitView("proposal")
-                      }
-                    }}
-                  />
+                  {gateProposals(
+                    <RoomProposalSection
+                      attribute={attribute}
+                      organizationId={organizationId}
+                      eventId={eventId}
+                      terms={event.terms}
+                      termId={termId}
+                      presentation="summary"
+                      onViewProposal={() => selectSplitView("proposal")}
+                      canAutoOpen={selectedTab === "split" && selectedSplitView === "assignment"}
+                      onProposalReady={(readyTermId) => {
+                        if (
+                          readyTermId === termId &&
+                          selectedTab === "split" &&
+                          selectedSplitView === "assignment"
+                        ) {
+                          toast.success("Nový návrh byl vypočítán")
+                          selectSplitView("proposal")
+                        }
+                      }}
+                    />,
+                  )}
                   <RoomAssignmentSection
                     organizationId={organizationId}
                     eventId={eventId}
@@ -187,6 +206,7 @@ function RoomsPage() {
                     eventId={eventId}
                     termId={termId}
                     attribute={attribute}
+                    proposalAccess={proposals.access}
                   />
                 </div>
               )}

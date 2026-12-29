@@ -3,6 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import type { PremiumAccess } from "@/lib/premiumFeatures"
+
 import { EvaluationModeSection } from "@/features/accommodation/components/EvaluationModeSection/EvaluationModeSection"
 
 const { get, put, FakeHTTPError, toast } = vi.hoisted(() => {
@@ -25,7 +27,7 @@ const evaluationPath = "organizations/org/events/event/accommodation/evaluation-
 const roomsPath = "organizations/org/events/event/accommodation/room-proposal-mode"
 let savedModes: { evaluation: "automatic" | "manual"; rooms: "automatic" | "manual" }
 
-function renderSection() {
+function renderSection(roomProposalAccess: PremiumAccess = "allowed") {
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -33,6 +35,7 @@ function renderSection() {
       <EvaluationModeSection
         organizationId="org"
         eventId="event"
+        roomProposalAccess={roomProposalAccess}
       />
     </QueryClientProvider>,
   )
@@ -74,6 +77,25 @@ describe("EvaluationModeSection", () => {
     expect(put).toHaveBeenCalledWith(evaluationPath, { json: { mode: "manual" } })
     expect(put).toHaveBeenCalledWith(roomsPath, { json: { mode: "automatic" } })
     expect(toast.success).toHaveBeenCalledWith("Automatizace byla uložena.")
+  })
+
+  it("does not turn automatic proposals on before the plan allows them", async () => {
+    renderSection("pending")
+    const rooms = await screen.findByRole("switch", { name: "Automaticky navrhovat pokoje" })
+    expect(rooms).toBeDisabled()
+    expect(screen.getByRole("switch", { name: "Automaticky vyhodnocovat účast" })).toBeEnabled()
+  })
+
+  it("lets a stored automatic proposal setting be turned off without Premium", async () => {
+    savedModes.rooms = "automatic"
+    renderSection("pending")
+    const rooms = await screen.findByRole("switch", { name: "Automaticky navrhovat pokoje" })
+    expect(rooms).toBeEnabled()
+
+    await userEvent.click(rooms)
+    await userEvent.click(screen.getByRole("button", { name: "Uložit automatizaci" }))
+
+    await waitFor(() => expect(put).toHaveBeenCalledWith(roomsPath, { json: { mode: "manual" } }))
   })
 
   it("keeps a partially failed choice and retries only that mode", async () => {

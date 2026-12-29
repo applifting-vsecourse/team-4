@@ -82,6 +82,8 @@ export type ApiErrorCode =
   | "too_many_requests"
   | "free_event_limit"
   | "free_participant_limit"
+  | "plan_change_unavailable"
+  | "premium_required"
 
 export type ApiError = {
   status: number | null
@@ -134,6 +136,10 @@ export function tooManyRequestsMessage(error: unknown): string | undefined {
   const { status, message } = readApiError(error)
   return status === 429 ? (message ?? TOO_MANY_REQUESTS_MESSAGE) : undefined
 }
+
+/** The server refused a Premium feature: the event's plan no longer allows it. */
+export const isPremiumRequired = (error: unknown): boolean =>
+  readApiError(error).code === "premium_required"
 
 /**
  * Reads the `code` and `field` the API puts next to its message. ky reads the

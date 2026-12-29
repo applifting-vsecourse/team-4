@@ -14,6 +14,7 @@ import {
 import { accommodationHandlers } from "@/features/accommodation/fixtures/handlers"
 import { OPEN_EVENT } from "@/features/events/fixtures/events"
 import { eventHandlers } from "@/features/events/fixtures/handlers"
+import { ORGANIZATION } from "@/features/organizations/fixtures/organizations"
 
 const meta = {
   title: "Screens/Event/Registrations/Evaluation",
@@ -317,7 +318,7 @@ export const BulkConfirmOverFreeLimit: Story = {
     await expect(within(dialog).getByRole("button", { name: "Zavřít" })).toBeVisible()
     await expect(within(dialog).getByRole("link", { name: /Přejít na Premium/ })).toHaveAttribute(
       "href",
-      "/#cenik",
+      `/organizations/${ORGANIZATION.id}/settings?eventId=${OPEN_EVENT.id}`,
     )
   },
 }

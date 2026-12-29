@@ -6,6 +6,7 @@ import { z } from "zod"
 import { ROUTES } from "@/app/routes"
 import { EmptyState } from "@/components/EmptyState"
 import { PageHeader } from "@/components/PageHeader"
+import { PremiumGate } from "@/components/PremiumGate"
 import { RecordUnavailable } from "@/components/RecordUnavailable"
 import { Seo } from "@/components/Seo"
 import { Button } from "@/components/ui/button"
@@ -18,6 +19,7 @@ import { MealsPrintSummary } from "@/features/meals/components/MealsPrintSummary
 import { MealsSection } from "@/features/meals/components/MealsSection"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
+import { usePremiumAccess } from "@/features/plans/hooks/usePremiumAccess"
 
 // One page with the term in the URL.
 export const Route = createFileRoute(
@@ -42,6 +44,7 @@ function MealsPage() {
   const { term } = Route.useSearch()
   const navigate = Route.useNavigate()
   const termId = event.terms.find((t) => t.id === term)?.id ?? event.terms[0]?.id
+  const { access, retry } = usePremiumAccess(organizationId, eventId, "meal_reports")
 
   return (
     <WorkspacePage>
@@ -57,12 +60,19 @@ function MealsPage() {
               contentClassName="w-full min-w-0"
               onSelectTerm={(next) => void navigate({ search: { term: next }, resetScroll: false })}
             >
-              <MealsSection
-                organizationId={organizationId}
-                eventId={eventId}
-                termId={termId}
-                eventName={event.name}
-              />
+              <PremiumGate
+                access={access}
+                onRetry={retry}
+                feature="meal_reports"
+                section="meals"
+              >
+                <MealsSection
+                  organizationId={organizationId}
+                  eventId={eventId}
+                  termId={termId}
+                  eventName={event.name}
+                />
+              </PremiumGate>
             </AccommodationTermTabs>
           </div>
         ) : (
@@ -87,7 +97,7 @@ function MealsPage() {
           />
         )}
       </div>
-      {termId ? (
+      {termId && access === "allowed" ? (
         <MealsPrintSummary
           organizationId={organizationId}
           eventId={eventId}

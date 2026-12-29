@@ -33,6 +33,7 @@ import { Route as EPublicIdRegistrationRouteImport } from './routes/e/$publicId/
 import { Route as MyRegistrationsRegistrationIdEditRouteImport } from './routes/my-registrations/$registrationId_.edit'
 import { Route as ProtectedPagesOrganizationsOrganizationIdIndexRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/index'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsNewRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/new'
+import { Route as ProtectedPagesOrganizationsOrganizationIdSettingsIndexRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/settings/index'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/index'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/economy'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdEditRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/edit'
@@ -42,6 +43,7 @@ import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdProgramm
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdRoomsRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/rooms'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdSettingsRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/settings'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/transport'
+import { Route as ProtectedPagesOrganizationsOrganizationIdSettingsPurchasesPurchaseIdRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/settings/purchases/$purchaseId'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsIndexRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/index'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsRegistrationIdRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/$registrationId'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsRegistrationIdEditRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/$registrationId_.edit'
@@ -172,6 +174,12 @@ const ProtectedPagesOrganizationsOrganizationIdEventsNewRoute =
     path: '/events/new',
     getParentRoute: () => ProtectedPagesOrganizationsOrganizationIdRoute,
   } as any)
+const ProtectedPagesOrganizationsOrganizationIdSettingsIndexRoute =
+  ProtectedPagesOrganizationsOrganizationIdSettingsIndexRouteImport.update({
+    id: '/settings/',
+    path: '/settings/',
+    getParentRoute: () => ProtectedPagesOrganizationsOrganizationIdRoute,
+  } as any)
 const ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRoute =
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRouteImport.update(
     {
@@ -242,6 +250,14 @@ const ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRoute =
       getParentRoute: () => ProtectedPagesOrganizationsOrganizationIdRoute,
     } as any,
   )
+const ProtectedPagesOrganizationsOrganizationIdSettingsPurchasesPurchaseIdRoute =
+  ProtectedPagesOrganizationsOrganizationIdSettingsPurchasesPurchaseIdRouteImport.update(
+    {
+      id: '/settings/purchases/$purchaseId',
+      path: '/settings/purchases/$purchaseId',
+      getParentRoute: () => ProtectedPagesOrganizationsOrganizationIdRoute,
+    } as any,
+  )
 const ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsIndexRoute =
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsIndexRouteImport.update(
     {
@@ -291,6 +307,7 @@ export interface FileRoutesByFullPath {
   '/e/$publicId/': typeof EPublicIdIndexRoute
   '/organizations/$organizationId/': typeof ProtectedPagesOrganizationsOrganizationIdIndexRoute
   '/organizations/$organizationId/events/new': typeof ProtectedPagesOrganizationsOrganizationIdEventsNewRoute
+  '/organizations/$organizationId/settings/': typeof ProtectedPagesOrganizationsOrganizationIdSettingsIndexRoute
   '/organizations/$organizationId/events/$eventId/economy': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRoute
   '/organizations/$organizationId/events/$eventId/edit': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdEditRoute
   '/organizations/$organizationId/events/$eventId/meals': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdMealsRoute
@@ -299,6 +316,7 @@ export interface FileRoutesByFullPath {
   '/organizations/$organizationId/events/$eventId/rooms': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRoomsRoute
   '/organizations/$organizationId/events/$eventId/settings': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdSettingsRoute
   '/organizations/$organizationId/events/$eventId/transport': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRoute
+  '/organizations/$organizationId/settings/purchases/$purchaseId': typeof ProtectedPagesOrganizationsOrganizationIdSettingsPurchasesPurchaseIdRoute
   '/organizations/$organizationId/events/$eventId/': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRoute
   '/organizations/$organizationId/events/$eventId/registrations/$registrationId': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsRegistrationIdRoute
   '/organizations/$organizationId/events/$eventId/registrations/': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsIndexRoute
@@ -327,6 +345,7 @@ export interface FileRoutesByTo {
   '/e/$publicId': typeof EPublicIdIndexRoute
   '/organizations/$organizationId': typeof ProtectedPagesOrganizationsOrganizationIdIndexRoute
   '/organizations/$organizationId/events/new': typeof ProtectedPagesOrganizationsOrganizationIdEventsNewRoute
+  '/organizations/$organizationId/settings': typeof ProtectedPagesOrganizationsOrganizationIdSettingsIndexRoute
   '/organizations/$organizationId/events/$eventId/economy': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRoute
   '/organizations/$organizationId/events/$eventId/edit': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdEditRoute
   '/organizations/$organizationId/events/$eventId/meals': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdMealsRoute
@@ -335,6 +354,7 @@ export interface FileRoutesByTo {
   '/organizations/$organizationId/events/$eventId/rooms': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRoomsRoute
   '/organizations/$organizationId/events/$eventId/settings': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdSettingsRoute
   '/organizations/$organizationId/events/$eventId/transport': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRoute
+  '/organizations/$organizationId/settings/purchases/$purchaseId': typeof ProtectedPagesOrganizationsOrganizationIdSettingsPurchasesPurchaseIdRoute
   '/organizations/$organizationId/events/$eventId': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRoute
   '/organizations/$organizationId/events/$eventId/registrations/$registrationId': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsRegistrationIdRoute
   '/organizations/$organizationId/events/$eventId/registrations': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsIndexRoute
@@ -366,6 +386,7 @@ export interface FileRoutesById {
   '/e/$publicId/': typeof EPublicIdIndexRoute
   '/_ProtectedPages/organizations/$organizationId/': typeof ProtectedPagesOrganizationsOrganizationIdIndexRoute
   '/_ProtectedPages/organizations/$organizationId/events/new': typeof ProtectedPagesOrganizationsOrganizationIdEventsNewRoute
+  '/_ProtectedPages/organizations/$organizationId/settings/': typeof ProtectedPagesOrganizationsOrganizationIdSettingsIndexRoute
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/economy': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRoute
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/edit': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdEditRoute
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/meals': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdMealsRoute
@@ -374,6 +395,7 @@ export interface FileRoutesById {
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/rooms': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRoomsRoute
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/settings': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdSettingsRoute
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/transport': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRoute
+  '/_ProtectedPages/organizations/$organizationId/settings/purchases/$purchaseId': typeof ProtectedPagesOrganizationsOrganizationIdSettingsPurchasesPurchaseIdRoute
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRoute
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/$registrationId': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsRegistrationIdRoute
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsIndexRoute
@@ -405,6 +427,7 @@ export interface FileRouteTypes {
     | '/e/$publicId/'
     | '/organizations/$organizationId/'
     | '/organizations/$organizationId/events/new'
+    | '/organizations/$organizationId/settings/'
     | '/organizations/$organizationId/events/$eventId/economy'
     | '/organizations/$organizationId/events/$eventId/edit'
     | '/organizations/$organizationId/events/$eventId/meals'
@@ -413,6 +436,7 @@ export interface FileRouteTypes {
     | '/organizations/$organizationId/events/$eventId/rooms'
     | '/organizations/$organizationId/events/$eventId/settings'
     | '/organizations/$organizationId/events/$eventId/transport'
+    | '/organizations/$organizationId/settings/purchases/$purchaseId'
     | '/organizations/$organizationId/events/$eventId/'
     | '/organizations/$organizationId/events/$eventId/registrations/$registrationId'
     | '/organizations/$organizationId/events/$eventId/registrations/'
@@ -441,6 +465,7 @@ export interface FileRouteTypes {
     | '/e/$publicId'
     | '/organizations/$organizationId'
     | '/organizations/$organizationId/events/new'
+    | '/organizations/$organizationId/settings'
     | '/organizations/$organizationId/events/$eventId/economy'
     | '/organizations/$organizationId/events/$eventId/edit'
     | '/organizations/$organizationId/events/$eventId/meals'
@@ -449,6 +474,7 @@ export interface FileRouteTypes {
     | '/organizations/$organizationId/events/$eventId/rooms'
     | '/organizations/$organizationId/events/$eventId/settings'
     | '/organizations/$organizationId/events/$eventId/transport'
+    | '/organizations/$organizationId/settings/purchases/$purchaseId'
     | '/organizations/$organizationId/events/$eventId'
     | '/organizations/$organizationId/events/$eventId/registrations/$registrationId'
     | '/organizations/$organizationId/events/$eventId/registrations'
@@ -479,6 +505,7 @@ export interface FileRouteTypes {
     | '/e/$publicId/'
     | '/_ProtectedPages/organizations/$organizationId/'
     | '/_ProtectedPages/organizations/$organizationId/events/new'
+    | '/_ProtectedPages/organizations/$organizationId/settings/'
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/economy'
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/edit'
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/meals'
@@ -487,6 +514,7 @@ export interface FileRouteTypes {
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/rooms'
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/settings'
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/transport'
+    | '/_ProtectedPages/organizations/$organizationId/settings/purchases/$purchaseId'
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/'
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/$registrationId'
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/'
@@ -685,6 +713,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsNewRouteImport
       parentRoute: typeof ProtectedPagesOrganizationsOrganizationIdRoute
     }
+    '/_ProtectedPages/organizations/$organizationId/settings/': {
+      id: '/_ProtectedPages/organizations/$organizationId/settings/'
+      path: '/settings'
+      fullPath: '/organizations/$organizationId/settings/'
+      preLoaderRoute: typeof ProtectedPagesOrganizationsOrganizationIdSettingsIndexRouteImport
+      parentRoute: typeof ProtectedPagesOrganizationsOrganizationIdRoute
+    }
     '/_ProtectedPages/organizations/$organizationId/events/$eventId/': {
       id: '/_ProtectedPages/organizations/$organizationId/events/$eventId/'
       path: '/events/$eventId'
@@ -748,6 +783,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRouteImport
       parentRoute: typeof ProtectedPagesOrganizationsOrganizationIdRoute
     }
+    '/_ProtectedPages/organizations/$organizationId/settings/purchases/$purchaseId': {
+      id: '/_ProtectedPages/organizations/$organizationId/settings/purchases/$purchaseId'
+      path: '/settings/purchases/$purchaseId'
+      fullPath: '/organizations/$organizationId/settings/purchases/$purchaseId'
+      preLoaderRoute: typeof ProtectedPagesOrganizationsOrganizationIdSettingsPurchasesPurchaseIdRouteImport
+      parentRoute: typeof ProtectedPagesOrganizationsOrganizationIdRoute
+    }
     '/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/': {
       id: '/_ProtectedPages/organizations/$organizationId/events/$eventId/registrations/'
       path: '/events/$eventId/registrations'
@@ -775,6 +817,7 @@ declare module '@tanstack/react-router' {
 interface ProtectedPagesOrganizationsOrganizationIdRouteChildren {
   ProtectedPagesOrganizationsOrganizationIdIndexRoute: typeof ProtectedPagesOrganizationsOrganizationIdIndexRoute
   ProtectedPagesOrganizationsOrganizationIdEventsNewRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsNewRoute
+  ProtectedPagesOrganizationsOrganizationIdSettingsIndexRoute: typeof ProtectedPagesOrganizationsOrganizationIdSettingsIndexRoute
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRoute
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdEditRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdEditRoute
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdMealsRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdMealsRoute
@@ -783,6 +826,7 @@ interface ProtectedPagesOrganizationsOrganizationIdRouteChildren {
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdRoomsRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRoomsRoute
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdSettingsRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdSettingsRoute
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRoute
+  ProtectedPagesOrganizationsOrganizationIdSettingsPurchasesPurchaseIdRoute: typeof ProtectedPagesOrganizationsOrganizationIdSettingsPurchasesPurchaseIdRoute
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRoute
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsRegistrationIdRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsRegistrationIdRoute
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsIndexRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsIndexRoute
@@ -795,6 +839,8 @@ const ProtectedPagesOrganizationsOrganizationIdRouteChildren: ProtectedPagesOrga
       ProtectedPagesOrganizationsOrganizationIdIndexRoute,
     ProtectedPagesOrganizationsOrganizationIdEventsNewRoute:
       ProtectedPagesOrganizationsOrganizationIdEventsNewRoute,
+    ProtectedPagesOrganizationsOrganizationIdSettingsIndexRoute:
+      ProtectedPagesOrganizationsOrganizationIdSettingsIndexRoute,
     ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRoute:
       ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRoute,
     ProtectedPagesOrganizationsOrganizationIdEventsEventIdEditRoute:
@@ -811,6 +857,8 @@ const ProtectedPagesOrganizationsOrganizationIdRouteChildren: ProtectedPagesOrga
       ProtectedPagesOrganizationsOrganizationIdEventsEventIdSettingsRoute,
     ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRoute:
       ProtectedPagesOrganizationsOrganizationIdEventsEventIdTransportRoute,
+    ProtectedPagesOrganizationsOrganizationIdSettingsPurchasesPurchaseIdRoute:
+      ProtectedPagesOrganizationsOrganizationIdSettingsPurchasesPurchaseIdRoute,
     ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRoute:
       ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRoute,
     ProtectedPagesOrganizationsOrganizationIdEventsEventIdRegistrationsRegistrationIdRoute:

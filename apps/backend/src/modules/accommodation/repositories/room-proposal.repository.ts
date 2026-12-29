@@ -205,6 +205,27 @@ export class RoomProposalRepository {
     });
     return toProposal(row);
   }
+  /**
+   * The owner's scope of an event, for work no organizer request carries,
+   * so its plan is read the same owner-scoped way (ADR-0015). Null when the
+   * event is gone.
+   */
+  async findOwnerScope(eventId: string): Promise<EventScope | null> {
+    const event = await this.prisma.event.findUnique({
+      where: { id: eventId },
+      select: {
+        organizationId: true,
+        organization: { select: { ownerId: true } },
+      },
+    });
+    if (!event) return null;
+    return {
+      organizationId: event.organizationId,
+      ownerId: event.organization.ownerId,
+      eventId,
+    };
+  }
+
   /** Null when the event is not in an organization of the caller. */
   async findAutomatic(scope: EventScope): Promise<boolean | null> {
     const event = await this.prisma.event.findFirst({

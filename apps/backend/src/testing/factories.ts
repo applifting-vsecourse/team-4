@@ -55,6 +55,24 @@ export const createOrganization = async (
   });
 };
 
+/**
+ * A yearly Premium period that covers now, for tests of Premium features;
+ * `endsAt` in the past makes one that has ended.
+ */
+export const subscribePremium = (
+  prisma: PrismaClient,
+  organizationId: string,
+  endsAt: Date = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+): Promise<unknown> =>
+  prisma.organizationSubscription.create({
+    data: {
+      organizationId,
+      plan: 'yearly',
+      startsAt: new Date(endsAt.getTime() - 366 * 24 * 60 * 60 * 1000),
+      endsAt,
+    },
+  });
+
 export interface TermInput {
   startDate: string; // yyyy-MM-dd, inclusive
   endDate: string; // yyyy-MM-dd, inclusive
