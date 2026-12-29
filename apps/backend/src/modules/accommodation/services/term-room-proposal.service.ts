@@ -8,6 +8,7 @@ import {
   EvaluationMode,
   TermEvaluationRepository,
 } from '@/modules/accommodation/repositories/term-evaluation.repository';
+import { EntitlementsService } from '@/modules/plans/services/entitlements.service';
 import { EventScope } from '@/shared/auth/organizer-scope';
 import { Injectable, NotFoundException } from '@nestjs/common';
 
@@ -34,6 +35,7 @@ export class TermRoomProposalService {
     private readonly repository: RoomProposalRepository,
     private readonly queue: ProposalQueueRepository,
     private readonly terms: TermEvaluationRepository,
+    private readonly entitlements: EntitlementsService,
   ) {}
 
   async mode(scope: EventScope): Promise<EvaluationMode> {
@@ -42,11 +44,17 @@ export class TermRoomProposalService {
     return automatic ? 'automatic' : 'manual';
   }
 
-  /** Switching never proposes or changes a saved placement by itself. */
+  /**
+   * Switching never proposes or changes a saved placement by itself. Only
+   * turning automatic proposals on needs Premium; turning them off never does.
+   */
   async saveMode(
     scope: EventScope,
     mode: EvaluationMode,
   ): Promise<EvaluationMode> {
+    if (mode === 'automatic') {
+      await this.entitlements.requireFeature(scope, 'room_proposals');
+    }
     const saved = await this.repository.saveAutomatic(
       scope,
       mode === 'automatic',
@@ -55,7 +63,27 @@ export class TermRoomProposalService {
     return mode;
   }
 
+  /** A stored proposal stays, but only Premium shows it. */
   async term(scope: EventScope, termId: string): Promise<TermRoomProposal> {
+    await this.entitlements.requireFeature(scope, 'room_proposals');
+    return this.view(scope, termId);
+  }
+
+  /**
+   * "Navrhnout pokoje", in either mode: the term is proposed right away,
+   * after a running proposal if there is one. No saved placement changes.
+   */
+  async propose(scope: EventScope, termId: string): Promise<TermRoomProposal> {
+    await this.entitlements.requireFeature(scope, 'room_proposals');
+    if (!(await this.terms.isTermInScope(scope, termId))) throw notAvailable();
+    await this.queue.request(scope.eventId, termId, scope.ownerId);
+    return this.view(scope, termId);
+  }
+
+  private async view(
+    scope: EventScope,
+    termId: string,
+  ): Promise<TermRoomProposal> {
     const [mode, state] = await Promise.all([
       this.repository.findAutomatic(scope),
       this.repository.findTermState(scope, termId),
@@ -66,15 +94,5 @@ export class TermRoomProposalService {
       scheduledAt: state.scheduledAt,
       ...buildProposalView(state),
     };
-  }
-
-  /**
-   * "Navrhnout pokoje", in either mode: the term is proposed right away,
-   * after a running proposal if there is one. No saved placement changes.
-   */
-  async propose(scope: EventScope, termId: string): Promise<TermRoomProposal> {
-    if (!(await this.terms.isTermInScope(scope, termId))) throw notAvailable();
-    await this.queue.request(scope.eventId, termId, scope.ownerId);
-    return this.term(scope, termId);
   }
 }

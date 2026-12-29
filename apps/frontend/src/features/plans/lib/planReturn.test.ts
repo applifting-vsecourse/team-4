@@ -16,6 +16,15 @@ describe("returnTarget", () => {
     })
   })
 
+  it("leads back to Automatizace in the event's settings", () => {
+    expect(returnTarget(ORGANIZATION_ID, { eventId: EVENT_ID, section: "settings" })).toEqual({
+      to: ROUTES.eventSettings,
+      params: { organizationId: ORGANIZATION_ID, eventId: EVENT_ID },
+      label: "Zpět na Nastavení akce",
+      hash: "automation-heading",
+    })
+  })
+
   it("leads back to the event without a section", () => {
     expect(returnTarget(ORGANIZATION_ID, { eventId: EVENT_ID })).toMatchObject({
       to: ROUTES.event,

@@ -8,7 +8,9 @@ import {
   createOrganization,
   createOrganizer,
   createRegistration,
+  subscribePremium,
 } from '@/testing/factories';
+import { ENTITLEMENT_PROVIDERS } from '@/testing/plans';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
@@ -47,7 +49,11 @@ beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({
     imports: [PrismaModule],
     controllers: [TransportController],
-    providers: [TransportService, TransportRepository],
+    providers: [
+      TransportService,
+      TransportRepository,
+      ...ENTITLEMENT_PROVIDERS,
+    ],
   }).compile();
   app = moduleRef.createNestApplication();
   await app.listen(0);
@@ -81,6 +87,7 @@ const pathOf = (organizationId: string, eventId: string): string =>
 describe('the journeys of an event (S5-03)', () => {
   it('joins following terms into one stay and keeps a separate stay apart', async () => {
     const organization = await createOrganization(prisma);
+    await subscribePremium(prisma, organization.id);
     const { event, terms } = await createEvent(prisma, {
       organizationId: organization.id,
       terms: [
@@ -165,6 +172,29 @@ describe('the journeys of an event (S5-03)', () => {
 
     expect(
       (await get(stranger.id, pathOf(organization.id, event.id))).status,
+    ).toBe(404);
+  });
+
+  it('needs Premium: Free gets premium_required, a foreign event stays missing', async () => {
+    const organization = await createOrganization(prisma);
+    const { event } = await createEvent(prisma, {
+      organizationId: organization.id,
+      terms: [term('T1', '2027-07-01', '2027-07-07')],
+    });
+    const other = await createOrganization(prisma);
+    await subscribePremium(prisma, other.id);
+
+    const free = await get(
+      organization.ownerId,
+      pathOf(organization.id, event.id),
+    );
+    expect(free.status).toBe(403);
+    expect(free.body).toMatchObject({
+      code: 'premium_required',
+      feature: 'transport_lists',
+    });
+    expect(
+      (await get(other.ownerId, pathOf(organization.id, event.id))).status,
     ).toBe(404);
   });
 });

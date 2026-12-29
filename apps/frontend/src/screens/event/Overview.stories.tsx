@@ -27,6 +27,8 @@ import { eventDetailSchema, eventTermSchema } from "@/features/events/api/eventS
 import { DRAFT_EVENT, OPEN_EVENT } from "@/features/events/fixtures/events"
 import { eventHandlers } from "@/features/events/fixtures/handlers"
 import { ORGANIZATION } from "@/features/organizations/fixtures/organizations"
+import { planHandlers } from "@/features/plans/fixtures/handlers"
+import { FREE_PLAN } from "@/features/plans/fixtures/plans"
 import { registrationHandlers } from "@/features/registrations/fixtures/handlers"
 import {
   makeEventToDo,
@@ -930,5 +932,19 @@ export const ProgrammePartiallyFilled: StoryObj<typeof meta> = {
     await expect(await programme.findByText("1", { exact: true })).toBeVisible()
     await expect(programme.getByText("bod programu")).toBeVisible()
     await expect(programme.getByText("Termíny s programem: 1 z 2.")).toBeVisible()
+  },
+}
+
+/** In Free the meal card names the lock instead of a count; its link still leads to Stravování. */
+export const MealsInFree: StoryObj<typeof meta> = {
+  beforeEach: ({ msw }) => {
+    msw.use(...planHandlers.event(FREE_PLAN))
+  },
+  play: async ({ canvas }) => {
+    const title = await canvas.findByText("Stravování", { selector: '[data-slot="card-title"]' })
+    const meals = within(title.closest<HTMLElement>('[data-slot="card"]')!)
+    await expect(await meals.findByText("Součást Premium")).toBeVisible()
+    await expect(meals.queryByText(/strávník/)).not.toBeInTheDocument()
+    await expect(meals.getByRole("link", { name: "Zobrazit stravování" })).toBeVisible()
   },
 }

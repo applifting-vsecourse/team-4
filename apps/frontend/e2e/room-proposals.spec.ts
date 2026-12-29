@@ -51,7 +51,7 @@ async function confirmed(
 test("proposing rooms by hand, stale after a change, and automatically", async ({ page }) => {
   // Two solver runs and the 10 s debounce of the automatic one.
   test.slow()
-  const event = await setUpEvent(page.request, { terms, rooms })
+  const event = await setUpEvent(page.request, { terms, rooms, isPremium: true })
   await setHardAttribute(page.request, event, "gender")
   await confirmed(page, event, "Tereza", "female")
   await confirmed(page, event, "Jana", "female")
@@ -149,7 +149,7 @@ test("applying a proposal saves its rooms, and the wishes follow the saved rooms
   page,
 }) => {
   test.setTimeout(90_000)
-  const event = await setUpEvent(page.request, { terms, rooms })
+  const event = await setUpEvent(page.request, { terms, rooms, isPremium: true })
   await setHardAttribute(page.request, event, "gender")
   const tereza = await confirmed(page, event, "Tereza", "female")
   const jana = await confirmed(page, event, "Jana", "female")
@@ -213,7 +213,7 @@ test("applying a proposal saves its rooms, and the wishes follow the saved rooms
 })
 
 test("a server refusal leaves the proposal unsaved and offers a retry", async ({ page }) => {
-  const event = await setUpEvent(page.request, { terms, rooms })
+  const event = await setUpEvent(page.request, { terms, rooms, isPremium: true })
   await setHardAttribute(page.request, event, "gender")
   await confirmed(page, event, "Jana", "female")
 

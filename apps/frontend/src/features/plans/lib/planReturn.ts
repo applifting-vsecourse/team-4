@@ -1,17 +1,24 @@
 import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
+import type { PremiumSection } from "@/lib/premiumFeatures"
 
 /**
  * The event section a locked Premium feature sent the organizer from. The
  * plan settings and its test payment carry it in the URL, so the way back
- * survives a refresh and the payment.
+ * survives a refresh and the payment. Nastavení akce returns to its
+ * Automatizace tab through the section's anchor.
  */
 export const RETURN_SECTIONS = {
   rooms: { to: ROUTES.eventRooms, label: "Zpět na Ubytování" },
   meals: { to: ROUTES.eventMeals, label: "Zpět na Stravování" },
   transport: { to: ROUTES.eventTransport, label: "Zpět na Dopravu" },
-} as const
+  settings: {
+    to: ROUTES.eventSettings,
+    label: "Zpět na Nastavení akce",
+    hash: "automation-heading",
+  },
+} as const satisfies Record<PremiumSection, { to: string; label: string; hash?: string }>
 
 export type ReturnSection = keyof typeof RETURN_SECTIONS
 
@@ -31,6 +38,7 @@ export type ReturnTarget = {
   to: (typeof RETURN_SECTIONS)[ReturnSection]["to"] | typeof ROUTES.event
   params: { organizationId: string; eventId: string }
   label: string
+  hash?: string
 }
 
 /** Where „Zpět“ leads: the section, the event without one, nowhere without an event. */

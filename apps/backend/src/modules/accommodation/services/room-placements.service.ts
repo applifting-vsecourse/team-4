@@ -7,6 +7,7 @@ import {
   TermPlacements,
   TermWish,
 } from '@/modules/accommodation/repositories/room-placements.repository';
+import { EntitlementsService } from '@/modules/plans/services/entitlements.service';
 import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   ConflictException,
@@ -39,7 +40,10 @@ const REFUSALS: Record<PlacementRefusal, () => Error> = {
 /** Manual placement into rooms of a term (F14-2, #337). */
 @Injectable()
 export class RoomPlacementsService {
-  constructor(private readonly repository: RoomPlacementsRepository) {}
+  constructor(
+    private readonly repository: RoomPlacementsRepository,
+    private readonly entitlements: EntitlementsService,
+  ) {}
 
   async get(scope: EventScope, termId: string): Promise<TermPlacements> {
     const placements = await this.repository.find(scope, termId);
@@ -85,12 +89,16 @@ export class RoomPlacementsService {
     );
   }
 
-  /** "Použít návrh" (#365, spec §7.2): all of the proposal or nothing. */
+  /**
+   * "Použít návrh" (spec §7.2): all of the proposal or nothing, with Premium
+   * at the moment of applying. Rooms already saved stay in Free.
+   */
   async apply(
     scope: EventScope,
     termId: string,
     input: { proposalId: string; submissionKey: string },
   ): Promise<AppliedProposal> {
+    await this.entitlements.requireFeature(scope, 'room_proposals');
     const outcome = await this.repository.applyProposal(
       scope,
       termId,

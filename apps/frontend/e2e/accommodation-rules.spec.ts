@@ -30,7 +30,7 @@ async function recalculate(page: Page, label: "Vytvořit návrh" | "Přepočíta
 test("splitting rooms by gender from the room split changes eligibility and proposal state", async ({
   page,
 }) => {
-  const event = await setUpEvent(page.request, { terms, rooms })
+  const event = await setUpEvent(page.request, { terms, rooms, isPremium: true })
   // Manual: the stale proposal stays shown until Přepočítat, however slow the run.
   await setEvaluationMode(page.request, event, "manual")
   const registrations: string[] = []
@@ -106,7 +106,7 @@ test("splitting rooms by gender from the room split changes eligibility and prop
 // Nastavení → Návrh pokojů (#389): from Ubytování, the organizer ranks gender
 // as a soft preference above "Přání" and keeps one neutral answer.
 test("ranking the soft preferences of the room proposal from Ubytování", async ({ page }) => {
-  const event = await setUpEvent(page.request, { terms, rooms })
+  const event = await setUpEvent(page.request, { terms, rooms, isPremium: true })
 
   await page.goto(
     `/organizations/${event.organizationId}/events/${event.eventId}/rooms?tab=split&term=${event.termIds[0]}`,

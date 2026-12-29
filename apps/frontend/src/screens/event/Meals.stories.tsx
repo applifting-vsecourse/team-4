@@ -26,10 +26,13 @@ import {
   MEAL_OVERVIEW_NO_NOTES,
   MEAL_OVERVIEW_ONE_DAY,
 } from "@/features/meals/fixtures/meals"
+import { planHandlers } from "@/features/plans/fixtures/handlers"
+import { FREE_PLAN } from "@/features/plans/fixtures/plans"
 import { NO_NEEDS } from "@/features/registrations/api/registrationSchemas"
 import { makeRegistrationDetail } from "@/features/registrations/fixtures/registrations"
 
 const MEALS = "/organizations/:organizationId/events/:eventId/meals/:termId"
+const PLAN = "/organizations/:organizationId/events/:eventId/plan"
 const REGISTRATION = "/organizations/:organizationId/events/:eventId/registrations/:registrationId"
 const ELISKA_ID = MEAL_OVERVIEW.notes[0]!.registrationId
 
@@ -689,5 +692,61 @@ export const MobileDays: Story = {
     const open = canvas.getByRole("link", { name: /Eliška Svobodová/ })
     await expect(open).toBeVisible()
     await expect(open.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth)
+  },
+}
+
+/**
+ * In Free the meal counts are locked in their place. The dialog changes no
+ * plan, closes by keyboard back to its button, and „Vybrat tarif“ leads to
+ * Tarif a platby with the way back to Stravování.
+ */
+export const Free: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...planHandlers.event(FREE_PLAN), ...planHandlers.free())
+  },
+  play: async ({ canvas }) => {
+    await showsText("Výstupy pro kuchyň jsou součástí Premium")
+    await expect(canvas.queryByText("Denní počty strávníků")).toBeNull()
+    await expect(canvas.queryByRole("button", { name: "Exportovat CSV" })).toBeNull()
+
+    const unlock = canvas.getByRole("button", { name: "Odemknout Premium" })
+    await userEvent.click(unlock)
+    const dialog = await screen.findByRole("dialog", {
+      name: "Výstupy pro kuchyň jsou součástí Premium",
+    })
+    // The dialog fades in.
+    await waitFor(() => expect(within(dialog).getByText("Návrhy pokojů")).toBeVisible())
+    await expect(within(dialog).getByText("Ekonomika a výdaje")).toBeVisible()
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    await waitFor(() => expect(unlock).toHaveFocus())
+
+    await userEvent.click(unlock)
+    await userEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Teď ne" }),
+    )
+    await waitFor(() => expect(unlock).toHaveFocus())
+    await showsText("Výstupy pro kuchyň jsou součástí Premium")
+
+    await userEvent.click(unlock)
+    const choose = within(await screen.findByRole("dialog")).getByRole("link", {
+      name: "Vybrat tarif",
+    })
+    await expect(choose).toHaveAttribute("href", expect.stringContaining("section=meals"))
+    await userEvent.click(choose)
+    await showsHeading("Nastavení organizace")({ canvas })
+    await expect(await canvas.findByRole("link", { name: "Zpět na Stravování" })).toBeVisible()
+  },
+}
+
+/** A plan that fails to load is neither Free nor Premium: it says so and offers a retry. */
+export const PlanLoadFailed: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...failOn("get", PLAN))
+  },
+  play: async ({ canvas }) => {
+    await showsText("Tarif akce se nepodařilo načíst")
+    await expect(canvas.getByRole("button", { name: "Zkusit znovu" })).toBeVisible()
+    await expect(canvas.queryByText("Výstupy pro kuchyň jsou součástí Premium")).toBeNull()
   },
 }

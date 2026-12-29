@@ -8,7 +8,9 @@ import {
   createOrganization,
   createOrganizer,
   createRegistration,
+  subscribePremium,
 } from '@/testing/factories';
+import { ENTITLEMENT_PROVIDERS } from '@/testing/plans';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
@@ -47,7 +49,7 @@ beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({
     imports: [PrismaModule],
     controllers: [MealsController],
-    providers: [MealsService, MealsRepository],
+    providers: [MealsService, MealsRepository, ...ENTITLEMENT_PROVIDERS],
   }).compile();
   app = moduleRef.createNestApplication();
   await app.listen(0);
@@ -76,9 +78,19 @@ type Fixture = Awaited<ReturnType<typeof createEvent>> & {
   organization: Awaited<ReturnType<typeof createOrganization>>;
 };
 
-const fixture = async (): Promise<Fixture> => {
+const fixture = async (
+  premium: 'current' | 'ended' | 'none' = 'current',
+): Promise<Fixture> => {
   const owner = await createOrganizer(prisma);
   const organization = await createOrganization(prisma, { ownerId: owner.id });
+  if (premium === 'current') await subscribePremium(prisma, organization.id);
+  if (premium === 'ended') {
+    await subscribePremium(
+      prisma,
+      organization.id,
+      new Date(Date.now() - 1000),
+    );
+  }
   const created = await createEvent(prisma, {
     organizationId: organization.id,
     status: 'open',
@@ -193,5 +205,36 @@ describe('S5-04 meal overview', () => {
     expect(foreign.status).toBe(404);
     expect(unknown.status).toBe(404);
     expect(foreign.body).toEqual(unknown.body);
+  });
+});
+
+describe('the meal overview needs Premium', () => {
+  it('refuses Free and an ended subscription with premium_required', async () => {
+    for (const premium of ['none', 'ended'] as const) {
+      const f = await fixture(premium);
+      const { status, body } = await get(
+        f.owner.id,
+        f.organization.id,
+        f.event.id,
+        f.terms[0].id,
+      );
+      expect(status).toBe(403);
+      expect(body).toMatchObject({
+        code: 'premium_required',
+        feature: 'meal_reports',
+      });
+    }
+  });
+
+  it('keeps a foreign event missing for a caller with Premium of their own', async () => {
+    const f = await fixture('none');
+    const other = await fixture();
+    const { status } = await get(
+      other.owner.id,
+      f.organization.id,
+      f.event.id,
+      f.terms[0].id,
+    );
+    expect(status).toBe(404);
   });
 });
