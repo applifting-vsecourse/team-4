@@ -22,7 +22,7 @@ test("a refund and an expense flow into the balance, Platby and the economic ove
   page,
   request,
 }) => {
-  const event = await setUpEvent(page.request, { terms, rooms })
+  const event = await setUpEvent(page.request, { terms, rooms, isPremium: true })
   const anna = newParticipant("Anna")
   const registration = await register(request, event.publicId, anna, event.termIds)
   await decideTerms(registration.id, "confirmed")
@@ -82,7 +82,7 @@ test("a refund and an expense flow into the balance, Platby and the economic ove
 })
 
 test("the economy of another organizer's event is not available", async ({ page, request }) => {
-  const event = await setUpEvent(page.request, { terms, rooms })
+  const event = await setUpEvent(page.request, { terms, rooms, isPremium: true })
   const stranger = await request.get(
     `${API_URL}/organizations/${event.organizationId}/events/${event.eventId}/economy`,
   )

@@ -13,6 +13,7 @@ export const RETURN_SECTIONS = {
   rooms: { to: ROUTES.eventRooms, label: "Zpět na Ubytování" },
   meals: { to: ROUTES.eventMeals, label: "Zpět na Stravování" },
   transport: { to: ROUTES.eventTransport, label: "Zpět na Dopravu" },
+  economy: { to: ROUTES.eventEconomy, label: "Zpět na Ekonomiku" },
   settings: {
     to: ROUTES.eventSettings,
     label: "Zpět na Nastavení akce",

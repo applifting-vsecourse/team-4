@@ -39,7 +39,7 @@ describe("returnTarget", () => {
 
 describe("the search params", () => {
   it("drop an unknown section and an invalid event", () => {
-    expect(planReturnSearchSchema.parse({ eventId: "x", section: "economy" })).toEqual({})
+    expect(planReturnSearchSchema.parse({ eventId: "x", section: "payments" })).toEqual({})
   })
 
   it("keep the event and its section, and drop a section without an event", () => {

@@ -14,7 +14,9 @@ import {
   createOrganization,
   createPayment,
   createRegistration,
+  subscribePremium,
 } from '@/testing/factories';
+import { ENTITLEMENT_PROVIDERS } from '@/testing/plans';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
@@ -56,6 +58,7 @@ beforeAll(async () => {
       EventRegistrationsRepository,
       EconomyService,
       EconomyRepository,
+      ...ENTITLEMENT_PROVIDERS,
     ],
   }).compile();
   app = moduleRef.createNestApplication();
@@ -104,8 +107,12 @@ type Fixture = {
 };
 
 /** An event with one confirmed registration owing 1 000 Kč, which paid `paidMinor`. */
-const fixture = async (paidMinor = 100_000): Promise<Fixture> => {
+const fixture = async (
+  paidMinor = 100_000,
+  { isPremium = true } = {},
+): Promise<Fixture> => {
   const organization = await createOrganization(prisma);
+  if (isPremium) await subscribePremium(prisma, organization.id);
   const created = await createEvent(prisma, {
     organizationId: organization.id,
     terms: [T1],
@@ -280,6 +287,7 @@ describe('expenses and the overview', () => {
 
   it('follows the check example', async () => {
     const organization = await createOrganization(prisma);
+    await subscribePremium(prisma, organization.id);
     const created = await createEvent(prisma, {
       organizationId: organization.id,
       terms: [{ ...T1, priceMinor: 800_000 }],
@@ -321,6 +329,7 @@ describe('expenses and the overview', () => {
 
   it('shows an empty event as zeros and a negative result with its sign', async () => {
     const organization = await createOrganization(prisma);
+    await subscribePremium(prisma, organization.id);
     const created = await createEvent(prisma, {
       organizationId: organization.id,
       terms: [T1],
@@ -390,5 +399,66 @@ describe('expenses and the overview', () => {
       (await call('DELETE', b.ownerId, `${a.eventPath}/expenses/${stored.id}`))
         .status,
     ).toBe(404);
+  });
+});
+
+describe('the economy needs Premium', () => {
+  const expense = {
+    name: 'Pronájem',
+    amountMinor: 25_000,
+    paidOn: '2026-10-05',
+  };
+
+  it('refuses every route in Free and leaves the refunds open', async () => {
+    const f = await fixture(100_000, { isPremium: false });
+    const expenses = `${f.eventPath}/expenses`;
+    const calls = [
+      await call('GET', f.ownerId, `${f.eventPath}/economy`),
+      await call('POST', f.ownerId, expenses, expense),
+      await call('PUT', f.ownerId, `${expenses}/${randomUUID()}`, expense),
+      await call('DELETE', f.ownerId, `${expenses}/${randomUUID()}`),
+    ];
+    for (const { status, body } of calls) {
+      expect(status).toBe(403);
+      expect(body).toMatchObject({
+        code: 'premium_required',
+        feature: 'economics',
+      });
+    }
+    expect(
+      await prisma.eventExpense.count({ where: { eventId: f.eventId } }),
+    ).toBe(0);
+    expect(
+      (await call('POST', f.ownerId, f.refunds, refund(10_000))).status,
+    ).toBe(201);
+  });
+
+  it('keeps the expenses while Premium is over and shows them again', async () => {
+    const f = await fixture();
+    const overview = (): Promise<Call> =>
+      call('GET', f.ownerId, `${f.eventPath}/economy`);
+    await call('POST', f.ownerId, `${f.eventPath}/expenses`, expense);
+    await prisma.organizationSubscription.updateMany({
+      where: { organizationId: f.organizationId },
+      data: { endsAt: new Date(Date.now() - 1000) },
+    });
+    expect((await overview()).status).toBe(403);
+    await prisma.organizationSubscription.updateMany({
+      where: { organizationId: f.organizationId },
+      data: { endsAt: new Date(Date.now() + 24 * 60 * 60 * 1000) },
+    });
+    const again = await overview();
+    expect(again.status).toBe(200);
+    expect(again.body.summary.expensesMinor).toBe(25_000);
+  });
+
+  it('keeps a foreign event missing for a caller with Premium of their own', async () => {
+    const [own, other] = [await fixture(), await fixture()];
+    const { status } = await call(
+      'GET',
+      own.ownerId,
+      `${other.eventPath}/economy`,
+    );
+    expect(status).toBe(404);
   });
 });

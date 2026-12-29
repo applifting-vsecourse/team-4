@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { LoadError } from "@/components/LoadError"
 import { LoadingBlock } from "@/components/LoadingBlock"
 import { PageHeader } from "@/components/PageHeader"
+import { PremiumGate } from "@/components/PremiumGate"
 import { RecordUnavailable } from "@/components/RecordUnavailable"
 import { RefreshButton } from "@/components/RefreshButton"
 import { Seo } from "@/components/Seo"
@@ -17,6 +18,7 @@ import { ExpensesSection } from "@/features/economy/components/ExpensesSection"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
+import { usePremiumAccess } from "@/features/plans/hooks/usePremiumAccess"
 
 export const Route = createFileRoute(
   "/_ProtectedPages/organizations/$organizationId/events/$eventId/economy",
@@ -33,7 +35,11 @@ export const Route = createFileRoute(
 function EconomyPage() {
   const { organizationId, eventId } = Route.useParams()
   const { data: event } = useSuspenseQuery(eventQueryOptions(organizationId, eventId))
-  const economy = useQuery(economyQueryOptions(organizationId, eventId))
+  const { access, retry } = usePremiumAccess(organizationId, eventId, "economics")
+  const economy = useQuery({
+    ...economyQueryOptions(organizationId, eventId),
+    enabled: access === "allowed",
+  })
 
   return (
     <WorkspacePage>
@@ -41,45 +47,54 @@ function EconomyPage() {
       <PageHeader
         title="Ekonomika"
         actions={
-          <RefreshButton
-            isRefreshing={economy.isFetching}
-            onRefresh={() => economy.refetch()}
-          />
+          access === "allowed" ? (
+            <RefreshButton
+              isRefreshing={economy.isFetching}
+              onRefresh={() => economy.refetch()}
+            />
+          ) : undefined
         }
       />
-      {economy.isPending ? (
-        <LoadingBlock
-          label="Načítání ekonomiky akce"
-          className="space-y-4"
-        >
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-48 w-full" />
-        </LoadingBlock>
-      ) : economy.isError && !economy.data ? (
-        <LoadError
-          variant="page"
-          title="Ekonomiku akce se nepodařilo načíst"
-          onRetry={() => economy.refetch()}
-          isRetrying={economy.isFetching}
-        />
-      ) : economy.data ? (
-        <div className="space-y-6">
-          {economy.isRefetchError ? (
-            <LoadError
-              shownFrom={economy.dataUpdatedAt}
-              onRetry={() => economy.refetch()}
-              isRetrying={economy.isFetching}
-            />
-          ) : null}
-          <EconomySummary summary={economy.data.summary} />
-          <ExpensesSection
-            organizationId={organizationId}
-            eventId={eventId}
-            expenses={economy.data.expenses}
-            totalMinor={economy.data.summary.expensesMinor}
+      <PremiumGate
+        access={access}
+        onRetry={retry}
+        feature="economics"
+        section="economy"
+      >
+        {economy.isPending ? (
+          <LoadingBlock
+            label="Načítání ekonomiky akce"
+            className="space-y-4"
+          >
+            <Skeleton className="h-28 w-full" />
+            <Skeleton className="h-48 w-full" />
+          </LoadingBlock>
+        ) : economy.isError && !economy.data ? (
+          <LoadError
+            variant="page"
+            title="Ekonomiku akce se nepodařilo načíst"
+            onRetry={() => economy.refetch()}
+            isRetrying={economy.isFetching}
           />
-        </div>
-      ) : null}
+        ) : economy.data ? (
+          <div className="space-y-6">
+            {economy.isRefetchError ? (
+              <LoadError
+                shownFrom={economy.dataUpdatedAt}
+                onRetry={() => economy.refetch()}
+                isRetrying={economy.isFetching}
+              />
+            ) : null}
+            <EconomySummary summary={economy.data.summary} />
+            <ExpensesSection
+              organizationId={organizationId}
+              eventId={eventId}
+              expenses={economy.data.expenses}
+              totalMinor={economy.data.summary.expensesMinor}
+            />
+          </div>
+        ) : null}
+      </PremiumGate>
     </WorkspacePage>
   )
 }

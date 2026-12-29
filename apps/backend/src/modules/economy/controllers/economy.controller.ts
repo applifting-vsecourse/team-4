@@ -25,6 +25,8 @@ import {
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 // Správa akce → Ekonomika: the event's income against paid expenses (S6-01).
+// Premium: every route answers 403 `premium_required` in Free. Refunds are part
+// of the registration's payments and stay open.
 @ApiTags('economy')
 @ApiCookieAuth('better-auth.session_token')
 @Controller('organizations/:organizationId/events/:eventId')

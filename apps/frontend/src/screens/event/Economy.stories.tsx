@@ -13,8 +13,11 @@ import { openDialog, showsText, submitDialog } from "@/screens/steps"
 
 import { makeEventEconomy } from "@/features/economy/fixtures/economy"
 import { economyHandlers } from "@/features/economy/fixtures/handlers"
+import { planHandlers } from "@/features/plans/fixtures/handlers"
+import { FREE_PLAN } from "@/features/plans/fixtures/plans"
 
 const ECONOMY = "/organizations/:organizationId/events/:eventId/economy"
+const PLAN = "/organizations/:organizationId/events/:eventId/plan"
 
 const meta = {
   title: "Screens/Event/Economy",
@@ -185,5 +188,32 @@ export const RefreshFails: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Aktualizovat" }))
     await showsText(/Data se nepodařilo načíst/)
     await expect(canvas.getByRole("region", { name: "Souhrn ekonomiky akce" })).toBeVisible()
+  },
+}
+
+/** In Free the page is locked in its place; the dialog leads to Tarif a platby. */
+export const Free: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...planHandlers.event(FREE_PLAN), ...planHandlers.free())
+  },
+  play: async ({ canvas }) => {
+    await showsText("Ekonomika a výdaje jsou součástí Premium")
+    await expect(canvas.queryByRole("region", { name: "Souhrn ekonomiky akce" })).toBeNull()
+    await expect(canvas.queryByRole("button", { name: "Aktualizovat" })).toBeNull()
+    await userEvent.click(canvas.getByRole("button", { name: "Odemknout Premium" }))
+    const dialog = await screen.findByRole("dialog", {}, TIMEOUT)
+    const link = within(dialog).getByRole("link", { name: "Vybrat tarif" })
+    await expect(link.getAttribute("href")).toContain("section=economy")
+  },
+}
+
+/** A plan that fails to load is neither Free nor Premium. */
+export const PlanLoadFailed: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...failOn("get", PLAN))
+  },
+  play: async ({ canvas }) => {
+    await showsText("Tarif akce se nepodařilo načíst")
+    await expect(canvas.queryByText("Ekonomika a výdaje jsou součástí Premium")).toBeNull()
   },
 }
