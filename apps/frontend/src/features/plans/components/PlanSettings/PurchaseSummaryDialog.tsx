@@ -45,6 +45,11 @@ export function PurchaseSummaryDialog({
   const [failure, setFailure] = useState<string | null>(null)
   // Set synchronously: a fast double click can outrun `isPending`.
   const isSending = useRef(false)
+  // Read after the request: a dialog closed meanwhile does not navigate.
+  const isOpenNow = useRef(false)
+  // The plan changed meanwhile: the options reload once the dialog closes,
+  // so the card, and with it this dialog and its message, stays until then.
+  const isStale = useRef(false)
   const start = useStartPurchase(organizationId)
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -52,6 +57,11 @@ export function PurchaseSummaryDialog({
 
   const handleOpenChange = (isNowOpen: boolean) => {
     if (isNowOpen) setSubmissionKey(crypto.randomUUID())
+    if (!isNowOpen && isStale.current) {
+      isStale.current = false
+      void queryClient.invalidateQueries({ queryKey: planKeys.all() })
+    }
+    isOpenNow.current = isNowOpen
     setIsOpen(isNowOpen)
     setFailure(null)
   }
@@ -62,6 +72,7 @@ export function PurchaseSummaryDialog({
     setFailure(null)
     try {
       const purchase = await start.mutateAsync({ plan: option.plan, submissionKey })
+      if (!isOpenNow.current) return
       await navigate({
         to: ROUTES.planPurchase,
         params: { organizationId, purchaseId: purchase.id },
@@ -69,9 +80,7 @@ export function PurchaseSummaryDialog({
       })
     } catch (error) {
       const { code, message } = readApiError(error)
-      if (code === "plan_change_unavailable") {
-        void queryClient.invalidateQueries({ queryKey: planKeys.all() })
-      }
+      if (code === "plan_change_unavailable") isStale.current = true
       setFailure(code && message ? message : FAILED)
     } finally {
       isSending.current = false

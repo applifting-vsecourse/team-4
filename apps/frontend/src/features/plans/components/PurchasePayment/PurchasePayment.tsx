@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 
 import { purchaseQueryOptions } from "@/features/plans/api/planQueryOptions"
@@ -24,8 +25,18 @@ export function PurchasePayment({
   from,
 }: PurchasePaymentProps) {
   const { data: purchase } = useSuspenseQuery(purchaseQueryOptions(organizationId, purchaseId))
+  const isPayable = purchase.status === "pending" && purchase.period !== null
+  const wasPayable = useRef(false)
+  const result = useRef<HTMLDivElement>(null)
 
-  if (purchase.status === "pending" && purchase.period) {
+  // The focused payment button leaves with the choice: keyboard and screen
+  // reader users continue at the result instead of the top of the page.
+  useEffect(() => {
+    if (isPayable) wasPayable.current = true
+    else if (wasPayable.current) result.current?.focus()
+  }, [isPayable])
+
+  if (isPayable) {
     return (
       <PaymentChoice
         organizationId={organizationId}
@@ -36,10 +47,16 @@ export function PurchasePayment({
     )
   }
   return (
-    <PurchaseResult
-      organizationId={organizationId}
-      purchase={purchase}
-      from={from}
-    />
+    <div
+      ref={result}
+      tabIndex={-1}
+      className="outline-none"
+    >
+      <PurchaseResult
+        organizationId={organizationId}
+        purchase={purchase}
+        from={from}
+      />
+    </div>
   )
 }

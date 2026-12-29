@@ -94,10 +94,11 @@ model User {
   displayUsername String? @db.VarChar(50)
 
   organizationMemberships OrganizationMember[]
-  ownedOrganizations      Organization[]       @relation("OrganizationOwner")
+  ownedOrganizations      Organization[]         @relation("OrganizationOwner")
   recordedPayments        Payment[]
   registrationChanges     RegistrationChange[]
   importedTransactions    BankTransaction[]
+  subscriptionPurchases   SubscriptionPurchase[]
 
   @@unique([email])
   @@unique([username])
@@ -199,6 +200,7 @@ model SubscriptionPurchase {
   completedAt    DateTime?                  @db.Timestamptz(3)
 
   organization Organization              @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  createdBy    User                      @relation(fields: [createdById], references: [id], onDelete: Restrict)
   subscription OrganizationSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
 
   @@index([organizationId, createdAt])

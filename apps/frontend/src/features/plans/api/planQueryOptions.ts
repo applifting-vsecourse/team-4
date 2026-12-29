@@ -10,8 +10,8 @@ import {
 
 export const planPath = (organizationId: string) => `organizations/${organizationId}/plan`
 
-// Everything that depends on the organization's plan sits under one root, so a
-// succeeded payment refreshes the organization, its events and the options.
+// The plan's queries share one root, so a succeeded payment refreshes them all;
+// a query that depends on the plan, such as an event's, belongs under it.
 export const planKeys = {
   all: () => ["plans"] as const,
   organization: (organizationId: string) =>

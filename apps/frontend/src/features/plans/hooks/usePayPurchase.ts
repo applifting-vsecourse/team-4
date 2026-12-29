@@ -8,7 +8,7 @@ import { subscriptionPurchaseSchema, type PaymentOutcome } from "@/features/plan
 /**
  * The test payment of a pending purchase. Sending it again answers with the
  * stored result, so a lost response never pays twice. A success refreshes
- * everything that depends on the plan, the organization's events included.
+ * every query under `planKeys.all()`.
  */
 export function usePayPurchase(organizationId: string, purchaseId: string) {
   const queryClient = useQueryClient()

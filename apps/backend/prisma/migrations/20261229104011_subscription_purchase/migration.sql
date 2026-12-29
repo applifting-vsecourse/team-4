@@ -30,6 +30,9 @@ CREATE INDEX "subscription_purchase_organizationId_createdAt_idx" ON "subscripti
 ALTER TABLE "subscription_purchase" ADD CONSTRAINT "subscription_purchase_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "subscription_purchase" ADD CONSTRAINT "subscription_purchase_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "user"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "subscription_purchase" ADD CONSTRAINT "subscription_purchase_subscriptionId_fkey" FOREIGN KEY ("subscriptionId") REFERENCES "organization_subscription"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- ─── Hand-written constraints (data-model.md §8) ────────────────────────────

@@ -1,18 +1,17 @@
 import { useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { toast } from "sonner"
 
 import { ROUTES } from "@/app/routes"
 import { FormError } from "@/components/FormError"
+import { Notice } from "@/components/Notice"
 import { PageSection } from "@/components/PageSection"
 import { PendingButton } from "@/components/PendingButton"
 import { Button } from "@/components/ui/button"
 import { readApiError } from "@/lib/apiError"
-import { formatPragueDateTime } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 
-import { planKeys } from "@/features/plans/api/planQueryOptions"
+import { planKeys, purchaseQueryOptions } from "@/features/plans/api/planQueryOptions"
 import type { PaymentOutcome, SubscriptionPurchase } from "@/features/plans/api/planSchemas"
 import { PurchaseDetails } from "@/features/plans/components/PurchaseDetails"
 import { TestPaymentNotice } from "@/features/plans/components/TestPaymentNotice"
@@ -20,6 +19,9 @@ import { usePayPurchase } from "@/features/plans/hooks/usePayPurchase"
 import { returnSearch, type PlanReturn } from "@/features/plans/lib/planReturn"
 
 const LOST = "Výsledek platby se nepodařilo zjistit."
+
+/** A refusal with the server's reason, a lost answer, or a check that found nothing paid. */
+type Feedback = { kind: "refused"; message: string } | { kind: "lost" } | { kind: "notPaid" }
 
 type PaymentChoiceProps = {
   organizationId: string
@@ -38,35 +40,50 @@ export function PaymentChoice({
 }: PaymentChoiceProps) {
   const pay = usePayPurchase(organizationId, purchase.id)
   const queryClient = useQueryClient()
-  const [failure, setFailure] = useState<string | null>(null)
+  const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [sending, setSending] = useState<PaymentOutcome | null>(null)
+  const [isChecking, setIsChecking] = useState(false)
   // Set synchronously: a fast double click can outrun `isPending`.
   const isSending = useRef(false)
-  const purchaseKey = planKeys.purchase(organizationId, purchase.id)
 
   const handlePay = async (outcome: PaymentOutcome) => {
     if (isSending.current) return
     isSending.current = true
     setSending(outcome)
-    setFailure(null)
+    setFeedback(null)
     try {
-      const result = await pay.mutateAsync(outcome)
-      if (result.status === "succeeded" && result.period) {
-        toast.success(`Předplatné platí do ${formatPragueDateTime(result.period.endsAt)}`)
-      }
+      await pay.mutateAsync(outcome)
     } catch (error) {
       const { code, message } = readApiError(error)
-      setFailure(code && message ? message : LOST)
-      if (code) void queryClient.invalidateQueries({ queryKey: purchaseKey })
+      if (code && message) {
+        setFeedback({ kind: "refused", message })
+        void queryClient.invalidateQueries({
+          queryKey: planKeys.purchase(organizationId, purchase.id),
+        })
+      } else {
+        setFeedback({ kind: "lost" })
+      }
     } finally {
       isSending.current = false
       setSending(null)
     }
   }
 
-  const checkResult = () => {
-    setFailure(null)
-    void queryClient.invalidateQueries({ queryKey: purchaseKey })
+  // A completed purchase replaces this view with its result; a pending one
+  // says that nothing was paid, so paying again is safe.
+  const checkResult = async () => {
+    setIsChecking(true)
+    try {
+      const current = await queryClient.fetchQuery({
+        ...purchaseQueryOptions(organizationId, purchase.id),
+        staleTime: 0,
+      })
+      setFeedback(current.status === "pending" ? { kind: "notPaid" } : null)
+    } catch {
+      setFeedback({ kind: "lost" })
+    } finally {
+      setIsChecking(false)
+    }
   }
 
   return (
@@ -79,18 +96,27 @@ export function PaymentChoice({
           amountMinor={purchase.amountMinor}
           period={purchase.period}
         />
-        {failure ? (
+        {feedback?.kind === "lost" ? (
           <FormError
-            message={failure}
+            message={LOST}
             action={
-              <Button
+              <PendingButton
                 variant="outline"
                 size="sm"
+                isPending={isChecking}
                 onClick={checkResult}
               >
                 Zjistit výsledek
-              </Button>
+              </PendingButton>
             }
+          />
+        ) : null}
+        {feedback?.kind === "refused" ? <FormError message={feedback.message} /> : null}
+        {feedback?.kind === "notPaid" ? (
+          <Notice
+            tone="info"
+            role="status"
+            title="Platba zatím neproběhla. Můžete ji provést znovu."
           />
         ) : null}
         <div className="flex flex-wrap justify-end gap-2">

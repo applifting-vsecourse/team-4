@@ -12,7 +12,7 @@ import { SubscriptionsRepository } from '@/modules/plans/repositories/subscripti
 import { EntitlementsService } from '@/modules/plans/services/entitlements.service';
 import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import { SubscriptionPurchasesService } from '@/modules/plans/services/subscription-purchases.service';
-import { createOrganization } from '@/testing/factories';
+import { createEvent, createOrganization } from '@/testing/factories';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
@@ -293,6 +293,24 @@ describe('the simulated payment', () => {
     expect(plan.body).toMatchObject({
       tier: 'premium',
       subscription: { plan: 'monthly', endsAt: period.endsAt.toISOString() },
+    });
+  });
+
+  it('covers every event of the organization', async () => {
+    const { organizationId, ownerId, path } = await setUp();
+    const { event } = await createEvent(prisma, { organizationId });
+    const eventPlan = `organizations/${organizationId}/events/${event.id}/plan`;
+    expect((await request('GET', eventPlan, ownerId)).body.tier).toBe('free');
+    const { body: purchase } = await start(path, ownerId, 'yearly');
+    await pay(path, ownerId, purchase.id, 'succeeded');
+    expect((await request('GET', eventPlan, ownerId)).body).toMatchObject({
+      tier: 'premium',
+      features: [
+        'room_proposals',
+        'transport_lists',
+        'meal_reports',
+        'economics',
+      ],
     });
   });
 

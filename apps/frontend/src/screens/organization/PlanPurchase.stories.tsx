@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { http, HttpResponse } from "msw"
 import { expect, userEvent } from "storybook/test"
 
-import { failOn } from "@/screens/msw"
+import { apiError, apiUrl, failOn } from "@/screens/msw"
 import { organizerBackend, screenMeta, showsHeading } from "@/screens/screenMeta"
 import { showsText } from "@/screens/steps"
 
@@ -72,16 +73,46 @@ export const Refused: Story = {
   },
 }
 
-/** A lost response is answered by reading the result, not by paying again. */
+const PAYMENT = "/organizations/:organizationId/plan/purchases/:purchaseId/payment"
+const PAY = { name: /^Zaplatit 1\s599\sKč$/ }
+
+/** A lost response is answered by reading the result: nothing was paid, so paying again is safe. */
 export const LostResponse: Story = {
   args: { url: purchaseUrl(PENDING) },
   beforeEach: ({ msw }) => {
-    msw.use(...failOn("post", "/organizations/:organizationId/plan/purchases/:purchaseId/payment"))
+    msw.use(...failOn("post", PAYMENT))
   },
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: /^Zaplatit 1\s599\sKč$/ }))
+    await userEvent.click(await canvas.findByRole("button", PAY))
     await showsText("Výsledek platby se nepodařilo zjistit.")
-    await expect(canvas.getByRole("button", { name: "Zjistit výsledek" })).toBeVisible()
+    await userEvent.click(canvas.getByRole("button", { name: "Zjistit výsledek" }))
+    await showsText("Platba zatím neproběhla. Můžete ji provést znovu.")
+    await expect(canvas.getByRole("button", PAY)).toBeEnabled()
+  },
+}
+
+/** The payment went through but its answer was lost: the check shows the stored success. */
+export const LostResponseAfterPayment: Story = {
+  args: { url: purchaseUrl(PENDING) },
+  beforeEach: ({ msw }) => {
+    let isPaid = false
+    msw.use(
+      http.post(apiUrl(PAYMENT), () => {
+        isPaid = true
+        return apiError(500)
+      }),
+      http.get(apiUrl("/organizations/:organizationId/plan/purchases/:purchaseId"), () =>
+        HttpResponse.json(
+          isPaid ? { ...SUCCEEDED_PURCHASE, id: PENDING } : { ...PENDING_PURCHASE, id: PENDING },
+        ),
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", PAY))
+    await userEvent.click(await canvas.findByRole("button", { name: "Zjistit výsledek" }))
+    await showsText("Předplatné je aktivní")
+    await expect(canvas.queryByRole("button", PAY)).toBeNull()
   },
 }
 
