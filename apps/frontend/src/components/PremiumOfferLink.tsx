@@ -1,15 +1,16 @@
 import { IconExternalLink } from "@tabler/icons-react"
-import { Link } from "@tanstack/react-router"
+import { Link, useParams } from "@tanstack/react-router"
 
-import { ROUTES, SECTIONS } from "@/app/routes"
+import { ROUTES } from "@/app/routes"
 import { Button } from "@/components/ui/button"
 
-// The way on from a Free limit, as the action of its FormError: the price
-// list, in a new tab so the refused form or dialog keeps what was entered.
+// The way on from a Free limit, as the action of its FormError: the
+// organization's Tarif a platby, in a new tab so the refused form or dialog
+// keeps what was entered. Inside an event, the tab leads back to it.
 // `secondary` keeps it neutral; an outline button would take the error's red.
-// Until the organization's plan settings exist, the public price list is where
-// Premium is described.
 export function PremiumOfferLink() {
+  const { organizationId, eventId } = useParams({ strict: false })
+  if (!organizationId) return null
   return (
     <Button
       asChild
@@ -17,8 +18,9 @@ export function PremiumOfferLink() {
       size="sm"
     >
       <Link
-        to={ROUTES.home}
-        hash={SECTIONS.pricing}
+        to={ROUTES.organizationSettings}
+        params={{ organizationId }}
+        search={eventId ? { eventId } : {}}
         target="_blank"
       >
         <IconExternalLink aria-hidden />

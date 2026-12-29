@@ -79,6 +79,7 @@ export type ApiErrorCode =
   | "too_many_requests"
   | "free_event_limit"
   | "free_participant_limit"
+  | "plan_change_unavailable"
 
 export type ApiError = {
   status: number | null

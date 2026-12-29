@@ -1,0 +1,113 @@
+import { useRef, useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
+
+import { ROUTES } from "@/app/routes"
+import { DialogActions } from "@/components/DialogActions"
+import { FormError } from "@/components/FormError"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { readApiError } from "@/lib/apiError"
+
+import { planKeys } from "@/features/plans/api/planQueryOptions"
+import type { PurchaseOption } from "@/features/plans/api/planSchemas"
+import { PurchaseDetails } from "@/features/plans/components/PurchaseDetails"
+import { useStartPurchase } from "@/features/plans/hooks/useStartPurchase"
+import { returnSearch, type PlanReturn } from "@/features/plans/lib/planReturn"
+
+const FAILED = "Nákup se nepodařilo potvrdit. Zkuste to prosím znovu."
+
+type PurchaseSummaryDialogProps = {
+  organizationId: string
+  organizationName: string
+  option: PurchaseOption
+  from: PlanReturn
+}
+
+// The summary before the test payment. Opening and closing it stores nothing;
+// „Pokračovat k platbě“ starts the purchase under the key of this opening, so
+// a double click or a retry after a lost response is still one purchase.
+export function PurchaseSummaryDialog({
+  organizationId,
+  organizationName,
+  option,
+  from,
+}: PurchaseSummaryDialogProps) {
+  const [isOpen, setIsOpen] = useState(false)
+  const [submissionKey, setSubmissionKey] = useState("")
+  const [failure, setFailure] = useState<string | null>(null)
+  // Set synchronously: a fast double click can outrun `isPending`.
+  const isSending = useRef(false)
+  const start = useStartPurchase(organizationId)
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const isRenewal = option.kind === "renewal"
+
+  const handleOpenChange = (isNowOpen: boolean) => {
+    if (isNowOpen) setSubmissionKey(crypto.randomUUID())
+    setIsOpen(isNowOpen)
+    setFailure(null)
+  }
+
+  const handleSubmit = async () => {
+    if (isSending.current) return
+    isSending.current = true
+    setFailure(null)
+    try {
+      const purchase = await start.mutateAsync({ plan: option.plan, submissionKey })
+      await navigate({
+        to: ROUTES.planPurchase,
+        params: { organizationId, purchaseId: purchase.id },
+        search: returnSearch(from),
+      })
+    } catch (error) {
+      const { code, message } = readApiError(error)
+      if (code === "plan_change_unavailable") {
+        void queryClient.invalidateQueries({ queryKey: planKeys.all() })
+      }
+      setFailure(code && message ? message : FAILED)
+    } finally {
+      isSending.current = false
+    }
+  }
+
+  return (
+    <Dialog
+      open={isOpen}
+      onOpenChange={handleOpenChange}
+    >
+      <DialogTrigger asChild>
+        <Button variant="outline">
+          {isRenewal
+            ? "Obnovit předplatné"
+            : `Vybrat ${option.plan === "monthly" ? "měsíční" : "roční"} předplatné`}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{isRenewal ? "Souhrn obnovení" : "Souhrn předplatného"}</DialogTitle>
+          <DialogDescription>Testovací provoz: peníze se nestrhávají.</DialogDescription>
+        </DialogHeader>
+        <PurchaseDetails
+          organizationName={organizationName}
+          plan={option.plan}
+          amountMinor={option.amountMinor}
+          period={option}
+        />
+        {failure ? <FormError message={failure} /> : null}
+        <DialogActions
+          submitLabel="Pokračovat k platbě"
+          isPending={start.isPending}
+          onSubmit={handleSubmit}
+        />
+      </DialogContent>
+    </Dialog>
+  )
+}
