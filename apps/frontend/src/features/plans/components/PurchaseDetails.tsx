@@ -25,27 +25,34 @@ export function PurchaseDetails({
 }: PurchaseDetailsProps) {
   const perMonth = monthlyEquivalent(plan, amountMinor)
   return (
-    <DefinitionList>
-      <DefinitionRow label="Organizace">{organizationName}</DefinitionRow>
-      <DefinitionRow label="Tarif">{PLAN_NAMES[plan]}</DefinitionRow>
-      <DefinitionRow label="Funkce">{FEATURES}</DefinitionRow>
-      {period ? (
-        <DefinitionRow label="Platnost">
-          {period.kind === "activation"
-            ? `Od zaplacení do ${formatPragueDateTime(period.endsAt)}`
-            : `${formatPragueDateTime(period.startsAt)} – ${formatPragueDateTime(period.endsAt)}`}
-        </DefinitionRow>
-      ) : null}
-      {perMonth ? <DefinitionRow label="Měsíčně vychází">{perMonth}</DefinitionRow> : null}
-      <DefinitionRow
-        label="K úhradě"
-        isEmphasised
-      >
-        <Money
-          minor={amountMinor}
+    <div className="space-y-4">
+      <DefinitionList>
+        <DefinitionRow label="Organizace">{organizationName}</DefinitionRow>
+        <DefinitionRow label="Tarif">{PLAN_NAMES[plan]}</DefinitionRow>
+      </DefinitionList>
+      {/* The features are a sentence, too long for a value beside its label. */}
+      <DefinitionList layout="stacked">
+        <DefinitionRow label="Funkce">{FEATURES}</DefinitionRow>
+      </DefinitionList>
+      <DefinitionList>
+        {period ? (
+          <DefinitionRow label="Platnost">
+            {period.kind === "activation"
+              ? `Od zaplacení do ${formatPragueDateTime(period.endsAt)}`
+              : `${formatPragueDateTime(period.startsAt)} – ${formatPragueDateTime(period.endsAt)}`}
+          </DefinitionRow>
+        ) : null}
+        {perMonth ? <DefinitionRow label="Měsíčně vychází">{perMonth}</DefinitionRow> : null}
+        <DefinitionRow
+          label="K úhradě"
           isEmphasised
-        />
-      </DefinitionRow>
-    </DefinitionList>
+        >
+          <Money
+            minor={amountMinor}
+            isEmphasised
+          />
+        </DefinitionRow>
+      </DefinitionList>
+    </div>
   )
 }
