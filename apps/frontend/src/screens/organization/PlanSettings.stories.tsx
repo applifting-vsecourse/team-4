@@ -77,17 +77,17 @@ export const ActivateYearly: Story = {
   },
 }
 
-/** A running subscription: its end and only its renewal. */
+/** A running subscription: its end, where a renewal would end, and only the renewal. */
 export const Premium: Story = {
   beforeEach: ({ msw }) => {
     msw.use(...planHandlers.premium())
   },
   play: async ({ canvas }) => {
     await showsText("Premium měsíčně")
-    await showsText("Obnovení předplatného")
+    await showsText("Po obnovení platí do")
     await expect(await canvas.findByRole("button", { name: "Obnovit předplatné" })).toBeVisible()
     await expect(canvas.queryByRole("button", { name: /Vybrat/ })).toBeNull()
-    await showsText(/Navazuje do/)
+    await expect(canvas.queryByRole("heading", { name: "Předplatné Premium" })).toBeNull()
   },
 }
 

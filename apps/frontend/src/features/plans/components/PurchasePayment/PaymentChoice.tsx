@@ -5,9 +5,9 @@ import { Link } from "@tanstack/react-router"
 import { ROUTES } from "@/app/routes"
 import { FormError } from "@/components/FormError"
 import { Notice } from "@/components/Notice"
-import { PageSection } from "@/components/PageSection"
 import { PendingButton } from "@/components/PendingButton"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { readApiError } from "@/lib/apiError"
 import { formatCzk } from "@/lib/money"
 
@@ -87,68 +87,71 @@ export function PaymentChoice({
   }
 
   return (
-    <PageSection title="Platba">
-      <div className="max-w-3xl space-y-6">
-        <TestPaymentNotice />
-        <PurchaseDetails
-          organizationName={organizationName}
-          plan={purchase.plan}
-          amountMinor={purchase.amountMinor}
-          period={purchase.period}
-        />
-        {feedback?.kind === "lost" ? (
-          <FormError
-            message={LOST}
-            action={
-              <PendingButton
-                variant="outline"
-                size="sm"
-                isPending={isChecking}
-                onClick={checkResult}
-              >
-                Zjistit výsledek
-              </PendingButton>
-            }
+    <Card>
+      <CardContent>
+        <div className="space-y-6">
+          <TestPaymentNotice />
+          <PurchaseDetails
+            organizationName={organizationName}
+            plan={purchase.plan}
+            amountMinor={purchase.amountMinor}
+            period={purchase.period}
+            layout="grid"
           />
-        ) : null}
-        {feedback?.kind === "refused" ? <FormError message={feedback.message} /> : null}
-        {feedback?.kind === "notPaid" ? (
-          <Notice
-            tone="info"
-            role="status"
-            title="Platba zatím neproběhla. Můžete ji provést znovu."
-          />
-        ) : null}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button
-            asChild
-            variant="ghost"
-          >
-            <Link
-              to={ROUTES.organizationSettings}
-              params={{ organizationId }}
-              search={returnSearch(from)}
+          {feedback?.kind === "lost" ? (
+            <FormError
+              message={LOST}
+              action={
+                <PendingButton
+                  variant="outline"
+                  size="sm"
+                  isPending={isChecking}
+                  onClick={checkResult}
+                >
+                  Zjistit výsledek
+                </PendingButton>
+              }
+            />
+          ) : null}
+          {feedback?.kind === "refused" ? <FormError message={feedback.message} /> : null}
+          {feedback?.kind === "notPaid" ? (
+            <Notice
+              tone="info"
+              role="status"
+              title="Platba zatím neproběhla. Můžete ji provést znovu."
+            />
+          ) : null}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              asChild
+              variant="outline"
             >
-              Zpět bez platby
-            </Link>
-          </Button>
-          <PendingButton
-            variant="outline"
-            isPending={sending === "failed"}
-            disabled={sending !== null}
-            onClick={() => handlePay("failed")}
-          >
-            Odmítnout platbu
-          </PendingButton>
-          <PendingButton
-            isPending={sending === "succeeded"}
-            disabled={sending !== null}
-            onClick={() => handlePay("succeeded")}
-          >
-            Zaplatit {formatCzk(purchase.amountMinor)}
-          </PendingButton>
+              <Link
+                to={ROUTES.organizationSettings}
+                params={{ organizationId }}
+                search={returnSearch(from)}
+              >
+                Zpět bez platby
+              </Link>
+            </Button>
+            <PendingButton
+              variant="outline"
+              isPending={sending === "failed"}
+              disabled={sending !== null}
+              onClick={() => handlePay("failed")}
+            >
+              Odmítnout platbu
+            </PendingButton>
+            <PendingButton
+              isPending={sending === "succeeded"}
+              disabled={sending !== null}
+              onClick={() => handlePay("succeeded")}
+            >
+              Zaplatit {formatCzk(purchase.amountMinor)}
+            </PendingButton>
+          </div>
         </div>
-      </div>
-    </PageSection>
+      </CardContent>
+    </Card>
   )
 }

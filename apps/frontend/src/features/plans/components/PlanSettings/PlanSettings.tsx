@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 
-import { PageSection } from "@/components/PageSection"
+import { CollapsibleSection } from "@/components/ui/collapsible-section"
 
 import {
   organizationPlanQueryOptions,
@@ -16,22 +16,34 @@ type PlanSettingsProps = {
   from: PlanReturn
 }
 
-/** Tarif a platby: the organization's plan and the plans to activate or renew. */
+/**
+ * Tarif a platby: the organization's plan with its renewal, or in Free the
+ * plans to activate.
+ */
 export function PlanSettings({ organizationId, organizationName, from }: PlanSettingsProps) {
   const { data: plan } = useSuspenseQuery(organizationPlanQueryOptions(organizationId))
   const { data: purchase } = useSuspenseQuery(purchaseOptionsQueryOptions(organizationId))
-  const isPremium = plan.subscription !== null
+  const renewal = purchase.options.find((option) => option.kind === "renewal") ?? null
+  const activations = purchase.options.filter((option) => option.kind === "activation")
 
   return (
     <div className="space-y-8">
       <CurrentPlanSection
+        organizationId={organizationId}
+        organizationName={organizationName}
         plan={plan}
         paidUntil={purchase.paidUntil}
+        renewal={renewal}
+        from={from}
       />
-      {purchase.options.length > 0 ? (
-        <PageSection title={isPremium ? "Obnovení předplatného" : "Předplatné Premium"}>
+      {activations.length > 0 ? (
+        <CollapsibleSection
+          headingId="premium-plans-heading"
+          title="Předplatné Premium"
+          alwaysOpen
+        >
           <div className="grid gap-4 md:grid-cols-2">
-            {purchase.options.map((option) => (
+            {activations.map((option) => (
               <PurchaseOptionCard
                 key={option.plan}
                 organizationId={organizationId}
@@ -41,7 +53,7 @@ export function PlanSettings({ organizationId, organizationName, from }: PlanSet
               />
             ))}
           </div>
-        </PageSection>
+        </CollapsibleSection>
       ) : null}
     </div>
   )

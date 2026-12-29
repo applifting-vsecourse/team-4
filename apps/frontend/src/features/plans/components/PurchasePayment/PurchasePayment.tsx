@@ -54,6 +54,7 @@ export function PurchasePayment({
     >
       <PurchaseResult
         organizationId={organizationId}
+        organizationName={organizationName}
         purchase={purchase}
         from={from}
       />

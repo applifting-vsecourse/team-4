@@ -44,7 +44,6 @@ export function RetryPurchaseButton({ organizationId, plan, from }: RetryPurchas
 
   return (
     <PendingButton
-      size="sm"
       isPending={start.isPending}
       onClick={handleRetry}
     >

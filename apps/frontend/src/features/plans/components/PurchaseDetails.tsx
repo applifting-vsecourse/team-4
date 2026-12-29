@@ -12,6 +12,8 @@ type PurchaseDetailsProps = {
   plan: SubscriptionPlan
   amountMinor: number
   period: { kind: "activation" | "renewal"; startsAt: string; endsAt: string } | null
+  /** `inline` in the narrow summary dialog, `grid` across the payment page. */
+  layout?: "inline" | "grid"
 }
 
 const FEATURES = Object.values(PREMIUM_FEATURE_NAMES).join(", ")
@@ -22,36 +24,64 @@ export function PurchaseDetails({
   plan,
   amountMinor,
   period,
+  layout = "inline",
 }: PurchaseDetailsProps) {
   const perMonth = monthlyEquivalent(plan, amountMinor)
+  const validity = period ? (
+    <DefinitionRow label="Platnost">
+      {period.kind === "activation"
+        ? `Od zaplacení do ${formatPragueDateTime(period.endsAt)}`
+        : `${formatPragueDateTime(period.startsAt)} – ${formatPragueDateTime(period.endsAt)}`}
+    </DefinitionRow>
+  ) : null
+  const monthly = perMonth ? (
+    <DefinitionRow label="Měsíčně vychází">{perMonth}</DefinitionRow>
+  ) : null
+  const total = (
+    <DefinitionRow
+      label="K úhradě"
+      isEmphasised
+    >
+      <Money
+        minor={amountMinor}
+        isEmphasised
+      />
+    </DefinitionRow>
+  )
+  // The features are a sentence, too long for a value beside its label or in a column.
+  const features = (
+    <DefinitionList layout="stacked">
+      <DefinitionRow label="Funkce">{FEATURES}</DefinitionRow>
+    </DefinitionList>
+  )
+
+  if (layout === "grid") {
+    return (
+      <div className="space-y-4">
+        <DefinitionList layout="grid">
+          <DefinitionRow label="Organizace">{organizationName}</DefinitionRow>
+          <DefinitionRow label="Tarif">{PLAN_NAMES[plan]}</DefinitionRow>
+          {validity}
+          {/* In columns the total leads; the inline list ends with it below a rule. */}
+          {total}
+          {monthly}
+        </DefinitionList>
+        {features}
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-4">
       <DefinitionList>
         <DefinitionRow label="Organizace">{organizationName}</DefinitionRow>
         <DefinitionRow label="Tarif">{PLAN_NAMES[plan]}</DefinitionRow>
       </DefinitionList>
-      {/* The features are a sentence, too long for a value beside its label. */}
-      <DefinitionList layout="stacked">
-        <DefinitionRow label="Funkce">{FEATURES}</DefinitionRow>
-      </DefinitionList>
+      {features}
       <DefinitionList>
-        {period ? (
-          <DefinitionRow label="Platnost">
-            {period.kind === "activation"
-              ? `Od zaplacení do ${formatPragueDateTime(period.endsAt)}`
-              : `${formatPragueDateTime(period.startsAt)} – ${formatPragueDateTime(period.endsAt)}`}
-          </DefinitionRow>
-        ) : null}
-        {perMonth ? <DefinitionRow label="Měsíčně vychází">{perMonth}</DefinitionRow> : null}
-        <DefinitionRow
-          label="K úhradě"
-          isEmphasised
-        >
-          <Money
-            minor={amountMinor}
-            isEmphasised
-          />
-        </DefinitionRow>
+        {validity}
+        {monthly}
+        {total}
       </DefinitionList>
     </div>
   )
