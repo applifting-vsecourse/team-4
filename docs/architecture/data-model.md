@@ -42,6 +42,8 @@ erDiagram
     Organization ||--o{ OrganizationMember : has
     Organization ||--o{ Event : owns
     Organization ||--o{ OrganizationSubscription : "pays for"
+    Organization ||--o{ SubscriptionPurchase : "buys"
+    SubscriptionPurchase |o--o| OrganizationSubscription : "adds"
     Organization ||--o{ FreeEventUsage : "has used in Free"
     Event ||--o{ EventTerm : has
     Event ||--o{ Room : has
@@ -69,6 +71,7 @@ erDiagram
 | `Organization`                                  | `organization`                                   | Tenant.                                                                                           |
 | `OrganizationMember`                            | `organization_member`                            | User ↔ organization with a role. Sprint 2 has only `owner`.                                       |
 | `OrganizationSubscription`                      | `organization_subscription`                      | One paid Premium period of the organization; none covering now is Free (#649, ADR-0015).          |
+| `SubscriptionPurchase`                          | `subscription_purchase`                          | One confirmed activation or renewal with its simulated payment; adds at most one period (#651).   |
 | `FreeEventUsage`                                | `free_event_usage`                               | One event created in Free; outlives the event and counts toward the Free limit (#652, ADR-0016).  |
 | `Event`                                         | `event`                                          | Event, lifecycle state, payment configuration for **new** registrations.                          |
 | `EventTerm`                                     | `event_term`                                     | Dated run with price. Named _EventTerm_ so it does not collide with "terms and conditions" (F07). |
@@ -607,6 +610,23 @@ Premium is the organization's subscription and covers all its events (ADR-0015).
 | `startsAt`, `endsAt` | timestamptz                | The period `[startsAt, endsAt)`. CHECK `endsAt > startsAt`.                            |
 
 An exclusion constraint on `organizationId` and `tstzrange(startsAt, endsAt, '[)')` keeps one organization's periods from overlapping; a renewal may start where the previous period ends. `EntitlementsService` grants Premium when a period covers the moment of the check, otherwise Free; nothing is deleted when a period ends.
+
+### SubscriptionPurchase
+
+Confirming the summary in Nastavení organizace → Tarif a platby starts a purchase; only its succeeded simulated payment adds a period, in the same transaction (#651). No money is charged and no invoice is issued.
+
+| Field            | Type                                        | Notes                                                                                   |
+| ---------------- | ------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `organizationId` | uuid FK `organization`                      | Restrict on delete.                                                                     |
+| `createdById`    | text                                        | The organizer who confirmed it.                                                         |
+| `submissionKey`  | uuid, unique                                | From the client: a repeated confirmation returns the same purchase.                     |
+| `plan`           | enum `monthly` \| `yearly`                  | A running subscription can only be renewed with its own plan; a change of plan is #655. |
+| `amountMinor`    | int                                         | The price shown in the summary, from `plans/domain`. CHECK `> 0`.                       |
+| `status`         | enum `pending` \| `succeeded` \| `failed`   | Completed once; a completed purchase returns its result unchanged.                      |
+| `subscriptionId` | uuid? unique FK `organization_subscription` | The period it added. CHECK: set exactly when `succeeded`.                               |
+| `completedAt`    | timestamptz?                                | CHECK: null exactly while `pending`. An activation's period starts here.                |
+
+A payment locks the organization row (`FOR NO KEY UPDATE`), so two payments of one organization never read the same last period. An activation starts at the payment; a renewal while paid time remains starts where the last period ends. Each period lasts one calendar month or year in Europe/Prague, on the same day and time or the last day of a shorter month.
 
 ### FreeEventUsage
 

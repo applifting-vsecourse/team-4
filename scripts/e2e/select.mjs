@@ -28,6 +28,7 @@ export const SPEC_AREAS = {
   ],
   'participant-profile.spec.ts': ['participant', 'registrations'],
   'payments.spec.ts': ['payments', 'registrations'],
+  'plans.spec.ts': ['plans'],
   'programme.spec.ts': ['programme', 'registrations', 'participant'],
   'publication.spec.ts': ['events'],
   'public-detail.spec.ts': ['events'],
@@ -137,6 +138,8 @@ const FOLDER_AREAS = {
   transport: 'registrations',
   meals: 'meals',
   payments: 'payments',
+  // The backend module also enforces the Free limits of new events and confirmations.
+  plans: ['plans', 'events', 'accommodation'],
   programme: 'programme',
   'participant-access': 'participant',
   'participant-notifications': 'participant',
@@ -153,6 +156,7 @@ const ROUTE_AREAS = [
   [new RegExp(`^${EVENT_ROUTES}programme`), 'programme'],
   [new RegExp(`^${EVENT_ROUTES}meals`), 'meals'],
   [new RegExp(`^${EVENT_ROUTES}`), 'events'],
+  [new RegExp(`^${ORG_ROUTES}settings/`), 'plans'],
   [new RegExp(`^${ORG_ROUTES}`), 'events'],
   [
     new RegExp(

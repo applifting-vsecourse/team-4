@@ -1,3 +1,5 @@
+import { PREMIUM_FEATURE_NAMES } from "@/lib/premiumFeatures"
+
 export type PricingPlan = {
   id: string
   name: string
@@ -44,10 +46,7 @@ export const PLAN_FEATURES: PlanFeature[] = [
   { name: "Platby a vratky účastníků", isPremiumOnly: false },
   { name: "Ruční správa pokojů", isPremiumOnly: false },
   { name: "Doprava a strava u přihlášky", isPremiumOnly: false },
-  { name: "Návrhy pokojů", isPremiumOnly: true },
-  { name: "Dopravní seznamy a tisk", isPremiumOnly: true },
-  { name: "Výstupy pro kuchyň", isPremiumOnly: true },
-  { name: "Ekonomika a výdaje", isPremiumOnly: true },
+  ...Object.values(PREMIUM_FEATURE_NAMES).map((name) => ({ name, isPremiumOnly: true })),
 ]
 
 export type PricingQuestion = { id: string; question: string; answer: string }

@@ -94,10 +94,11 @@ model User {
   displayUsername String? @db.VarChar(50)
 
   organizationMemberships OrganizationMember[]
-  ownedOrganizations      Organization[]       @relation("OrganizationOwner")
+  ownedOrganizations      Organization[]         @relation("OrganizationOwner")
   recordedPayments        Payment[]
   registrationChanges     RegistrationChange[]
   importedTransactions    BankTransaction[]
+  subscriptionPurchases   SubscriptionPurchase[]
 
   @@unique([email])
   @@unique([username])
@@ -135,6 +136,7 @@ model Organization {
   movementCredits BankMovementCredit[]
   freeEventUsages FreeEventUsage[]
   subscriptions   OrganizationSubscription[]
+  purchases       SubscriptionPurchase[]
 
   @@index([ownerId])
   @@map("organization")
@@ -161,10 +163,48 @@ model OrganizationSubscription {
   endsAt         DateTime         @db.Timestamptz(3)
   createdAt      DateTime         @default(now()) @db.Timestamptz(3)
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  purchase     SubscriptionPurchase?
 
   @@index([organizationId, endsAt])
   @@map("organization_subscription")
+}
+
+enum SubscriptionPurchaseStatus {
+  pending
+  succeeded
+  failed
+
+  @@map("subscription_purchase_status")
+}
+
+// One activation or renewal the organizer confirmed, with its simulated
+// payment (#651). The client's `submissionKey` turns a repeated confirmation
+// into the same purchase. A pending purchase is completed once: succeeded with
+// the period it added, in the same transaction, or failed with nothing. No
+// money is charged and no invoice is issued. Hand-written CHECKs tie the
+// status to `subscriptionId` and `completedAt`.
+model SubscriptionPurchase {
+  id             String                     @id @default(uuid(7)) @db.Uuid
+  organizationId String                     @db.Uuid
+  // The organizer who confirmed it; the organization's owner today.
+  createdById    String
+  submissionKey  String                     @unique @db.Uuid
+  plan           SubscriptionPlan
+  // The price shown in the summary, in haléře, from `plan-catalog`.
+  amountMinor    Int
+  status         SubscriptionPurchaseStatus @default(pending)
+  // Set exactly when the payment succeeded.
+  subscriptionId String?                    @unique @db.Uuid
+  createdAt      DateTime                   @default(now()) @db.Timestamptz(3)
+  completedAt    DateTime?                  @db.Timestamptz(3)
+
+  organization Organization              @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  createdBy    User                      @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  subscription OrganizationSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, createdAt])
+  @@map("subscription_purchase")
 }
 
 model OrganizationMember {
