@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { useSubmissionKey } from "@/hooks/useSubmissionKey"
 import { formatCzk } from "@/lib/money"
 
 import { type RecordedRefund } from "@/features/registrations/api/registrationSchemas"
@@ -44,7 +45,7 @@ export function RefundDialog({
   limitMinor,
 }: RefundDialogProps) {
   const [failure, setFailure] = useState<RefundSaveError | null>(null)
-  const attempt = useRef<{ content: string; key: string } | null>(null)
+  const submission = useSubmissionKey()
   // Set synchronously: `isPending` only changes after a re-render, which a fast double click can outrun.
   const isSending = useRef(false)
   const save = useSaveRefund(organizationId, eventId, registrationId)
@@ -52,7 +53,7 @@ export function RefundDialog({
   const handleOpenChange = (isNowOpen: boolean) => {
     onOpenChange(isNowOpen)
     setFailure(null)
-    attempt.current = null
+    submission.reset()
   }
 
   const handleSubmit = async (values: {
@@ -67,13 +68,9 @@ export function RefundDialog({
       if (refund) {
         await save.mutateAsync({ kind: "update", refundId: refund.id, input: values })
       } else {
-        const content = `${values.amountMinor}|${values.refundedOn}|${values.note ?? ""}`
-        if (attempt.current?.content !== content) {
-          attempt.current = { content, key: crypto.randomUUID() }
-        }
         await save.mutateAsync({
           kind: "create",
-          input: { submissionKey: attempt.current.key, ...values },
+          input: { submissionKey: submission.keyFor(values), ...values },
         })
       }
       onOpenChange(false)

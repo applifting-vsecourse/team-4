@@ -277,6 +277,14 @@ describe('recording a refund', () => {
   });
 });
 
+/** A create request: the fields with a key of its own. */
+const submitted = <T extends object>(
+  fields: T,
+): T & { submissionKey: string } => ({
+  ...fields,
+  submissionKey: randomUUID(),
+});
+
 describe('expenses and the overview', () => {
   const expense = {
     name: 'Pronájem chaty',
@@ -308,7 +316,12 @@ describe('expenses and the overview', () => {
       `${path}/registrations/${registration.id}/refunds`,
       refund(50_000),
     );
-    await call('POST', organization.ownerId, `${path}/expenses`, expense);
+    await call(
+      'POST',
+      organization.ownerId,
+      `${path}/expenses`,
+      submitted(expense),
+    );
     const { status, body } = await call(
       'GET',
       organization.ownerId,
@@ -338,7 +351,12 @@ describe('expenses and the overview', () => {
     const empty = await call('GET', organization.ownerId, `${path}/economy`);
     expect(empty.body.summary.actualBalanceMinor).toBe(0);
     expect(empty.body.expenses).toEqual([]);
-    await call('POST', organization.ownerId, `${path}/expenses`, expense);
+    await call(
+      'POST',
+      organization.ownerId,
+      `${path}/expenses`,
+      submitted(expense),
+    );
     const after = await call('GET', organization.ownerId, `${path}/economy`);
     expect(after.body.summary.actualBalanceMinor).toBe(-200_000);
     expect(after.body.summary.expectedResultMinor).toBe(-200_000);
@@ -353,10 +371,12 @@ describe('expenses and the overview', () => {
       { ...expense, amountMinor: 10.5 },
       { ...expense, paidOn: '2026-13-40' },
     ]) {
-      expect((await call('POST', f.ownerId, path, bad)).status).toBe(400);
+      expect((await call('POST', f.ownerId, path, submitted(bad))).status).toBe(
+        400,
+      );
     }
     const future = await call('POST', f.ownerId, path, {
-      ...expense,
+      ...submitted(expense),
       paidOn: '2999-01-01',
     });
     expect(future.body.code).toBe('paid_on_future');
@@ -364,7 +384,7 @@ describe('expenses and the overview', () => {
       await prisma.eventExpense.count({ where: { eventId: f.eventId } }),
     ).toBe(0);
 
-    const created = await call('POST', f.ownerId, path, expense);
+    const created = await call('POST', f.ownerId, path, submitted(expense));
     expect(created.status).toBe(201);
     const changed = await call('PUT', f.ownerId, `${path}/${created.body.id}`, {
       ...expense,
@@ -382,15 +402,26 @@ describe('expenses and the overview', () => {
   it('keeps events and organizations apart', async () => {
     const a = await fixture();
     const b = await fixture();
-    await call('POST', a.ownerId, `${a.eventPath}/expenses`, expense);
+    await call(
+      'POST',
+      a.ownerId,
+      `${a.eventPath}/expenses`,
+      submitted(expense),
+    );
     const mine = await call('GET', b.ownerId, `${b.eventPath}/economy`);
     expect(mine.body.expenses).toEqual([]);
     expect(
       (await call('GET', b.ownerId, `${a.eventPath}/economy`)).status,
     ).toBe(404);
     expect(
-      (await call('POST', b.ownerId, `${a.eventPath}/expenses`, expense))
-        .status,
+      (
+        await call(
+          'POST',
+          b.ownerId,
+          `${a.eventPath}/expenses`,
+          submitted(expense),
+        )
+      ).status,
     ).toBe(404);
     const stored = await prisma.eventExpense.findFirstOrThrow({
       where: { eventId: a.eventId },
@@ -414,7 +445,7 @@ describe('the economy needs Premium', () => {
     const expenses = `${f.eventPath}/expenses`;
     const calls = [
       await call('GET', f.ownerId, `${f.eventPath}/economy`),
-      await call('POST', f.ownerId, expenses, expense),
+      await call('POST', f.ownerId, expenses, submitted(expense)),
       await call('PUT', f.ownerId, `${expenses}/${randomUUID()}`, expense),
       await call('DELETE', f.ownerId, `${expenses}/${randomUUID()}`),
     ];
@@ -437,7 +468,12 @@ describe('the economy needs Premium', () => {
     const f = await fixture();
     const overview = (): Promise<Call> =>
       call('GET', f.ownerId, `${f.eventPath}/economy`);
-    await call('POST', f.ownerId, `${f.eventPath}/expenses`, expense);
+    await call(
+      'POST',
+      f.ownerId,
+      `${f.eventPath}/expenses`,
+      submitted(expense),
+    );
     await prisma.organizationSubscription.updateMany({
       where: { organizationId: f.organizationId },
       data: { endsAt: new Date(Date.now() - 1000) },
@@ -460,5 +496,59 @@ describe('the economy needs Premium', () => {
       `${other.eventPath}/economy`,
     );
     expect(status).toBe(404);
+  });
+});
+
+describe('a repeated expense submission', () => {
+  const expense = {
+    name: 'Doprava',
+    amountMinor: 100_000,
+    paidOn: '2026-10-05',
+  };
+
+  it('saves one expense, also when the repeats run at once', async () => {
+    const f = await fixture();
+    const path = `${f.eventPath}/expenses`;
+    const input = submitted(expense);
+    const results = await Promise.all(
+      Array.from({ length: 4 }, () => call('POST', f.ownerId, path, input)),
+    );
+    expect(results.map((r) => r.status).sort()).toEqual([200, 200, 200, 201]);
+    expect(new Set(results.map((r) => r.body.id)).size).toBe(1);
+    expect(
+      await prisma.eventExpense.count({ where: { eventId: f.eventId } }),
+    ).toBe(1);
+  });
+
+  it('refuses the key with other values', async () => {
+    const f = await fixture();
+    const path = `${f.eventPath}/expenses`;
+    const input = submitted(expense);
+    await call('POST', f.ownerId, path, input);
+    const changed = { ...input, amountMinor: 1 };
+    const reused = await call('POST', f.ownerId, path, changed);
+    expect(reused.status).toBe(409);
+    expect(reused.body.code).toBe('submission_key_reused');
+  });
+});
+
+describe('the outstanding amount', () => {
+  it('adds the debts and ignores the money of others', async () => {
+    const f = await fixture(40_000);
+    const event = await prisma.event.findUniqueOrThrow({
+      where: { id: f.eventId },
+      include: { terms: true },
+    });
+    const overpaid = await createRegistration(prisma, {
+      event,
+      terms: [{ term: event.terms[0], status: 'confirmed' }],
+    });
+    await createPayment(prisma, {
+      registration: overpaid,
+      recordedById: f.ownerId,
+      amountMinor: 250_000,
+    });
+    const { body } = await call('GET', f.ownerId, `${f.eventPath}/economy`);
+    expect(body.summary.outstandingMinor).toBe(60_000);
   });
 });

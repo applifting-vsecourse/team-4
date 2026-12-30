@@ -14,6 +14,7 @@ export const economyHandlers = {
   backend: (initial: Expense[] = EXPENSES, income: typeof INCOME = INCOME) => {
     let expenses = [...initial]
     let nextId = 1000
+    const submitted = new Map<string, Expense>()
     const newestFirst = () =>
       [...expenses].sort((a, b) => b.paidOn.localeCompare(a.paidOn) || b.id.localeCompare(a.id))
     return [
@@ -21,11 +22,16 @@ export const economyHandlers = {
         HttpResponse.json(makeEventEconomy(newestFirst(), income)),
       ),
       http.post(`${EVENT}/expenses`, async ({ request }) => {
-        const body = (await request.json()) as Omit<Expense, "id">
+        const { submissionKey, ...body } = (await request.json()) as Omit<Expense, "id"> & {
+          submissionKey: string
+        }
+        const saved = submitted.get(submissionKey)
+        if (saved) return HttpResponse.json(saved)
         const created = expenseSchema.parse({
           ...body,
           id: `0190c0de-0000-7000-8000-${String(nextId++).padStart(12, "0")}`,
         })
+        submitted.set(submissionKey, created)
         expenses = [...expenses, created]
         return HttpResponse.json(created, { status: 201 })
       }),

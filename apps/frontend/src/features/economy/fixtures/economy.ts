@@ -12,6 +12,7 @@ export const INCOME = {
   expectedIncomeMinor: 800_000,
   receivedMinor: 500_000,
   refundedMinor: 50_000,
+  outstandingMinor: 350_000,
 }
 
 export const EXPENSES: Expense[] = [

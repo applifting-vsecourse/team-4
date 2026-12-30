@@ -13,6 +13,7 @@ import { WorkspacePage } from "@/components/WorkspacePage"
 
 import { useSession } from "@/features/auth/hooks/useSession"
 import { economyQueryOptions } from "@/features/economy/api/economyQueryOptions"
+import { EconomyChart } from "@/features/economy/components/EconomyChart"
 import { EconomySummary } from "@/features/economy/components/EconomySummary"
 import { ExpensesSection } from "@/features/economy/components/ExpensesSection"
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
@@ -85,7 +86,12 @@ function EconomyPage() {
                 isRetrying={economy.isFetching}
               />
             ) : null}
-            <EconomySummary summary={economy.data.summary} />
+            <EconomySummary
+              organizationId={organizationId}
+              eventId={eventId}
+              summary={economy.data.summary}
+            />
+            <EconomyChart summary={economy.data.summary} />
             <ExpensesSection
               organizationId={organizationId}
               eventId={eventId}

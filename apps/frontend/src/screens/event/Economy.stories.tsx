@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { http, HttpResponse } from "msw"
 import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 
+import { env } from "@/config/env"
 import { failOn, failsOnRefresh, neverAnswer } from "@/screens/msw"
 import {
   AT_1024_900,
@@ -45,6 +47,20 @@ export const Overview: Story = {
     await expect(within(card("Zaplacené výdaje")).getByText("2 000 Kč")).toBeVisible()
     await expect(within(card("Očekávaný výsledek")).getByText("6 000 Kč")).toBeVisible()
     await expect(within(card("Skutečná bilance")).getByText("2 500 Kč")).toBeVisible()
+    await expect(within(card("Zbývá doplatit")).getByText("3 500 Kč")).toBeVisible()
+    await expect(
+      within(card("Zbývá doplatit")).getByRole("button", { name: "Přejít do Plateb" }),
+    ).toBeEnabled()
+    const chart = canvas.getByRole("list", { name: "Porovnání příjmů a výdajů" })
+    await expect(
+      within(chart)
+        .getAllByRole("listitem")
+        .map((bar) => bar.textContent?.replace(/\s/g, " ")),
+    ).toEqual([
+      "Očekávané příjmy8 000 Kč",
+      "Skutečné příjmy po vratkách4 500 Kč",
+      "Zaplacené výdaje2 000 Kč",
+    ])
     await expect(
       await canvas.findByRole("region", { name: "Tabulka zaplacených výdajů" }),
     ).toBeVisible()
@@ -88,7 +104,7 @@ export const NegativeResult: Story = {
             note: null,
           },
         ],
-        { expectedIncomeMinor: 0, receivedMinor: 0, refundedMinor: 0 },
+        { expectedIncomeMinor: 0, receivedMinor: 0, refundedMinor: 0, outstandingMinor: 0 },
       ),
     )
   },
@@ -138,6 +154,38 @@ export const ManageExpenses: Story = {
         ).toBeVisible(),
       TIMEOUT,
     )
+  },
+}
+
+/** A repeat after a lost answer saves one expense: the same submission key. */
+export const LostAnswerRetry: Story = {
+  beforeEach: ({ msw }) => {
+    const keys: string[] = []
+    msw.use(
+      http.post(
+        `${env.VITE_API_URL}/organizations/:organizationId/events/:eventId/expenses`,
+        async ({ request }) => {
+          const { submissionKey } = (await request.json()) as { submissionKey: string }
+          keys.push(submissionKey)
+          // The first answer is lost; the second tells whether the key held.
+          return keys.length === 1
+            ? HttpResponse.error()
+            : HttpResponse.json(
+                { message: keys[0] === keys[1] ? "Stejný klíč" : "Jiný klíč" },
+                { status: 400 },
+              )
+        },
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    const dialog = await openDialog(canvas, "Přidat výdaj", "Přidat výdaj")
+    await userEvent.type(within(dialog).getByLabelText("Název"), "Doprava")
+    await userEvent.type(within(dialog).getByLabelText("Částka (Kč)"), "1000")
+    await submitDialog(dialog, "Uložit výdaj")
+    await within(dialog).findByText(/Výdaj se nepodařilo uložit/, {}, TIMEOUT)
+    await submitDialog(dialog, "Uložit výdaj")
+    await within(dialog).findByText("Stejný klíč", {}, TIMEOUT)
   },
 }
 

@@ -16,6 +16,12 @@ export function describeExpenseError(error: unknown): ExpenseSaveError {
       field: "paidOn",
     }
   }
+  if (apiError.code === "submission_key_reused") {
+    return {
+      message: apiError.message ?? "Tento výdaj už byl odeslán. Otevřete dialog znovu.",
+      field: null,
+    }
+  }
   if (apiError.status === 404) {
     return { message: "Výdaj už není dostupný. Nic se neuložilo.", field: null }
   }

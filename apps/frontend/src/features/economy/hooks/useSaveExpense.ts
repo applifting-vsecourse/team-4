@@ -14,7 +14,7 @@ export type ExpenseFields = {
 }
 
 type ExpenseChange =
-  | { kind: "create"; input: ExpenseFields }
+  | { kind: "create"; input: ExpenseFields & { submissionKey: string } }
   | { kind: "update"; expenseId: string; input: ExpenseFields }
   | { kind: "delete"; expenseId: string }
 

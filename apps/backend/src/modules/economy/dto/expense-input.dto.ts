@@ -8,6 +8,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   Max,
   MaxLength,
@@ -60,4 +61,13 @@ export class ExpenseInputDto {
   @IsString({ message: 'Poznámka musí být text.' })
   @MaxLength(500, { message: 'Poznámka může mít nejvýše 500 znaků.' })
   note?: string | null;
+}
+
+export class NewExpenseDto extends ExpenseInputDto {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'One per attempt; a repeat with the same key adds nothing.',
+  })
+  @IsUUID()
+  submissionKey!: string;
 }

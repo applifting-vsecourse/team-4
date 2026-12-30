@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { toast } from "sonner"
 
 import {
@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { useSubmissionKey } from "@/hooks/useSubmissionKey"
 import { formatCzk } from "@/lib/money"
 
 import { type Expense } from "@/features/economy/api/economySchemas"
@@ -28,15 +29,19 @@ type ExpenseDialogProps = {
 export function ExpenseDialog({ organizationId, eventId, expense, onClose }: ExpenseDialogProps) {
   const [failure, setFailure] = useState<ExpenseSaveError | null>(null)
   const save = useSaveExpense(organizationId, eventId)
+  const submission = useSubmissionKey()
+  // Set synchronously: `isPending` only changes after a re-render, which a fast double click can outrun.
+  const isSending = useRef(false)
 
   const handleSubmit = async (values: ExpenseFields) => {
-    if (save.isPending) return
+    if (isSending.current) return
+    isSending.current = true
     setFailure(null)
     try {
       await save.mutateAsync(
         expense
           ? { kind: "update", expenseId: expense.id, input: values }
-          : { kind: "create", input: values },
+          : { kind: "create", input: { ...values, submissionKey: submission.keyFor(values) } },
       )
       onClose()
       toast.success(
@@ -46,6 +51,8 @@ export function ExpenseDialog({ organizationId, eventId, expense, onClose }: Exp
       )
     } catch (error) {
       setFailure(describeExpenseError(error))
+    } finally {
+      isSending.current = false
     }
   }
 

@@ -11,6 +11,8 @@ export type EconomyTotals = {
   refundedMinor: number;
   /** Σ recorded operating expenses already paid. */
   expensesMinor: number;
+  /** Σ positive balances per registration; an overpayment lowers no other's. */
+  outstandingMinor: number;
 };
 
 export type EconomySummary = EconomyTotals & {
@@ -21,6 +23,17 @@ export type EconomySummary = EconomyTotals & {
   /** Actual income minus paid expenses. */
   actualBalanceMinor: number;
 };
+
+/** What one registration owes and has paid, refunds already subtracted. */
+export type RegistrationAmounts = { dueMinor: number; paidMinor: number };
+
+export const outstandingMinor = (
+  registrations: readonly RegistrationAmounts[],
+): number =>
+  registrations.reduce(
+    (sum, { dueMinor, paidMinor }) => sum + Math.max(0, dueMinor - paidMinor),
+    0,
+  );
 
 /**
  * Expected and actual income are shown side by side, never added. Refunds
@@ -42,6 +55,11 @@ export type EventExpenseFields = {
   /** Calendar date the expense was paid, yyyy-MM-dd. */
   paidOn: string;
   note: string | null;
+};
+
+export type EventExpenseInput = EventExpenseFields & {
+  /** One per attempt at the same content; a retry sends the same key. */
+  submissionKey: string;
 };
 
 export type EventExpenseModel = EventExpenseFields & { id: string };

@@ -56,6 +56,12 @@ export class EconomySummaryDto {
   @ApiProperty({ description: 'Actual income minus paid expenses.' })
   actualBalanceMinor!: number;
 
+  @ApiProperty({
+    description:
+      'Sum of the positive balances of the registrations, as in Platby.',
+  })
+  outstandingMinor!: number;
+
   static from(model: EconomySummary): EconomySummaryDto {
     return { ...model };
   }

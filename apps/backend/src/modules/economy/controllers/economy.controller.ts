@@ -2,7 +2,10 @@ import {
   EventEconomyDto,
   EventExpenseDto,
 } from '@/modules/economy/dto/event-economy.dto';
-import { ExpenseInputDto } from '@/modules/economy/dto/expense-input.dto';
+import {
+  ExpenseInputDto,
+  NewExpenseDto,
+} from '@/modules/economy/dto/expense-input.dto';
 import { EconomyService } from '@/modules/economy/services/economy.service';
 import { User } from '@/shared/auth/decorators/user.decorator';
 import { Identity } from '@/shared/auth/domain/identity';
@@ -18,11 +21,18 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Res,
   UseGuards,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
-import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiCookieAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import type { Response } from 'express';
 
 // Správa akce → Ekonomika: the event's income against paid expenses.
 // Premium: every route answers 403 `premium_required` in Free. Refunds are part
@@ -67,20 +77,29 @@ export class EconomyController {
   @ApiOperation({
     summary: 'Add a paid expense',
     description:
-      '400 `paid_on_future` for a date after today in Europe/Prague.',
+      '400 `paid_on_future` for a date after today in Europe/Prague. ' +
+      '200 with the saved expense for a repeated submission, 409 ' +
+      '`submission_key_reused` when the key returns with other values.',
+  })
+  @ApiResponse({ status: 201, type: EventExpenseDto })
+  @ApiResponse({
+    status: 200,
+    type: EventExpenseDto,
+    description: 'A repeated submission; nothing new was saved.',
   })
   async add(
     @User() user: Identity,
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Param('eventId', ParseUUIDPipe) eventId: string,
-    @Body() dto: ExpenseInputDto,
+    @Body() dto: NewExpenseDto,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<EventExpenseDto> {
-    return EventExpenseDto.from(
-      await this.economy.addExpense(
-        { organizationId, ownerId: user.id, eventId },
-        { ...dto, note: dto.note ?? null },
-      ),
+    const { created, expense } = await this.economy.addExpense(
+      { organizationId, ownerId: user.id, eventId },
+      { ...dto, note: dto.note ?? null },
     );
+    response.status(created ? HttpStatus.CREATED : HttpStatus.OK);
+    return EventExpenseDto.from(expense);
   }
 
   @Put('expenses/:expenseId')

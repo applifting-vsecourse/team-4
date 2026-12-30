@@ -2,6 +2,7 @@ import {
   economySummary,
   EventEconomy,
   EventExpenseFields,
+  EventExpenseInput,
   EventExpenseModel,
 } from '@/modules/economy/domain/economy';
 import { EconomyRepository } from '@/modules/economy/repositories/economy.repository';
@@ -10,6 +11,7 @@ import { isFutureDate } from '@/modules/registrations/domain/payment';
 import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -23,6 +25,14 @@ const futureDate = (): BadRequestException =>
     code: 'paid_on_future',
     field: 'paidOn',
     message: 'Datum zaplacení nesmí být v budoucnosti.',
+  });
+
+const keyReused = (): ConflictException =>
+  new ConflictException({
+    statusCode: 409,
+    code: 'submission_key_reused',
+    message:
+      'Tento výdaj už byl odeslán s jinými údaji. Otevřete dialog znovu.',
   });
 
 /** Správa akce → Ekonomika: income against the expenses already paid. Premium. */
@@ -43,13 +53,14 @@ export class EconomyService {
 
   async addExpense(
     scope: EventScope,
-    fields: EventExpenseFields,
-  ): Promise<EventExpenseModel> {
+    input: EventExpenseInput,
+  ): Promise<{ created: boolean; expense: EventExpenseModel }> {
     await this.requirePremium(scope);
-    if (isFutureDate(fields.paidOn)) throw futureDate();
-    const created = await this.economy.create(scope, fields);
-    if (!created) throw notAvailable();
-    return created;
+    if (isFutureDate(input.paidOn)) throw futureDate();
+    const outcome = await this.economy.create(scope, input);
+    if (outcome.kind === 'missing') throw notAvailable();
+    if (outcome.kind === 'key_reused') throw keyReused();
+    return { created: outcome.created, expense: outcome.expense };
   }
 
   async changeExpense(

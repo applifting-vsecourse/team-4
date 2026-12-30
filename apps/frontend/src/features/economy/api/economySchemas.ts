@@ -20,6 +20,8 @@ export const economySummarySchema = z.object({
   expensesMinor: z.number().int(),
   expectedResultMinor: z.number().int(),
   actualBalanceMinor: z.number().int(),
+  /** Positive balances of the registrations, as in Platby. */
+  outstandingMinor: z.number().int(),
 })
 
 export const eventEconomySchema = z.object({

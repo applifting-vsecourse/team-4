@@ -65,6 +65,13 @@ test("a refund and an expense flow into the balance, Platby and the economic ove
   await expect(summary.getByRole("article", { name: "Očekávané příjmy" })).toContainText("1 000 Kč")
   await expect(summary.getByRole("article", { name: "Skutečné příjmy" })).toContainText("700 Kč")
 
+  // What is left to pay leads to Platby.
+  const owing = summary.getByRole("article", { name: "Zbývá doplatit" })
+  await expect(owing).toContainText("300 Kč")
+  await owing.getByRole("button", { name: "Přejít do Plateb" }).click()
+  await expect(page).toHaveURL(/payments\?.*status=owing/)
+  await page.goBack()
+
   await page.getByRole("button", { name: "Přidat první výdaj" }).click()
   const expenseDialog = page.getByRole("dialog", { name: "Přidat výdaj" })
   await expenseDialog.getByLabel("Název").fill("Pronájem chaty")
