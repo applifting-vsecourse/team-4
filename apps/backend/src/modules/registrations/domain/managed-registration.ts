@@ -59,7 +59,7 @@ export type ReceivedPayment = {
   source: PaymentSource;
 };
 
-/** A refund already made to the participant, entered by the organizer (S6-01). */
+/** A refund already made to the participant, entered by the organizer. */
 export type RecordedRefund = {
   id: string;
   /** Calendar date the money was returned, yyyy-MM-dd. */
@@ -143,7 +143,7 @@ export class ManagedRegistrationModel {
     return amountDueMinor(this.terms);
   }
 
-  /** Received payments minus refunds made (S6-01). */
+  /** Received payments minus refunds made. */
   get paidMinor(): number {
     return netPaidMinor(this.payments, this.refunds);
   }

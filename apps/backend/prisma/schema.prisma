@@ -679,7 +679,7 @@ model Payment {
   @@map("payment")
 }
 
-// A refund already made to a participant, entered by hand (S6-01); the app
+// A refund already made to a participant, entered by hand; the app
 // moves no money. It lowers what the registration has paid, so the balance
 // everywhere follows it, and its amount never exceeds what the registration's
 // payments still hold (checked under a row lock on the registration).
@@ -703,7 +703,7 @@ model Refund {
   @@map("refund")
 }
 
-// An operating expense of an event that has been paid (S6-01).
+// An operating expense of an event that has been paid.
 model EventExpense {
   id             String   @id @default(uuid(7)) @db.Uuid
   organizationId String   @db.Uuid

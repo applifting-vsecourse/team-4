@@ -877,7 +877,7 @@ export const OverviewTotals: StoryObj<typeof meta> = {
       card("Platby").getByRole("button", { name: "Co zahrnuje přijatá částka" }),
     )
     await expect(await screen.findByRole("tooltip")).toHaveTextContent(
-      "Přijatá částka zahrnuje i platby ke zrušeným přihláškám.",
+      "Přijatá částka zahrnuje i platby ke zrušeným přihláškám a je snížená o vratky.",
     )
     await userEvent.keyboard("{Escape}")
   },

@@ -19,7 +19,7 @@ const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const trimmed = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
 
-/** An operating expense that has been paid (S6-01). */
+/** An operating expense that has been paid. */
 export class ExpenseInputDto {
   @ApiProperty({ maxLength: 200, example: 'Pronájem chaty' })
   @Transform(trimmed)

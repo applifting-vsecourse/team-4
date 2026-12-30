@@ -1,6 +1,6 @@
 import { toDate } from '@/modules/events/domain/calendar-date';
 
-/** The same bound as one payment (S2-12). */
+/** The same bound as one payment. */
 export const MAX_REFUND_MINOR = 1_000_000_000;
 
 export type RefundFields = {

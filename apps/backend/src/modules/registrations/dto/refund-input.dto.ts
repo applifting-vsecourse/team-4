@@ -16,7 +16,7 @@ import {
 
 const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** What an organizer corrects on a recorded refund (S6-01). */
+/** What an organizer corrects on a recorded refund. */
 export class RefundUpdateDto {
   @ApiProperty({
     minimum: 1,
@@ -53,7 +53,7 @@ export class RefundUpdateDto {
   note?: string | null;
 }
 
-/** A refund already made, entered by hand (S6-01). No money moves through the app. */
+/** A refund already made, entered by hand. No money moves through the app. */
 export class RefundInputDto extends RefundUpdateDto {
   @ApiProperty({
     format: 'uuid',

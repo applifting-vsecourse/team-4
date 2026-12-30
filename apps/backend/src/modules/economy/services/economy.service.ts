@@ -25,7 +25,7 @@ const futureDate = (): BadRequestException =>
     message: 'Datum zaplacení nesmí být v budoucnosti.',
   });
 
-/** Správa akce → Ekonomika: income against the expenses already paid (S6-01). Premium. */
+/** Správa akce → Ekonomika: income against the expenses already paid. Premium. */
 @Injectable()
 export class EconomyService {
   constructor(
@@ -33,7 +33,7 @@ export class EconomyService {
     private readonly entitlements: EntitlementsService,
   ) {}
 
-  /** A foreign event looks the same as a missing one (S2-03). */
+  /** A foreign event looks the same as a missing one. */
   async overview(scope: EventScope): Promise<EventEconomy> {
     await this.requirePremium(scope);
     const found = await this.economy.totals(scope);

@@ -19,7 +19,7 @@ export type EventPayment = ReceivedPayment & {
   registration: PaymentRegistration;
 };
 
-/** A refund made, with the registration it was recorded to (S6-01). */
+/** A refund made, with the registration it was recorded to. */
 export type EventRefund = RecordedRefund & {
   registration: PaymentRegistration;
 };

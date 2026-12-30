@@ -40,11 +40,14 @@ export function useSaveRefund(organizationId: string, eventId: string, registrat
             : api.delete(`${path}/${change.refundId}`)
       return registrationDetailSchema.parse(await request.json())
     },
-    onSuccess: async (registration) => {
+    onSuccess: (registration) => {
       queryClient.setQueryData(
         eventRegistrationKeys.detail(organizationId, eventId, registrationId),
         registration,
       )
+    },
+    // A refusal means the shown records are old, so they reload after it too.
+    onSettled: async () => {
       await queryClient.invalidateQueries({
         queryKey: eventRegistrationKeys.event(organizationId, eventId),
       })

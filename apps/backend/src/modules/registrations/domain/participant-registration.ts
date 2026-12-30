@@ -104,7 +104,7 @@ export class ParticipantRegistrationModel {
     return amountDueMinor(this.terms);
   }
 
-  /** Received payments minus refunds made (S6-01). */
+  /** Received payments minus refunds made. */
   get paidMinor(): number {
     return netPaidMinor(this.payments, this.refunds);
   }

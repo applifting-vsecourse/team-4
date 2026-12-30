@@ -37,7 +37,8 @@ export function useSaveExpense(organizationId: string, eventId: string) {
           : api.put(`${base}/${change.expenseId}`, { json: change.input })
       return expenseSchema.parse(await request.json())
     },
-    onSuccess: () =>
+    // A refusal means the shown list is old, so it reloads after one too.
+    onSettled: () =>
       queryClient.invalidateQueries({ queryKey: economyKeys.event(organizationId, eventId) }),
   })
 }

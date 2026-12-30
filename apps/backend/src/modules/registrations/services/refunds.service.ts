@@ -51,7 +51,7 @@ export type RefundResult = {
   registration: ManagedRegistrationDetailModel;
 };
 
-/** Manual evidence of refunds already made; the app moves no money (S6-01). */
+/** Manual evidence of refunds already made; the app moves no money. */
 @Injectable()
 export class RefundsService {
   constructor(

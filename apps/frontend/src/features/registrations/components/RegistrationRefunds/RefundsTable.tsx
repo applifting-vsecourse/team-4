@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { formatCalendarDate } from "@/lib/date"
+import { formatCzk } from "@/lib/money"
 
 import { type RecordedRefund } from "@/features/registrations/api/registrationSchemas"
 
@@ -36,37 +37,42 @@ export function RefundsTable({ refunds, onEdit, onDelete }: RefundsTableProps) {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {refunds.map((refund) => (
-          <TableRow key={refund.id}>
-            <TableCell>{formatCalendarDate(refund.refundedOn)}</TableCell>
-            <TableCell className="text-right">
-              <Money minor={refund.amountMinor} />
-            </TableCell>
-            <TableCell className="max-w-prose break-words whitespace-normal">
-              <span className="text-muted-foreground">{refund.note ?? "—"}</span>
-            </TableCell>
-            <TableCell className="text-right">
-              <div className="flex justify-end gap-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onEdit(refund)}
-                >
-                  <IconPencil />
-                  Upravit
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Odstranit vratku ${formatCalendarDate(refund.refundedOn)}`}
-                  onClick={() => onDelete(refund)}
-                >
-                  <IconTrash />
-                </Button>
-              </div>
-            </TableCell>
-          </TableRow>
-        ))}
+        {refunds.map((refund) => {
+          // Tells apart two refunds of one day.
+          const name = `${formatCzk(refund.amountMinor)} z ${formatCalendarDate(refund.refundedOn)}`
+          return (
+            <TableRow key={refund.id}>
+              <TableCell>{formatCalendarDate(refund.refundedOn)}</TableCell>
+              <TableCell className="text-right">
+                <Money minor={refund.amountMinor} />
+              </TableCell>
+              <TableCell className="max-w-prose break-words whitespace-normal">
+                <span className="text-muted-foreground">{refund.note ?? "—"}</span>
+              </TableCell>
+              <TableCell className="text-right">
+                <div className="flex justify-end gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Upravit vratku ${name}`}
+                    onClick={() => onEdit(refund)}
+                  >
+                    <IconPencil />
+                    Upravit
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Odstranit vratku ${name}`}
+                    onClick={() => onDelete(refund)}
+                  >
+                    <IconTrash />
+                  </Button>
+                </div>
+              </TableCell>
+            </TableRow>
+          )
+        })}
       </TableBody>
     </Table>
   )

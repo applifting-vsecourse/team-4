@@ -185,7 +185,7 @@ export function EventOverviewSummary({
               <p>Přijato celkem {formatCzk(summary.paidMinor)}</p>
               <InfoTooltip
                 label="Co zahrnuje přijatá částka"
-                text="Přijatá částka zahrnuje i platby ke zrušeným přihláškám."
+                text="Přijatá částka zahrnuje i platby ke zrušeným přihláškám a je snížená o vratky."
               />
             </div>
           </div>

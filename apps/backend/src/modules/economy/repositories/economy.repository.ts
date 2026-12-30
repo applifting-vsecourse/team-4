@@ -103,21 +103,25 @@ export class EconomyRepository {
     expenseId: string,
     fields: EventExpenseFields,
   ): Promise<EventExpenseModel | null> {
-    const { count } = await this.prisma.eventExpense.updateMany({
-      where: this.expenseWhere(scope, expenseId),
-      data: {
-        name: fields.name,
-        amountMinor: fields.amountMinor,
-        paidOn: toDate(fields.paidOn),
-        note: fields.note,
-      },
+    // One transaction: the row cannot be deleted between the write and the read.
+    const row = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.eventExpense.updateMany({
+        where: this.expenseWhere(scope, expenseId),
+        data: {
+          name: fields.name,
+          amountMinor: fields.amountMinor,
+          paidOn: toDate(fields.paidOn),
+          note: fields.note,
+        },
+      });
+      return count === 0
+        ? null
+        : tx.eventExpense.findUniqueOrThrow({
+            where: { id: expenseId },
+            select: expenseSelect,
+          });
     });
-    if (count === 0) return null;
-    const row = await this.prisma.eventExpense.findUniqueOrThrow({
-      where: { id: expenseId },
-      select: expenseSelect,
-    });
-    return toExpense(row);
+    return row ? toExpense(row) : null;
   }
 
   async remove(scope: EventScope, expenseId: string): Promise<boolean> {

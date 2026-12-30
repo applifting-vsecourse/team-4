@@ -151,7 +151,7 @@ export const CorrectAndRemove: Story = {
     msw.use(...refundBackend())
   },
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Upravit" }, TIMEOUT))
+    await userEvent.click(await canvas.findByRole("button", { name: /Upravit vratku/ }, TIMEOUT))
     const dialog = await screen.findByRole("dialog", { name: "Upravit vratku" }, TIMEOUT)
     await expect(within(dialog).getByLabelText("Vrácená částka (Kč)")).toHaveValue("500")
     await userEvent.clear(within(dialog).getByLabelText("Vrácená částka (Kč)"))

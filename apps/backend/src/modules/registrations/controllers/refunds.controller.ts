@@ -29,7 +29,7 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 
-// Manual evidence of refunds already made to a participant (S6-01).
+// Manual evidence of refunds already made to a participant.
 @ApiTags('registrations')
 @ApiCookieAuth('better-auth.session_token')
 @Controller(

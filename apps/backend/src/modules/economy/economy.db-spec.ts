@@ -20,7 +20,7 @@ import { ENTITLEMENT_PROVIDERS } from '@/testing/plans';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
-// S6-01 through the HTTP API against a real database: refunds against the
+// Through the HTTP API against a real database: refunds against the
 // received payments, expenses and the economic overview. Only the BetterAuth
 // session is replaced: `x-test-user` names the caller.
 // Needs a migrated Postgres in DATABASE_URL: `pnpm backend test:db`.

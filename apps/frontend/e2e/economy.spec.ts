@@ -6,11 +6,12 @@ import {
   recordPayment as recordApiPayment,
   register,
   setUpEvent,
+  signUpOrganizer,
 } from "./support/api"
 import { decideTerms } from "./support/db"
 import { definition } from "./support/ui"
 
-// Refunds recorded by hand and paid expenses against income (S6-01): one
+// Refunds recorded by hand and paid expenses against income: one
 // financial record shown consistently in the detail, Platby and Ekonomika.
 
 const terms = [
@@ -81,10 +82,13 @@ test("a refund and an expense flow into the balance, Platby and the economic ove
   await expect(summary.getByRole("article", { name: "Skutečná bilance" })).toContainText("450 Kč")
 })
 
-test("the economy of another organizer's event is not available", async ({ page, request }) => {
+test("the economy of another organizer's event is not available", async ({ page, playwright }) => {
   const event = await setUpEvent(page.request, { terms, rooms, isPremium: true })
-  const stranger = await request.get(
+  const stranger = await playwright.request.newContext()
+  await signUpOrganizer(stranger)
+  const response = await stranger.get(
     `${API_URL}/organizations/${event.organizationId}/events/${event.eventId}/economy`,
   )
-  expect([401, 403, 404]).toContain(stranger.status())
+  expect(response.status()).toBe(404)
+  await stranger.dispose()
 })

@@ -1,7 +1,7 @@
-/** Bound of one amount, the same as a payment (S2-12). */
+/** Bound of one amount, the same as a payment. */
 export const MAX_EXPENSE_MINOR = 1_000_000_000;
 
-/** What the economy overview adds up, all in haléře (S6-01). */
+/** What the economy overview adds up, all in haléře. */
 export type EconomyTotals = {
   /** Σ confirmed terms of the event's registrations. */
   expectedIncomeMinor: number;
