@@ -36,6 +36,18 @@ type Story = StoryObj<typeof meta>
 
 const TIMEOUT = { timeout: 5000 }
 
+/** The amounts written above the columns of the chart, in their order. */
+const drawnAmounts = (root: HTMLElement, expected: string[]) =>
+  waitFor(
+    () =>
+      expect(
+        [...root.querySelectorAll("[data-column-amount] text")].map((label) =>
+          label.textContent?.replace(/\s/g, " "),
+        ),
+      ).toEqual(expected),
+    TIMEOUT,
+  )
+
 /** The check example: expected 8 000, actual 4 500, expenses 2 000. */
 export const Overview: Story = {
   globals: AT_1024_900,
@@ -57,13 +69,65 @@ export const Overview: Story = {
         .getAllByRole("listitem")
         .map((bar) => bar.textContent?.replace(/\s/g, " ")),
     ).toEqual([
-      "Očekávané příjmy8 000 Kč",
-      "Skutečné příjmy po vratkách4 500 Kč",
-      "Zaplacené výdaje2 000 Kč",
+      "Očekávané příjmy: 8 000 Kč",
+      "Skutečné příjmy po vratkách: 4 500 Kč",
+      "Zaplacené výdaje: 2 000 Kč",
     ])
+    await drawnAmounts(canvas.getByRole("main"), ["8 000 Kč", "4 500 Kč", "2 000 Kč"])
     await expect(
       await canvas.findByRole("region", { name: "Tabulka zaplacených výdajů" }),
     ).toBeVisible()
+    await fitsTheWindow()
+  },
+}
+
+/** On a phone the columns keep their names and amounts without widening the page. */
+export const OverviewMobile: Story = {
+  globals: { viewport: { value: "mobile390", isRotated: false } },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("region", { name: "Souhrn ekonomiky akce" }, TIMEOUT)
+    await drawnAmounts(canvas.getByRole("main"), ["8 000 Kč", "4 500 Kč", "2 000 Kč"])
+    await fitsTheWindow()
+  },
+}
+
+/** Millions on the narrowest phone: the amounts above the columns stay apart and inside the chart. */
+export const LargeAmountsMobile: Story = {
+  globals: { viewport: { value: "mobile", isRotated: false } },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...economyHandlers.backend(
+        [
+          {
+            id: "0190c0de-0000-7000-8000-000000000904",
+            name: "Pronájem",
+            amountMinor: 1_000_000_050,
+            paidOn: "2027-03-20",
+            note: null,
+          },
+        ],
+        {
+          expectedIncomeMinor: 1_250_000_000,
+          receivedMinor: 1_180_000_000,
+          refundedMinor: 0,
+          outstandingMinor: 70_000_000,
+        },
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("region", { name: "Souhrn ekonomiky akce" }, TIMEOUT)
+    const main = canvas.getByRole("main")
+    await waitFor(async () => {
+      const labels = [...main.querySelectorAll("[data-column-amount] text")]
+      await expect(labels).toHaveLength(3)
+      const boxes = labels.map((label) => label.getBoundingClientRect())
+      const chart = main.querySelector(".recharts-surface")!.getBoundingClientRect()
+      await expect(boxes[0]!.right).toBeLessThanOrEqual(boxes[1]!.left)
+      await expect(boxes[1]!.right).toBeLessThanOrEqual(boxes[2]!.left)
+      await expect(boxes[0]!.left).toBeGreaterThanOrEqual(chart.left)
+      await expect(boxes[2]!.right).toBeLessThanOrEqual(chart.right)
+    }, TIMEOUT)
     await fitsTheWindow()
   },
 }
@@ -112,6 +176,7 @@ export const NegativeResult: Story = {
     const summary = await canvas.findByRole("region", { name: "Souhrn ekonomiky akce" }, TIMEOUT)
     const balance = within(summary).getByRole("article", { name: "Skutečná bilance" })
     await expect(balance).toHaveTextContent(/[-−]2\s?500\s?Kč/)
+    await drawnAmounts(canvas.getByRole("main"), ["0 Kč", "0 Kč", "2 500 Kč"])
     await expect(
       within(within(summary).getByRole("article", { name: "Očekávané příjmy" })).getByText("0 Kč"),
     ).toBeVisible()

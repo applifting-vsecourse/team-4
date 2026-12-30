@@ -1,20 +1,38 @@
+import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts"
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
+import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
+import { useIsMobile } from "@/hooks/useIsMobile"
 import { formatCzk } from "@/lib/money"
 
 import { type EconomySummary } from "@/features/economy/api/economySchemas"
+import { ColumnAmount } from "@/features/economy/components/ColumnAmount"
 
 type EconomyChartProps = { summary: EconomySummary }
 
-// Three bars on one scale. Each keeps its name and amount as text, so a zero
-// reads as a value and the chart needs no tooltip.
+const CONFIG = {
+  expected: { label: "Očekávané příjmy", color: "var(--chart-2)" },
+  actual: { label: "Skutečné příjmy po vratkách", color: "var(--chart-1)" },
+  expenses: { label: "Zaplacené výdaje", color: "var(--chart-3)" },
+} satisfies ChartConfig
+
+// The top of the scale when everything is zero, so the axis still reads in CZK.
+const MIN_SCALE_MINOR = 100_000
+
+// Three columns on one scale. Names and exact amounts are always drawn, so the
+// chart needs no tooltip; the list repeats them for screen readers.
 export function EconomyChart({ summary }: EconomyChartProps) {
-  const bars = [
-    { label: "Očekávané příjmy", valueMinor: summary.expectedIncomeMinor },
-    { label: "Skutečné příjmy po vratkách", valueMinor: summary.actualIncomeMinor },
-    { label: "Zaplacené výdaje", valueMinor: summary.expensesMinor },
-  ]
-  const max = Math.max(1, ...bars.map((bar) => bar.valueMinor))
+  const isMobile = useIsMobile()
+  const amounts = {
+    expected: summary.expectedIncomeMinor,
+    actual: summary.actualIncomeMinor,
+    expenses: summary.expensesMinor,
+  }
+  const columns = (Object.keys(CONFIG) as (keyof typeof CONFIG)[]).map((key) => ({
+    label: CONFIG[key].label,
+    amountMinor: amounts[key],
+    fill: `var(--color-${key})`,
+  }))
 
   return (
     <Card>
@@ -22,25 +40,61 @@ export function EconomyChart({ summary }: EconomyChartProps) {
         <CardTitle>Příjmy a výdaje</CardTitle>
       </CardHeader>
       <CardContent>
+        <ChartContainer
+          config={CONFIG}
+          className="aspect-auto h-72 w-full"
+          aria-hidden
+        >
+          <BarChart
+            accessibilityLayer={false}
+            data={columns}
+            margin={{ top: 40, left: 4, right: 4 }}
+          >
+            <CartesianGrid vertical={false} />
+            <XAxis
+              dataKey="label"
+              interval={0}
+              height={56}
+              tickLine={false}
+              axisLine={false}
+              tick={{ width: 96 }}
+            />
+            {/* A phone needs the width for the amounts; the scale stays shared. */}
+            <YAxis
+              hide={isMobile}
+              width="auto"
+              domain={[0, (max: number) => Math.max(max, MIN_SCALE_MINOR)]}
+              tickFormatter={(value: number) => formatCzk(value)}
+              tickLine={false}
+              axisLine={false}
+            />
+            <Bar
+              dataKey="amountMinor"
+              maxBarSize={96}
+              // A zero keeps a sliver of a column, so its amount is still written.
+              minPointSize={2}
+              radius={[4, 4, 0, 0]}
+              isAnimationActive={false}
+            >
+              <LabelList
+                dataKey="amountMinor"
+                content={(props) => (
+                  <ColumnAmount
+                    {...props}
+                    isStacked={isMobile}
+                  />
+                )}
+              />
+            </Bar>
+          </BarChart>
+        </ChartContainer>
         <ul
           aria-label="Porovnání příjmů a výdajů"
-          className="space-y-4"
+          className="sr-only"
         >
-          {bars.map((bar) => (
-            <li
-              key={bar.label}
-              className="space-y-1"
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
-                <span className="text-muted-foreground">{bar.label}</span>
-                <span className="font-mono font-medium tabular-nums">
-                  {formatCzk(bar.valueMinor)}
-                </span>
-              </div>
-              <Progress
-                aria-hidden
-                value={(Math.max(0, bar.valueMinor) / max) * 100}
-              />
+          {columns.map((column) => (
+            <li key={column.label}>
+              {column.label}: {formatCzk(column.amountMinor)}
             </li>
           ))}
         </ul>

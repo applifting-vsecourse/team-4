@@ -513,7 +513,10 @@ export const AddFirstTermFromOverview: StoryObj<typeof meta> = {
     await userEvent.type(dialog.getByLabelText("Cena (Kč)"), "500")
     await userEvent.click(dialog.getByRole("button", { name: "Uložit termín" }))
 
-    const terms = within(await canvas.findByRole("region", { name: "Termíny a ceny" }))
+    // The settings page opens after the save, which outlasts the default wait on CI.
+    const terms = within(
+      await canvas.findByRole("region", { name: "Termíny a ceny" }, { timeout: 5000 }),
+    )
     await expect(terms.getByRole("row", { name: /První termín/ })).toHaveTextContent("500 Kč")
   },
 }
