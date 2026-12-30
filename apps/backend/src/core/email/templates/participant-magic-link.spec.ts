@@ -22,4 +22,18 @@ describe('ParticipantMagicLink', () => {
     );
     expect(out).toMatch(/<img[^>]+src="cid:akcio-logo"[^>]*>[\s\S]*akc\.io/);
   });
+
+  it('links the one button to the sign-in link and states its validity', async () => {
+    const html = await renderMarkup(
+      React.createElement(ParticipantMagicLink, {
+        url: 'http://app.test/my-registrations/verify?token=abc',
+      }),
+    );
+
+    expect(html).toContain(
+      'href="http://app.test/my-registrations/verify?token=abc"',
+    );
+    expect(html).toContain('Zobrazit moje přihlášky');
+    expect(html).toContain('Odkaz platí 15 minut a jde použít jen jednou.');
+  });
 });

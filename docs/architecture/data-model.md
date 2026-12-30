@@ -41,6 +41,10 @@ erDiagram
     User ||--o{ OrganizationMember : "is member"
     Organization ||--o{ OrganizationMember : has
     Organization ||--o{ Event : owns
+    Organization ||--o{ OrganizationSubscription : "pays for"
+    Organization ||--o{ SubscriptionPurchase : "buys"
+    SubscriptionPurchase |o--o| OrganizationSubscription : "adds"
+    Organization ||--o{ FreeEventUsage : "has used in Free"
     Event ||--o{ EventTerm : has
     Event ||--o{ Room : has
     Room ||--o{ RoomTermAvailability : "available in"
@@ -66,6 +70,9 @@ erDiagram
 | `User` (+ `Session`, `Account`, `Verification`) | existing                                         | BetterAuth organizer identity. Unchanged apart from back-relations.                               |
 | `Organization`                                  | `organization`                                   | Tenant.                                                                                           |
 | `OrganizationMember`                            | `organization_member`                            | User ↔ organization with a role. Sprint 2 has only `owner`.                                       |
+| `OrganizationSubscription`                      | `organization_subscription`                      | One paid Premium period of the organization; none covering now is Free (#649, ADR-0015).          |
+| `SubscriptionPurchase`                          | `subscription_purchase`                          | One confirmed activation or renewal with its simulated payment; adds at most one period (#651).   |
+| `FreeEventUsage`                                | `free_event_usage`                               | One event created in Free; outlives the event and counts toward the Free limit (#652, ADR-0016).  |
 | `Event`                                         | `event`                                          | Event, lifecycle state, payment configuration for **new** registrations.                          |
 | `EventTerm`                                     | `event_term`                                     | Dated run with price. Named _EventTerm_ so it does not collide with "terms and conditions" (F07). |
 | `Room`                                          | `room`                                           | Accommodation unit; its beds and availability are per term.                                       |
@@ -144,6 +151,10 @@ erDiagram
   it in the `WHERE`. Lookups by id alone are not allowed. A missing row and a foreign row
   are therefore indistinguishable and both become `404` "Záznam není dostupný"
   ("Record not available") (S2-03).
+- Who may manage an organization is defined once, in
+  `apps/backend/src/shared/auth/organizer-scope.ts`: the Prisma predicates for the
+  organization, event and registration, and the same event check for raw SQL. Today it
+  is the organization's owner; a change of the rule is made there, not per query.
 - The **active organization** is part of the URL (`/organizations/:organizationId/…`),
   not server state. Switching organizations is navigation, so two tabs cannot leak into
   each other. The frontend may remember the last one in `localStorage`.
@@ -222,6 +233,13 @@ SELECT id FROM event_term WHERE id = ANY($termIds) ORDER BY id FOR UPDATE;
   the version is still the one checked; otherwise it checks again, at most three times,
   and then refuses with 409 `term_changed`. A proposal confirmed as a whole (Potvrdit
   všechny vhodné) compares the version of its run the same way.
+- **The Free limit of confirmed people (#652, ADR-0016):** a confirmation takes an
+  advisory lock of its event (`'free_participants'`, `eventId`) **after the registration
+  locks and before the term lock**. Under it, in Free, it counts the distinct people with
+  a confirmed term in the event and refuses with 403 `free_participant_limit` when the
+  people it adds would exceed the limit; a proposal confirmed as a whole is refused as a
+  whole. The lock serializes confirmations across the terms of one event, which the term
+  lock alone does not.
 - **Room edit/delete/availability change (S2-05, #560):** check, then write. The check
   covers every term in which the room loses beds or availability (`shrunkTerms`); adding
   a room, adding beds or renaming checks nothing. The write locks the event row
@@ -582,6 +600,47 @@ current data; a run only proposes and never changes a participation, a debt or a
 | `organization_member.(organizationId, userId)` | PK                     | Membership is the authorization check.                                                             |
 | `organization_member.role`                     | enum `owner`           | The creator becomes `owner` in the same transaction as the organization. More roles come with F42. |
 
+### OrganizationSubscription
+
+Premium is the organization's subscription and covers all its events (ADR-0015). Every paid period is one row; a renewal or a scheduled change adds a row, so the history stays.
+
+| Field                | Type                       | Notes                                                                                  |
+| -------------------- | -------------------------- | -------------------------------------------------------------------------------------- |
+| `organizationId`     | uuid FK `organization`     | Restrict on delete.                                                                    |
+| `plan`               | enum `monthly` \| `yearly` | Both grant the same features; prices and Free limits live in `plans/domain`, not here. |
+| `startsAt`, `endsAt` | timestamptz                | The period `[startsAt, endsAt)`. CHECK `endsAt > startsAt`.                            |
+
+An exclusion constraint on `organizationId` and `tstzrange(startsAt, endsAt, '[)')` keeps one organization's periods from overlapping; a renewal may start where the previous period ends. `EntitlementsService` grants Premium when a period covers the moment of the check, otherwise Free; nothing is deleted when a period ends.
+
+### SubscriptionPurchase
+
+Confirming the summary in Nastavení organizace → Tarif a platby starts a purchase; only its succeeded simulated payment adds a period, in the same transaction (#651). No money is charged and no invoice is issued.
+
+| Field            | Type                                        | Notes                                                                                   |
+| ---------------- | ------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `organizationId` | uuid FK `organization`                      | Restrict on delete.                                                                     |
+| `createdById`    | text                                        | The organizer who confirmed it.                                                         |
+| `submissionKey`  | uuid, unique                                | From the client: a repeated confirmation returns the same purchase.                     |
+| `plan`           | enum `monthly` \| `yearly`                  | A running subscription can only be renewed with its own plan; a change of plan is #655. |
+| `amountMinor`    | int                                         | The price shown in the summary, from `plans/domain`. CHECK `> 0`.                       |
+| `status`         | enum `pending` \| `succeeded` \| `failed`   | Completed once; a completed purchase returns its result unchanged.                      |
+| `subscriptionId` | uuid? unique FK `organization_subscription` | The period it added. CHECK: set exactly when `succeeded`.                               |
+| `completedAt`    | timestamptz?                                | CHECK: null exactly while `pending`. An activation's period starts here.                |
+
+A payment locks the organization row (`FOR NO KEY UPDATE`), so two payments of one organization never read the same last period. An activation starts at the payment; a renewal while paid time remains starts where the last period ends. Each period lasts one calendar month or year in Europe/Prague, on the same day and time or the last day of a shorter month.
+
+### FreeEventUsage
+
+Free creates `FREE_LIMITS.events` events over the organization's life (#652, ADR-0016). Each event created in Free leaves one row; an event created with Premium leaves none and never counts later.
+
+| Field            | Type                    | Notes                                                                 |
+| ---------------- | ----------------------- | --------------------------------------------------------------------- |
+| `organizationId` | uuid FK `organization`  | Restrict on delete. The count is per organization.                    |
+| `eventId`        | uuid? unique FK `event` | Set null when the event is deleted: the row, and so the count, stays. |
+| `createdAt`      | timestamptz             | For the record only: the count never expires.                         |
+
+Creating an event locks the organization row (`FOR NO KEY UPDATE`), reads the plan and the count, and writes the event with its row in the same transaction, so two concurrent creates cannot both take the last event. `event.creationKey` (unique) makes a retry return the event it created instead of a second one.
+
 ### Event
 
 | Field                             | Type                     | Notes                                                                                                                |
@@ -594,6 +653,7 @@ current data; a run only proposes and never changes a participation, a debt or a
 | `bankAccountPrefix`               | varchar(6)?              | Optional prefix, digits only.                                                                                        |
 | `bankAccountNumber`, `bankCode`   | varchar(10)?, char(4)?   | Nullable until configured, required for opening. Validate digits and the Czech mod-11 checksum on prefix and number. |
 | `paymentReminderDays`             | int?                     | `> 0`. Required for opening.                                                                                         |
+| `creationKey`                     | uuid? unique             | The key of the create request; a retry returns this event (#652).                                                    |
 
 ### EventTerm, Room, RoomTermAvailability
 

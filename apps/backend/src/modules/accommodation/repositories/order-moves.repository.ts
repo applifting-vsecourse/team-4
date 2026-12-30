@@ -13,9 +13,8 @@ import {
 } from '@/modules/accommodation/domain/term-order';
 import { HardAttributeAnswers } from '@/modules/accommodation/repositories/hard-attribute-answers.repository';
 import { Actor } from '@/modules/accommodation/repositories/registration-accommodation.repository';
-import { ownedEvent } from '@/modules/accommodation/repositories/term-evaluation.repository';
 import { termInputsChanged } from '@/modules/accommodation/repositories/term-inputs';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import { EventScope, organizerEvent } from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 /** What an intervention of kind `position` stores before the move. */
@@ -126,7 +125,11 @@ export class OrderMovesRepository {
   ): Promise<MoveOutcome> {
     return this.prisma.$transaction(async (tx) => {
       const term = await tx.eventTerm.findFirst({
-        where: { id: termId, eventId: scope.eventId, event: ownedEvent(scope) },
+        where: {
+          id: termId,
+          eventId: scope.eventId,
+          event: organizerEvent(scope),
+        },
         select: { eventId: true },
       });
       if (!term) return { kind: 'not_found' };
@@ -283,7 +286,11 @@ export class OrderMovesRepository {
     termId: string,
   ): Promise<MoveRecord[] | null> {
     const term = await this.prisma.eventTerm.findFirst({
-      where: { id: termId, eventId: scope.eventId, event: ownedEvent(scope) },
+      where: {
+        id: termId,
+        eventId: scope.eventId,
+        event: organizerEvent(scope),
+      },
       select: { id: true },
     });
     if (!term) return null;

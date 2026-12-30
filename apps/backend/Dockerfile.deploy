@@ -85,6 +85,11 @@ ENV SMTP_PASSWORD=$SMTP_PASSWORD
 ARG EMAIL_FROM=""
 ENV EMAIL_FROM=$EMAIL_FROM
 
+# Proxies in front of the backend (ADR-0011). The course deploy passes 1 for
+# Traefik; 0 suits the compose stack, where clients reach the backend directly.
+ARG TRUST_PROXY_HOPS="0"
+ENV TRUST_PROXY_HOPS=$TRUST_PROXY_HOPS
+
 USER node
 WORKDIR /app/apps/backend
 

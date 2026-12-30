@@ -1,7 +1,10 @@
 import { EMAIL_FAILURE_CODES } from '@/core/email/delivery-policy';
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { EmailDeliveryStatus, EmailType } from '@/generated/prisma/client';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import {
+  EventScope,
+  organizerRegistration,
+} from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 /** The most recent messages shown for one registration. */
@@ -38,9 +41,7 @@ export class RegistrationEmailsRepository {
     const registration = await this.prisma.registration.findFirst({
       where: {
         id: registrationId,
-        eventId: scope.eventId,
-        organizationId: scope.organizationId,
-        organization: { ownerId: scope.ownerId },
+        ...organizerRegistration(scope),
       },
       select: {
         emails: {

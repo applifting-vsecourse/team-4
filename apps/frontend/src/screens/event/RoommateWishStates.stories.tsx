@@ -11,6 +11,8 @@ import {
   makeTermWishes,
   type WishesPreset,
 } from "@/features/accommodation/fixtures/roomProposal"
+import { planHandlers } from "@/features/plans/fixtures/handlers"
+import { FREE_PLAN } from "@/features/plans/fixtures/plans"
 
 // Správa akce → Ubytování → Přání na spolubydlící (#317) of the selected
 // term: the state of each wish in the saved placements, read live, and in
@@ -155,5 +157,22 @@ export const ProposalLoadFailed: Story = {
     await expect(wishes.queryByText("Termín zatím nemá návrh pokojů.")).not.toBeInTheDocument()
     const eliska = await rowOf(canvas, "Eliška Malá")
     await expect(eliska.getByText("Nesplněno")).toBeVisible()
+  },
+}
+
+/** In Free the wishes keep their saved state; the proposal's column is left out. */
+export const Free: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...accommodationHandlers.termWishes(makeTermWishes("saved")),
+      ...planHandlers.event(FREE_PLAN),
+    )
+  },
+  play: async ({ canvas }) => {
+    const eliska = await rowOf(canvas, "Eliška Malá")
+    await expect(eliska.getByText("Nesplněno")).toBeVisible()
+    const wishes = await section(canvas)
+    await expect(wishes.queryByRole("columnheader", { name: "Podle návrhu" })).toBeNull()
+    await expect(wishes.queryByText("Termín zatím nemá návrh pokojů.")).toBeNull()
   },
 }

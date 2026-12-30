@@ -11,14 +11,18 @@ import {
   RegistrationNeeds,
   SHARED_TRANSPORT,
 } from '@/modules/registrations/domain/registration-needs';
+import { ChangeApprovalsRepository } from '@/modules/registrations/repositories/change-approvals.repository';
 import { EventRegistrationsRepository } from '@/modules/registrations/repositories/event-registrations.repository';
+import { OrganizerChangesRepository } from '@/modules/registrations/repositories/organizer-changes.repository';
+import { ParticipantChangesRepository } from '@/modules/registrations/repositories/participant-changes.repository';
 import { ParticipantRegistrationsRepository } from '@/modules/registrations/repositories/participant-registrations.repository';
-import { RegistrationChangesRepository } from '@/modules/registrations/repositories/registration-changes.repository';
 import { RegistrationsRepository } from '@/modules/registrations/repositories/registrations.repository';
 import { RoommateWishesRepository } from '@/modules/registrations/repositories/roommate-wishes.repository';
+import { ChangeApprovalsService } from '@/modules/registrations/services/change-approvals.service';
 import { EventRegistrationsService } from '@/modules/registrations/services/event-registrations.service';
+import { OrganizerChangesService } from '@/modules/registrations/services/organizer-changes.service';
+import { ParticipantChangesService } from '@/modules/registrations/services/participant-changes.service';
 import { ParticipantRegistrationsService } from '@/modules/registrations/services/participant-registrations.service';
-import { RegistrationChangesService } from '@/modules/registrations/services/registration-changes.service';
 import { RegistrationConfirmationService } from '@/modules/registrations/services/registration-confirmation.service';
 import { RegistrationsService } from '@/modules/registrations/services/registrations.service';
 import { confirmationProviders, Mailbox } from '@/testing/confirmation-mail';
@@ -110,8 +114,12 @@ beforeAll(async () => {
       RegistrationsRepository,
       ParticipantRegistrationsService,
       ParticipantRegistrationsRepository,
-      RegistrationChangesService,
-      RegistrationChangesRepository,
+      ParticipantChangesService,
+      ParticipantChangesRepository,
+      OrganizerChangesService,
+      OrganizerChangesRepository,
+      ChangeApprovalsService,
+      ChangeApprovalsRepository,
       RoommateWishesRepository,
       EventRegistrationsService,
       EventRegistrationsRepository,

@@ -114,10 +114,7 @@ export function RecordPaymentDialog({
         </DialogHeader>
         <RecordPaymentForm
           isLoading={record.isPending}
-          errorMessage={failure?.field ? undefined : failure?.message}
-          fieldError={
-            failure?.field ? { field: failure.field, message: failure.message } : undefined
-          }
+          failure={failure}
           onSubmit={handleSubmit}
         />
       </DialogContent>

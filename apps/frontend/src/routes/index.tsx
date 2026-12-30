@@ -11,6 +11,7 @@ import { LandingEntryActions } from "@/features/landing/components/LandingEntryA
 import { LandingHero } from "@/features/landing/components/LandingHero"
 import { LandingLayout } from "@/features/landing/components/LandingLayout/LandingLayout"
 import { LandingSection } from "@/features/landing/components/LandingSection"
+import { PricingSection } from "@/features/landing/components/PricingSection/PricingSection"
 import { ProductTour } from "@/features/landing/components/ProductTour/ProductTour"
 import { LANDING_WRAP } from "@/features/landing/lib/landingLayout"
 import { ParticipantAwareHeader } from "@/features/participant-access/components/ParticipantAwareHeader"
@@ -48,6 +49,8 @@ function HomePage() {
         >
           <AudiencePanels />
         </LandingSection>
+
+        <PricingSection />
 
         {/* The soonest published events and the way into the whole catalog. */}
         <LandingSection

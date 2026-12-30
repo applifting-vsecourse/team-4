@@ -2,7 +2,7 @@ import {
   RoomPublicationRepository,
   TermPublication,
 } from '@/modules/accommodation/repositories/room-publication.repository';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 const found = (publication: TermPublication | null): TermPublication => {

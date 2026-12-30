@@ -1,10 +1,10 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   EventToDoInput,
   FAILED_EMAIL_LIMIT,
   FailedEmails,
 } from '@/modules/registrations/domain/event-to-do';
+import { EventScope, organizerEvent } from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 @Injectable()
@@ -15,11 +15,7 @@ export class EventToDoRepository {
   async findInput(scope: EventScope): Promise<EventToDoInput | null> {
     const [event, pendingRequestCount] = await this.prisma.$transaction([
       this.prisma.event.findFirst({
-        where: {
-          id: scope.eventId,
-          organizationId: scope.organizationId,
-          organization: { ownerId: scope.ownerId },
-        },
+        where: organizerEvent(scope),
         select: {
           terms: {
             orderBy: [{ startDate: 'asc' }, { id: 'asc' }],

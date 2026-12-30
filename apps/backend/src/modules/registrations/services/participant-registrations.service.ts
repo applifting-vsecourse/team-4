@@ -1,7 +1,7 @@
 import { ParticipantRegistrationModel } from '@/modules/registrations/domain/participant-registration';
 import { EventTermInfo } from '@/modules/registrations/domain/registration-change';
+import { ParticipantChangesRepository } from '@/modules/registrations/repositories/participant-changes.repository';
 import { ParticipantRegistrationsRepository } from '@/modules/registrations/repositories/participant-registrations.repository';
-import { RegistrationChangesRepository } from '@/modules/registrations/repositories/registration-changes.repository';
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 /** Another account's registration looks the same as a missing one. */
@@ -16,7 +16,7 @@ const unavailable = (): NotFoundException =>
 export class ParticipantRegistrationsService {
   constructor(
     private readonly repository: ParticipantRegistrationsRepository,
-    private readonly changes: RegistrationChangesRepository,
+    private readonly changes: ParticipantChangesRepository,
   ) {}
 
   /** Terms of the registration's event, for moving to another. */

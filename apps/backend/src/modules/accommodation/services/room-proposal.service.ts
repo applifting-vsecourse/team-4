@@ -13,6 +13,9 @@ import {
 } from '@/modules/accommodation/repositories/room-proposal.repository';
 import { RoomProposalResult } from '@/modules/accommodation/solver/room-proposal.types';
 import { solveRoomProposalInWorker } from '@/modules/accommodation/solver/solver-runner';
+import { allows } from '@/modules/plans/domain/entitlement';
+import { EntitlementsService } from '@/modules/plans/services/entitlements.service';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import { Injectable, Logger } from '@nestjs/common';
 
 /**
@@ -50,15 +53,22 @@ export class RoomProposalService {
     private readonly answers: HardAttributeAnswers,
     private readonly placements: RoomPlacements,
     private readonly wishes: RoommateWishes,
+    private readonly entitlements: EntitlementsService,
   ) {}
 
-  /** Null when the term is not one of the event's. */
+  /**
+   * Null when the term is not one of the event's, or when the event has no
+   * Premium before the solver starts or when its result would be stored: an
+   * automatic setting from earlier never runs or keeps a proposal in Free.
+   */
   async proposeTerm(
     eventId: string,
     termId: string,
     { triggeredById, proposalId, layoutVersion, timeLimitMs }: ProposalOptions,
   ): Promise<RoomProposalModel | null> {
     const startedAt = new Date();
+    const scope = await this.repository.findOwnerScope(eventId);
+    if (!scope || !(await this.allowed(scope))) return null;
     const term = await this.repository.findTerm(eventId, termId);
     if (!term) return null;
 
@@ -104,6 +114,12 @@ export class RoomProposalService {
       this.logger.error(`Room proposal of term ${termId} failed: ${error}`);
     }
 
+    if (!(await this.allowed(scope))) {
+      this.logger.log(
+        `Room proposal of term ${termId} dropped: Premium ended while it ran`,
+      );
+      return null;
+    }
     return this.repository.createProposal({
       id: proposalId,
       eventId,
@@ -118,5 +134,12 @@ export class RoomProposalService {
       startedAt,
       finishedAt: new Date(),
     });
+  }
+
+  private async allowed(scope: EventScope): Promise<boolean> {
+    return allows(
+      await this.entitlements.ofEvent(scope, new Date()),
+      'room_proposals',
+    );
   }
 }

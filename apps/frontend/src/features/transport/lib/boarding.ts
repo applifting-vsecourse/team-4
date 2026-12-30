@@ -2,10 +2,13 @@ import { readApiError } from "@/lib/apiError"
 
 import type { EventTransport, Trip, TripDirection } from "@/features/transport/api/transportSchemas"
 
-/** Someone who left the list since it loaded gets the server's reason; the list reloads. */
+/**
+ * The server's reason where trying again would not help: someone left the list
+ * since it loaded, or Premium ended.
+ */
 export function boardingFailure(error: unknown): string {
   const { code, message } = readApiError(error)
-  return code === "transport_traveller_not_on_trip" && message
+  return (code === "transport_traveller_not_on_trip" || code === "premium_required") && message
     ? message
     : "Nástup se nepodařilo uložit. Zkuste to znovu."
 }

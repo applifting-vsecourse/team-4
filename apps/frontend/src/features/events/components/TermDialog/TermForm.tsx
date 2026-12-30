@@ -1,6 +1,6 @@
-import { useEffect } from "react"
+import { useMemo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { useForm, type FieldErrors } from "react-hook-form"
 import { z } from "zod"
 
 import { DialogActions } from "@/components/DialogActions"
@@ -85,20 +85,23 @@ export function TermForm({
   occupiedRanges,
   onSubmit,
 }: TermFormProps) {
+  // The dialog keeps the refusal in state, so the object only changes with a new
+  // refusal; each new one is shown and focused at its field.
+  const refused = useMemo<FieldErrors<TermFormValues> | undefined>(
+    () =>
+      fieldError
+        ? { [fieldError.field]: { type: "server", message: fieldError.message } }
+        : undefined,
+    [fieldError],
+  )
   const form = useForm<TermFormValues>({
     resolver: zodResolver(schema),
     defaultValues: initialValues,
+    errors: refused,
   })
-  const { setError } = form
   const [startDate, endDate] = form.watch(["startDate", "endDate"])
   const hasOccupied = (occupiedRanges?.length ?? 0) > 0
   const taken = hasOccupied ? "obsazené jiným termínem" : null
-
-  useEffect(() => {
-    if (fieldError) {
-      setError(fieldError.field, { type: "server", message: fieldError.message })
-    }
-  }, [fieldError, setError])
 
   const submit = (values: TermFormValues) =>
     onSubmit({

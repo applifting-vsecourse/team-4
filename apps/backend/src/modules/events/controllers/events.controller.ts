@@ -1,4 +1,7 @@
-import { EventInputDto } from '@/modules/events/dto/event-input.dto';
+import {
+  CreateEventInputDto,
+  EventInputDto,
+} from '@/modules/events/dto/event-input.dto';
 import {
   EventDetailDto,
   EventSummaryDto,
@@ -49,14 +52,19 @@ export class EventsController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Create a draft event without terms' })
+  @ApiOperation({
+    summary: 'Create a draft event without terms',
+    description:
+      'In Free it counts toward the organization’s events; past the limit ' +
+      'it is 403 `free_event_limit` and nothing is created.',
+  })
   async create(
     @User() user: Identity,
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
-    @Body() dto: EventInputDto,
+    @Body() { submissionKey, ...input }: CreateEventInputDto,
   ): Promise<EventDetailDto> {
     return EventDetailDto.from(
-      await this.events.create(organizationId, user.id, dto),
+      await this.events.create(organizationId, user.id, input, submissionKey),
     );
   }
 

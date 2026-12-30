@@ -1,4 +1,4 @@
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import { EntitlementsService } from '@/modules/plans/services/entitlements.service';
 import {
   TermTrips,
   transportTrips,
@@ -6,6 +6,7 @@ import {
   TripBoarding,
 } from '@/modules/registrations/domain/transport-trips';
 import { TransportRepository } from '@/modules/registrations/repositories/transport.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   ConflictException,
   Injectable,
@@ -25,9 +26,13 @@ const notOnTrip = (): ConflictException =>
 
 @Injectable()
 export class TransportService {
-  constructor(private readonly repository: TransportRepository) {}
+  constructor(
+    private readonly repository: TransportRepository,
+    private readonly entitlements: EntitlementsService,
+  ) {}
 
   async trips(scope: EventScope): Promise<TermTrips[]> {
+    await this.entitlements.requireFeature(scope, 'transport_lists');
     const input = await this.repository.findInput(scope);
     if (!input) throw notAvailable();
     return transportTrips(input.terms, input.registrations, input.boardings);

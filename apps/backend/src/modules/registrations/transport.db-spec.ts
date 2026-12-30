@@ -8,7 +8,9 @@ import {
   createOrganization,
   createOrganizer,
   createRegistration,
+  subscribePremium,
 } from '@/testing/factories';
+import { ENTITLEMENT_PROVIDERS } from '@/testing/plans';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
@@ -47,7 +49,11 @@ beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({
     imports: [PrismaModule],
     controllers: [TransportController],
-    providers: [TransportService, TransportRepository],
+    providers: [
+      TransportService,
+      TransportRepository,
+      ...ENTITLEMENT_PROVIDERS,
+    ],
   }).compile();
   app = moduleRef.createNestApplication();
   await app.listen(0);
@@ -81,6 +87,7 @@ const pathOf = (organizationId: string, eventId: string): string =>
 describe('the journeys of an event (S5-03)', () => {
   it('joins following terms into one stay and keeps a separate stay apart', async () => {
     const organization = await createOrganization(prisma);
+    await subscribePremium(prisma, organization.id);
     const { event, terms } = await createEvent(prisma, {
       organizationId: organization.id,
       terms: [
@@ -168,6 +175,29 @@ describe('the journeys of an event (S5-03)', () => {
       (await get(stranger.id, pathOf(organization.id, event.id))).status,
     ).toBe(404);
   });
+
+  it('needs Premium: Free gets premium_required, a foreign event stays missing', async () => {
+    const organization = await createOrganization(prisma);
+    const { event } = await createEvent(prisma, {
+      organizationId: organization.id,
+      terms: [term('T1', '2027-07-01', '2027-07-07')],
+    });
+    const other = await createOrganization(prisma);
+    await subscribePremium(prisma, other.id);
+
+    const free = await get(
+      organization.ownerId,
+      pathOf(organization.id, event.id),
+    );
+    expect(free.status).toBe(403);
+    expect(free.body).toMatchObject({
+      code: 'premium_required',
+      feature: 'transport_lists',
+    });
+    expect(
+      (await get(other.ownerId, pathOf(organization.id, event.id))).status,
+    ).toBe(404);
+  });
 });
 
 const put = async (
@@ -200,6 +230,7 @@ describe('the boarding checklist (S6-02)', () => {
   // Two terms one after the other with a free day between: two stays.
   const setUp = async () => {
     const organization = await createOrganization(prisma);
+    await subscribePremium(prisma, organization.id);
     const { event, terms } = await createEvent(prisma, {
       organizationId: organization.id,
       terms: [
@@ -367,6 +398,43 @@ describe('the boarding checklist (S6-02)', () => {
       data: { transportThere: 'shared' },
     });
     expect(boardedOn((await read())[0].there)).toEqual([anna.id]);
+  });
+
+  it('needs Premium: once it ends, marking is refused and the saved marks stay', async () => {
+    const { organization, event, terms, anna, petr, board } = await setUp();
+    await board(anna.id, terms[0].id, 'there', '2027-07-01');
+    const day = 24 * 60 * 60 * 1000;
+    await prisma.organizationSubscription.updateMany({
+      where: { organizationId: organization.id },
+      data: {
+        startsAt: new Date(Date.now() - 2 * day),
+        endsAt: new Date(Date.now() - day),
+      },
+    });
+
+    for (const [registrationId, isBoarded] of [
+      [petr.id, true],
+      [anna.id, false],
+    ] as const) {
+      const refused = await board(
+        registrationId,
+        terms[0].id,
+        'there',
+        '2027-07-01',
+        isBoarded,
+      );
+      expect(refused.status).toBe(403);
+      expect(refused.body).toMatchObject({
+        code: 'premium_required',
+        feature: 'transport_lists',
+      });
+    }
+    const stored = await prisma.transportBoarding.findMany({
+      where: { eventId: event.id },
+    });
+    expect(stored.map((boarding) => boarding.registrationId)).toEqual([
+      anna.id,
+    ]);
   });
 
   it('refuses a foreign event, a foreign term and a malformed request', async () => {

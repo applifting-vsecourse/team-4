@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
 
 import { FormError } from "@/components/FormError"
@@ -14,6 +14,13 @@ type AutomationSettingsProps = {
   roomProposalMode: EvaluationMode
   saveEvaluationMode: (mode: EvaluationMode) => Promise<unknown>
   saveRoomProposalMode: (mode: EvaluationMode) => Promise<unknown>
+  /**
+   * Room proposals are Premium. Without them automatic proposals cannot be
+   * turned on, while an earlier setting can still be turned off.
+   */
+  canProposeRooms?: boolean
+  /** Shown under the room proposals while they are locked. */
+  roomProposalLock?: ReactNode
 }
 
 const saveFailure = "Původní režim platí dál. Změna zůstala ve formuláři; můžete ji uložit znovu."
@@ -23,6 +30,8 @@ export function AutomationSettings({
   roomProposalMode,
   saveEvaluationMode,
   saveRoomProposalMode,
+  canProposeRooms = true,
+  roomProposalLock,
 }: AutomationSettingsProps) {
   const [selectedEvaluation, setSelectedEvaluation] = useState(evaluationMode)
   const [selectedRooms, setSelectedRooms] = useState(roomProposalMode)
@@ -114,6 +123,7 @@ export function AutomationSettings({
             <Switch
               id="automation-rooms"
               checked={selectedRooms === "automatic"}
+              disabled={!canProposeRooms && roomProposalMode === "manual"}
               onCheckedChange={(isChecked) => {
                 setSelectedRooms(isChecked ? "automatic" : "manual")
                 setErrors((current) => ({ ...current, rooms: undefined }))
@@ -121,6 +131,7 @@ export function AutomationSettings({
               aria-label="Automaticky navrhovat pokoje"
             />
           </div>
+          {roomProposalLock}
           {errors.rooms ? (
             <FormError
               title="Automatické navrhování pokojů se nepodařilo uložit"

@@ -1,5 +1,5 @@
 import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
-import { http, HttpResponse } from "msw"
+import { delay, http, HttpResponse } from "msw"
 import { expect, userEvent, waitFor, within } from "storybook/test"
 
 import { apiUrl, failOn, neverAnswer } from "@/screens/msw"
@@ -109,8 +109,15 @@ const revealPerson = async (canvas: Canvas, person: string) => {
   }
 }
 
+/** No move is being saved: the board takes the next one. */
+const settled = async (canvas: Canvas) => {
+  const board = await section(canvas)
+  await waitFor(() => expect(board.queryByText("Ukládá se…")).not.toBeInTheDocument())
+}
+
 /** Drags the participant onto the room's card, as the browser does. */
 const drag = async (canvas: Canvas, person: string, target: string | RegExp) => {
+  await settled(canvas)
   await revealPerson(canvas, person)
   const item = (await (await section(canvas)).findByText(person)).closest("li")
   if (!item) throw new Error(`No item for ${person}`)
@@ -128,6 +135,7 @@ const drag = async (canvas: Canvas, person: string, target: string | RegExp) => 
 
 /** Opens the participant's menu and picks the items in order (a submenu, then its item). */
 const pick = async (canvas: Canvas, person: string, ...items: (string | RegExp)[]) => {
+  await settled(canvas)
   await revealPerson(canvas, person)
   await openRowMenu(canvas, person)
   const body = within(document.body)
@@ -248,6 +256,7 @@ const unplacedList = async (canvas: Canvas) => {
 
 /** Picks a room from a participant's menu with the keyboard only. */
 const moveWithKeyboard = async (canvas: Canvas, person: string, room: string) => {
+  await settled(canvas)
   const trigger = await (await section(canvas)).findByRole("button", { name: `Akce: ${person}` })
   trigger.focus()
   await userEvent.keyboard("{Enter}")
@@ -352,6 +361,7 @@ const workOnCrowdedBoard =
     await expect(await (await zoneOf(canvas, "Pokoj 11")).findByText(mover)).toBeVisible()
     await expect(await board.findByRole("heading", { name: "Bez pokoje (29)" })).toBeVisible()
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+    await settled(canvas)
   }
 
 /**
@@ -467,6 +477,59 @@ export const AssignByDrag: Story = {
     await expect(
       await (await section(canvas)).findByRole("heading", { name: "Bez pokoje (1)" }),
     ).toBeVisible()
+    // Saved: the server's placement replaces the pending one.
+    await waitFor(() => expect(chatka2.queryByText("Ukládá se…")).not.toBeInTheDocument())
+  },
+}
+
+/** While the save runs, the person shows once, at the target, marked as saving. */
+export const MoveSaving: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...neverAnswer("put", `${PLACEMENTS}/:registrationId`))
+  },
+  play: async ({ canvas }) => {
+    await drag(canvas, "Matěj Procházka", "Chatka 2")
+    const chatka2 = await zoneOf(canvas, "Chatka 2")
+    const saving = await chatka2.findByText("Ukládá se…")
+    await expect(saving).toBeVisible()
+    await expect(saving.closest("li")).toHaveTextContent("Matěj Procházka")
+    const board = await section(canvas)
+    await expect(board.getAllByText("Matěj Procházka")).toHaveLength(1)
+    await expect(board.getByRole("heading", { name: "Bez pokoje (1)" })).toBeVisible()
+  },
+}
+
+/**
+ * The placements load once; every reload after that never answers, so a story
+ * sees the board between the server's answer and the reload.
+ */
+const reloadNeverAnswers = () => {
+  let isFirst = true
+  return http.get(apiUrl(PLACEMENTS), async () => {
+    if (isFirst) {
+      isFirst = false
+      return undefined
+    }
+    await delay("infinite")
+    return HttpResponse.json(null)
+  })
+}
+
+/** A failed save returns the person to the saved placement, with the error, before the reload. */
+export const MoveFailed: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...failOn("put", `${PLACEMENTS}/:registrationId`), reloadNeverAnswers())
+  },
+  play: async ({ canvas }) => {
+    await drag(canvas, "Matěj Procházka", "Chatka 2")
+    const toast = await within(document.body).findByText(/^Umístění se nepodařilo uložit\./)
+    await waitFor(() => expect(toast).toBeVisible())
+    const board = await section(canvas)
+    await waitFor(() => expect(board.queryByText("Ukládá se…")).not.toBeInTheDocument())
+    await expect(
+      await (await zoneOf(canvas, "Bez pokoje (2)")).findByText("Matěj Procházka"),
+    ).toBeVisible()
+    await expect((await zoneOf(canvas, "Chatka 2")).queryByText("Matěj Procházka")).toBeNull()
   },
 }
 
@@ -534,6 +597,27 @@ export const ConfirmAndLock: Story = {
   },
 }
 
+/** A warning moves nobody until it is confirmed; then the move shows as saving. */
+export const ConfirmedWarningSaving: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...neverAnswer("put", `${PLACEMENTS}/:registrationId`))
+  },
+  play: async ({ canvas }) => {
+    // Open, so its people are rendered.
+    const chatka1 = await zoneOf(canvas, "Chatka 1")
+    await drag(canvas, "Matěj Procházka", "Chatka 1")
+    const dialog = await findDialog("Chatka 1")
+    await expect(chatka1.queryByText("Matěj Procházka")).not.toBeInTheDocument()
+    await expect(canvas.queryByText("Ukládá se…")).not.toBeInTheDocument()
+    await userEvent.click(dialog.getByRole("button", { name: "Umístit i přesto" }))
+    // The open dialog hides the board from the accessibility tree, not from view.
+    const saving = await canvas.findByText("Ukládá se…")
+    const item = saving.closest("li")
+    await expect(item).toHaveTextContent("Matěj Procházka")
+    await expect(item?.closest('[aria-label="Pokoj Chatka 1"]')).not.toBeNull()
+  },
+}
+
 /** More people than beds and extra beds: a warning, no lock offered without a mixed room. */
 export const OverCapacityWarning: Story = {
   parameters: { placements: NOT_SPLIT_STORE },
@@ -595,6 +679,32 @@ export const WarningFoundByServer: Story = {
     await expect(
       await (await zoneOf(canvas, "Chatka 2")).findByText("Matěj Procházka"),
     ).toBeVisible()
+  },
+}
+
+const sentBeforeReload: unknown[] = []
+
+/**
+ * The board showed no warning, but the server found one: the move stops
+ * showing as saving as soon as the server refuses it, while the placements
+ * reload for the dialog.
+ */
+export const WarningFoundByServerWhileReloading: Story = {
+  beforeEach: ({ msw }) => {
+    sentBeforeReload.length = 0
+    msw.use(roomChangedOnce(["over_capacity"], sentBeforeReload), reloadNeverAnswers())
+  },
+  play: async ({ canvas }) => {
+    const chatka2 = await zoneOf(canvas, "Chatka 2")
+    await drag(canvas, "Matěj Procházka", "Chatka 2")
+    await waitFor(() => expect(sentBeforeReload).toHaveLength(1))
+    const board = await section(canvas)
+    await waitFor(() => expect(board.queryByText("Ukládá se…")).not.toBeInTheDocument())
+    await expect(chatka2.queryByText("Matěj Procházka")).toBeNull()
+    await expect(
+      within(await zone(canvas, "Bez pokoje (2)")).getByText("Matěj Procházka"),
+    ).toBeVisible()
+    await expect(within(document.body).queryByRole("dialog")).not.toBeInTheDocument()
   },
 }
 

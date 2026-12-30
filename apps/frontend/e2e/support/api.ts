@@ -56,6 +56,22 @@ export async function createOrganization(
   return post(request, "/organizations", { name })
 }
 
+/**
+ * A monthly Premium of the organization through the real purchase and its
+ * test payment, as Tarif a platby activates it.
+ */
+export async function activatePremium(
+  request: APIRequestContext,
+  organizationId: string,
+): Promise<void> {
+  const plan = `/organizations/${organizationId}/plan`
+  const purchase = await post<{ id: string }>(request, `${plan}/purchases`, {
+    plan: "monthly",
+    submissionKey: randomUUID(),
+  })
+  await post(request, `${plan}/purchases/${purchase.id}/payment`, { outcome: "succeeded" })
+}
+
 export type TermSpec = { label: string; startDate: string; endDate: string; priceMinor: number }
 /** `terms` are indexes into the event's terms. */
 export type RoomSpec = { label: string; baseBeds: number; terms: number[] }
@@ -74,18 +90,26 @@ type EventDetail = { id: string; publicId: string; terms: { id: string; label: s
 
 /**
  * A new organizer with an organization and an event with these terms, rooms
- * and payment settings, open for registration unless `isOpen: false`.
+ * and payment settings, open for registration unless `isOpen: false`. The
+ * organization is in Free unless `isPremium`.
  */
 export async function setUpEvent(
   request: APIRequestContext,
-  { terms, rooms = [], isOpen = true }: { terms: TermSpec[]; rooms?: RoomSpec[]; isOpen?: boolean },
+  {
+    terms,
+    rooms = [],
+    isOpen = true,
+    isPremium = false,
+  }: { terms: TermSpec[]; rooms?: RoomSpec[]; isOpen?: boolean; isPremium?: boolean },
 ): Promise<OpenEvent> {
   const organizer = await signUpOrganizer(request)
   const organization = await createOrganization(request)
+  if (isPremium) await activatePremium(request, organization.id)
   const name = `Letní tábor ${uniqueSuffix()}`
   const location = `Tábořiště ${uniqueSuffix()}`
   const eventPath = `/organizations/${organization.id}/events`
   const created = await post<EventDetail>(request, eventPath, {
+    submissionKey: randomUUID(),
     name,
     description: "Týden v lesích.",
     location,

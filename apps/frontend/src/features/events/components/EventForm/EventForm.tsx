@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
@@ -44,6 +45,8 @@ type EventFormProps = {
   submitLabel: string
   isLoading: boolean
   errorMessage?: string | null
+  /** A way on from the error, e.g. to Premium when Free allows no more events. */
+  errorAction?: ReactNode
   onSubmit: (values: EventInput) => void | Promise<void>
   onCancel: () => void
 }
@@ -55,6 +58,7 @@ export function EventForm({
   submitLabel,
   isLoading,
   errorMessage,
+  errorAction,
   onSubmit,
   onCancel,
 }: EventFormProps) {
@@ -69,7 +73,12 @@ export function EventForm({
         onSubmit={form.handleSubmit(onSubmit)}
         className="space-y-4"
       >
-        {errorMessage ? <FormError message={errorMessage} /> : null}
+        {errorMessage ? (
+          <FormError
+            message={errorMessage}
+            action={errorAction}
+          />
+        ) : null}
 
         <FormField
           control={form.control}

@@ -21,6 +21,7 @@ import {
 import { useAttributeLabels } from "@/features/accommodation/hooks/useAttributeLabels"
 import { useMoveInQueue } from "@/features/accommodation/hooks/useMoveInQueue"
 import { queueLabel } from "@/features/accommodation/lib/evaluationView"
+import { checkReason } from "@/features/accommodation/lib/reason"
 
 type MoveInQueueDialogProps = {
   organizationId: string
@@ -30,9 +31,6 @@ type MoveInQueueDialogProps = {
   registrationId: string
   onClose: () => void
 }
-
-/** The server's limit of the reason. */
-const REASON_MAX_LENGTH = 500
 
 const nameOf = (entry: OrderEntry) => `${entry.firstName} ${entry.lastName}`
 
@@ -71,7 +69,6 @@ export function MoveInQueueDialog({
   const targets = queue.filter((entry) => entry.registrationId !== registrationId)
 
   const check = () => {
-    const trimmed = reason.trim()
     const target = targets.some((entry) => entry.registrationId === targetId) ? targetId : undefined
     const isUnchanged =
       target !== undefined &&
@@ -84,11 +81,7 @@ export function MoveInQueueDialog({
         : isUnchanged
           ? "Osoba už na tomto místě stojí. Pořadí by se nezměnilo."
           : undefined,
-      reason: !trimmed
-        ? "Uveďte důvod změny pořadí."
-        : trimmed.length > REASON_MAX_LENGTH
-          ? `Důvod může mít nejvýše ${REASON_MAX_LENGTH} znaků.`
-          : undefined,
+      reason: checkReason(reason, "Uveďte důvod změny pořadí."),
     }
     setErrors(found)
     if (!found.target && !found.reason) setStep("review")

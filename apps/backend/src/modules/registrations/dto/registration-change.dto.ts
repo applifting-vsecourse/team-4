@@ -41,7 +41,7 @@ import {
   ChangeForm,
   ChangePreview,
   RegistrationChangeModel,
-} from '@/modules/registrations/repositories/registration-changes.repository';
+} from '@/modules/registrations/repositories/registration-change-records';
 import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {

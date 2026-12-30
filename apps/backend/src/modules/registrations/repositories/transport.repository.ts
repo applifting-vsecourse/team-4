@@ -1,11 +1,11 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { fromDate, toDate } from '@/modules/events/domain/calendar-date';
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   TripBoarding,
   TripRegistration,
   TripTerm,
 } from '@/modules/registrations/domain/transport-trips';
+import { EventScope, organizerEvent } from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
 export type TransportInput = {
@@ -21,11 +21,7 @@ export class TransportRepository {
   /** What Doprava is derived from (S5-03); null for a foreign or missing event. */
   async findInput(scope: EventScope): Promise<TransportInput | null> {
     const event = await this.prisma.event.findFirst({
-      where: {
-        id: scope.eventId,
-        organizationId: scope.organizationId,
-        organization: { ownerId: scope.ownerId },
-      },
+      where: organizerEvent(scope),
       select: {
         terms: {
           orderBy: [{ startDate: 'asc' }, { id: 'asc' }],

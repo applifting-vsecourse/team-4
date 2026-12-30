@@ -1,10 +1,10 @@
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import { QuestionDraft } from '@/modules/registrations/domain/questions';
 import {
   ManagedQuestion,
   RegistrationQuestionsRepository,
 } from '@/modules/registrations/repositories/registration-questions.repository';
 import { isForeignKeyViolation } from '@/modules/rooms/repositories/rooms.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   BadRequestException,
   ConflictException,

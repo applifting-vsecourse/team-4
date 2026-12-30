@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
 import { PageHeader } from "@/components/PageHeader"
+import { PremiumOfferLink } from "@/components/PremiumOfferLink"
 import { RecordUnavailable } from "@/components/RecordUnavailable"
 import { Seo } from "@/components/Seo"
 import { Card, CardContent } from "@/components/ui/card"
@@ -29,16 +30,22 @@ function NewEventPage() {
   const navigate = useNavigate()
   const createEvent = useCreateEvent(organizationId)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [isOverFreeLimit, setIsOverFreeLimit] = useState(false)
+  const [submissionKey] = useState(() => crypto.randomUUID())
 
   const handleSubmit = async (values: EventInput) => {
     setErrorMessage(null)
+    setIsOverFreeLimit(false)
     try {
-      const event = await createEvent.mutateAsync(values)
+      const event = await createEvent.mutateAsync({ ...values, submissionKey })
       await navigate({ to: ROUTES.event, params: { organizationId, eventId: event.id } })
     } catch (error) {
       const apiError = readApiError(error)
+      // A value the server refuses, or the Free limit of events, says why.
+      const isExplained = apiError.status === 400 || apiError.code === "free_event_limit"
+      setIsOverFreeLimit(apiError.code === "free_event_limit")
       setErrorMessage(
-        apiError.status === 400 && apiError.message
+        isExplained && apiError.message
           ? apiError.message
           : "Akci se nepodařilo vytvořit. Zkuste to prosím znovu.",
       )
@@ -71,6 +78,7 @@ function NewEventPage() {
             submitLabel="Vytvořit akci"
             isLoading={createEvent.isPending}
             errorMessage={errorMessage}
+            errorAction={isOverFreeLimit ? <PremiumOfferLink /> : undefined}
             onSubmit={handleSubmit}
             onCancel={() => navigate({ to: ROUTES.organization, params: { organizationId } })}
           />

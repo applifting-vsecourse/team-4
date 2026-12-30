@@ -17,6 +17,8 @@ import { termInputsChanged } from '@/modules/accommodation/repositories/term-inp
 import { OrderMovesService } from '@/modules/accommodation/services/order-moves.service';
 import { RegistrationAccommodationService } from '@/modules/accommodation/services/registration-accommodation.service';
 import { TermEvaluationService } from '@/modules/accommodation/services/term-evaluation.service';
+import { FreeLimitsRepository } from '@/modules/plans/repositories/free-limits.repository';
+import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import { EventRegistrationsRepository } from '@/modules/registrations/repositories/event-registrations.repository';
 import {
   CreatedEvent,
@@ -73,6 +75,8 @@ beforeAll(async () => {
       OrderMovesService,
       OrderMovesRepository,
       TermDecisionRepository,
+      FreeLimitsService,
+      FreeLimitsRepository,
       RegistrationAccommodationService,
       RegistrationAccommodationRepository,
       EventRegistrationsRepository,

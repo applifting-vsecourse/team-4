@@ -1,9 +1,9 @@
-import { EventScope } from '@/modules/events/repositories/events.repository';
 import {
   Roommate,
   RoommateWishes,
 } from '@/modules/registrations/domain/roommate-wish';
 import { RoommateWishesRepository } from '@/modules/registrations/repositories/roommate-wishes.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   BadRequestException,
   Injectable,

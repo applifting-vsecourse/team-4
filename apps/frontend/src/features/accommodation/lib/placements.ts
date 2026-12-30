@@ -13,6 +13,8 @@ export type BoardPerson = {
   value: string | null
   roomId: string | null
   isLocked: boolean
+  /** Shown where a move that is still being saved puts them, not yet saved. */
+  isPending?: boolean
 }
 
 export type BoardRoom = {

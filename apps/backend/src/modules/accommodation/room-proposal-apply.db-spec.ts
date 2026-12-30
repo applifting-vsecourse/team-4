@@ -33,7 +33,9 @@ import {
   createOrganizer,
   createRegistration,
   RoomInput,
+  subscribePremium,
 } from '@/testing/factories';
+import { ENTITLEMENT_PROVIDERS } from '@/testing/plans';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
@@ -92,6 +94,7 @@ beforeAll(async () => {
       },
       { provide: RoomPlacements, useClass: StoredRoomPlacements },
       { provide: RoommateWishes, useClass: StoredRoommateWishes },
+      ...ENTITLEMENT_PROVIDERS,
     ],
   }).compile();
   app = moduleRef.createNestApplication();
@@ -146,6 +149,7 @@ const DEFAULT_ROOMS: RoomInput[] = [
 const setup = async (rooms = DEFAULT_ROOMS): Promise<Fixture> => {
   const owner = await createOrganizer(prisma);
   const organization = await createOrganization(prisma, { ownerId: owner.id });
+  await subscribePremium(prisma, organization.id);
   const created = await createEvent(prisma, {
     organizationId: organization.id,
     status: 'open',
@@ -489,6 +493,43 @@ describe('Použít návrh', () => {
     );
     expect(otherTerm.status).toBe(404);
     expect(await f.saved()).toEqual({});
+  });
+
+  it('needs Premium when applying; once it ends, the saved rooms stay and manual placement goes on', async () => {
+    const f = await setup();
+    const jana = await f.person('Jana Svobodová', ['confirmed']);
+    const anna = await f.person('Anna Malá', ['confirmed']);
+    await f.place(anna, 1);
+    const proposalId = await f.storeProposal([jana, anna], {
+      [jana.id]: 0,
+      [anna.id]: 0,
+    });
+    const day = 24 * 60 * 60 * 1000;
+    await prisma.organizationSubscription.updateMany({
+      where: { organizationId: f.event.organizationId },
+      data: {
+        startsAt: new Date(Date.now() - 2 * day),
+        endsAt: new Date(Date.now() - day),
+      },
+    });
+
+    const refused = await f.apply(proposalId);
+    expect(refused.status).toBe(403);
+    expect(refused.body).toMatchObject({
+      code: 'premium_required',
+      feature: 'room_proposals',
+    });
+    expect(await f.saved()).toEqual({ B: ['Anna'] });
+    expect(
+      (await f.call('GET', `${f.base}/terms/${f.terms[0].id}/room-proposal`))
+        .status,
+    ).toBe(403);
+    expect((await f.place(jana, 0)).status).toBe(200);
+    expect(
+      (await f.call('GET', `${f.base}/terms/${f.terms[0].id}/roommate-wishes`))
+        .status,
+    ).toBe(200);
+    expect(await f.saved()).toEqual({ A: ['Jana'], B: ['Anna'] });
   });
 });
 

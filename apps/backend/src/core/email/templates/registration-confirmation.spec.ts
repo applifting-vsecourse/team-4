@@ -36,6 +36,10 @@ const payment: ConfirmationPayment = {
   reminderAt: new Date('2026-11-01T23:30:00Z'),
 };
 
+const SIGN_IN_URL = 'http://app.test/my-registrations/verify?token=abc';
+const PAY_URL = 'http://app.test/platba/tok';
+
+/** As sent: a registration owing money has payment details and a pay link. */
 const render = (
   terms: ConfirmationTerm[],
   paying: ConfirmationPayment | null,
@@ -46,15 +50,24 @@ const render = (
       terms,
       selectedPriceMinor: terms.reduce((sum, t) => sum + t.priceMinor, 0),
       payment: paying,
-      url: 'http://app.test/my-registrations/verify?token=abc',
+      url: SIGN_IN_URL,
+      payUrl: paying ? PAY_URL : null,
     }),
   );
+
+/** The `href` of the primary (filled green) button. */
+const primaryHref = (html: string): string | undefined =>
+  (html.match(/<a[^>]+>/g) ?? [])
+    .find((tag) => /background-color:(#185b37|rgb\(24,\s?91,\s?55\))/.test(tag))
+    ?.match(/href="([^"]+)"/)?.[1];
 
 // Entities and non-breaking spaces made readable for plain-text assertions.
 const text = (html: string): string =>
   html
     .replace(/<[^>]+>/g, ' ')
     .replace(/&quot;|&#x27;/g, "'")
+    // The button pads its label with hair spaces for Outlook.
+    .replace(/&#820[23];/g, '')
     .replace(/[\s\u00a0]+/g, ' ');
 
 describe('RegistrationConfirmation', () => {
@@ -66,13 +79,65 @@ describe('RegistrationConfirmation', () => {
     const out = text(await render([pending], null));
 
     expect(out).toContain('Čeká na rozhodnutí organizátora');
-    expect(out).toContain('Za tyto termíny zatím nic neplatíte');
     expect(out).toContain('Předběžná cena vybraných termínů 4 100 Kč');
-    expect(out).toContain('Zatím nic neplaťte');
+    expect(out).toContain(
+      'Zatím nic neplaťte. O čekajících termínech rozhodne organizátor; platit budete jen za potvrzené termíny.',
+    );
+    // Said once, in the next step, not again in the opening or below the terms.
+    expect(out.match(/rozhodne organizátor/g)).toHaveLength(1);
     expect(out).not.toContain('Cena potvrzených termínů');
     expect(out).not.toContain('Zbývá zaplatit');
-    expect(out).not.toContain('Platební instrukce');
+    expect(out).not.toContain('Platební údaje');
+    expect(out).not.toContain('Zaplaťte');
     expect(out).not.toContain('K úhradě');
+  });
+
+  it('does not present a received registration as a confirmed participation', async () => {
+    const out = text(await render([confirmed, pending], payment));
+
+    expect(out).toContain(
+      'Vaši přihlášku jsme přijali. O čekajících termínech rozhodne organizátor.',
+    );
+    expect(out).toContain('Zaplaťte prosím 4 500 Kč za potvrzené termíny.');
+    // The state of each term is listed once, in the terms.
+    expect(out.match(/Potvrzeno/g)).toHaveLength(1);
+    expect(out.match(/Čeká na rozhodnutí organizátora/g)).toHaveLength(1);
+  });
+
+  it('opens a debt with the amount and a payment button, the registrations as a secondary link', async () => {
+    const html = await render([confirmed, waitlisted], payment);
+    const out = text(html);
+
+    expect(out).toContain('Zaplaťte prosím 4 500 Kč za potvrzené termíny.');
+    expect(primaryHref(html)).toBe(PAY_URL);
+    // The amount, the button and the transfer details form one step above the terms.
+    expect(out).toMatch(
+      /Zaplaťte prosím 4 500 Kč za potvrzené termíny\. Otevřít platbu Číslo účtu 19-2501234567\/2010 Variabilní symbol 2610190042/,
+    );
+    expect(out.indexOf('Číslo účtu')).toBeLessThan(out.indexOf('Termíny'));
+    expect(html.indexOf('Otevřít platbu')).toBeLessThan(
+      html.lastIndexOf(PAY_URL),
+    );
+    expect(out).toContain(`Odkaz na platbu: ${PAY_URL}`);
+    expect(html).toContain(`href="${SIGN_IN_URL}"`);
+    expect(out).toContain('Své přihlášky najdete v akc.io');
+    expect(out).toContain('platí 15 minut');
+  });
+
+  it('opens the registrations, never a payment, when nothing is owed', async () => {
+    const html = await render([pending], null);
+
+    expect(primaryHref(html)).toBe(SIGN_IN_URL);
+    expect(text(html)).toContain('Moje přihlášky');
+    expect(html).not.toContain('Otevřít platbu');
+    expect(html).not.toContain(PAY_URL);
+  });
+
+  it('asks for nothing when the confirmed participation is free', async () => {
+    const out = text(await render([{ ...confirmed, priceMinor: 0 }], null));
+
+    expect(out).toContain('Nemusíte nic dělat. Potvrzená účast je zdarma.');
+    expect(out).not.toContain('Zaplaťte');
   });
 
   it('shows a mixed result with each term status and no repeated term prices', async () => {
@@ -80,27 +145,25 @@ describe('RegistrationConfirmation', () => {
 
     expect(out).toContain('Přihláška přijata');
     expect(out).toContain('Letní tábor Jizerky');
-    expect(out).toContain(
-      'Vaši přihlášku jsme přijali. Níže najdete stav účasti v jednotlivých termínech a případné platební instrukce.',
-    );
+    expect(out).toContain('Vaši přihlášku jsme přijali.');
     expect(out).toContain('1. turnus');
     expect(out).toContain('6. 7. – 12. 7. 2026');
     expect(out).toContain('Potvrzeno');
     expect(out).toContain('Náhradník');
-    expect(out).toContain('Cena potvrzených termínů 4 500 Kč');
-    expect(out).toContain('Zaplaceno 0 Kč');
-    expect(out).toContain('Zbývá zaplatit 4 500 Kč');
+    // The amount is the next step's own; nothing is paid yet, so no rows repeat it.
+    expect(out.match(/4 500 Kč/g)).toHaveLength(1);
+    expect(out).not.toContain('Cena potvrzených termínů');
+    expect(out).not.toContain('Zaplaceno');
+    expect(out).not.toContain('Zbývá zaplatit');
     expect(out).not.toContain('Cena celkem');
     expect(out).not.toContain('8 400,50 Kč');
     expect(out).not.toContain('3 900,50 Kč');
-    expect(out).not.toContain('Částka 4 500 Kč');
-    expect(out).toContain('Za tyto termíny nic neplatíte');
+    expect(out).not.toContain('Platební údaje najdete');
   });
 
   it('gives the stored account, symbol and the reminder date in Prague', async () => {
     const out = text(await render([confirmed], payment));
 
-    expect(out).toContain('Platební instrukce');
     expect(out).toContain(
       'Datum připomenutí platby 2. 11. 2026 (Europe/Prague)',
     );
@@ -117,7 +180,7 @@ describe('RegistrationConfirmation', () => {
     expect(out).toContain('Předběžná cena vybraných termínů 3 900,50 Kč');
     expect(out).toContain('Zatím nic neplaťte');
     expect(out).not.toContain('Zbývá zaplatit');
-    expect(out).not.toContain('Platební instrukce');
+    expect(out).not.toContain('Platební údaje');
     expect(out).not.toContain('K úhradě');
     expect(out).not.toContain('připomenutí');
     expect(out).not.toContain('Potvrzeno');
@@ -126,13 +189,13 @@ describe('RegistrationConfirmation', () => {
   it('says the participation is cancelled when every term is released', async () => {
     const out = text(await render([], null));
 
-    expect(out).toContain('Účast zrušena');
+    expect(out).toContain('Účast je zrušená. Nemusíte nic dělat.');
     expect(out).not.toContain('Předběžná cena');
     expect(out).not.toContain('Zbývá zaplatit');
   });
 
   it('links the button to the magic link and states how long it lasts', async () => {
-    const html = await render([confirmed], payment);
+    const html = await render([pending], null);
 
     expect(html).toContain(
       'href="http://app.test/my-registrations/verify?token=abc"',

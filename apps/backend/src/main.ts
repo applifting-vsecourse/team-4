@@ -4,6 +4,7 @@ import { toNodeHandler } from 'better-auth/node';
 import * as cookieParser from 'cookie-parser';
 import * as express from 'express';
 import { AppModule } from './app.module';
+import { trustProxies } from './core/rate-limit/trust-proxy';
 import { BetterAuth } from './shared/auth/providers/better-auth.provider';
 import { Config } from './shared/config/config.service';
 
@@ -24,16 +25,11 @@ async function main(): Promise<void> {
     credentials: true,
   });
 
-  // The client's IP behind the trusted proxies, for the rate limits (#559).
+  trustProxies(app, {
+    hops: config.trustProxyHops,
+    rateLimitEnabled: config.rateLimitEnabled,
+  });
   const appInstance = app.getHttpAdapter().getInstance();
-  appInstance.set('trust proxy', config.trustProxyHops);
-  if (config.rateLimitEnabled && config.trustProxyHops === 0) {
-    console.warn(
-      'TRUST_PROXY_HOPS is 0: rate limits key on the connection address. ' +
-        'Behind a proxy every client then shares one limit; set it to the ' +
-        'number of proxies in front of the backend.',
-    );
-  }
 
   // Setup cookie parser middleware
   app.use(cookieParser());

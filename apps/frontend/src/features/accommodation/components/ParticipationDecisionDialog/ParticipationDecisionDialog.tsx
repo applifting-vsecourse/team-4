@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { toast } from "sonner"
 
+import { PremiumOfferLink } from "@/components/PremiumOfferLink"
 import { readApiError, type ApiErrorCode } from "@/lib/apiError"
 
 import { TermDecisionDialog } from "@/features/accommodation/components/ParticipationDecisionDialog/TermDecisionDialog"
@@ -19,6 +20,7 @@ const REFUSALS: ApiErrorCode[] = [
   "determination_not_needed",
   "no_hard_attribute",
   "registration_unavailable",
+  "free_participant_limit",
 ]
 
 type ParticipationDecisionDialogProps = {
@@ -66,6 +68,7 @@ export function ParticipationDecisionDialog({
       person={target.person}
       term={target.term}
       rejectedReason={isRefused ? (error?.message ?? undefined) : undefined}
+      rejectedAction={error?.code === "free_participant_limit" ? <PremiumOfferLink /> : undefined}
       saveError={
         error && !isRefused
           ? "Stav účasti ani platby se nezměnily. Zkuste to prosím znovu."

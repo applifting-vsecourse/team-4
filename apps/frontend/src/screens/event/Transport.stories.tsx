@@ -15,6 +15,8 @@ import {
 } from "@/screens/screenMeta"
 import { showsText } from "@/screens/steps"
 
+import { planHandlers } from "@/features/plans/fixtures/handlers"
+import { FREE_PLAN } from "@/features/plans/fixtures/plans"
 import { transportHandlers } from "@/features/transport/fixtures/handlers"
 import { EVENT_TRANSPORT, LONG_TRANSPORT } from "@/features/transport/fixtures/transport"
 
@@ -394,6 +396,20 @@ export const NobodyShared: Story = {
     await expect(summary.getByText("Vlastní doprava")).toBeVisible()
     await expect(summary.getByText("Doprava neuvedena")).toBeVisible()
     await expect(canvas.queryByText("Na konci termínu nikdo neodjíždí")).not.toBeInTheDocument()
+    await expect(
+      canvas.queryByRole("button", { name: "Vytisknout seznam" }),
+    ).not.toBeInTheDocument()
+  },
+}
+
+/** In Free the journeys and their print list are locked in place, without a request for them. */
+export const Free: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...planHandlers.event(FREE_PLAN))
+  },
+  play: async ({ canvas }) => {
+    await showsText("Dopravní seznamy a tisk jsou součástí Premium")
+    await expect(canvas.getByRole("button", { name: "Odemknout Premium" })).toBeVisible()
     await expect(
       canvas.queryByRole("button", { name: "Vytisknout seznam" }),
     ).not.toBeInTheDocument()

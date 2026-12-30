@@ -25,16 +25,24 @@ import {
   PresentationInput,
   PublicContact,
 } from '@/modules/events/domain/presentation';
+import { FreeLimitRefusal } from '@/modules/plans/domain/free-limits';
+import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
 import { formOf } from '@/modules/registrations/domain/questions';
 import { questionSelect } from '@/modules/registrations/repositories/registration-questions.repository';
+import {
+  EventScope,
+  organizerEvent,
+  organizerEventSql,
+  organizerOrganization,
+} from '@/shared/auth/organizer-scope';
 import { Injectable } from '@nestjs/common';
 
-/** Every lookup carries the organization and its owner (data-model.md §3.2). */
-export type EventScope = {
-  organizationId: string;
-  ownerId: string;
-  eventId: string;
-};
+export type CreateOutcome =
+  | { kind: 'created'; eventId: string }
+  | { kind: 'not_found' }
+  /** The key created an event in another organization. */
+  | { kind: 'key_reused' }
+  | { kind: 'refused'; refusal: FreeLimitRefusal };
 
 export type NewPhoto = {
   contentType: string;
@@ -368,7 +376,10 @@ const newPublicId = (): string => randomBytes(9).toString('base64url');
 
 @Injectable()
 export class EventsRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly freeLimits: FreeLimitsService,
+  ) {}
 
   /** Null when the organization is not owned by the caller. */
   async findAllInOrganization(
@@ -376,7 +387,7 @@ export class EventsRepository {
     ownerId: string,
   ): Promise<EventSummaryModel[] | null> {
     const organization = await this.prisma.organization.findFirst({
-      where: { id: organizationId, ownerId },
+      where: { id: organizationId, ...organizerOrganization(ownerId) },
       select: {
         events: {
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -414,11 +425,7 @@ export class EventsRepository {
 
   async findDetail(scope: EventScope): Promise<EventDetailModel | null> {
     const event = await this.prisma.event.findFirst({
-      where: {
-        id: scope.eventId,
-        organizationId: scope.organizationId,
-        organization: { ownerId: scope.ownerId },
-      },
+      where: organizerEvent(scope),
       select: {
         id: true,
         publicId: true,
@@ -488,33 +495,87 @@ export class EventsRepository {
     const photo = await this.prisma.eventPhoto.findFirst({
       where: {
         id: photoId,
-        event: {
-          id: scope.eventId,
-          organizationId: scope.organizationId,
-          organization: { ownerId: scope.ownerId },
-        },
+        event: organizerEvent(scope),
       },
       select: { data: true, contentType: true },
     });
     return photo && { body: photo.data, contentType: photo.contentType };
   }
 
-  /** A new event is a draft. Null when the organization is not the caller's. */
+  /**
+   * A new event is a draft. The organization is locked, so the Free count,
+   * the event and its usage row are one step (ADR-0016). The same key again
+   * returns the event it created, without counting it twice.
+   */
   async create(
     organizationId: string,
     ownerId: string,
     input: EventInput,
-  ): Promise<string | null> {
+    creationKey: string,
+  ): Promise<CreateOutcome> {
     const organization = await this.prisma.organization.findFirst({
-      where: { id: organizationId, ownerId },
+      where: { id: organizationId, ...organizerOrganization(ownerId) },
       select: { id: true },
     });
-    if (!organization) return null;
-    const event = await this.prisma.event.create({
-      data: { organizationId, publicId: newPublicId(), ...input },
-      select: { id: true },
+    if (!organization) return { kind: 'not_found' };
+    const replay = async (
+      db: Prisma.TransactionClient,
+    ): Promise<CreateOutcome | null> => {
+      const saved = await db.event.findUnique({
+        where: { creationKey },
+        select: { id: true, organizationId: true },
+      });
+      if (!saved) return null;
+      return saved.organizationId === organizationId
+        ? { kind: 'created', eventId: saved.id }
+        : { kind: 'key_reused' };
+    };
+    try {
+      return await this.createCounted(
+        organizationId,
+        input,
+        creationKey,
+        replay,
+      );
+    } catch (error) {
+      // The same key at once in another organization, which locks another row.
+      const isKeyTaken =
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002';
+      if (!isKeyTaken) throw error;
+      const saved = await replay(this.prisma);
+      if (!saved) throw error;
+      return saved;
+    }
+  }
+
+  /** One create under the organization's lock (ADR-0016). */
+  private createCounted(
+    organizationId: string,
+    input: EventInput,
+    creationKey: string,
+    replay: (db: Prisma.TransactionClient) => Promise<CreateOutcome | null>,
+  ): Promise<CreateOutcome> {
+    return this.prisma.$transaction(async (tx): Promise<CreateOutcome> => {
+      const check = await this.freeLimits.beforeEventCreation(
+        tx,
+        organizationId,
+      );
+      const saved = await replay(tx);
+      if (saved) return saved;
+      if (check.refusal) return { kind: 'refused', refusal: check.refusal };
+      const event = await tx.event.create({
+        data: {
+          organizationId,
+          publicId: newPublicId(),
+          creationKey,
+          ...input,
+        },
+        select: { id: true },
+      });
+      await check.record(event.id);
+      return { kind: 'created', eventId: event.id };
     });
-    return event.id;
   }
 
   /** `{ found: false }` when the event is not in the caller's organization. */
@@ -528,10 +589,7 @@ export class EventsRepository {
       >`
         SELECT e."firstOpenedAt", e."status"
         FROM "event" e
-        JOIN "organization" o ON o."id" = e."organizationId"
-        WHERE e."id" = ${scope.eventId}::uuid
-          AND e."organizationId" = ${scope.organizationId}::uuid
-          AND o."ownerId" = ${scope.ownerId}
+        WHERE ${organizerEventSql(scope, 'e')}
         FOR UPDATE OF e`;
       const row = rows[0];
       if (!row) return { found: false };

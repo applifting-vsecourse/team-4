@@ -8,7 +8,7 @@ import {
   TermEvaluation,
   TermEvaluationService,
 } from '@/modules/accommodation/services/term-evaluation.service';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   BadRequestException,
   ConflictException,

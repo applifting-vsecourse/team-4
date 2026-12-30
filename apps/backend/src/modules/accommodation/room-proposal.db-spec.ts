@@ -26,15 +26,17 @@ import {
 import { TermRoomProposalService } from '@/modules/accommodation/services/term-room-proposal.service';
 import { RoommateWish } from '@/modules/accommodation/solver/room-proposal.types';
 import * as runner from '@/modules/accommodation/solver/solver-runner';
-import { EventScope } from '@/modules/events/repositories/events.repository';
+import { EventScope } from '@/shared/auth/organizer-scope';
 import {
   CreatedEvent,
   createEvent,
   createOrganization,
   createRegistration,
   RoomInput,
+  subscribePremium,
 } from '@/testing/factories';
-import { NotFoundException } from '@nestjs/common';
+import { ENTITLEMENT_PROVIDERS } from '@/testing/plans';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
 process.env.ACCOMMODATION_WORKER_INTERVAL_MS = '0';
@@ -92,6 +94,7 @@ beforeAll(async () => {
       { provide: HardAttributeAnswers, useValue: answers },
       { provide: RoomPlacements, useValue: placements },
       { provide: RoommateWishes, useValue: wishes },
+      ...ENTITLEMENT_PROVIDERS,
     ],
   }).compile();
   prisma = moduleRef.get(PrismaService);
@@ -117,17 +120,20 @@ const setup = async (
   {
     gender = true,
     automatic = false,
+    premium = true,
     softAttributes,
     softNeutralValues,
   }: {
     gender?: boolean;
     automatic?: boolean;
+    premium?: boolean;
     /** The ranked list; the default of a new event when omitted. */
     softAttributes?: string[];
     softNeutralValues?: Record<string, string[]>;
   } = {},
 ): Promise<Fixture> => {
   const organization = await createOrganization(prisma);
+  if (premium) await subscribePremium(prisma, organization.id);
   const created = await createEvent(prisma, {
     organizationId: organization.id,
     status: 'open',
@@ -640,5 +646,116 @@ describe('the organizer’s room proposal (Návrh pokojů)', () => {
     ).rejects.toThrow(NotFoundException);
     expect(await stateOf(other)).toBeNull();
     expect(await organizer.mode(scopeOf(f))).toBe('manual');
+  });
+});
+
+describe('room proposals need Premium', () => {
+  const scopeOf = (f: Fixture): EventScope => ({
+    organizationId: f.event.organizationId,
+    ownerId: f.ownerId,
+    eventId: f.event.id,
+  });
+
+  const endPremium = (f: Fixture): Promise<unknown> =>
+    prisma.organizationSubscription.updateMany({
+      where: { organizationId: f.event.organizationId },
+      data: {
+        startsAt: new Date(Date.now() - 2 * 86_400_000),
+        endsAt: new Date(Date.now() - 1000),
+      },
+    });
+
+  const storedOf = (f: Fixture): Promise<number> =>
+    prisma.accommodationRoomProposal.count({
+      where: { termId: f.terms[0].id },
+    });
+
+  it('refuses reading, requesting and turning on proposals in Free; turning them off stays', async () => {
+    const f = await setup([], { automatic: true, premium: false });
+    const scope = scopeOf(f);
+    const term = f.terms[0].id;
+
+    await expect(organizer.term(scope, term)).rejects.toThrow(
+      ForbiddenException,
+    );
+    await expect(organizer.propose(scope, term)).rejects.toThrow(
+      ForbiddenException,
+    );
+    await expect(organizer.saveMode(scope, 'automatic')).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(await stateOf(f)).toBeNull();
+    expect(await organizer.mode(scope)).toBe('automatic');
+    await organizer.saveMode(scope, 'manual');
+    expect(await organizer.mode(scope)).toBe('manual');
+  });
+
+  it('never runs an automatic proposal from an earlier setting in Free, and frees the term', async () => {
+    const f = await setup([{ label: 'A', baseBeds: 2, termIndexes: [0] }], {
+      automatic: true,
+      premium: false,
+    });
+    await person(f, 'female');
+    const solve = jest.spyOn(runner, 'solveRoomProposalInWorker');
+    await prisma.$transaction((tx) =>
+      termLayoutChanged(tx, f.event.id, [f.terms[0].id]),
+    );
+    await prisma.accommodationTermState.update({
+      where: { termId: f.terms[0].id },
+      data: { proposalDueAt: new Date(Date.now() - 1000) },
+    });
+
+    await worker.drain(f.event.id);
+
+    expect(solve).not.toHaveBeenCalled();
+    solve.mockRestore();
+    expect(await storedOf(f)).toBe(0);
+    expect(await stateOf(f)).toMatchObject({
+      proposalDueAt: null,
+      proposalRunningId: null,
+    });
+  });
+
+  it('drops a result when Premium ends while the proposal runs', async () => {
+    const f = await setup([{ label: 'A', baseBeds: 2, termIndexes: [0] }]);
+    await person(f, 'female');
+    const read = jest
+      .spyOn(placements, 'placements')
+      .mockImplementationOnce(async () => {
+        await endPremium(f);
+        return placements.value;
+      });
+
+    expect(
+      await service.proposeTerm(f.event.id, f.terms[0].id, {
+        triggeredById: f.ownerId,
+        layoutVersion: 0,
+      }),
+    ).toBeNull();
+    read.mockRestore();
+    expect(await storedOf(f)).toBe(0);
+  });
+
+  it('keeps a stored proposal through Free and shows it again with Premium', async () => {
+    const f = await setup([{ label: 'A', baseBeds: 2, termIndexes: [0] }]);
+    await person(f, 'female');
+    const proposal = await propose(f);
+    const period = await prisma.organizationSubscription.findFirstOrThrow({
+      where: { organizationId: f.event.organizationId },
+    });
+    await endPremium(f);
+
+    await expect(organizer.term(scopeOf(f), f.terms[0].id)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(await storedOf(f)).toBe(1);
+
+    await prisma.organizationSubscription.update({
+      where: { id: period.id },
+      data: { startsAt: period.startsAt, endsAt: period.endsAt },
+    });
+    expect((await organizer.term(scopeOf(f), f.terms[0].id)).proposal?.id).toBe(
+      proposal.id,
+    );
   });
 });

@@ -17,17 +17,28 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-async function checkFloatingRegistrationBar({ canvas, canvasElement }: StoryContext) {
+/**
+ * Scrolls a screen below `target` until the floating bar shows. The router
+ * scrolls to the top once the page has rendered, which on a busy machine can
+ * land after the heading is found and undo a single scroll; every attempt
+ * scrolls to the same place again.
+ */
+async function scrollUntilBarShows({ canvas }: StoryContext, target: HTMLElement) {
+  await waitFor(async () => {
+    target.scrollIntoView({ block: "center" })
+    window.scrollBy(0, window.innerHeight)
+    await expect(canvas.getByTestId("floating-registration-bar")).toBeVisible()
+  })
+}
+
+async function checkFloatingRegistrationBar(context: StoryContext) {
+  const { canvas, canvasElement } = context
   await canvas.findByRole("heading", { level: 1, name: CATALOG_EVENT.name }, { timeout: 5000 })
   const originalAction = canvas.getByRole("link", { name: "Vyplnit přihlášku" })
   await expect(originalAction).toBeVisible()
   await expect(canvas.queryByTestId("floating-registration-bar")).not.toBeInTheDocument()
 
-  originalAction.scrollIntoView({ block: "center" })
-  window.scrollBy(0, window.innerHeight)
-  await waitFor(async () => {
-    await expect(canvas.getByTestId("floating-registration-bar")).toBeVisible()
-  })
+  await scrollUntilBarShows(context, originalAction)
 
   const bar = canvas.getByTestId("floating-registration-bar")
   const floatingAction = within(bar).getByRole("link", { name: "Vyplnit přihlášku" })
@@ -141,11 +152,7 @@ export const FreeEventFloatingRegistrationBar: Story = {
     await showsHeading(CATALOG_EVENT.name)(context)
     const originalPrice = context.canvas.getAllByText("0 Kč")[0]!
     await expect(originalPrice).toBeVisible()
-    originalPrice.scrollIntoView({ block: "center" })
-    window.scrollBy(0, window.innerHeight)
-    await waitFor(async () => {
-      await expect(context.canvas.getByTestId("floating-registration-bar")).toBeVisible()
-    })
+    await scrollUntilBarShows(context, originalPrice)
     await expect(context.canvas.getByTestId("floating-registration-bar")).toHaveTextContent("0 Kč")
   },
 }

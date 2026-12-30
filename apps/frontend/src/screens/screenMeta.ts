@@ -14,6 +14,7 @@ import { organizationHandlers } from "@/features/organizations/fixtures/handlers
 import { ORGANIZATION } from "@/features/organizations/fixtures/organizations"
 import { participantHandlers } from "@/features/participant-access/fixtures/handlers"
 import { paymentHandlers } from "@/features/payments/fixtures/handlers"
+import { planHandlers } from "@/features/plans/fixtures/handlers"
 import { registrationHandlers } from "@/features/registrations/fixtures/handlers"
 import { roomHandlers } from "@/features/rooms/fixtures/handlers"
 import { transportHandlers } from "@/features/transport/fixtures/handlers"
@@ -46,6 +47,7 @@ export const organizerBackend = () => [
   ...accommodationHandlers.roomProposal(),
   ...placementHandlers(),
   ...publicationHandlers(),
+  ...planHandlers.event(),
 ]
 
 /** URL of a page of the open summer camp. */

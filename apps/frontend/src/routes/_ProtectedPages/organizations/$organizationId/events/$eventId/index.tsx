@@ -20,6 +20,7 @@ import { OpeningReadiness } from "@/features/events/components/OpeningReadiness"
 import { MealsOverviewCard } from "@/features/meals/components/MealsOverviewCard"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
 import { BackToEventsButton } from "@/features/organizations/components/BackToEventsButton"
+import { usePremiumAccess } from "@/features/plans/hooks/usePremiumAccess"
 import { ProgrammeOverviewCard } from "@/features/programme/components/ProgrammeOverviewCard"
 import { EventOverviewActions } from "@/features/registrations/components/EventOverviewActions/EventOverviewActions"
 import {
@@ -76,6 +77,7 @@ function EventPage() {
   })
 
   const placed = usePlacedRegistrations(organizationId, eventId, event.terms)
+  const meals = usePremiumAccess(organizationId, eventId, "meal_reports")
   const tips = getEventTips(event, canUseAutomaticEvaluation ? evaluationMode.data : undefined)
   const shouldShowToDo = event.status !== "draft"
   const toDo = shouldShowToDo ? (
@@ -154,6 +156,7 @@ function EventPage() {
                 organizationId={organizationId}
                 eventId={eventId}
                 terms={event.terms}
+                access={meals.access}
               />
             }
           />

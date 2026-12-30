@@ -72,6 +72,14 @@ describe("boardingFailure", () => {
     ).toBe("Nástup se neuložil: cestující už v seznamu této jízdy není.")
   })
 
+  it("says that Premium has ended instead of asking to try again", () => {
+    expect(
+      boardingFailure(
+        httpError(403, { code: "premium_required", message: "Tato funkce vyžaduje Premium." }),
+      ),
+    ).toBe("Tato funkce vyžaduje Premium.")
+  })
+
   it("asks to try again otherwise", () => {
     expect(boardingFailure(httpError(500, { message: "Internal server error" }))).toBe(
       "Nástup se nepodařilo uložit. Zkuste to znovu.",

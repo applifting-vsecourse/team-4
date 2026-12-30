@@ -1,5 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
+import type { PremiumAccess } from "@/lib/premiumFeatures"
+
 import {
   termRoomProposalQueryOptions,
   termWishesQueryOptions,
@@ -13,6 +15,8 @@ export type RoommateWishStatesSectionProps = {
   termId: string
   /** The hard attribute, e.g. "Pohlaví"; for "Nelze splnit". */
   attribute?: string | null
+  /** Room proposals are Premium: without them only the saved state is shown. */
+  proposalAccess: PremiumAccess
 }
 
 // The saved state is read live, so it follows a placement change or an applied
@@ -23,7 +27,9 @@ export function RoommateWishStatesSection({
   eventId,
   termId,
   attribute,
+  proposalAccess,
 }: RoommateWishStatesSectionProps) {
+  const isProposalShown = proposalAccess === "allowed"
   // Another term keeps the previous one shown until it arrives, as the
   // proposal and the placements above do.
   const wishes = useQuery({
@@ -33,6 +39,7 @@ export function RoommateWishStatesSection({
   const proposal = useQuery({
     ...termRoomProposalQueryOptions(organizationId, eventId, termId),
     placeholderData: keepPreviousData,
+    enabled: isProposalShown,
   })
   const shown = proposal.data?.lastSolved
 
@@ -41,19 +48,23 @@ export function RoommateWishStatesSection({
       rows={wishes.data ? toWishRows(wishes.data.wishes, shown?.layout?.wishes) : []}
       attribute={attribute}
       proposal={
-        // A failed poll keeps what was read, as the proposal section does.
-        proposal.isError && !proposal.data
-          ? "failed"
-          : shown?.layout
-            ? // An applied proposal still stands for the term until it changes.
-              shown.isCurrent || shown.appliedAt
-              ? "current"
-              : "stale"
-            : "none"
+        !isProposalShown
+          ? "hidden"
+          : // A failed poll keeps what was read, as the proposal section does.
+            proposal.isError && !proposal.data
+            ? "failed"
+            : shown?.layout
+              ? // An applied proposal still stands for the term until it changes.
+                shown.isCurrent || shown.appliedAt
+                ? "current"
+                : "stale"
+              : "none"
       }
       // Until the proposal is read too, "Bez návrhu" could be wrong. A failed
       // proposal read says so and keeps the saved state.
-      isLoading={wishes.isPending || proposal.isPending}
+      isLoading={
+        wishes.isPending || proposalAccess === "pending" || (isProposalShown && proposal.isPending)
+      }
       isLoadFailed={wishes.isError && !wishes.data}
       onRetryLoad={() => {
         if (wishes.isError) void wishes.refetch()

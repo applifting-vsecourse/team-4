@@ -15,6 +15,10 @@ import {
   useSavePlacement,
   type PlacementChange,
 } from "@/features/accommodation/components/RoomAssignmentSection/hooks/useSavePlacement"
+import {
+  withPendingMove,
+  type PendingMove,
+} from "@/features/accommodation/components/RoomAssignmentSection/lib/pendingMove"
 import { PlacementWarningDialog } from "@/features/accommodation/components/RoomAssignmentSection/PlacementWarningDialog"
 import { RoomAssignment } from "@/features/accommodation/components/RoomAssignmentSection/RoomAssignment"
 import { RoomPublicationControl } from "@/features/accommodation/components/RoomAssignmentSection/RoomPublicationControl"
@@ -75,6 +79,10 @@ export function RoomAssignmentSection({
   const setPublication = useSetPublication(organizationId, eventId)
   const [pending, setPending] = useState<Pending | null>(null)
   const [saveError, setSaveError] = useState<string>()
+  // A move being saved shows at its target until the server answers.
+  const [moving, setMoving] = useState<PendingMove | null>(null)
+  // After a refused move the board waits for the reload that words the dialog.
+  const [isReloading, setIsReloading] = useState(false)
   const data = placements.data
 
   const askToConfirm = (
@@ -105,10 +113,28 @@ export function RoomAssignmentSection({
   }
 
   const store = async (personId: string, change: PlacementChange, success: string) => {
+    const move: PendingMove | null =
+      change.kind === "lock"
+        ? null
+        : {
+            termId: selectedTermId,
+            personId,
+            roomId: change.kind === "place" ? change.roomId : null,
+          }
+    setMoving(move)
+    const answered = () => setMoving((current) => (current === move ? null : current))
     try {
       const result = await save.mutateAsync({ registrationId: personId, change })
+      // Saved or refused, the move is no longer in flight.
+      answered()
       if (result.kind === "needs_confirmation" && change.kind === "place") {
-        // The placements reloaded with the answer; word the server's warnings from them.
+        setIsReloading(true)
+        try {
+          await result.reloaded
+        } finally {
+          setIsReloading(false)
+        }
+        // Word the server's warnings from the reloaded placements.
         const fresh =
           queryClient.getQueryData<TermPlacements>(
             placementKeys.term(organizationId, eventId, selectedTermId),
@@ -135,6 +161,8 @@ export function RoomAssignmentSection({
         setPending(null)
         toast.error(`Umístění se nepodařilo uložit. ${text}`)
       }
+    } finally {
+      answered()
     }
   }
 
@@ -170,11 +198,18 @@ export function RoomAssignmentSection({
   return (
     <AttributeLabelsContext.Provider value={labels}>
       <RoomAssignment
-        board={data ? toPlacementBoard(data, labels) : undefined}
+        board={
+          data
+            ? withPendingMove(
+                toPlacementBoard(data, labels),
+                moving?.termId === selectedTermId ? moving : null,
+              )
+            : undefined
+        }
         isLoadFailed={placements.isError}
         onRetryLoad={placements.refetch}
         isSwitching={placements.isPlaceholderData}
-        isSaving={save.isPending}
+        isSaving={save.isPending || isReloading}
         onMove={handleMove}
         onLock={handleLock}
         actions={
@@ -221,7 +256,7 @@ export function RoomAssignmentSection({
           onShouldLockChange={(shouldLock) =>
             setPending((current) => current && { ...current, shouldLock })
           }
-          isSaving={save.isPending}
+          isSaving={save.isPending || isReloading}
           saveError={saveError}
           onConfirm={() => {
             setSaveError(undefined)

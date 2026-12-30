@@ -18,22 +18,30 @@ const JULY: TermFormValues = {
   price: "7900",
 }
 
+const OVERLAP: TermFieldError = {
+  field: "startDate",
+  message: "Překrývá se s termínem „1. turnus“.",
+}
+
 function renderForm(initialValues: TermFormValues, options: { fieldError?: TermFieldError } = {}) {
   const onSubmit = vi.fn()
-  render(
+  const ui = (fieldError?: TermFieldError | null) => (
     <Dialog open>
       <DialogContent aria-describedby={undefined}>
         <DialogTitle>Nový termín</DialogTitle>
         <TermForm
           initialValues={initialValues}
           isLoading={false}
-          fieldError={options.fieldError}
+          fieldError={fieldError}
           onSubmit={onSubmit}
         />
       </DialogContent>
-    </Dialog>,
+    </Dialog>
   )
-  return { onSubmit }
+  const { rerender } = render(ui(options.fieldError))
+  // The dialog passes the server's refusal after a failed save.
+  const answer = (fieldError: TermFieldError) => rerender(ui(fieldError))
+  return { onSubmit, answer }
 }
 
 const save = () => userEvent.click(screen.getByRole("button", { name: "Uložit termín" }))
@@ -112,12 +120,34 @@ describe("TermForm", () => {
   })
 
   it("shows a server-side overlap at the start date and keeps the values", () => {
-    renderForm(JULY, {
-      fieldError: { field: "startDate", message: "Překrývá se s termínem „1. turnus“." },
-    })
+    renderForm(JULY, { fieldError: OVERLAP })
     expect(screen.getByText("Překrývá se s termínem „1. turnus“.")).toBeInTheDocument()
     expect(screen.getByLabelText("Začátek")).toHaveAttribute("aria-invalid", "true")
     expect(screen.getByLabelText("Začátek")).toHaveTextContent("1. 7. 2027")
     expect(screen.getByLabelText("Označení")).toHaveValue("1. turnus")
+  })
+
+  it("moves the focus to a date the server refused and clears it on the next valid save", async () => {
+    const { onSubmit, answer } = renderForm(JULY)
+    const label = screen.getByLabelText("Označení")
+    await userEvent.type(label, " A")
+    await save()
+    answer(OVERLAP)
+
+    expect(await screen.findByText(OVERLAP.message)).toBeInTheDocument()
+    expect(screen.getByLabelText("Začátek")).toHaveFocus()
+    expect(screen.getByLabelText("Začátek")).toHaveAttribute("aria-invalid", "true")
+    expect(label).toHaveValue("1. turnus A")
+    expect(screen.getByLabelText("Cena (Kč)")).toHaveValue("7900")
+
+    await userEvent.clear(label)
+    await userEvent.type(label, "2. turnus")
+    await save()
+
+    // The refusal is still passed in: the form itself clears it when it is sent again.
+    expect(onSubmit).toHaveBeenCalledTimes(2)
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ label: "2. turnus" }))
+    expect(screen.queryByText(OVERLAP.message)).not.toBeInTheDocument()
+    expect(screen.getByLabelText("Začátek")).toHaveAttribute("aria-invalid", "false")
   })
 })
