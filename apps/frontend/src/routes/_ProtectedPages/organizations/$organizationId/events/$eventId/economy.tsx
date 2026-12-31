@@ -67,8 +67,9 @@ function EconomyPage() {
             label="Načítání ekonomiky akce"
             className="space-y-4"
           >
-            <Skeleton className="h-28 w-full" />
-            <Skeleton className="h-48 w-full" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-96 w-full" />
+            <Skeleton className="h-60 w-full" />
           </LoadingBlock>
         ) : economy.isError && !economy.data ? (
           <LoadError
