@@ -30,6 +30,7 @@ export const SPEC_AREAS = {
   'payments.spec.ts': ['payments', 'registrations'],
   'plans.spec.ts': ['plans'],
   'premium-locks.spec.ts': ['plans', 'accommodation', 'meals', 'registrations'],
+  'print-theme.spec.ts': ['landing'],
   'programme.spec.ts': ['programme', 'registrations', 'participant'],
   'publication.spec.ts': ['events'],
   'public-detail.spec.ts': ['events'],
