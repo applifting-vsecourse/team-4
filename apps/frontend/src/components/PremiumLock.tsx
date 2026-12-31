@@ -26,7 +26,7 @@ export function PremiumLock({ feature, section }: PremiumLockProps) {
     >
       <div className="pt-2">
         <PremiumDialog
-          feature={feature}
+          title={`${PREMIUM_FEATURE_NAMES[feature]} jsou součástí Premium`}
           section={section}
         >
           <Button size="sm">Odemknout Premium</Button>

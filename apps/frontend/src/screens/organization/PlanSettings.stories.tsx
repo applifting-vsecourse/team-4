@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { http, HttpResponse } from "msw"
 import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 
-import { failOn } from "@/screens/msw"
+import { apiUrl, failOn } from "@/screens/msw"
 import {
   AT_1024,
   fitsTheWindow,
@@ -14,6 +15,7 @@ import { openDialog, showsText } from "@/screens/steps"
 import { OPEN_EVENT } from "@/features/events/fixtures/events"
 import { ORGANIZATION } from "@/features/organizations/fixtures/organizations"
 import { planHandlers } from "@/features/plans/fixtures/handlers"
+import { FREE_PLAN } from "@/features/plans/fixtures/plans"
 
 const SETTINGS = `/organizations/${ORGANIZATION.id}/settings`
 const PLAN = "/organizations/:organizationId/plan"
@@ -40,6 +42,9 @@ export const Free: Story = {
     await expect(canvas.getByRole("button", { name: "Vybrat měsíční předplatné" })).toBeVisible()
     await expect(canvas.getByRole("button", { name: "Vybrat roční předplatné" })).toBeVisible()
     await showsText(/133,25 Kč měsíčně/)
+    await expect(canvas.getByRole("heading", { name: "Využití Free" })).toBeVisible()
+    await showsText("1 ze 3")
+    await showsText("nejvýše 25 v každé akci")
     await expect(canvas.getByRole("link", { name: "Nastavení" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -88,6 +93,31 @@ export const Premium: Story = {
     await expect(await canvas.findByRole("button", { name: "Obnovit předplatné" })).toBeVisible()
     await expect(canvas.queryByRole("button", { name: /Vybrat/ })).toBeNull()
     await expect(canvas.queryByRole("heading", { name: "Předplatné Premium" })).toBeNull()
+    await expect(canvas.queryByRole("heading", { name: "Využití Free" })).toBeNull()
+  },
+}
+
+/** A new organization has used none of its Free events. */
+export const FreeUnused: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(apiUrl(PLAN), () => HttpResponse.json({ ...FREE_PLAN, usage: { events: 0 } })))
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("heading", { name: "Využití Free" })).toBeVisible()
+    await showsText("0 ze 3")
+    await showsText(/Počítá se každá vytvořená akce včetně konceptu/)
+  },
+}
+
+/** All three Free events are used: the limit does not come back, Premium is the way on. */
+export const FreeEventsUsedUp: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(apiUrl(PLAN), () => HttpResponse.json({ ...FREE_PLAN, usage: { events: 3 } })))
+  },
+  play: async ({ canvas }) => {
+    await showsText("3 ze 3")
+    await showsText(/Limit akcí je vyčerpaný a neobnovuje se/)
+    await expect(canvas.getByRole("button", { name: "Vybrat roční předplatné" })).toBeVisible()
   },
 }
 

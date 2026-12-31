@@ -7,6 +7,7 @@ import {
   purchaseOptionsQueryOptions,
 } from "@/features/plans/api/planQueryOptions"
 import { CurrentPlanSection } from "@/features/plans/components/PlanSettings/CurrentPlanSection"
+import { FreeUsageSection } from "@/features/plans/components/PlanSettings/FreeUsageSection"
 import { PurchaseOptionCard } from "@/features/plans/components/PlanSettings/PurchaseOptionCard"
 import type { PlanReturn } from "@/features/plans/lib/planReturn"
 
@@ -17,8 +18,8 @@ type PlanSettingsProps = {
 }
 
 /**
- * Tarif a platby: the organization's plan with its renewal, or in Free the
- * plans to activate.
+ * Tarif a platby: the organization's plan with its renewal, or in Free its
+ * use of the Free limits and the plans to activate.
  */
 export function PlanSettings({ organizationId, organizationName, from }: PlanSettingsProps) {
   const { data: plan } = useSuspenseQuery(organizationPlanQueryOptions(organizationId))
@@ -36,6 +37,12 @@ export function PlanSettings({ organizationId, organizationName, from }: PlanSet
         renewal={renewal}
         from={from}
       />
+      {plan.limits ? (
+        <FreeUsageSection
+          limits={plan.limits}
+          usage={plan.usage}
+        />
+      ) : null}
       {activations.length > 0 ? (
         <CollapsibleSection
           headingId="premium-plans-heading"
