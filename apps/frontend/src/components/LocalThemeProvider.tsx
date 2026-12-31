@@ -29,6 +29,9 @@ export function LocalThemeProvider({
     if (!media) return
 
     const onSystemThemeChange = (event: MediaQueryListEvent) => {
+      // Chromium reports a light system theme while it prints; the page behind
+      // the print dialog keeps its theme and the print styles make paper light.
+      if (window.matchMedia("print").matches) return
       const nextSystemTheme = event.matches ? "dark" : "light"
       setSystemTheme(nextSystemTheme)
       if (activeTheme === "system") applyTheme(nextSystemTheme, nextSystemTheme)

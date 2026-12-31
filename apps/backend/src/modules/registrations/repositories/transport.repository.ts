@@ -1,6 +1,7 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
-import { fromDate } from '@/modules/events/domain/calendar-date';
+import { fromDate, toDate } from '@/modules/events/domain/calendar-date';
 import {
+  TripBoarding,
   TripRegistration,
   TripTerm,
 } from '@/modules/registrations/domain/transport-trips';
@@ -10,6 +11,7 @@ import { Injectable } from '@nestjs/common';
 export type TransportInput = {
   terms: TripTerm[];
   registrations: TripRegistration[];
+  boardings: TripBoarding[];
 };
 
 @Injectable()
@@ -23,7 +25,15 @@ export class TransportRepository {
       select: {
         terms: {
           orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
-          select: { id: true, label: true, startDate: true, endDate: true },
+          select: {
+            id: true,
+            label: true,
+            startDate: true,
+            endDate: true,
+            transportBoardings: {
+              select: { registrationId: true, direction: true, tripDate: true },
+            },
+          },
         },
         registrations: {
           // Only who holds a confirmed place travels.
@@ -57,6 +67,51 @@ export class TransportRepository {
         ...registration,
         confirmedTermIds: terms.map((term) => term.termId),
       })),
+      boardings: event.terms.flatMap((term) =>
+        term.transportBoardings.map((boarding) => ({
+          registrationId: boarding.registrationId,
+          termId: term.id,
+          direction: boarding.direction,
+          tripDate: fromDate(boarding.tripDate),
+        })),
+      ),
     };
+  }
+
+  /**
+   * Marks the traveller as boarded on the journey; marking again
+   * keeps who marked it first and when. The event is the caller's.
+   */
+  async markBoarded(
+    eventId: string,
+    boarding: TripBoarding,
+    boardedById: string,
+  ): Promise<void> {
+    await this.prisma.transportBoarding.createMany({
+      data: [
+        {
+          eventId,
+          registrationId: boarding.registrationId,
+          termId: boarding.termId,
+          direction: boarding.direction,
+          tripDate: toDate(boarding.tripDate),
+          boardedById,
+        },
+      ],
+      skipDuplicates: true,
+    });
+  }
+
+  /** Takes the mark back; nothing happens when there is none. */
+  async unmarkBoarded(eventId: string, boarding: TripBoarding): Promise<void> {
+    await this.prisma.transportBoarding.deleteMany({
+      where: {
+        eventId,
+        registrationId: boarding.registrationId,
+        termId: boarding.termId,
+        direction: boarding.direction,
+        tripDate: toDate(boarding.tripDate),
+      },
+    });
   }
 }

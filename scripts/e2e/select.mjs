@@ -37,6 +37,7 @@ export const SPEC_AREAS = {
     'registrations',
     'economy',
   ],
+  'print-theme.spec.ts': ['landing'],
   'programme.spec.ts': ['programme', 'registrations', 'participant'],
   'publication.spec.ts': ['events'],
   'public-detail.spec.ts': ['events'],
