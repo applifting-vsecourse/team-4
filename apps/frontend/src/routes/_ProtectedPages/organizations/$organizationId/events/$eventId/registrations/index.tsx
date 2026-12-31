@@ -16,6 +16,7 @@ import { TermEvaluationSection } from "@/features/accommodation/components/TermE
 import { eventQueryOptions } from "@/features/events/api/eventQueryOptions"
 import { EventSettingsButton } from "@/features/events/components/EventSettingsButton"
 import { organizationQueryOptions } from "@/features/organizations/api/organizationQueryOptions"
+import { EventFreeUsage } from "@/features/plans/components/EventFreeUsage"
 import { pendingChangesQueryOptions } from "@/features/registrations/api/eventRegistrationQueryOptions"
 import {
   registrationFilterSchema,
@@ -125,26 +126,32 @@ function RegistrationsPage() {
         </TabsContent>
         <TabsContent value="evaluation">
           {view === "evaluation" ? (
-            <TermEvaluationSection
-              // Another term starts without the previous term's request state.
-              key={termId}
-              organizationId={organizationId}
-              eventId={eventId}
-              terms={event.terms}
-              termId={termId}
-              queue={queue ?? "all"}
-              onSelect={setEvaluation}
-              renderName={(person) => (
-                <Link
-                  to={ROUTES.registration}
-                  params={{ organizationId, eventId, registrationId: person.id }}
-                  search={{ term: termId, fromTerm: termId, fromQueue: queue }}
-                  className="text-foreground underline"
-                >
-                  {person.name}
-                </Link>
-              )}
-            />
+            <div className="space-y-4">
+              <EventFreeUsage
+                organizationId={organizationId}
+                eventId={eventId}
+              />
+              <TermEvaluationSection
+                // Another term starts without the previous term's request state.
+                key={termId}
+                organizationId={organizationId}
+                eventId={eventId}
+                terms={event.terms}
+                termId={termId}
+                queue={queue ?? "all"}
+                onSelect={setEvaluation}
+                renderName={(person) => (
+                  <Link
+                    to={ROUTES.registration}
+                    params={{ organizationId, eventId, registrationId: person.id }}
+                    search={{ term: termId, fromTerm: termId, fromQueue: queue }}
+                    className="text-foreground underline"
+                  >
+                    {person.name}
+                  </Link>
+                )}
+              />
+            </div>
           ) : null}
         </TabsContent>
       </Tabs>

@@ -13,6 +13,7 @@ export const SPEC_AREAS = {
   'access.spec.ts': ['events', 'registrations'],
   'accommodation-rules.spec.ts': ['accommodation', 'events', 'registrations'],
   'entry.spec.ts': ['landing', 'events'],
+  'free-limits.spec.ts': ['plans', 'events', 'accommodation', 'registrations'],
   'gender.spec.ts': ['registrations', 'accommodation', 'participant'],
   'layout.spec.ts': ['landing', 'events', 'registrations'],
   'mixed-terms.spec.ts': ['registrations', 'accommodation'],

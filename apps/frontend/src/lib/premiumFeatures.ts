@@ -16,3 +16,12 @@ export type PremiumAccess = "pending" | "allowed" | "locked" | "error"
 
 /** The event's page a locked feature sits on, where Tarif a platby leads back to. */
 export type PremiumSection = "rooms" | "meals" | "transport" | "settings"
+
+/** A Free limit the backend refused a change over, as its refusal names it. */
+export type FreeLimit = "events" | "confirmed_participants"
+
+/** The title of the Premium dialog a refusal over the limit opens. */
+export const FREE_LIMIT_TITLES: Record<FreeLimit, string> = {
+  events: "Limit akcí ve Free je vyčerpaný",
+  confirmed_participants: "Limit potvrzených účastníků ve Free je vyčerpaný",
+}

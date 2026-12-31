@@ -1,5 +1,5 @@
 import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite"
-import { expect, userEvent } from "storybook/test"
+import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 
 import { failOn, neverAnswer } from "@/screens/msw"
 import { organizerBackend, screenMeta, showsHeading } from "@/screens/screenMeta"
@@ -79,10 +79,16 @@ export const FreeEventLimit: Story = {
     await create(context)
     await showsText(/Ve Free lze vytvořit nejvýše 3 akce/)
     await expect(context.canvas.getByLabelText("Název akce")).toHaveValue("Podzimní víkend 2027")
-    await expect(context.canvas.getByRole("link", { name: /Přejít na Premium/ })).toHaveAttribute(
-      "target",
-      "_blank",
-    )
+    const offer = context.canvas.getByRole("button", { name: "Přejít na Premium" })
+    await userEvent.click(offer)
+    const dialog = await screen.findByRole("dialog", { name: "Limit akcí ve Free je vyčerpaný" })
+    const choose = within(dialog).getByRole("link", { name: /Vybrat tarif/ })
+    await expect(choose).toHaveAttribute("href", `/organizations/${ORGANIZATION.id}/settings`)
+    // A new tab, so the form keeps what was typed.
+    await expect(choose).toHaveAttribute("target", "_blank")
+    await userEvent.click(within(dialog).getByRole("button", { name: "Teď ne" }))
+    await waitFor(() => expect(offer).toHaveFocus())
+    await expect(context.canvas.getByLabelText("Název akce")).toHaveValue("Podzimní víkend 2027")
   },
 }
 
