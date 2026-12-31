@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { BrandMark } from "@/components/BrandMark"
-import { formatCalendarDate, formatCalendarRange, formatPragueDate } from "@/lib/date"
+import { formatCalendarDate, formatCalendarRange, formatPragueDateTime } from "@/lib/date"
 
 import { eventTransportQueryOptions } from "@/features/transport/api/transportQueryOptions"
 import type { TripDirection } from "@/features/transport/api/transportSchemas"
 import { TravellersTable } from "@/features/transport/components/TravellersTable"
+import { formatBoarded } from "@/features/transport/lib/boarding"
 import { DIRECTION_TITLES } from "@/features/transport/lib/directions"
 
 import "./transport-print-list.css"
@@ -19,9 +20,11 @@ type TransportPrintListProps = {
 }
 
 // The list for the bus on paper: the event, the term, the day and direction of
-// the journey, and the shared travellers with their phones and notes. No
-// payments or health data, and no app navigation; it is on the page only while
-// printing.
+// the journey, and the shared travellers with their phones and notes, the
+// saved boarding marks and an empty box for everyone else. It is dated by the
+// list's last load, which Vytisknout seznam repeats just before printing. No
+// payments or health data, and no app navigation; it is on the page only
+// while printing.
 export function TransportPrintList({
   organizationId,
   eventId,
@@ -29,7 +32,7 @@ export function TransportPrintList({
   direction,
   eventName,
 }: TransportPrintListProps) {
-  const { data } = useQuery(eventTransportQueryOptions(organizationId, eventId))
+  const { data, dataUpdatedAt } = useQuery(eventTransportQueryOptions(organizationId, eventId))
   const term = data?.terms.find((item) => item.id === termId)
   const trip = term?.[direction]
   if (!term || !trip || trip.shared === 0) return null
@@ -49,12 +52,15 @@ export function TransportPrintList({
         </p>
         <p className="font-medium">
           {DIRECTION_TITLES[direction]} · {formatCalendarDate(trip.date)} · společná doprava:{" "}
-          {trip.shared}
+          {trip.shared} · nastoupilo: {formatBoarded(trip)}
         </p>
-        <p className="text-sm">Vytvořeno {formatPragueDate(new Date().toISOString())}</p>
+        <p className="text-sm">
+          Vytvořeno {formatPragueDateTime(new Date(dataUpdatedAt).toISOString())}
+        </p>
       </header>
       <TravellersTable
         travellers={trip.travellers}
+        journey={{ termId, direction, date: trip.date }}
         isPrint
       />
     </article>

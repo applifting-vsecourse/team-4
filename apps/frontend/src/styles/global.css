@@ -3,7 +3,14 @@
 @import "tailwindcss";
 @plugin "tailwindcss-animate";
 
-@custom-variant dark (&:is(.dark *));
+/* Paper is white: the dark theme is for the screen only, so a printout takes the light one. */
+@custom-variant dark {
+  @media not print {
+    &:is(.dark *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -162,64 +169,66 @@
 
 /* Neutral black content surfaces with a branded green organizer bar. Text stays off-white
    to avoid halation; cards and floating layers use lighter neutral surfaces for elevation. */
-.dark {
-  --background: oklch(0.16 0 0);
-  --foreground: oklch(0.96 0.005 85);
-  --card: oklch(0.205 0 0);
-  --card-foreground: var(--foreground);
-  --popover: oklch(0.235 0 0);
-  --popover-foreground: var(--foreground);
-  --primary: oklch(0.76 0.12 150);
-  --primary-foreground: oklch(0.18 0.03 150);
-  /* Sage only as a tint on black, so a panel does not read as a coloured block. */
-  --secondary: oklch(0.25 0.025 150);
-  --secondary-foreground: oklch(0.86 0.07 150);
-  --muted: oklch(0.25 0 0);
-  --muted-foreground: oklch(0.72 0 0);
-  --accent: oklch(0.28 0.025 150);
-  --accent-foreground: var(--foreground);
-  --destructive: oklch(0.69 0.19 23);
-  --destructive-foreground: oklch(0.985 0 0);
-  --destructive-subtle: oklch(0.285 0.07 23);
-  --destructive-subtle-foreground: oklch(0.81 0.11 23);
-  --success: oklch(0.8 0.15 152);
-  --success-subtle: oklch(0.28 0.055 155);
-  --warning: oklch(0.82 0.14 72);
-  --warning-subtle: oklch(0.3 0.06 65);
-  --border: oklch(0.29 0 0);
-  --input: oklch(0.52 0 0);
-  --input-editable-surface: oklch(0.18 0 0);
-  --ring: oklch(0.76 0.12 150);
-  --chart-1: oklch(0.76 0.12 150);
-  --chart-2: oklch(0.6 0.07 145);
-  --chart-3: oklch(0.72 0.09 75);
-  --chart-4: oklch(0.82 0.14 72);
-  --chart-5: oklch(0.6 0 0);
-  /* Quiet green charcoal lets the workspace content lead in dark mode. */
-  --sidebar: oklch(0.205 0.012 155);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-primary: oklch(0.29 0.025 155);
-  --sidebar-primary-foreground: var(--foreground);
-  --sidebar-accent: oklch(0.25 0.018 155);
-  --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: oklch(0.29 0.012 155);
-  --sidebar-ring: var(--ring);
-  --overlay: rgb(0 0 0 / 0.65);
-  /* Illustrations are dimmed, so no light area glows on the black. */
-  --illustration-ochre: oklch(0.7 0.09 75);
-  --illustration-skin-light: oklch(0.74 0.05 65);
-  --illustration-skin-mid: oklch(0.62 0.07 55);
-  --illustration-skin-deep: oklch(0.46 0.06 45);
-  --illustration-hair: oklch(0.26 0.03 50);
-  /* No shadows in the dark: depth comes from lighter surfaces. Only floating layers keep one. */
-  --shadow-2xs: none;
-  --shadow-xs: none;
-  --shadow-sm: none;
-  --shadow: none;
-  --shadow-md: none;
-  --shadow-lg: 0 16px 40px -12px oklch(0 0 0 / 0.5);
-  --shadow-xl: var(--shadow-lg);
-  --shadow-2xl: var(--shadow-lg);
+@media not print {
+  .dark {
+    --background: oklch(0.16 0 0);
+    --foreground: oklch(0.96 0.005 85);
+    --card: oklch(0.205 0 0);
+    --card-foreground: var(--foreground);
+    --popover: oklch(0.235 0 0);
+    --popover-foreground: var(--foreground);
+    --primary: oklch(0.76 0.12 150);
+    --primary-foreground: oklch(0.18 0.03 150);
+    /* Sage only as a tint on black, so a panel does not read as a coloured block. */
+    --secondary: oklch(0.25 0.025 150);
+    --secondary-foreground: oklch(0.86 0.07 150);
+    --muted: oklch(0.25 0 0);
+    --muted-foreground: oklch(0.72 0 0);
+    --accent: oklch(0.28 0.025 150);
+    --accent-foreground: var(--foreground);
+    --destructive: oklch(0.69 0.19 23);
+    --destructive-foreground: oklch(0.985 0 0);
+    --destructive-subtle: oklch(0.285 0.07 23);
+    --destructive-subtle-foreground: oklch(0.81 0.11 23);
+    --success: oklch(0.8 0.15 152);
+    --success-subtle: oklch(0.28 0.055 155);
+    --warning: oklch(0.82 0.14 72);
+    --warning-subtle: oklch(0.3 0.06 65);
+    --border: oklch(0.29 0 0);
+    --input: oklch(0.52 0 0);
+    --input-editable-surface: oklch(0.18 0 0);
+    --ring: oklch(0.76 0.12 150);
+    --chart-1: oklch(0.76 0.12 150);
+    --chart-2: oklch(0.6 0.07 145);
+    --chart-3: oklch(0.72 0.09 75);
+    --chart-4: oklch(0.82 0.14 72);
+    --chart-5: oklch(0.6 0 0);
+    /* Quiet green charcoal lets the workspace content lead in dark mode. */
+    --sidebar: oklch(0.205 0.012 155);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: oklch(0.29 0.025 155);
+    --sidebar-primary-foreground: var(--foreground);
+    --sidebar-accent: oklch(0.25 0.018 155);
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-border: oklch(0.29 0.012 155);
+    --sidebar-ring: var(--ring);
+    --overlay: rgb(0 0 0 / 0.65);
+    /* Illustrations are dimmed, so no light area glows on the black. */
+    --illustration-ochre: oklch(0.7 0.09 75);
+    --illustration-skin-light: oklch(0.74 0.05 65);
+    --illustration-skin-mid: oklch(0.62 0.07 55);
+    --illustration-skin-deep: oklch(0.46 0.06 45);
+    --illustration-hair: oklch(0.26 0.03 50);
+    /* No shadows in the dark: depth comes from lighter surfaces. Only floating layers keep one. */
+    --shadow-2xs: none;
+    --shadow-xs: none;
+    --shadow-sm: none;
+    --shadow: none;
+    --shadow-md: none;
+    --shadow-lg: 0 16px 40px -12px oklch(0 0 0 / 0.5);
+    --shadow-xl: var(--shadow-lg);
+    --shadow-2xl: var(--shadow-lg);
+  }
 }
 
 /* Shape of direction G. Unlayered on purpose: it belongs to the component itself and must win
@@ -233,8 +242,10 @@
   box-shadow: var(--shadow-sm);
 }
 /* In the dark a card stands out by its lighter surface and a quiet outline. */
-.dark [data-slot="card"] {
-  border-color: var(--border);
+@media not print {
+  .dark [data-slot="card"] {
+    border-color: var(--border);
+  }
 }
 /* Buttons are pills without a shadow. The ring of the focused variant (`ring-*` utilities) is a
    box shadow too, so it is kept explicitly. */
@@ -527,16 +538,9 @@
   [data-print-light] [data-slot="tooltip-content"] {
     display: none !important;
   }
-  /* Paper is white: a printout stays in the light palette (the :root values)
-     even while the screen is dark. */
-  .dark [data-print-light] {
-    --background: oklch(0.97 0.014 80);
-    --foreground: oklch(0.25 0.03 155);
-    --card: oklch(0.995 0.006 85);
-    --card-foreground: oklch(0.25 0.03 155);
-    --muted: oklch(0.945 0.02 80);
-    --muted-foreground: oklch(0.42 0.03 120);
-    --border: oklch(0.895 0.022 80);
+  /* Over the inline style the theme sets on the root. */
+  html {
+    color-scheme: light !important;
   }
 }
 

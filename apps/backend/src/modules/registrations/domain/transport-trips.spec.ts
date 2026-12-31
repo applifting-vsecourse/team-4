@@ -1,6 +1,9 @@
 import {
   staysOf,
   transportTrips,
+  Traveller,
+  travelsOn,
+  TripBoarding,
   TripRegistration,
   TripTerm,
 } from '@/modules/registrations/domain/transport-trips';
@@ -126,5 +129,87 @@ describe('transportTrips (S5-03)', () => {
   it('leaves out terms that are not confirmed', () => {
     const [t1] = transportTrips([T1], [registration('Pending', [])]);
     expect(counts(t1.there)).toEqual([0, 0, 0]);
+  });
+});
+
+describe('boarding (S6-02)', () => {
+  const boarding = (
+    registrationId: string,
+    termId: string,
+    direction: TripBoarding['direction'],
+    tripDate: string,
+  ): TripBoarding => ({ registrationId, termId, direction, tripDate });
+
+  it('marks a traveller only on the journey it was marked on', () => {
+    const [t1, t2, t3] = transportTrips(
+      [T1, T2, T3],
+      [registration('Anna', ['t1', 't2']), registration('Eva', ['t1', 't3'])],
+      [boarding('Eva', 't1', 'there', '2027-07-01')],
+    );
+    const boarded = (trip: { travellers: Traveller[] }) =>
+      trip.travellers.filter((t) => t.isBoarded).map((t) => t.registrationId);
+    expect(boarded(t1.there)).toEqual(['Eva']);
+    // Neither her way back, nor her second stay, nor Anna on the same bus.
+    expect(boarded(t1.back)).toEqual([]);
+    expect(boarded(t3.there)).toEqual([]);
+    expect(boarded(t2.back)).toEqual([]);
+    expect(t1.there.travellers.map((t) => t.isBoarded)).toEqual([false, true]);
+  });
+
+  it('leaves out a mark of a journey whose date has moved', () => {
+    const [t1] = transportTrips(
+      [{ ...T1, startDate: '2027-07-02' }],
+      [registration('Eva', ['t1'])],
+      [boarding('Eva', 't1', 'there', '2027-07-01')],
+    );
+    expect(t1.there.travellers[0].isBoarded).toBe(false);
+  });
+
+  it('ignores a mark of someone no longer on the list', () => {
+    const [t1] = transportTrips(
+      [T1],
+      [
+        registration('Eva', ['t1'], { transportThere: 'own' }),
+        registration('Olga', []),
+      ],
+      [
+        boarding('Eva', 't1', 'there', '2027-07-01'),
+        boarding('Olga', 't1', 'there', '2027-07-01'),
+      ],
+    );
+    expect(t1.there.travellers).toEqual([]);
+    expect(counts(t1.there)).toEqual([1, 0, 0]);
+  });
+});
+
+describe('travelsOn (S6-02)', () => {
+  const trips = transportTrips([T1, T2], [registration('Anna', ['t1', 't2'])]);
+  const journey = {
+    registrationId: 'Anna',
+    termId: 't1',
+    direction: 'there' as const,
+    tripDate: '2027-07-01',
+  };
+
+  it('accepts a traveller of the journey on its date', () => {
+    expect(travelsOn(trips, journey)).toBe(true);
+  });
+
+  it('refuses another date, direction, term or person', () => {
+    expect(travelsOn(trips, { ...journey, tripDate: '2027-06-30' })).toBe(
+      false,
+    );
+    expect(
+      travelsOn(trips, {
+        ...journey,
+        direction: 'back',
+        tripDate: '2027-07-07',
+      }),
+    ).toBe(false);
+    expect(
+      travelsOn(trips, { ...journey, termId: 't2', tripDate: '2027-07-08' }),
+    ).toBe(false);
+    expect(travelsOn(trips, { ...journey, registrationId: 'Eva' })).toBe(false);
+    expect(travelsOn(trips, { ...journey, termId: 'missing' })).toBe(false);
   });
 });
