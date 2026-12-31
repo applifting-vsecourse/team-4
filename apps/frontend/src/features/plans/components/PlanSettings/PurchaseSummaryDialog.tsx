@@ -17,12 +17,25 @@ import {
 import { readApiError } from "@/lib/apiError"
 
 import { planKeys } from "@/features/plans/api/planQueryOptions"
-import type { PurchaseOption } from "@/features/plans/api/planSchemas"
+import type { PurchaseKind, PurchaseOption } from "@/features/plans/api/planSchemas"
 import { PurchaseDetails } from "@/features/plans/components/PurchaseDetails"
 import { useStartPurchase } from "@/features/plans/hooks/useStartPurchase"
 import { returnSearch, type PlanReturn } from "@/features/plans/lib/planReturn"
+import { PLAN_ADJECTIVES } from "@/features/plans/lib/plans"
 
 const FAILED = "Nákup se nepodařilo potvrdit. Zkuste to prosím znovu."
+
+const TRIGGER_LABELS: Record<PurchaseKind, (plan: string) => string> = {
+  activation: (plan) => `Vybrat ${plan} předplatné`,
+  renewal: () => "Obnovit předplatné",
+  change: (plan) => `Změnit na ${plan} předplatné`,
+}
+
+const TITLES: Record<PurchaseKind, string> = {
+  activation: "Souhrn předplatného",
+  renewal: "Souhrn obnovení",
+  change: "Souhrn změny předplatného",
+}
 
 type PurchaseSummaryDialogProps = {
   organizationId: string
@@ -53,7 +66,6 @@ export function PurchaseSummaryDialog({
   const start = useStartPurchase(organizationId)
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const isRenewal = option.kind === "renewal"
 
   const handleOpenChange = (isNowOpen: boolean) => {
     if (isNowOpen) setSubmissionKey(crypto.randomUUID())
@@ -80,7 +92,7 @@ export function PurchaseSummaryDialog({
       })
     } catch (error) {
       const { code, message } = readApiError(error)
-      if (code === "plan_change_unavailable") isStale.current = true
+      if (code === "plan_change_scheduled") isStale.current = true
       setFailure(code && message ? message : FAILED)
     } finally {
       isSending.current = false
@@ -94,14 +106,12 @@ export function PurchaseSummaryDialog({
     >
       <DialogTrigger asChild>
         <Button variant="outline">
-          {isRenewal
-            ? "Obnovit předplatné"
-            : `Vybrat ${option.plan === "monthly" ? "měsíční" : "roční"} předplatné`}
+          {TRIGGER_LABELS[option.kind](PLAN_ADJECTIVES[option.plan])}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{isRenewal ? "Souhrn obnovení" : "Souhrn předplatného"}</DialogTitle>
+          <DialogTitle>{TITLES[option.kind]}</DialogTitle>
           <DialogDescription>Testovací provoz: peníze se nestrhávají.</DialogDescription>
         </DialogHeader>
         <PurchaseDetails

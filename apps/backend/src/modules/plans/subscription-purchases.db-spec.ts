@@ -16,10 +16,10 @@ import { createEvent, createOrganization } from '@/testing/factories';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
-// Activation and renewal of the organization's subscription with a simulated
-// payment (#651) against a real database: one purchase per confirmation, one
-// period per succeeded payment, renewals that continue the paid time and the
-// owner's scope. The BetterAuth session is replaced by the `x-test-user`
+// Activation, renewal and change of interval of the organization's
+// subscription with a simulated payment (#651, #655) against a real database:
+// one purchase per confirmation, one period per succeeded payment, renewals
+// and changes that continue the paid time and the owner's scope. The BetterAuth session is replaced by the `x-test-user`
 // header. Needs a migrated Postgres: `pnpm backend test:db`.
 
 jest.mock('@/shared/auth/guards/authenticated-user.guard', () => ({
@@ -159,13 +159,14 @@ describe('purchase options', () => {
     );
   });
 
-  it('offers only the renewal of a running plan, from where it ends', async () => {
+  it('offers the renewal of a running plan and the change to the other, from where it ends', async () => {
     const { organizationId, ownerId, path } = await setUp();
     const endsAt = fromNow(5);
     await subscribe(organizationId, 'monthly', fromNow(-25), endsAt);
     const { body } = await request('GET', `${path}/options`, ownerId);
     expect(body).toEqual({
       paidUntil: endsAt.toISOString(),
+      scheduledChange: null,
       options: [
         {
           plan: 'monthly',
@@ -174,7 +175,36 @@ describe('purchase options', () => {
           startsAt: endsAt.toISOString(),
           endsAt: periodEnd(endsAt, 'monthly').toISOString(),
         },
+        {
+          plan: 'yearly',
+          amountMinor: 159_900,
+          kind: 'change',
+          startsAt: endsAt.toISOString(),
+          endsAt: periodEnd(endsAt, 'yearly').toISOString(),
+        },
       ],
+    });
+  });
+
+  it('offers nothing and shows the change while one is scheduled', async () => {
+    const { organizationId, ownerId, path } = await setUp();
+    const endsAt = fromNow(5);
+    await subscribe(organizationId, 'monthly', fromNow(-25), endsAt);
+    await subscribe(
+      organizationId,
+      'yearly',
+      endsAt,
+      periodEnd(endsAt, 'yearly'),
+    );
+    const { body } = await request('GET', `${path}/options`, ownerId);
+    expect(body).toEqual({
+      paidUntil: periodEnd(endsAt, 'yearly').toISOString(),
+      scheduledChange: {
+        plan: 'yearly',
+        startsAt: endsAt.toISOString(),
+        endsAt: periodEnd(endsAt, 'yearly').toISOString(),
+      },
+      options: [],
     });
   });
 
@@ -239,12 +269,24 @@ describe('confirming the summary', () => {
     expect(reply.body.code).toBe('submission_key_reused');
   });
 
-  it('refuses another plan while a subscription runs', async () => {
+  it('refuses both plans while a change is scheduled', async () => {
     const { organizationId, ownerId, path } = await setUp();
-    await subscribe(organizationId, 'monthly', fromNow(-10), fromNow(20));
-    const reply = await start(path, ownerId, 'yearly');
-    expect(reply.status).toBe(409);
-    expect(reply.body.code).toBe('plan_change_unavailable');
+    const endsAt = fromNow(20);
+    await subscribe(organizationId, 'monthly', fromNow(-10), endsAt);
+    await subscribe(
+      organizationId,
+      'yearly',
+      endsAt,
+      periodEnd(endsAt, 'yearly'),
+    );
+    for (const plan of ['monthly', 'yearly'] as const) {
+      const reply = await start(path, ownerId, plan);
+      expect(reply.status).toBe(409);
+      expect(reply.body.code).toBe('plan_change_scheduled');
+    }
+    expect(
+      await prisma.subscriptionPurchase.count({ where: { organizationId } }),
+    ).toBe(0);
   });
 
   it('rejects an unknown plan', async () => {
@@ -403,19 +445,171 @@ describe('the simulated payment', () => {
     expect(periods[1].startsAt).toEqual(periods[0].endsAt);
   });
 
-  it('refuses a pending purchase of another plan once a plan runs', async () => {
+  it('turns a pending activation into a change once another plan runs', async () => {
     const { organizationId, ownerId, path } = await setUp();
     const yearly = await start(path, ownerId, 'yearly');
     const monthly = await start(path, ownerId, 'monthly');
     await pay(path, ownerId, monthly.body.id, 'succeeded');
-    const reply = await pay(path, ownerId, yearly.body.id, 'succeeded');
-    expect(reply.status).toBe(409);
-    expect(reply.body.code).toBe('plan_change_unavailable');
+    const { body } = await pay(path, ownerId, yearly.body.id, 'succeeded');
+    const periods = await periodsOf(organizationId);
+    expect(body.period).toEqual({
+      kind: 'change',
+      startsAt: periods[0].endsAt.toISOString(),
+      endsAt: periods[1].endsAt.toISOString(),
+    });
+  });
+});
+
+describe('changing the interval', () => {
+  for (const [from, to] of [
+    ['monthly', 'yearly'],
+    ['yearly', 'monthly'],
+  ] as const) {
+    it(`schedules ${to} where ${from} ends and keeps ${from} until then`, async () => {
+      const { organizationId, ownerId, path } = await setUp();
+      const endsAt = fromNow(3);
+      await subscribe(organizationId, from, fromNow(-20), endsAt);
+      const { body: purchase } = await start(path, ownerId, to);
+      expect(purchase).toMatchObject({
+        plan: to,
+        amountMinor: to === 'yearly' ? 159_900 : 39_900,
+        period: {
+          kind: 'change',
+          startsAt: endsAt.toISOString(),
+          endsAt: periodEnd(endsAt, to).toISOString(),
+        },
+      });
+
+      const { body } = await pay(path, ownerId, purchase.id, 'succeeded');
+
+      expect(body).toMatchObject({
+        status: 'succeeded',
+        period: purchase.period,
+      });
+      expect(await periodsOf(organizationId)).toEqual([
+        { plan: from, startsAt: expect.any(Date), endsAt },
+        { plan: to, startsAt: endsAt, endsAt: periodEnd(endsAt, to) },
+      ]);
+      const plan = (await request('GET', path, ownerId)).body;
+      expect(plan.subscription.plan).toBe(from);
+      expect(
+        (await request('GET', `${path}/purchases/${purchase.id}`, ownerId)).body
+          .period.kind,
+      ).toBe('change');
+    });
+  }
+
+  it('starts the new plan exactly where the old one ends', async () => {
+    const { organizationId, ownerId } = await setUp();
+    const endsAt = fromNow(3);
+    await subscribe(organizationId, 'monthly', fromNow(-20), endsAt);
+    await subscribe(
+      organizationId,
+      'yearly',
+      endsAt,
+      periodEnd(endsAt, 'yearly'),
+    );
+    const purchases = app.get(SubscriptionPurchasesService);
+    const planAt = async (at: Date): Promise<SubscriptionPlan | null> => {
+      const entitlement = await app
+        .get(EntitlementsService)
+        .ofOrganization(organizationId, ownerId, at);
+      return entitlement.tier === 'premium'
+        ? entitlement.subscription.plan
+        : null;
+    };
+    const before = new Date(endsAt.getTime() - 1);
+
+    expect(await planAt(before)).toBe('monthly');
+    expect(await planAt(endsAt)).toBe('yearly');
+    expect(
+      (await purchases.options(organizationId, ownerId, before)).options,
+    ).toEqual([]);
+    // Once it starts, the new plan renews and changes like any other.
+    const started = await purchases.options(organizationId, ownerId, endsAt);
+    expect(started.scheduledChange).toBeNull();
+    expect(started.options.map(({ plan, kind }) => [plan, kind])).toEqual([
+      ['monthly', 'change'],
+      ['yearly', 'renewal'],
+    ]);
+  });
+
+  it('keeps the current plan after a failed payment and lets it be retried', async () => {
+    const { organizationId, ownerId, path } = await setUp();
+    await subscribe(organizationId, 'monthly', fromNow(-20), fromNow(3));
+    const failed = await start(path, ownerId, 'yearly');
+    await pay(path, ownerId, failed.body.id, 'failed');
     expect(await periodsOf(organizationId)).toHaveLength(1);
     expect(
-      (await request('GET', `${path}/purchases/${yearly.body.id}`, ownerId))
+      (await request('GET', `${path}/options`, ownerId)).body.scheduledChange,
+    ).toBeNull();
+
+    const retry = await start(path, ownerId, 'yearly');
+    expect((await pay(path, ownerId, retry.body.id, 'succeeded')).status).toBe(
+      200,
+    );
+    expect(await periodsOf(organizationId)).toHaveLength(2);
+  });
+
+  it('adds one period for a change paid twice, at once or again', async () => {
+    const { organizationId, ownerId, path } = await setUp();
+    await subscribe(organizationId, 'monthly', fromNow(-20), fromNow(3));
+    const { body: purchase } = await start(path, ownerId, 'yearly');
+    const replies = await Promise.all([
+      pay(path, ownerId, purchase.id, 'succeeded'),
+      pay(path, ownerId, purchase.id, 'succeeded'),
+    ]);
+    const again = await pay(path, ownerId, purchase.id, 'failed');
+    expect([...replies, again].map((reply) => reply.status)).toEqual([
+      200, 200, 200,
+    ]);
+    expect(again.body).toEqual(replies[0].body);
+    expect(await periodsOf(organizationId)).toHaveLength(2);
+  });
+
+  it('refuses a pending renewal of the old plan once a change is paid', async () => {
+    const { organizationId, ownerId, path } = await setUp();
+    await subscribe(organizationId, 'monthly', fromNow(-20), fromNow(3));
+    const renewal = await start(path, ownerId, 'monthly');
+    const change = await start(path, ownerId, 'yearly');
+    await pay(path, ownerId, change.body.id, 'succeeded');
+
+    const reply = await pay(path, ownerId, renewal.body.id, 'succeeded');
+
+    expect(reply.status).toBe(409);
+    expect(reply.body.code).toBe('plan_change_scheduled');
+    expect((await periodsOf(organizationId)).map(({ plan }) => plan)).toEqual([
+      'monthly',
+      'yearly',
+    ]);
+    expect(
+      (await request('GET', `${path}/purchases/${renewal.body.id}`, ownerId))
         .body,
     ).toMatchObject({ status: 'pending', period: null });
+  });
+
+  it('lets only one of a renewal and a change paid at once follow the paid time', async () => {
+    const { organizationId, ownerId, path } = await setUp();
+    await subscribe(organizationId, 'monthly', fromNow(-20), fromNow(3));
+    const renewal = await start(path, ownerId, 'monthly');
+    const change = await start(path, ownerId, 'yearly');
+    const replies = await Promise.all([
+      pay(path, ownerId, renewal.body.id, 'succeeded'),
+      pay(path, ownerId, change.body.id, 'succeeded'),
+    ]);
+    const periods = await periodsOf(organizationId);
+    // The renewal first is followed by the change; the change first refuses the renewal.
+    if (replies[0].status === 200) {
+      expect(replies[1].status).toBe(200);
+      expect(periods.map(({ plan }) => plan)).toEqual([
+        'monthly',
+        'monthly',
+        'yearly',
+      ]);
+    } else {
+      expect(replies.map((reply) => reply.status)).toEqual([409, 200]);
+      expect(periods.map(({ plan }) => plan)).toEqual(['monthly', 'yearly']);
+    }
   });
 });
 

@@ -3,6 +3,7 @@ import {
   kindOfStored,
   nextPeriod,
   paidUntil,
+  scheduledChange,
 } from '@/modules/plans/domain/subscription-purchase';
 
 const at = new Date('2027-03-10T09:00:00.000Z');
@@ -17,9 +18,15 @@ const period = (
   endsAt: new Date(endsAt),
 });
 
+const running = period(
+  'monthly',
+  '2027-02-20T09:00:00.000Z',
+  '2027-03-20T09:00:00.000Z',
+);
+
 describe('nextPeriod', () => {
   it('activates from the payment without a period', () => {
-    expect(nextPeriod(null, 'yearly', at)).toEqual({
+    expect(nextPeriod([], 'yearly', at)).toEqual({
       kind: 'activation',
       plan: 'yearly',
       startsAt: at,
@@ -27,25 +34,8 @@ describe('nextPeriod', () => {
     });
   });
 
-  it('activates from the payment after the last period ended', () => {
-    const ended = period(
-      'monthly',
-      '2027-01-01T09:00:00.000Z',
-      '2027-02-01T09:00:00.000Z',
-    );
-    expect(nextPeriod(ended, 'monthly', at)).toMatchObject({
-      kind: 'activation',
-      startsAt: at,
-    });
-  });
-
   it('renews a running plan from where it ends', () => {
-    const running = period(
-      'monthly',
-      '2027-02-20T09:00:00.000Z',
-      '2027-03-20T09:00:00.000Z',
-    );
-    expect(nextPeriod(running, 'monthly', at)).toEqual({
+    expect(nextPeriod([running], 'monthly', at)).toEqual({
       kind: 'renewal',
       plan: 'monthly',
       startsAt: new Date('2027-03-20T09:00:00.000Z'),
@@ -53,37 +43,100 @@ describe('nextPeriod', () => {
     });
   });
 
-  it('treats a period ending exactly now as ended', () => {
-    const ending = period(
-      'monthly',
-      '2027-02-10T09:00:00.000Z',
-      at.toISOString(),
-    );
-    expect(nextPeriod(ending, 'yearly', at).kind).toBe('activation');
+  it('changes to the other plan from where the paid time ends', () => {
+    expect(nextPeriod([running], 'yearly', at)).toEqual({
+      kind: 'change',
+      plan: 'yearly',
+      startsAt: new Date('2027-03-20T09:00:00.000Z'),
+      endsAt: new Date('2028-03-20T09:00:00.000Z'),
+    });
   });
 
-  it('refuses another plan while a period is to run', () => {
-    const running = period(
+  it('changes after the renewals already paid', () => {
+    const renewal = period(
       'monthly',
-      '2027-02-20T09:00:00.000Z',
       '2027-03-20T09:00:00.000Z',
+      '2027-04-20T08:00:00.000Z',
     );
-    expect(nextPeriod(running, 'yearly', at)).toEqual({
-      kind: 'plan_change',
-      plan: 'yearly',
+    expect(nextPeriod([running, renewal], 'yearly', at)).toMatchObject({
+      kind: 'change',
+      startsAt: new Date('2027-04-20T08:00:00.000Z'),
+    });
+  });
+
+  it('neither renews nor changes the plan again while a change is scheduled', () => {
+    const change = period(
+      'yearly',
+      '2027-03-20T09:00:00.000Z',
+      '2028-03-20T09:00:00.000Z',
+    );
+    for (const plan of ['monthly', 'yearly'] as const) {
+      expect(nextPeriod([running, change], plan, at)).toEqual({
+        kind: 'change_scheduled',
+        plan,
+      });
+    }
+  });
+
+  it('renews or changes a changed plan once it started', () => {
+    const changed = period(
+      'yearly',
+      '2027-03-01T09:00:00.000Z',
+      '2028-03-01T09:00:00.000Z',
+    );
+    expect(nextPeriod([changed], 'yearly', at).kind).toBe('renewal');
+    expect(nextPeriod([changed], 'monthly', at)).toMatchObject({
+      kind: 'change',
+      startsAt: new Date('2028-03-01T09:00:00.000Z'),
     });
   });
 });
 
-describe('kindOfStored', () => {
-  it('is a renewal when the period starts after the payment', () => {
+describe('scheduledChange', () => {
+  const change = period(
+    'yearly',
+    '2027-03-20T09:00:00.000Z',
+    '2028-03-20T09:00:00.000Z',
+  );
+
+  it('is the following period of another plan until it starts', () => {
+    expect(scheduledChange([running, change], at)).toEqual(change);
     expect(
-      kindOfStored({ startsAt: new Date('2027-03-20T09:00:00.000Z') }, at),
-    ).toBe('renewal');
+      scheduledChange([running, change], new Date('2027-03-20T08:59:59.999Z')),
+    ).toEqual(change);
   });
 
+  it('is gone from the moment the change starts', () => {
+    const start = new Date('2027-03-20T09:00:00.000Z');
+    expect(scheduledChange([change], start)).toBeNull();
+    expect(nextPeriod([change], 'monthly', start).kind).toBe('change');
+  });
+
+  it('is null for a renewal of the same plan', () => {
+    const renewal = period(
+      'monthly',
+      '2027-03-20T09:00:00.000Z',
+      '2027-04-20T08:00:00.000Z',
+    );
+    expect(scheduledChange([running, renewal], at)).toBeNull();
+  });
+});
+
+describe('kindOfStored', () => {
+  const later = { plan: 'yearly' as const, startsAt: running.endsAt };
+
   it('is an activation when the period starts at the payment', () => {
-    expect(kindOfStored({ startsAt: at }, at)).toBe('activation');
+    expect(kindOfStored({ plan: 'yearly', startsAt: at }, at, null)).toBe(
+      'activation',
+    );
+  });
+
+  it('is a renewal when it follows a period of the same plan', () => {
+    expect(kindOfStored(later, at, 'yearly')).toBe('renewal');
+  });
+
+  it('is a change when it follows a period of the other plan', () => {
+    expect(kindOfStored(later, at, 'monthly')).toBe('change');
   });
 });
 
