@@ -48,15 +48,18 @@ const drawnAmounts = (root: HTMLElement, expected: string[]) =>
     TIMEOUT,
   )
 
+/** The amount of one column, as the chart gives it to screen readers. */
+const charted = (root: HTMLElement, label: string) =>
+  within(within(root).getByRole("list", { name: "Porovnání příjmů a výdajů" }))
+    .getByText(new RegExp(`^${label}:`))
+    .textContent?.replace(/\s/g, " ")
+
 /** The check example: expected 8 000, actual 4 500, expenses 2 000. */
 export const Overview: Story = {
   globals: AT_1024_900,
   play: async ({ canvas }) => {
     const summary = await canvas.findByRole("region", { name: "Souhrn ekonomiky akce" }, TIMEOUT)
     const card = (name: string) => within(summary).getByRole("article", { name })
-    await expect(within(card("Očekávané příjmy")).getByText("8 000 Kč")).toBeVisible()
-    await expect(within(card("Skutečné příjmy")).getByText("4 500 Kč")).toBeVisible()
-    await expect(within(card("Zaplacené výdaje")).getByText("2 000 Kč")).toBeVisible()
     await expect(within(card("Očekávaný výsledek")).getByText("6 000 Kč")).toBeVisible()
     await expect(within(card("Skutečná bilance")).getByText("2 500 Kč")).toBeVisible()
     await expect(within(card("Zbývá doplatit")).getByText("3 500 Kč")).toBeVisible()
@@ -74,6 +77,10 @@ export const Overview: Story = {
       "Zaplacené výdaje: 2 000 Kč",
     ])
     await drawnAmounts(canvas.getByRole("main"), ["8 000 Kč", "4 500 Kč", "2 000 Kč"])
+    // How the actual income came to be, under the chart.
+    await expect(canvas.getByText(/^Přijato:/)).toHaveTextContent(/^Přijato:\s5\s000\sKč$/)
+    await expect(canvas.getByText(/^Vráceno:/)).toHaveTextContent(/^Vráceno:\s500\sKč$/)
+    await expect(within(summary).getAllByRole("article")).toHaveLength(3)
     await expect(
       await canvas.findByRole("region", { name: "Tabulka zaplacených výdajů" }),
     ).toBeVisible()
@@ -177,9 +184,9 @@ export const NegativeResult: Story = {
     const balance = within(summary).getByRole("article", { name: "Skutečná bilance" })
     await expect(balance).toHaveTextContent(/[-−]2\s?500\s?Kč/)
     await drawnAmounts(canvas.getByRole("main"), ["0 Kč", "0 Kč", "2 500 Kč"])
-    await expect(
-      within(within(summary).getByRole("article", { name: "Očekávané příjmy" })).getByText("0 Kč"),
-    ).toBeVisible()
+    await expect(charted(canvas.getByRole("main"), "Očekávané příjmy")).toBe(
+      "Očekávané příjmy: 0 Kč",
+    )
   },
 }
 
@@ -196,29 +203,26 @@ export const ManageExpenses: Story = {
     await submitDialog(dialog, "Uložit výdaj")
     await showsText("Výdaj „Doprava“ 1 000 Kč přidán")
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument(), TIMEOUT)
-    const summary = canvas.getByRole("region", { name: "Souhrn ekonomiky akce" })
     await waitFor(
       () =>
-        expect(
-          within(within(summary).getByRole("article", { name: "Zaplacené výdaje" })).getByText(
-            "3 000 Kč",
-          ),
-        ).toBeVisible(),
+        expect(charted(canvas.getByRole("main"), "Zaplacené výdaje")).toBe(
+          "Zaplacené výdaje: 3 000 Kč",
+        ),
       TIMEOUT,
     )
+    await drawnAmounts(canvas.getByRole("main"), ["8 000 Kč", "4 500 Kč", "3 000 Kč"])
 
     await userEvent.click(canvas.getByRole("button", { name: "Odstranit výdaj Doprava" }))
     const confirm = await screen.findByRole("dialog", {}, TIMEOUT)
     await submitDialog(confirm, "Odstranit")
     await waitFor(
       () =>
-        expect(
-          within(within(summary).getByRole("article", { name: "Zaplacené výdaje" })).getByText(
-            "2 000 Kč",
-          ),
-        ).toBeVisible(),
+        expect(charted(canvas.getByRole("main"), "Zaplacené výdaje")).toBe(
+          "Zaplacené výdaje: 2 000 Kč",
+        ),
       TIMEOUT,
     )
+    await drawnAmounts(canvas.getByRole("main"), ["8 000 Kč", "4 500 Kč", "2 000 Kč"])
   },
 }
 

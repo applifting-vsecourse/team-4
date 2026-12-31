@@ -88,6 +88,21 @@ export function EconomyChart({ summary }: EconomyChartProps) {
             </Bar>
           </BarChart>
         </ChartContainer>
+        {/* How the actual income came to be. */}
+        <p className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
+          <span>
+            Přijato:{" "}
+            <strong className="font-mono font-medium text-foreground tabular-nums">
+              {formatCzk(summary.receivedMinor)}
+            </strong>
+          </span>
+          <span>
+            Vráceno:{" "}
+            <strong className="font-mono font-medium text-foreground tabular-nums">
+              {formatCzk(summary.refundedMinor)}
+            </strong>
+          </span>
+        </p>
         <ul
           aria-label="Porovnání příjmů a výdajů"
           className="sr-only"

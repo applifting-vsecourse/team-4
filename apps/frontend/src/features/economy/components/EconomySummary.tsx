@@ -14,9 +14,8 @@ type EconomySummaryProps = {
   summary: Summary
 }
 
-// Expected and actual income side by side: the expected obligation already
-// contains what was paid, so the two are never added. Both results subtract
-// only the expenses recorded so far.
+// Only what the chart below does not draw: both results, which subtract the
+// expenses recorded so far, and what is left to pay.
 export function EconomySummary({ organizationId, eventId, summary }: EconomySummaryProps) {
   const navigate = useNavigate()
   const openOwing = () =>
@@ -29,22 +28,6 @@ export function EconomySummary({ organizationId, eventId, summary }: EconomySumm
   return (
     <section aria-label="Souhrn ekonomiky akce">
       <StatGrid maxColumns={3}>
-        <StatCard
-          label="Očekávané příjmy"
-          value={formatCzk(summary.expectedIncomeMinor)}
-          isZero={summary.expectedIncomeMinor === 0}
-        />
-        <StatCard
-          label="Skutečné příjmy"
-          value={formatCzk(summary.actualIncomeMinor)}
-          detail={`Přijato ${formatCzk(summary.receivedMinor)}, vráceno ${formatCzk(summary.refundedMinor)}`}
-          isZero={summary.actualIncomeMinor === 0}
-        />
-        <StatCard
-          label="Zaplacené výdaje"
-          value={formatCzk(summary.expensesMinor)}
-          isZero={summary.expensesMinor === 0}
-        />
         <StatCard
           label="Očekávaný výsledek"
           value={

@@ -62,8 +62,9 @@ test("a refund and an expense flow into the balance, Platby and the economic ove
   await page.goto(`${base}/economy`)
   await expect(page.getByText("Zatím žádné zaplacené výdaje")).toBeVisible()
   const summary = page.getByRole("region", { name: "Souhrn ekonomiky akce" })
-  await expect(summary.getByRole("article", { name: "Očekávané příjmy" })).toContainText("1 000 Kč")
-  await expect(summary.getByRole("article", { name: "Skutečné příjmy" })).toContainText("700 Kč")
+  const chart = page.getByRole("list", { name: "Porovnání příjmů a výdajů" })
+  await expect(chart.getByText(/^Očekávané příjmy:/)).toContainText("1 000 Kč")
+  await expect(chart.getByText(/^Skutečné příjmy po vratkách:/)).toContainText("700 Kč")
 
   // What is left to pay leads to Platby.
   const owing = summary.getByRole("article", { name: "Zbývá doplatit" })
@@ -79,7 +80,7 @@ test("a refund and an expense flow into the balance, Platby and the economic ove
   await expenseDialog.getByRole("button", { name: "Uložit výdaj" }).click()
   await expect(expenseDialog).toBeHidden()
 
-  await expect(summary.getByRole("article", { name: "Zaplacené výdaje" })).toContainText("250 Kč")
+  await expect(chart.getByText(/^Zaplacené výdaje:/)).toContainText("250 Kč")
   await expect(summary.getByRole("article", { name: "Očekávaný výsledek" })).toContainText("750 Kč")
   await expect(summary.getByRole("article", { name: "Skutečná bilance" })).toContainText("450 Kč")
 
