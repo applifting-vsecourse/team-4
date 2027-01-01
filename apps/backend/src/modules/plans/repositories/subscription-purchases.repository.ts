@@ -40,8 +40,8 @@ export type PaymentOutcome = 'succeeded' | 'failed';
 
 export type CompletedPurchase =
   | { kind: 'not_found' }
-  /** A change of plan the purchase cannot make; nothing was stored. */
-  | { kind: 'plan_change' }
+  /** A change of plan is scheduled; nothing was stored. */
+  | { kind: 'change_scheduled' }
   | { kind: 'completed'; purchase: StoredPurchase };
 
 /**
@@ -70,6 +70,18 @@ export class SubscriptionPurchasesRepository {
       },
     });
     return row?.subscriptions ?? null;
+  }
+
+  /** The plan of the organization's period that ends exactly at `at`. */
+  async planEndingAt(
+    organizationId: string,
+    at: Date,
+  ): Promise<SubscriptionPlan | null> {
+    const period = await this.prisma.organizationSubscription.findFirst({
+      where: { organizationId, endsAt: at },
+      select: { plan: true },
+    });
+    return period?.plan ?? null;
   }
 
   async find(
@@ -128,7 +140,7 @@ export class SubscriptionPurchasesRepository {
     outcome: PaymentOutcome,
     at: Date,
     decide: (
-      latest: SubscriptionPeriod | null,
+      periods: SubscriptionPeriod[],
       plan: SubscriptionPlan,
     ) => NextPeriod,
   ): Promise<CompletedPurchase> {
@@ -163,13 +175,13 @@ export class SubscriptionPurchasesRepository {
         return { kind: 'completed', purchase };
       }
 
-      const latest = await tx.organizationSubscription.findFirst({
-        where: { organizationId },
-        orderBy: { endsAt: 'desc' },
+      const periods = await tx.organizationSubscription.findMany({
+        where: { organizationId, endsAt: { gt: at } },
+        orderBy: { startsAt: 'asc' },
         select: PERIOD,
       });
-      const next = decide(latest, current.plan);
-      if (next.kind === 'plan_change') return { kind: 'plan_change' };
+      const next = decide(periods, current.plan);
+      if (next.kind === 'change_scheduled') return { kind: 'change_scheduled' };
       const period = await tx.organizationSubscription.create({
         data: {
           organizationId,

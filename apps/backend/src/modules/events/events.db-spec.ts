@@ -1997,4 +1997,37 @@ describe('the Free limit of events', () => {
     expect((await create(ownerId, organizationId)).status).toBe(403);
     expect(await eventsOf(organizationId)).toBe(6);
   });
+
+  it('back in Free after a changed plan, counts only Free events, deleted ones included', async () => {
+    const { ownerId, organizationId, ids } = await withEvents(2);
+    await prisma.event.delete({ where: { id: ids[0] } });
+    const now = Date.now();
+    await subscribe(
+      organizationId,
+      new Date(now - 60 * 60_000),
+      new Date(now - 30 * 60_000),
+    );
+    const changed = await prisma.organizationSubscription.create({
+      data: {
+        organizationId,
+        plan: 'yearly',
+        startsAt: new Date(now - 30 * 60_000),
+        endsAt: new Date(now + 60 * 60_000),
+      },
+    });
+    for (let index = 0; index < 2; index++) {
+      expect((await create(ownerId, organizationId)).status).toBe(201);
+    }
+
+    await prisma.organizationSubscription.update({
+      where: { id: changed.id },
+      data: { endsAt: new Date(Date.now() - 1) },
+    });
+
+    expect((await create(ownerId, organizationId)).status).toBe(201);
+    const refused = await create(ownerId, organizationId);
+    expect(refused.status).toBe(403);
+    expect(refused.body).toMatchObject({ used: 3, allowed: 3 });
+    expect(await eventsOf(organizationId)).toBe(4);
+  });
 });

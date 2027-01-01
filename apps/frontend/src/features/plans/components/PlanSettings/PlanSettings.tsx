@@ -18,14 +18,16 @@ type PlanSettingsProps = {
 }
 
 /**
- * Tarif a platby: the organization's plan with its renewal, or in Free its
- * use of the Free limits and the plans to activate.
+ * Tarif a platby: the organization's plan with its renewal and the change to
+ * the other plan, or in Free its use of the Free limits and the plans to
+ * activate.
  */
 export function PlanSettings({ organizationId, organizationName, from }: PlanSettingsProps) {
   const { data: plan } = useSuspenseQuery(organizationPlanQueryOptions(organizationId))
   const { data: purchase } = useSuspenseQuery(purchaseOptionsQueryOptions(organizationId))
   const renewal = purchase.options.find((option) => option.kind === "renewal") ?? null
-  const activations = purchase.options.filter((option) => option.kind === "activation")
+  // Activations in Free, the change to the other plan while one runs.
+  const others = purchase.options.filter((option) => option.kind !== "renewal")
 
   return (
     <div className="space-y-8">
@@ -34,6 +36,7 @@ export function PlanSettings({ organizationId, organizationName, from }: PlanSet
         organizationName={organizationName}
         plan={plan}
         paidUntil={purchase.paidUntil}
+        scheduledChange={purchase.scheduledChange}
         renewal={renewal}
         from={from}
       />
@@ -43,14 +46,14 @@ export function PlanSettings({ organizationId, organizationName, from }: PlanSet
           usage={plan.usage}
         />
       ) : null}
-      {activations.length > 0 ? (
+      {others.length > 0 ? (
         <CollapsibleSection
           headingId="premium-plans-heading"
-          title="Předplatné Premium"
+          title={plan.subscription ? "Změna předplatného" : "Předplatné Premium"}
           alwaysOpen
         >
           <div className="grid gap-4 md:grid-cols-2">
-            {activations.map((option) => (
+            {others.map((option) => (
               <PurchaseOptionCard
                 key={option.plan}
                 organizationId={organizationId}

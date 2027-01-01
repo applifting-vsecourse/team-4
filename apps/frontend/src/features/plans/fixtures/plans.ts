@@ -36,6 +36,7 @@ export const PREMIUM_PLAN: Entitlement = entitlementSchema.parse({
 
 export const FREE_OPTIONS: PurchaseOptions = purchaseOptionsSchema.parse({
   paidUntil: null,
+  scheduledChange: null,
   options: [
     {
       plan: "monthly",
@@ -54,9 +55,10 @@ export const FREE_OPTIONS: PurchaseOptions = purchaseOptionsSchema.parse({
   ],
 })
 
-/** A running monthly subscription: only its renewal, from where it ends. */
-export const RENEWAL_OPTIONS: PurchaseOptions = purchaseOptionsSchema.parse({
+/** A running monthly subscription: its renewal and the change to yearly, from where it ends. */
+export const PREMIUM_OPTIONS: PurchaseOptions = purchaseOptionsSchema.parse({
   paidUntil: "2027-01-15T09:30:00.000Z",
+  scheduledChange: null,
   options: [
     {
       plan: "monthly",
@@ -65,7 +67,25 @@ export const RENEWAL_OPTIONS: PurchaseOptions = purchaseOptionsSchema.parse({
       startsAt: "2027-01-15T09:30:00.000Z",
       endsAt: "2027-02-15T09:30:00.000Z",
     },
+    {
+      plan: "yearly",
+      amountMinor: 159_900,
+      kind: "change",
+      startsAt: "2027-01-15T09:30:00.000Z",
+      endsAt: "2028-01-15T09:30:00.000Z",
+    },
   ],
+})
+
+/** Monthly runs and yearly follows it: nothing can be bought until yearly starts. */
+export const SCHEDULED_CHANGE_OPTIONS: PurchaseOptions = purchaseOptionsSchema.parse({
+  paidUntil: "2028-01-15T09:30:00.000Z",
+  scheduledChange: {
+    plan: "yearly",
+    startsAt: "2027-01-15T09:30:00.000Z",
+    endsAt: "2028-01-15T09:30:00.000Z",
+  },
+  options: [],
 })
 
 export const PENDING_PURCHASE: SubscriptionPurchase = subscriptionPurchaseSchema.parse({

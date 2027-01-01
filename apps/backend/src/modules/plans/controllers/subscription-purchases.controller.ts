@@ -30,8 +30,8 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 
-// Nastavení organizace → Tarif a platby: activation and manual renewal with a
-// simulated payment. No money is charged and no invoice is issued.
+// Nastavení organizace → Tarif a platby: activation, manual renewal and change
+// of interval with a simulated payment. No money is charged and no invoice is issued.
 @ApiTags('plans')
 @ApiCookieAuth('better-auth.session_token')
 @Controller('organizations/:organizationId/plan')
@@ -51,8 +51,10 @@ export class SubscriptionPurchasesController {
     summary: 'The plans the organization can buy now, with price and period',
     description:
       'Without a running subscription both plans as an activation; with ' +
-      'one, only the renewal of its plan, continuing where it ends. Choosing ' +
-      'one stores nothing. 404 for a missing or foreign organization.',
+      'one, the renewal of its plan and the change to the other, both ' +
+      'continuing where the paid time ends; nothing while a change is ' +
+      'scheduled. Choosing one stores nothing. 404 for a missing or foreign ' +
+      'organization.',
   })
   async options(
     @User() user: Identity,
@@ -68,7 +70,7 @@ export class SubscriptionPurchasesController {
     summary: 'Confirms the summary: a pending purchase to pay',
     description:
       'Grants nothing until its payment succeeds. 409 ' +
-      '`plan_change_unavailable` for a plan other than the running one, 409 ' +
+      '`plan_change_scheduled` while a change of plan waits to start, 409 ' +
       '`submission_key_reused` for a key sent before with another plan.',
   })
   @ApiResponse({ status: 201, type: SubscriptionPurchaseDto })
@@ -117,7 +119,7 @@ export class SubscriptionPurchasesController {
       'Succeeded adds the period in the same transaction; failed adds ' +
       'nothing and keeps the current plan. A completed purchase returns its ' +
       'result unchanged, whatever the outcome sent. 409 ' +
-      '`plan_change_unavailable` when another plan started meanwhile.',
+      '`plan_change_scheduled` when a change of plan was scheduled meanwhile.',
   })
   @ApiResponse({ status: 200, type: SubscriptionPurchaseDto })
   async pay(

@@ -2,47 +2,77 @@ import { SubscriptionPlan } from '@/generated/prisma/client';
 import { periodEnd } from '@/modules/plans/domain/calendar-period';
 import { SubscriptionPeriod } from '@/modules/plans/domain/entitlement';
 
-export type PurchaseKind = 'activation' | 'renewal';
+export type PurchaseKind = 'activation' | 'renewal' | 'change';
 
 export type NextPeriod =
   | { kind: PurchaseKind; plan: SubscriptionPlan; startsAt: Date; endsAt: Date }
-  /** The last stored period has another plan: a change of plan, not a renewal. */
-  | { kind: 'plan_change'; plan: SubscriptionPlan };
+  /** A change of plan is scheduled: nothing more can be bought until it starts. */
+  | { kind: 'change_scheduled'; plan: SubscriptionPlan };
 
 /**
- * The period a purchase of `plan` paid at `at` adds. A first activation, or
- * one after the last period ended, starts at the payment. A renewal while a
- * period is still to run continues where the last one ends, so no paid time
- * is lost, and only renews that period's plan.
+ * A period of another plan that follows the paid time and has not started
+ * yet. `periods` are those ending after `at`, oldest first.
+ */
+export function scheduledChange(
+  periods: readonly SubscriptionPeriod[],
+  at: Date,
+): SubscriptionPeriod | null {
+  for (let index = 1; index < periods.length; index += 1) {
+    const period = periods[index];
+    if (
+      period.startsAt.getTime() > at.getTime() &&
+      period.plan !== periods[index - 1].plan
+    )
+      return period;
+  }
+  return null;
+}
+
+/**
+ * The period a purchase of `plan` paid at `at` adds, from the periods ending
+ * after `at`, oldest first. A first activation, or one after the paid time
+ * ended, starts at the payment. While paid time is still to run, a purchase
+ * continues where it ends, so no paid time is lost: a renewal of the same
+ * plan, or a change to the other one. Until a scheduled change starts, the
+ * plan it replaces is neither renewed nor changed again.
  */
 export function nextPeriod(
-  latest: SubscriptionPeriod | null,
+  periods: readonly SubscriptionPeriod[],
   plan: SubscriptionPlan,
   at: Date,
 ): NextPeriod {
-  if (latest && latest.endsAt.getTime() > at.getTime()) {
-    if (latest.plan !== plan) return { kind: 'plan_change', plan };
+  const latest = periods[periods.length - 1];
+  if (!latest || latest.endsAt.getTime() <= at.getTime()) {
     return {
-      kind: 'renewal',
+      kind: 'activation',
       plan,
-      startsAt: latest.endsAt,
-      endsAt: periodEnd(latest.endsAt, plan),
+      startsAt: at,
+      endsAt: periodEnd(at, plan),
     };
   }
+  if (scheduledChange(periods, at)) return { kind: 'change_scheduled', plan };
   return {
-    kind: 'activation',
+    kind: latest.plan === plan ? 'renewal' : 'change',
     plan,
-    startsAt: at,
-    endsAt: periodEnd(at, plan),
+    startsAt: latest.endsAt,
+    endsAt: periodEnd(latest.endsAt, plan),
   };
 }
 
-/** A succeeded purchase renewed when its period starts after the payment. */
-export const kindOfStored = (
-  period: { startsAt: Date },
+/**
+ * A succeeded purchase: an activation when its period starts at the payment,
+ * otherwise a renewal or a change by the plan of the period it follows.
+ */
+export function kindOfStored(
+  period: { plan: SubscriptionPlan; startsAt: Date },
   completedAt: Date,
-): PurchaseKind =>
-  period.startsAt.getTime() > completedAt.getTime() ? 'renewal' : 'activation';
+  previousPlan: SubscriptionPlan | null,
+): PurchaseKind {
+  if (period.startsAt.getTime() <= completedAt.getTime()) return 'activation';
+  return previousPlan === null || previousPlan === period.plan
+    ? 'renewal'
+    : 'change';
+}
 
 /** Where the organization's paid time runs to without a gap from `at`; null in Free. */
 export function paidUntil(

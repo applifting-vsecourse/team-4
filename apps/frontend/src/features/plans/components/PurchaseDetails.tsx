@@ -4,14 +4,14 @@ import { Money } from "@/components/Money"
 import { formatPragueDateTime } from "@/lib/date"
 import { PREMIUM_FEATURE_NAMES } from "@/lib/premiumFeatures"
 
-import type { SubscriptionPlan } from "@/features/plans/api/planSchemas"
+import type { PurchaseKind, SubscriptionPlan } from "@/features/plans/api/planSchemas"
 import { monthlyEquivalent, PLAN_NAMES } from "@/features/plans/lib/plans"
 
 type PurchaseDetailsProps = {
   organizationName: string
   plan: SubscriptionPlan
   amountMinor: number
-  period: { kind: "activation" | "renewal"; startsAt: string; endsAt: string } | null
+  period: { kind: PurchaseKind; startsAt: string; endsAt: string } | null
   /** `inline` in the narrow summary dialog, `grid` across the payment page. */
   layout?: "inline" | "grid"
 }

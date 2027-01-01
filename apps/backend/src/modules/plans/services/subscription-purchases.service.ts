@@ -7,6 +7,7 @@ import {
   nextPeriod,
   paidUntil,
   PurchaseKind,
+  scheduledChange,
 } from '@/modules/plans/domain/subscription-purchase';
 import {
   PaymentOutcome,
@@ -21,19 +22,15 @@ import {
 
 const PLANS: SubscriptionPlan[] = ['monthly', 'yearly'];
 
-/** Periods never overlap, so the last one to start is the last to end. */
-const latestOf = (
-  periods: readonly SubscriptionPeriod[],
-): SubscriptionPeriod | null => periods[periods.length - 1] ?? null;
-
 const unavailable = (): NotFoundException =>
   new NotFoundException('Záznam není dostupný');
 
-const planChange = (): ConflictException =>
+const changeScheduled = (): ConflictException =>
   new ConflictException({
     statusCode: 409,
-    code: 'plan_change_unavailable',
-    message: 'Obnovit lze jen stávající tarif. Načtěte nastavení tarifu znovu.',
+    code: 'plan_change_scheduled',
+    message:
+      'Do začátku naplánovaného tarifu nelze předplatné obnovit ani změnit. Načtěte nastavení tarifu znovu.',
   });
 
 const keyReused = (): ConflictException =>
@@ -56,6 +53,8 @@ export type PurchaseOption = {
 export type PurchaseOptions = {
   /** Where the paid time runs to without a gap; null in Free. */
   paidUntil: Date | null;
+  /** The other plan that follows the paid time, until it starts. */
+  scheduledChange: SubscriptionPeriod | null;
   options: PurchaseOption[];
 };
 
@@ -66,8 +65,9 @@ export type PurchaseView = StoredPurchase & {
 };
 
 /**
- * Activation and manual renewal of the organization's subscription (#651,
- * ADR-0015) with a simulated payment: nothing is charged. Only a succeeded
+ * Activation, manual renewal and change of interval of the organization's
+ * subscription (#651, #655, ADR-0015) with a simulated payment: nothing is
+ * charged. Only a succeeded
  * payment adds a period; choosing a plan or opening the summary adds nothing.
  */
 @Injectable()
@@ -85,11 +85,11 @@ export class SubscriptionPurchasesService {
       at,
     );
     if (!periods) throw unavailable();
-    const latest = latestOf(periods);
     return {
       paidUntil: paidUntil(periods, at),
-      options: PLANS.map((plan) => nextPeriod(latest, plan, at)).flatMap(
-        (next) => (next.kind === 'plan_change' ? [] : [toOption(next)]),
+      scheduledChange: scheduledChange(periods, at),
+      options: PLANS.map((plan) => nextPeriod(periods, plan, at)).flatMap(
+        (next) => (next.kind === 'change_scheduled' ? [] : [toOption(next)]),
       ),
     };
   }
@@ -114,8 +114,8 @@ export class SubscriptionPurchasesService {
       at,
     );
     if (!periods) throw unavailable();
-    const next = nextPeriod(latestOf(periods), input.plan, at);
-    if (next.kind === 'plan_change') throw planChange();
+    const next = nextPeriod(periods, input.plan, at);
+    if (next.kind === 'change_scheduled') throw changeScheduled();
 
     const created = await this.repository.create({
       organizationId,
@@ -164,10 +164,10 @@ export class SubscriptionPurchasesService {
       purchaseId,
       outcome,
       at,
-      (latest, plan) => nextPeriod(latest, plan, at),
+      (periods, plan) => nextPeriod(periods, plan, at),
     );
     if (result.kind === 'not_found') throw unavailable();
-    if (result.kind === 'plan_change') throw planChange();
+    if (result.kind === 'change_scheduled') throw changeScheduled();
     return this.view(result.purchase, ownerId, at);
   }
 
@@ -193,7 +193,18 @@ export class SubscriptionPurchasesService {
     if (purchase.status === 'failed') return { ...purchase, period: null };
     if (purchase.subscription && purchase.completedAt) {
       const { startsAt, endsAt } = purchase.subscription;
-      const kind = kindOfStored(purchase.subscription, purchase.completedAt);
+      const followsPaidTime =
+        startsAt.getTime() > purchase.completedAt.getTime();
+      const kind = kindOfStored(
+        purchase.subscription,
+        purchase.completedAt,
+        followsPaidTime
+          ? await this.repository.planEndingAt(
+              purchase.organizationId,
+              startsAt,
+            )
+          : null,
+      );
       return { ...purchase, period: { kind, startsAt, endsAt } };
     }
     const periods = await this.repository.periodsEndingAfter(
@@ -202,15 +213,12 @@ export class SubscriptionPurchasesService {
       at,
     );
     if (!periods) throw unavailable();
-    return withPeriod(
-      purchase,
-      nextPeriod(latestOf(periods), purchase.plan, at),
-    );
+    return withPeriod(purchase, nextPeriod(periods, purchase.plan, at));
   }
 }
 
 const toOption = (
-  next: Exclude<NextPeriod, { kind: 'plan_change' }>,
+  next: Exclude<NextPeriod, { kind: 'change_scheduled' }>,
 ): PurchaseOption => ({
   plan: next.plan,
   amountMinor: SUBSCRIPTION_PRICES_MINOR[next.plan],
@@ -225,7 +233,7 @@ const withPeriod = (
 ): PurchaseView => ({
   ...purchase,
   period:
-    next.kind === 'plan_change'
+    next.kind === 'change_scheduled'
       ? null
       : { kind: next.kind, startsAt: next.startsAt, endsAt: next.endsAt },
 });
