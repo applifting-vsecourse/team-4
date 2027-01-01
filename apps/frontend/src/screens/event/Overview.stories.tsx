@@ -490,12 +490,6 @@ export const AddFirstTermFromOverview: StoryObj<typeof meta> = {
         return HttpResponse.json(event)
       }),
     )
-    // A closing popover stays until its exit animation ends; on CI it has stayed
-    // past the wait. Without animations it leaves at once.
-    const still = document.createElement("style")
-    still.textContent = "*, *::before, *::after { animation: none !important; }"
-    document.head.append(still)
-    return () => still.remove()
   },
   play: async ({ canvas, userEvent }) => {
     await showsHeading(DRAFT_EVENT.name)({ canvas })
