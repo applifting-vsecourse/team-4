@@ -490,6 +490,12 @@ export const AddFirstTermFromOverview: StoryObj<typeof meta> = {
         return HttpResponse.json(event)
       }),
     )
+    // A closing popover stays until its exit animation ends; on CI it has stayed
+    // past the wait. Without animations it leaves at once.
+    const still = document.createElement("style")
+    still.textContent = "*, *::before, *::after { animation: none !important; }"
+    document.head.append(still)
+    return () => still.remove()
   },
   play: async ({ canvas, userEvent }) => {
     await showsHeading(DRAFT_EVENT.name)({ canvas })
@@ -513,9 +519,9 @@ export const AddFirstTermFromOverview: StoryObj<typeof meta> = {
       // The closed calendar returns focus to its trigger only once it is gone;
       // opening the next one earlier lets that focus close it again.
       await waitFor(() => {
-        if (document.querySelector('[data-slot="popover-content"]')) {
-          throw new Error("The date picker is still closing")
-        }
+        const left = document.querySelector<HTMLElement>('[data-slot="popover-content"]')
+        // `open` means the day click was lost, `closed` that it never unmounted.
+        if (left) throw new Error(`The date picker stayed, state ${left.dataset.state}`)
       })
       await expect(trigger).toHaveTextContent(/^15\./)
     }
@@ -525,10 +531,7 @@ export const AddFirstTermFromOverview: StoryObj<typeof meta> = {
       if (page.queryByRole("dialog")) throw new Error("The term dialog is still open")
     })
 
-    // The settings page opens after the save, which outlasts the default wait on CI.
-    const terms = within(
-      await canvas.findByRole("region", { name: "Termíny a ceny" }, { timeout: 5000 }),
-    )
+    const terms = within(await canvas.findByRole("region", { name: "Termíny a ceny" }))
     await expect(terms.getByRole("row", { name: /První termín/ })).toHaveTextContent("500 Kč")
   },
 }
