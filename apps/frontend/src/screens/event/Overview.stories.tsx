@@ -500,7 +500,8 @@ export const AddFirstTermFromOverview: StoryObj<typeof meta> = {
     const dialog = within(await page.findByRole("dialog", { name: "Nový termín" }))
     await userEvent.type(dialog.getByLabelText("Označení"), "První termín")
     for (const field of ["Začátek", "Konec"]) {
-      await userEvent.click(dialog.getByLabelText(field))
+      const trigger = dialog.getByLabelText(field)
+      await userEvent.click(trigger)
       const day = await waitFor(() => {
         const calendar = document.querySelector<HTMLElement>(
           '[data-slot="popover-content"][data-state="open"]',
@@ -509,9 +510,20 @@ export const AddFirstTermFromOverview: StoryObj<typeof meta> = {
         return within(calendar).getByRole("button", { name: /(?:^|, )15\./ })
       })
       await userEvent.click(day)
+      // The closed calendar returns focus to its trigger only once it is gone;
+      // opening the next one earlier lets that focus close it again.
+      await waitFor(() => {
+        if (document.querySelector('[data-slot="popover-content"]')) {
+          throw new Error("The date picker is still closing")
+        }
+      })
+      await expect(trigger).toHaveTextContent(/^15\./)
     }
     await userEvent.type(dialog.getByLabelText("Cena (Kč)"), "500")
     await userEvent.click(dialog.getByRole("button", { name: "Uložit termín" }))
+    await waitFor(() => {
+      if (page.queryByRole("dialog")) throw new Error("The term dialog is still open")
+    })
 
     const terms = within(await canvas.findByRole("region", { name: "Termíny a ceny" }))
     await expect(terms.getByRole("row", { name: /První termín/ })).toHaveTextContent("500 Kč")
