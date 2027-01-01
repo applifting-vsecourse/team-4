@@ -40,6 +40,7 @@ import {
 } from "@/features/registrations/components/RegistrationDetail/RegistrationDetail"
 import { RegistrationEmails } from "@/features/registrations/components/RegistrationEmails/RegistrationEmails"
 import { RegistrationNeedsSummary } from "@/features/registrations/components/RegistrationNeedsSummary/RegistrationNeedsSummary"
+import { RegistrationRefunds } from "@/features/registrations/components/RegistrationRefunds/RegistrationRefunds"
 
 // The organizer's view of one registration, not the participant's account.
 export const Route = createFileRoute(
@@ -171,6 +172,13 @@ function RegistrationPage() {
             organizationId={organizationId}
             eventId={eventId}
             registrationId={registrationId}
+          />
+        }
+        refunds={
+          <RegistrationRefunds
+            organizationId={organizationId}
+            eventId={eventId}
+            registration={registration.data}
           />
         }
         updatedAt={registration.dataUpdatedAt}

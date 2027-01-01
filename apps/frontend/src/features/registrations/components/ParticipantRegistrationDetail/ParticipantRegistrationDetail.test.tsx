@@ -79,6 +79,8 @@ const REGISTRATION: DetailData = {
     reminderAt: "2027-06-28T08:00:00.000Z",
   },
   paymentLinkToken: "b".repeat(64),
+  refunds: [],
+  refundedMinor: 0,
   payments: [
     {
       id: "0190c0de-0000-7000-8000-0000000000b1",

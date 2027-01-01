@@ -59,6 +59,23 @@ export type ReceivedPayment = {
   source: PaymentSource;
 };
 
+/** A refund already made to the participant, entered by the organizer. */
+export type RecordedRefund = {
+  id: string;
+  /** Calendar date the money was returned, yyyy-MM-dd. */
+  refundedOn: string;
+  amountMinor: number;
+  note: string | null;
+};
+
+/** Received payments minus refunds made: what the registration has paid. */
+export const netPaidMinor = (
+  payments: readonly { amountMinor: number }[],
+  refunds: readonly { amountMinor: number }[],
+): number =>
+  payments.reduce((sum, payment) => sum + payment.amountMinor, 0) -
+  refunds.reduce((sum, refund) => sum + refund.amountMinor, 0);
+
 /** What the list filters on; term and status match on the same term (§3.10). */
 export type RegistrationFilter = {
   termId?: string;
@@ -95,6 +112,8 @@ export class ManagedRegistrationModel {
     /** The own words for `other`; null otherwise. */
     public readonly genderOther: string | null,
     private readonly accommodation: AccommodationInputs,
+    /** By the day refunded, then as recorded. */
+    public readonly refunds: RecordedRefund[] = [],
   ) {}
 
   /**
@@ -124,8 +143,13 @@ export class ManagedRegistrationModel {
     return amountDueMinor(this.terms);
   }
 
+  /** Received payments minus refunds made. */
   get paidMinor(): number {
-    return this.payments.reduce((sum, payment) => sum + payment.amountMinor, 0);
+    return netPaidMinor(this.payments, this.refunds);
+  }
+
+  get refundedMinor(): number {
+    return this.refunds.reduce((sum, refund) => sum + refund.amountMinor, 0);
   }
 
   /** Positive is a debt, zero settled, negative an overpayment. */

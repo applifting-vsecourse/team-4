@@ -150,7 +150,7 @@ describe("EventOverviewSummary", () => {
     expect(screen.getByText("Přijato celkem 4 500 Kč")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Co zahrnuje přijatá částka" }))
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
-      "Přijatá částka zahrnuje i platby ke zrušeným přihláškám.",
+      "Přijatá částka zahrnuje i platby ke zrušeným přihláškám a je snížená o vratky.",
     )
   })
 })

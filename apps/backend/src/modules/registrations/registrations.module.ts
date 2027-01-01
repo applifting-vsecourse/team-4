@@ -13,6 +13,7 @@ import { ParticipantRoommateWishesController } from './controllers/participant-r
 import { PaymentsController } from './controllers/payments.controller';
 import { PublicRegistrationsController } from './controllers/public-registrations.controller';
 import { QrPaymentsController } from './controllers/qr-payments.controller';
+import { RefundsController } from './controllers/refunds.controller';
 import { RegistrationChangesController } from './controllers/registration-changes.controller';
 import { RegistrationEmailsController } from './controllers/registration-emails.controller';
 import { RegistrationQuestionsController } from './controllers/registration-questions.controller';
@@ -27,6 +28,7 @@ import { ParticipantRegistrationsRepository } from './repositories/participant-r
 import { ParticipantUpdatesRepository } from './repositories/participant-updates.repository';
 import { PaymentsRepository } from './repositories/payments.repository';
 import { QrPaymentsRepository } from './repositories/qr-payments.repository';
+import { RefundsRepository } from './repositories/refunds.repository';
 import { RegistrationEmailsRepository } from './repositories/registration-emails.repository';
 import { RegistrationQuestionsRepository } from './repositories/registration-questions.repository';
 import { RegistrationsRepository } from './repositories/registrations.repository';
@@ -44,6 +46,7 @@ import { ParticipantResultMailService } from './services/participant-result-mail
 import { ParticipantUpdateService } from './services/participant-update.service';
 import { PaymentsService } from './services/payments.service';
 import { QrPaymentsService } from './services/qr-payments.service';
+import { RefundsService } from './services/refunds.service';
 import { RegistrationConfirmationService } from './services/registration-confirmation.service';
 import { RegistrationEmailsService } from './services/registration-emails.service';
 import { RegistrationQuestionsService } from './services/registration-questions.service';
@@ -66,6 +69,7 @@ import { TransportService } from './services/transport.service';
     EventToDoController,
     RegistrationEmailsController,
     PaymentsController,
+    RefundsController,
     ParticipantRegistrationsController,
     RegistrationChangesController,
     RegistrationQuestionsController,
@@ -94,6 +98,8 @@ import { TransportService } from './services/transport.service';
     EventPaymentsService,
     PaymentsService,
     PaymentsRepository,
+    RefundsService,
+    RefundsRepository,
     ParticipantRegistrationsService,
     ParticipantRegistrationsRepository,
     ParticipantChangesService,

@@ -1,8 +1,10 @@
 import { Gender } from '@/modules/registrations/domain/gender';
 import {
+  netPaidMinor,
   PaymentState,
   paymentState,
   ReceivedPayment,
+  RecordedRefund,
 } from '@/modules/registrations/domain/managed-registration';
 import {
   Answer,
@@ -64,6 +66,8 @@ export class ParticipantRegistrationModel {
     public readonly form: RegistrationForm,
     /** The answers given to the questions. */
     public readonly answers: Answer[],
+    /** By the day refunded, then as recorded. */
+    public readonly refunds: RecordedRefund[] = [],
   ) {}
 
   get questions(): Question[] {
@@ -100,8 +104,13 @@ export class ParticipantRegistrationModel {
     return amountDueMinor(this.terms);
   }
 
+  /** Received payments minus refunds made. */
   get paidMinor(): number {
-    return this.payments.reduce((sum, payment) => sum + payment.amountMinor, 0);
+    return netPaidMinor(this.payments, this.refunds);
+  }
+
+  get refundedMinor(): number {
+    return this.refunds.reduce((sum, refund) => sum + refund.amountMinor, 0);
   }
 
   /** Positive is a debt, zero settled, negative an overpayment. */

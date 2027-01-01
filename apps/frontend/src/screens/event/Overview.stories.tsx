@@ -490,6 +490,12 @@ export const AddFirstTermFromOverview: StoryObj<typeof meta> = {
         return HttpResponse.json(event)
       }),
     )
+    // A closing popover stays until its exit animation ends; on CI it has stayed
+    // past the wait. Without animations it leaves at once.
+    const still = document.createElement("style")
+    still.textContent = "*, *::before, *::after { animation: none !important; }"
+    document.head.append(still)
+    return () => still.remove()
   },
   play: async ({ canvas, userEvent }) => {
     await showsHeading(DRAFT_EVENT.name)({ canvas })
@@ -513,9 +519,9 @@ export const AddFirstTermFromOverview: StoryObj<typeof meta> = {
       // The closed calendar returns focus to its trigger only once it is gone;
       // opening the next one earlier lets that focus close it again.
       await waitFor(() => {
-        if (document.querySelector('[data-slot="popover-content"]')) {
-          throw new Error("The date picker is still closing")
-        }
+        const left = document.querySelector<HTMLElement>('[data-slot="popover-content"]')
+        // `open` means the day click was lost, `closed` that it never unmounted.
+        if (left) throw new Error(`The date picker stayed, state ${left.dataset.state}`)
       })
       await expect(trigger).toHaveTextContent(/^15\./)
     }
@@ -889,7 +895,7 @@ export const OverviewTotals: StoryObj<typeof meta> = {
       card("Platby").getByRole("button", { name: "Co zahrnuje přijatá částka" }),
     )
     await expect(await screen.findByRole("tooltip")).toHaveTextContent(
-      "Přijatá částka zahrnuje i platby ke zrušeným přihláškám.",
+      "Přijatá částka zahrnuje i platby ke zrušeným přihláškám a je snížená o vratky.",
     )
     await userEvent.keyboard("{Escape}")
   },

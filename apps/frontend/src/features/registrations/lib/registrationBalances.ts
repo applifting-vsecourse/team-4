@@ -27,6 +27,7 @@ export function mergeEventBalances(
         },
         amountDueMinor: registration.amountDueMinor,
         paidMinor: registration.paidMinor,
+        refundedMinor: registration.refundedMinor,
         balanceMinor: registration.balanceMinor,
         paymentState: registration.paymentState,
       },

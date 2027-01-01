@@ -37,8 +37,10 @@ export function PaymentsSummary({
   const amountOwing = owing.reduce((total, balance) => total + balance.balanceMinor, 0)
   const amountOverpaid = overpaid.reduce((total, balance) => total - balance.balanceMinor, 0)
   const totalDue = balances.reduce((total, balance) => total + balance.amountDueMinor, 0)
-  const recorded =
-    overview?.payments.reduce((total, payment) => total + payment.amountMinor, 0) ?? 0
+  // Net of refunds, like the balances below.
+  const sum = (entries: { amountMinor: number }[] = []) =>
+    entries.reduce((total, entry) => total + entry.amountMinor, 0)
+  const recorded = sum(overview?.payments) - sum(overview?.refunds)
   const unmatchedCount = unmatched?.length ?? 0
   const unmatchedAmount =
     unmatched?.reduce((total, transaction) => total + transaction.amountMinor, 0) ?? 0

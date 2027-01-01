@@ -1,6 +1,7 @@
 import { Prisma } from '@/generated/prisma/client';
 import { answersSelect } from '@/modules/accommodation/domain/attributes';
 import { fromDate } from '@/modules/events/domain/calendar-date';
+import { netPaidMinor } from '@/modules/registrations/domain/managed-registration';
 import { formOf } from '@/modules/registrations/domain/questions';
 import {
   ChangeKind,
@@ -137,6 +138,7 @@ export const snapshotSelect = {
     },
   },
   payments: { select: { amountMinor: true } },
+  refunds: { select: { amountMinor: true } },
 } satisfies Prisma.RegistrationSelect;
 
 export type Snapshot = Prisma.RegistrationGetPayload<{
@@ -175,7 +177,7 @@ export const subjectOf = (row: Snapshot): ChangeSubject => ({
   genderOther: row.genderOther,
   ...formOf(row.event.questions, row.event.accommodationRules?.hardAttribute),
   answers: row.answers,
-  paidMinor: row.payments.reduce((sum, p) => sum + p.amountMinor, 0),
+  paidMinor: netPaidMinor(row.payments, row.refunds),
   terms: row.terms.map((term) => ({
     termId: term.termId,
     label: term.term.label,
@@ -187,10 +189,7 @@ export const subjectOf = (row: Snapshot): ChangeSubject => ({
 });
 
 export const roommatesOnlyPlan = (snapshot: Snapshot): ChangePlan => {
-  const paidMinor = snapshot.payments.reduce(
-    (sum, payment) => sum + payment.amountMinor,
-    0,
-  );
+  const paidMinor = netPaidMinor(snapshot.payments, snapshot.refunds);
   const dueMinor = snapshot.terms
     .filter((term) => term.status === 'confirmed')
     .reduce((sum, term) => sum + term.priceMinor, 0);

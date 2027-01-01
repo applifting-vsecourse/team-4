@@ -17,6 +17,7 @@ import { SolverResult } from '@/modules/accommodation/solver/solver.types';
 import { fromDate } from '@/modules/events/domain/calendar-date';
 import { FreeLimitRefusal } from '@/modules/plans/domain/free-limits';
 import { FreeLimitsService } from '@/modules/plans/services/free-limits.service';
+import { netPaidMinor } from '@/modules/registrations/domain/managed-registration';
 import { paymentReminderAt } from '@/modules/registrations/domain/registration';
 import {
   EventScope,
@@ -536,6 +537,7 @@ export class TermDecisionRepository {
             },
           },
           payments: { select: { amountMinor: true } },
+          refunds: { select: { amountMinor: true } },
         },
       });
       await tx.registrationResultEvent.create({
@@ -555,9 +557,9 @@ export class TermDecisionRepository {
               status: term.status,
               priceMinor: term.priceMinor,
             })),
-            paidMinor: registration.payments.reduce(
-              (sum, payment) => sum + payment.amountMinor,
-              0,
+            paidMinor: netPaidMinor(
+              registration.payments,
+              registration.refunds,
             ),
             variableSymbol: registration.variableSymbol,
             reminderAt: registration.paymentReminderAt,

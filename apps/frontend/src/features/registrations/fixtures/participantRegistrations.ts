@@ -51,6 +51,8 @@ export const OWN_REGISTRATION: ParticipantRegistration = participantRegistration
   payments: [
     { id: uuid(501), receivedOn: "2027-03-05", amountMinor: 200_000, source: "organizer" },
   ],
+  refunds: [],
+  refundedMinor: 0,
   contact: {
     firstName: "Jana",
     lastName: "Nováková",
@@ -96,6 +98,8 @@ export const SETTLED_REGISTRATION: ParticipantRegistration = participantRegistra
   paymentInstructions: null,
   paymentLinkToken: null,
   payments: [{ id: uuid(502), receivedOn: "2027-02-14", amountMinor: 35_000, source: "organizer" }],
+  refunds: [],
+  refundedMinor: 0,
   contact: {
     firstName: "Jana",
     lastName: "Nováková",

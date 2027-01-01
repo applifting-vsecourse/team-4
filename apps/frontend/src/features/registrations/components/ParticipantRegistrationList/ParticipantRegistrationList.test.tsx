@@ -82,6 +82,8 @@ const MIXED: ParticipantRegistration = {
   },
   paymentLinkToken: null,
   payments: [],
+  refunds: [],
+  refundedMinor: 0,
   contact: {
     firstName: "Jana",
     lastName: "Nováková",

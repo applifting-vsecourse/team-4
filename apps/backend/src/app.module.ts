@@ -1,6 +1,7 @@
 import { ConfigModule } from '@applifting-io/nestjs-decorated-config';
 import { Module } from '@nestjs/common';
 import { AccommodationModule } from './modules/accommodation/accommodation.module';
+import { EconomyModule } from './modules/economy/economy.module';
 import { EventsModule } from './modules/events/events.module';
 import { MealsModule } from './modules/meals/meals.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
@@ -19,6 +20,7 @@ import { Config } from './shared/config/config.service';
 const imports = [
   ConfigModule.forRootAsync(Config, { validate: true }),
   AuthModule,
+  EconomyModule,
   EventsModule,
   RoomsModule,
   MealsModule,

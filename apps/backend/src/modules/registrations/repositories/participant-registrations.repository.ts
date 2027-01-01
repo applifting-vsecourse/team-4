@@ -51,6 +51,10 @@ const registrationSelect = {
     orderBy: [{ receivedOn: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
     select: { id: true, receivedOn: true, amountMinor: true, source: true },
   },
+  refunds: {
+    orderBy: [{ refundedOn: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+    select: { id: true, refundedOn: true, amountMinor: true },
+  },
 } satisfies Prisma.RegistrationSelect;
 
 const toModel = (
@@ -97,6 +101,12 @@ const toModel = (
     needsOf(row),
     formOf(row.event.questions, row.event.accommodationRules?.hardAttribute),
     row.answers,
+    row.refunds.map((refund) => ({
+      id: refund.id,
+      refundedOn: fromDate(refund.refundedOn),
+      amountMinor: refund.amountMinor,
+      note: null,
+    })),
   );
 
 /** Every read is bound to the verified account; there is no other filter. */

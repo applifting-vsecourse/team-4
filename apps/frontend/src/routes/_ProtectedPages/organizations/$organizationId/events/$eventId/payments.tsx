@@ -34,11 +34,12 @@ import {
 } from "@/features/registrations/api/eventRegistrationQueryOptions"
 import { paymentFilterSchema } from "@/features/registrations/api/eventRegistrationSchemas"
 import { EventPaymentsTable } from "@/features/registrations/components/EventPaymentsTable/EventPaymentsTable"
+import { EventRefundsTable } from "@/features/registrations/components/EventRefundsTable/EventRefundsTable"
 import { PaymentsSummary } from "@/features/registrations/components/PaymentsSummary/PaymentsSummary"
 import { RegistrationBalancesTable } from "@/features/registrations/components/RegistrationBalancesTable/RegistrationBalancesTable"
 import { mergeEventBalances } from "@/features/registrations/lib/registrationBalances"
 
-const tabs = ["registrations", "payments", "unmatched"] as const
+const tabs = ["registrations", "payments", "refunds", "unmatched"] as const
 const sortKeys = [
   "participant",
   "balance",
@@ -218,6 +219,12 @@ function PaymentsPage() {
         <TabsList aria-label="Platby">
           <TabsTrigger value="registrations">Přihlášky</TabsTrigger>
           <TabsTrigger value="payments">Přijaté platby</TabsTrigger>
+          <TabsTrigger value="refunds">
+            Vratky
+            {overview.data && overview.data.refunds.length > 0
+              ? ` (${overview.data.refunds.length})`
+              : ""}
+          </TabsTrigger>
           <TabsTrigger value="unmatched">
             Nespárované transakce
             {unmatched.data ? unmatched.data.length > 0 && ` (${unmatched.data.length})` : ""}
@@ -265,6 +272,19 @@ function PaymentsPage() {
             onQueryChange={(q) => updateSearch({ q: q || undefined }, true)}
             onSortChange={(sort, direction) => updateSearch({ sort, direction })}
             onClear={() => updateSearch({ q: undefined })}
+          />
+        </TabsContent>
+        <TabsContent
+          value="refunds"
+          forceMount
+          className="min-w-0 data-[state=inactive]:hidden"
+        >
+          <EventRefundsTable
+            organizationId={organizationId}
+            eventId={eventId}
+            refunds={overview.data?.refunds ?? []}
+            isLoading={overview.isPending}
+            isError={overview.isError && !overview.data}
           />
         </TabsContent>
         <TabsContent

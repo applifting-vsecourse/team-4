@@ -114,6 +114,7 @@ const registration = (overrides: Partial<RegistrationSummary> = {}): Registratio
   ],
   amountDueMinor: 790_000,
   paidMinor: 190_000,
+  refundedMinor: 0,
   balanceMinor: 600_000,
   paymentState: "partial",
   ...overrides,

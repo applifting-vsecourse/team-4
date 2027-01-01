@@ -86,4 +86,7 @@ test("when Premium ends, the proposals lock again and the saved rooms stay to ma
   await expect(page.getByRole("region", { name: "Uložené rozdělení" })).toBeVisible()
   await page.goto(eventPath(event, "transport"))
   await expect(page.getByText("Dopravní seznamy a tisk jsou součástí Premium")).toBeVisible()
+  expect((await page.request.get(`${API_URL}${eventPath(event, "economy")}`)).status()).toBe(403)
+  await page.goto(eventPath(event, "economy"))
+  await expect(page.getByText("Ekonomika a výdaje jsou součástí Premium")).toBeVisible()
 })

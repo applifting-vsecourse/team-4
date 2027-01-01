@@ -1,6 +1,7 @@
 import { Prisma } from '@/generated/prisma/client';
 import { ResultEventPayload } from '@/modules/accommodation/domain/term-decision';
 import { fromDate } from '@/modules/events/domain/calendar-date';
+import { netPaidMinor } from '@/modules/registrations/domain/managed-registration';
 import {
   changedValues,
   ParticipantUpdatePayload,
@@ -66,6 +67,7 @@ const selectForUpdate = {
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     select: { id: true, amountMinor: true, receivedOn: true },
   },
+  refunds: { select: { amountMinor: true } },
 } satisfies Prisma.RegistrationSelect;
 
 /**
@@ -117,7 +119,7 @@ export const queueParticipantUpdate = async (
           .reduce((sum, term) => sum + term.priceMinor, 0);
     const receivedMinor =
       input.result?.payment.paidMinor ??
-      row.payments.reduce((sum, payment) => sum + payment.amountMinor, 0);
+      netPaidMinor(row.payments, row.refunds);
 
     let recorded: { amountMinor: number; receivedOn: string } | null = null;
     if (input.reason === 'paymentRecorded') {

@@ -32,6 +32,8 @@ type RegistrationDetailProps = {
   notice?: ReactNode
   /** Records a payment; sits in the Platba card. */
   paymentAction?: ReactNode
+  /** The registration's refunds, a card of the payments tab. */
+  refunds?: ReactNode
   /** Transport, diet and health. */
   needs?: ReactNode
   /** The gender answer, its correction, the wishes and the rooms. */
@@ -56,6 +58,7 @@ export function RegistrationDetail({
   onRefresh,
   notice,
   paymentAction,
+  refunds,
   needs,
   accommodation,
   terms,
@@ -145,6 +148,7 @@ export function RegistrationDetail({
                 <ReceivedPaymentsTable payments={registration.payments} />
               </CardContent>
             </Card>
+            {refunds}
           </section>
         </TabsContent>
         <TabsContent

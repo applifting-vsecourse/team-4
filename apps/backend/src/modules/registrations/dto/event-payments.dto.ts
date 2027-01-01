@@ -1,6 +1,7 @@
 import {
   EventPayment,
   EventPayments,
+  EventRefund,
   PaymentRegistration,
   RegistrationBalance,
 } from '@/modules/registrations/domain/event-payments';
@@ -66,6 +67,33 @@ export class EventPaymentDto {
   }
 }
 
+export class EventRefundDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'date' })
+  refundedOn!: string;
+
+  @ApiProperty({ description: 'In haléře.' })
+  amountMinor!: number;
+
+  @ApiProperty({ type: String, nullable: true })
+  note!: string | null;
+
+  @ApiProperty({ type: PaymentRegistrationDto })
+  registration!: PaymentRegistrationDto;
+
+  static from(model: EventRefund): EventRefundDto {
+    return {
+      id: model.id,
+      refundedOn: model.refundedOn,
+      amountMinor: model.amountMinor,
+      note: model.note,
+      registration: PaymentRegistrationDto.from(model.registration),
+    };
+  }
+}
+
 export class RegistrationBalanceDto {
   @ApiProperty({ type: PaymentRegistrationDto })
   registration!: PaymentRegistrationDto;
@@ -73,8 +101,13 @@ export class RegistrationBalanceDto {
   @ApiProperty({ description: 'Σ confirmed terms, in haléře.' })
   amountDueMinor!: number;
 
-  @ApiProperty({ description: 'Σ received payments, in haléře.' })
+  @ApiProperty({
+    description: 'Σ received payments minus refunds made, in haléře.',
+  })
   paidMinor!: number;
+
+  @ApiProperty({ description: 'Σ refunds made, in haléře.' })
+  refundedMinor!: number;
 
   @ApiProperty({
     description: 'Due − paid: positive a debt, 0 settled, negative overpaid.',
@@ -92,6 +125,7 @@ export class RegistrationBalanceDto {
       registration: PaymentRegistrationDto.from(model.registration),
       amountDueMinor: model.amountDueMinor,
       paidMinor: model.paidMinor,
+      refundedMinor: model.refundedMinor,
       balanceMinor: model.balanceMinor,
       paymentState: model.paymentState,
     };
@@ -106,6 +140,12 @@ export class EventPaymentsDto {
   payments!: EventPaymentDto[];
 
   @ApiProperty({
+    type: [EventRefundDto],
+    description: 'Refunds already made, newest first (S6-01).',
+  })
+  refunds!: EventRefundDto[];
+
+  @ApiProperty({
     type: [RegistrationBalanceDto],
     description:
       'Registrations with something due or paid, oldest registration first.',
@@ -115,6 +155,7 @@ export class EventPaymentsDto {
   static from(model: EventPayments): EventPaymentsDto {
     return {
       payments: model.payments.map(EventPaymentDto.from),
+      refunds: model.refunds.map(EventRefundDto.from),
       balances: model.balances.map(RegistrationBalanceDto.from),
     };
   }

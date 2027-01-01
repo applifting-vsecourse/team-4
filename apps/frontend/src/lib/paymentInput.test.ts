@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { parsePaymentAmount } from "@/features/registrations/lib/paymentInput"
+import { parsePaymentAmount } from "@/lib/paymentInput"
 
 describe("parsePaymentAmount", () => {
   it.each([

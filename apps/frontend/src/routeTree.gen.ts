@@ -35,6 +35,7 @@ import { Route as ProtectedPagesOrganizationsOrganizationIdIndexRouteImport } fr
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsNewRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/new'
 import { Route as ProtectedPagesOrganizationsOrganizationIdSettingsIndexRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/settings/index'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/index'
+import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/economy'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdEditRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/edit'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdMealsRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/meals'
 import { Route as ProtectedPagesOrganizationsOrganizationIdEventsEventIdPaymentsRouteImport } from './routes/_ProtectedPages/organizations/$organizationId/events/$eventId/payments'
@@ -187,6 +188,14 @@ const ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRoute =
       getParentRoute: () => ProtectedPagesOrganizationsOrganizationIdRoute,
     } as any,
   )
+const ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRoute =
+  ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRouteImport.update(
+    {
+      id: '/events/$eventId/economy',
+      path: '/events/$eventId/economy',
+      getParentRoute: () => ProtectedPagesOrganizationsOrganizationIdRoute,
+    } as any,
+  )
 const ProtectedPagesOrganizationsOrganizationIdEventsEventIdEditRoute =
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdEditRouteImport.update({
     id: '/events/$eventId/edit',
@@ -299,6 +308,7 @@ export interface FileRoutesByFullPath {
   '/organizations/$organizationId/': typeof ProtectedPagesOrganizationsOrganizationIdIndexRoute
   '/organizations/$organizationId/events/new': typeof ProtectedPagesOrganizationsOrganizationIdEventsNewRoute
   '/organizations/$organizationId/settings/': typeof ProtectedPagesOrganizationsOrganizationIdSettingsIndexRoute
+  '/organizations/$organizationId/events/$eventId/economy': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRoute
   '/organizations/$organizationId/events/$eventId/edit': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdEditRoute
   '/organizations/$organizationId/events/$eventId/meals': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdMealsRoute
   '/organizations/$organizationId/events/$eventId/payments': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdPaymentsRoute
@@ -336,6 +346,7 @@ export interface FileRoutesByTo {
   '/organizations/$organizationId': typeof ProtectedPagesOrganizationsOrganizationIdIndexRoute
   '/organizations/$organizationId/events/new': typeof ProtectedPagesOrganizationsOrganizationIdEventsNewRoute
   '/organizations/$organizationId/settings': typeof ProtectedPagesOrganizationsOrganizationIdSettingsIndexRoute
+  '/organizations/$organizationId/events/$eventId/economy': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRoute
   '/organizations/$organizationId/events/$eventId/edit': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdEditRoute
   '/organizations/$organizationId/events/$eventId/meals': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdMealsRoute
   '/organizations/$organizationId/events/$eventId/payments': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdPaymentsRoute
@@ -376,6 +387,7 @@ export interface FileRoutesById {
   '/_ProtectedPages/organizations/$organizationId/': typeof ProtectedPagesOrganizationsOrganizationIdIndexRoute
   '/_ProtectedPages/organizations/$organizationId/events/new': typeof ProtectedPagesOrganizationsOrganizationIdEventsNewRoute
   '/_ProtectedPages/organizations/$organizationId/settings/': typeof ProtectedPagesOrganizationsOrganizationIdSettingsIndexRoute
+  '/_ProtectedPages/organizations/$organizationId/events/$eventId/economy': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRoute
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/edit': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdEditRoute
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/meals': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdMealsRoute
   '/_ProtectedPages/organizations/$organizationId/events/$eventId/payments': typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdPaymentsRoute
@@ -416,6 +428,7 @@ export interface FileRouteTypes {
     | '/organizations/$organizationId/'
     | '/organizations/$organizationId/events/new'
     | '/organizations/$organizationId/settings/'
+    | '/organizations/$organizationId/events/$eventId/economy'
     | '/organizations/$organizationId/events/$eventId/edit'
     | '/organizations/$organizationId/events/$eventId/meals'
     | '/organizations/$organizationId/events/$eventId/payments'
@@ -453,6 +466,7 @@ export interface FileRouteTypes {
     | '/organizations/$organizationId'
     | '/organizations/$organizationId/events/new'
     | '/organizations/$organizationId/settings'
+    | '/organizations/$organizationId/events/$eventId/economy'
     | '/organizations/$organizationId/events/$eventId/edit'
     | '/organizations/$organizationId/events/$eventId/meals'
     | '/organizations/$organizationId/events/$eventId/payments'
@@ -492,6 +506,7 @@ export interface FileRouteTypes {
     | '/_ProtectedPages/organizations/$organizationId/'
     | '/_ProtectedPages/organizations/$organizationId/events/new'
     | '/_ProtectedPages/organizations/$organizationId/settings/'
+    | '/_ProtectedPages/organizations/$organizationId/events/$eventId/economy'
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/edit'
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/meals'
     | '/_ProtectedPages/organizations/$organizationId/events/$eventId/payments'
@@ -712,6 +727,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdIndexRouteImport
       parentRoute: typeof ProtectedPagesOrganizationsOrganizationIdRoute
     }
+    '/_ProtectedPages/organizations/$organizationId/events/$eventId/economy': {
+      id: '/_ProtectedPages/organizations/$organizationId/events/$eventId/economy'
+      path: '/events/$eventId/economy'
+      fullPath: '/organizations/$organizationId/events/$eventId/economy'
+      preLoaderRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRouteImport
+      parentRoute: typeof ProtectedPagesOrganizationsOrganizationIdRoute
+    }
     '/_ProtectedPages/organizations/$organizationId/events/$eventId/edit': {
       id: '/_ProtectedPages/organizations/$organizationId/events/$eventId/edit'
       path: '/events/$eventId/edit'
@@ -796,6 +818,7 @@ interface ProtectedPagesOrganizationsOrganizationIdRouteChildren {
   ProtectedPagesOrganizationsOrganizationIdIndexRoute: typeof ProtectedPagesOrganizationsOrganizationIdIndexRoute
   ProtectedPagesOrganizationsOrganizationIdEventsNewRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsNewRoute
   ProtectedPagesOrganizationsOrganizationIdSettingsIndexRoute: typeof ProtectedPagesOrganizationsOrganizationIdSettingsIndexRoute
+  ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRoute
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdEditRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdEditRoute
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdMealsRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdMealsRoute
   ProtectedPagesOrganizationsOrganizationIdEventsEventIdPaymentsRoute: typeof ProtectedPagesOrganizationsOrganizationIdEventsEventIdPaymentsRoute
@@ -818,6 +841,8 @@ const ProtectedPagesOrganizationsOrganizationIdRouteChildren: ProtectedPagesOrga
       ProtectedPagesOrganizationsOrganizationIdEventsNewRoute,
     ProtectedPagesOrganizationsOrganizationIdSettingsIndexRoute:
       ProtectedPagesOrganizationsOrganizationIdSettingsIndexRoute,
+    ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRoute:
+      ProtectedPagesOrganizationsOrganizationIdEventsEventIdEconomyRoute,
     ProtectedPagesOrganizationsOrganizationIdEventsEventIdEditRoute:
       ProtectedPagesOrganizationsOrganizationIdEventsEventIdEditRoute,
     ProtectedPagesOrganizationsOrganizationIdEventsEventIdMealsRoute:

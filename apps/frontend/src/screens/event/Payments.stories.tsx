@@ -65,6 +65,7 @@ const makeLongEventPayments = () => {
   const withLongName = (registration: typeof longRegistration) =>
     registration.id === longRegistration.id ? longRegistration : registration
   return {
+    refunds: overview.refunds,
     balances: overview.balances.map((balance) => ({
       ...balance,
       registration: withLongName(balance.registration),
@@ -110,6 +111,7 @@ const makeDensePaymentData = () => {
     },
     amountDueMinor: 45_000,
     paidMinor: registration.paidMinor,
+    refundedMinor: 0,
     balanceMinor: registration.balanceMinor,
     paymentState: registration.paymentState,
   }))
@@ -122,7 +124,7 @@ const makeDensePaymentData = () => {
   }))
   return {
     registrations: makeRegistrationList(registrations),
-    payments: eventPaymentsSchema.parse({ balances, payments }),
+    payments: eventPaymentsSchema.parse({ balances, payments, refunds: [] }),
   }
 }
 
@@ -573,7 +575,7 @@ export const NoPayments: Story = {
 /** No obligation, received payment, or unmatched transaction: each empty area stays distinct. */
 export const NoPaymentObligation: Story = {
   beforeEach: ({ msw }) => {
-    msw.use(...registrationHandlers.eventPayments({ payments: [], balances: [] }))
+    msw.use(...registrationHandlers.eventPayments({ payments: [], refunds: [], balances: [] }))
     msw.use(...paymentHandlers.transactions([]))
     msw.use(http.get(apiUrl(REGISTRATIONS), () => HttpResponse.json(makeRegistrationList([]))))
   },
@@ -694,6 +696,7 @@ const pairingBackend = (outcome: "paired" | keyof typeof REFUSALS) => {
   const [annaBalance, ...otherBalances] = before.balances
   if (!first || !annaBalance) throw new Error("The fixtures lost their first rows")
   const after = {
+    refunds: before.refunds,
     payments: [
       {
         id: "0190c0de-0000-7000-8000-000000000806",

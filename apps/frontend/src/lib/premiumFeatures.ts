@@ -15,7 +15,7 @@ export type PremiumFeature = keyof typeof PREMIUM_FEATURE_NAMES
 export type PremiumAccess = "pending" | "allowed" | "locked" | "error"
 
 /** The event's page a locked feature sits on, where Tarif a platby leads back to. */
-export type PremiumSection = "rooms" | "meals" | "transport" | "settings"
+export type PremiumSection = "rooms" | "meals" | "transport" | "economy" | "settings"
 
 /** A Free limit the backend refused a change over, as its refusal names it. */
 export type FreeLimit = "events" | "confirmed_participants"
