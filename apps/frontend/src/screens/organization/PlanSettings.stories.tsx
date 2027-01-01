@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { http, HttpResponse } from "msw"
 import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 
-import { failOn } from "@/screens/msw"
+import { apiUrl, failOn } from "@/screens/msw"
 import {
   AT_1024,
   fitsTheWindow,
@@ -14,6 +15,7 @@ import { openDialog, showsText } from "@/screens/steps"
 import { OPEN_EVENT } from "@/features/events/fixtures/events"
 import { ORGANIZATION } from "@/features/organizations/fixtures/organizations"
 import { planHandlers } from "@/features/plans/fixtures/handlers"
+import { FREE_PLAN } from "@/features/plans/fixtures/plans"
 
 const SETTINGS = `/organizations/${ORGANIZATION.id}/settings`
 const PLAN = "/organizations/:organizationId/plan"
@@ -40,6 +42,9 @@ export const Free: Story = {
     await expect(canvas.getByRole("button", { name: "Vybrat měsíční předplatné" })).toBeVisible()
     await expect(canvas.getByRole("button", { name: "Vybrat roční předplatné" })).toBeVisible()
     await showsText(/133,25 Kč měsíčně/)
+    await expect(canvas.getByRole("heading", { name: "Využití Free" })).toBeVisible()
+    await showsText("1 ze 3")
+    await showsText("nejvýše 25 v každé akci")
     await expect(canvas.getByRole("link", { name: "Nastavení" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -77,7 +82,7 @@ export const ActivateYearly: Story = {
   },
 }
 
-/** A running subscription: its end, where a renewal would end, and only the renewal. */
+/** A running subscription: its end, its renewal and the change to the other plan. */
 export const Premium: Story = {
   beforeEach: ({ msw }) => {
     msw.use(...planHandlers.premium())
@@ -86,25 +91,94 @@ export const Premium: Story = {
     await showsText("Premium měsíčně")
     await showsText("Po obnovení platí do")
     await expect(await canvas.findByRole("button", { name: "Obnovit předplatné" })).toBeVisible()
+    await expect(canvas.getByRole("heading", { name: "Změna předplatného" })).toBeVisible()
+    await expect(canvas.getByRole("button", { name: "Změnit na roční předplatné" })).toBeVisible()
     await expect(canvas.queryByRole("button", { name: /Vybrat/ })).toBeNull()
-    await expect(canvas.queryByRole("heading", { name: "Předplatné Premium" })).toBeNull()
+    await expect(canvas.queryByRole("heading", { name: "Využití Free" })).toBeNull()
   },
 }
 
-/** A plan changed meanwhile: the summary says so and stays open. */
-export const PlanChangedMeanwhile: Story = {
+/** The change starts where the paid time ends; its summary shows the price and that period. */
+export const ChangeToYearly: Story = {
   beforeEach: ({ msw }) => {
+    msw.use(...planHandlers.premium())
+  },
+  play: async ({ canvas }) => {
+    await showsText(/15\. 1\. 2027.*–.*15\. 1\. 2028/)
+    const dialog = await openDialog(
+      canvas,
+      "Změnit na roční předplatné",
+      "Souhrn změny předplatného",
+    )
+    await expect(within(dialog).getByText("Premium ročně")).toBeVisible()
+    await expect(within(dialog).getByText("1 599 Kč")).toBeVisible()
+    await expect(within(dialog).getByText(/15\. 1\. 2027.*–.*15\. 1\. 2028/)).toBeVisible()
+    await userEvent.click(within(dialog).getByRole("button", { name: "Pokračovat k platbě" }))
+    await showsHeading("Testovací platba")({ canvas })
+    await userEvent.click(await canvas.findByRole("button", { name: /^Zaplatit 1\s599\sKč$/ }))
+    await showsText("Změna předplatného je naplánovaná")
+    await showsText(/Premium ročně platí od 15\. 1\. 2027/)
+  },
+}
+
+/** A scheduled change: the plan and its start, and nothing to renew or change until then. */
+export const ChangeScheduled: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...planHandlers.changeScheduled())
+  },
+  play: async ({ canvas }) => {
+    await showsText("Naplánovaný tarif")
+    await showsText("Premium ročně")
+    await showsText(/Do začátku naplánovaného tarifu nelze předplatné obnovit ani změnit/)
+    await expect(canvas.queryByRole("button", { name: "Obnovit předplatné" })).toBeNull()
+    await expect(canvas.queryByRole("button", { name: /Změnit na/ })).toBeNull()
+    await expect(canvas.queryByRole("heading", { name: "Změna předplatného" })).toBeNull()
+  },
+}
+
+/** A new organization has used none of its Free events. */
+export const FreeUnused: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(apiUrl(PLAN), () => HttpResponse.json({ ...FREE_PLAN, usage: { events: 0 } })))
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("heading", { name: "Využití Free" })).toBeVisible()
+    await showsText("0 ze 3")
+    await showsText(/Počítá se každá vytvořená akce včetně konceptu/)
+  },
+}
+
+/** All three Free events are used: the limit does not come back, Premium is the way on. */
+export const FreeEventsUsedUp: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(apiUrl(PLAN), () => HttpResponse.json({ ...FREE_PLAN, usage: { events: 3 } })))
+  },
+  play: async ({ canvas }) => {
+    await showsText("3 ze 3")
+    await showsText(/Limit akcí je vyčerpaný a neobnovuje se/)
+    await expect(canvas.getByRole("button", { name: "Vybrat roční předplatné" })).toBeVisible()
+  },
+}
+
+/** A change was scheduled meanwhile: the summary says so and stays open. */
+export const ChangeScheduledMeanwhile: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...planHandlers.premium())
+    // Added last, so it answers before the purchases of `premium`.
     msw.use(
       ...failOn("post", `${PLAN}/purchases`, 409, {
-        code: "plan_change_unavailable",
-        message: "Obnovit lze jen stávající tarif. Načtěte nastavení tarifu znovu.",
+        code: "plan_change_scheduled",
+        message:
+          "Do začátku naplánovaného tarifu nelze předplatné obnovit ani změnit. Načtěte nastavení tarifu znovu.",
       }),
     )
   },
   play: async ({ canvas }) => {
-    const dialog = await openDialog(canvas, "Vybrat roční předplatné", "Souhrn předplatného")
+    const dialog = await openDialog(canvas, "Obnovit předplatné", "Souhrn obnovení")
     await userEvent.click(within(dialog).getByRole("button", { name: "Pokračovat k platbě" }))
-    await expect(await within(dialog).findByText(/Obnovit lze jen stávající tarif/)).toBeVisible()
+    await expect(
+      await within(dialog).findByText(/Do začátku naplánovaného tarifu nelze/),
+    ).toBeVisible()
   },
 }
 

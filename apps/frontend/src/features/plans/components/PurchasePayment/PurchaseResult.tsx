@@ -7,10 +7,17 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { formatPragueDateTime } from "@/lib/date"
 
-import type { SubscriptionPurchase } from "@/features/plans/api/planSchemas"
+import type { PurchaseKind, SubscriptionPurchase } from "@/features/plans/api/planSchemas"
 import { PurchaseDetails } from "@/features/plans/components/PurchaseDetails"
 import { RetryPurchaseButton } from "@/features/plans/components/PurchasePayment/RetryPurchaseButton"
 import { returnSearch, returnTarget, type PlanReturn } from "@/features/plans/lib/planReturn"
+import { PLAN_NAMES } from "@/features/plans/lib/plans"
+
+const SUCCESS_TITLES: Record<PurchaseKind, string> = {
+  activation: "Předplatné je aktivní",
+  renewal: "Předplatné je obnovené",
+  change: "Změna předplatného je naplánovaná",
+}
 
 type PurchaseResultProps = {
   organizationId: string
@@ -52,11 +59,11 @@ export function PurchaseResult({
       <Notice
         tone="success"
         role="status"
-        title={
-          purchase.period.kind === "renewal" ? "Předplatné je obnovené" : "Předplatné je aktivní"
-        }
+        title={SUCCESS_TITLES[purchase.period.kind]}
       >
-        Platí do {formatPragueDateTime(purchase.period.endsAt)}.
+        {purchase.period.kind === "change"
+          ? `${PLAN_NAMES[purchase.plan]} platí od ${formatPragueDateTime(purchase.period.startsAt)} do ${formatPragueDateTime(purchase.period.endsAt)}.`
+          : `Platí do ${formatPragueDateTime(purchase.period.endsAt)}.`}
       </Notice>
     )
     actions = (

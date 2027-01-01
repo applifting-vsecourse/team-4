@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
 import { PageHeader } from "@/components/PageHeader"
-import { PremiumOfferLink } from "@/components/PremiumOfferLink"
+import { PremiumOffer } from "@/components/PremiumOffer"
 import { RecordUnavailable } from "@/components/RecordUnavailable"
 import { Seo } from "@/components/Seo"
 import { Card, CardContent } from "@/components/ui/card"
@@ -78,7 +78,7 @@ function NewEventPage() {
             submitLabel="Vytvořit akci"
             isLoading={createEvent.isPending}
             errorMessage={errorMessage}
-            errorAction={isOverFreeLimit ? <PremiumOfferLink /> : undefined}
+            errorAction={isOverFreeLimit ? <PremiumOffer limit="events" /> : undefined}
             onSubmit={handleSubmit}
             onCancel={() => navigate({ to: ROUTES.organization, params: { organizationId } })}
           />

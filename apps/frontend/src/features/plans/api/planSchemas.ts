@@ -34,7 +34,11 @@ export const entitlementSchema = z.object({
   }),
 })
 
-export const purchaseKindSchema = z.enum(["activation", "renewal"])
+/**
+ * An activation starts at the payment; a renewal of the same plan and a change
+ * to the other one continue where the paid time ends.
+ */
+export const purchaseKindSchema = z.enum(["activation", "renewal", "change"])
 
 /** A plan the organization can buy now, with the period it would add. */
 export const purchaseOptionSchema = z.object({
@@ -49,10 +53,12 @@ export const purchaseOptionSchema = z.object({
 export const purchaseOptionsSchema = z.object({
   /** Where the paid time runs to without a gap, renewals included; null in Free. */
   paidUntil: z.string().nullable(),
+  /** The other plan that follows the paid time, until it starts; nothing can be bought meanwhile. */
+  scheduledChange: subscriptionPeriodSchema.nullable(),
   options: z.array(purchaseOptionSchema),
 })
 
-/** One confirmed activation or renewal with its test payment. */
+/** One confirmed activation, renewal or change with its test payment. */
 export const subscriptionPurchaseSchema = z.object({
   id: z.string().uuid(),
   organizationId: z.string().uuid(),
@@ -71,6 +77,8 @@ export const subscriptionPurchaseSchema = z.object({
 
 export type SubscriptionPlan = z.infer<typeof subscriptionPlanSchema>
 export type Entitlement = z.infer<typeof entitlementSchema>
+export type PurchaseKind = z.infer<typeof purchaseKindSchema>
+export type SubscriptionPeriod = z.infer<typeof subscriptionPeriodSchema>
 export type PurchaseOption = z.infer<typeof purchaseOptionSchema>
 export type PurchaseOptions = z.infer<typeof purchaseOptionsSchema>
 export type SubscriptionPurchase = z.infer<typeof subscriptionPurchaseSchema>

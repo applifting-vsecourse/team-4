@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { IconCheck } from "@tabler/icons-react"
+import { IconCheck, IconExternalLink } from "@tabler/icons-react"
 import { Link, useParams } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
@@ -14,37 +14,48 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import {
-  PREMIUM_FEATURE_NAMES,
-  type PremiumFeature,
-  type PremiumSection,
-} from "@/lib/premiumFeatures"
+import { PREMIUM_FEATURE_NAMES, type PremiumSection } from "@/lib/premiumFeatures"
 
 type PremiumDialogProps = {
-  /** The locked feature the organizer asked for. */
-  feature: PremiumFeature
+  /** Why Premium is offered: the locked feature or the reached Free limit. */
+  title: string
   /** The event's page Tarif a platby leads back to. */
-  section: PremiumSection
+  section?: PremiumSection
+  /**
+   * Opens Tarif a platby in a new tab, for an offer made from a refused form
+   * or dialog, which then keeps what was entered.
+   */
+  shouldOpenNewTab?: boolean
   /** The control that opens the dialog; focus returns to it on close. */
   children: ReactNode
 }
 
+const BENEFITS = [
+  "Akce a potvrzení účastníci bez limitů Free",
+  ...Object.values(PREMIUM_FEATURE_NAMES),
+]
+
 // Opening or closing it changes no plan. „Vybrat tarif“ leads to the
-// organization's Tarif a platby in this tab and keeps the event and section,
-// so the way back survives the payment.
-export function PremiumDialog({ feature, section, children }: PremiumDialogProps) {
+// organization's Tarif a platby and keeps the event and section, so the way
+// back survives the payment.
+export function PremiumDialog({
+  title,
+  section,
+  shouldOpenNewTab = false,
+  children,
+}: PremiumDialogProps) {
   const { organizationId, eventId } = useParams({ strict: false })
-  if (!organizationId || !eventId) return null
+  if (!organizationId) return null
   return (
     <Dialog>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{PREMIUM_FEATURE_NAMES[feature]} jsou součástí Premium</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>Premium odemyká pro všechny akce organizace:</DialogDescription>
         </DialogHeader>
         <ul className="space-y-2">
-          {Object.values(PREMIUM_FEATURE_NAMES).map((name) => (
+          {BENEFITS.map((name) => (
             <li
               key={name}
               className="flex items-center gap-2"
@@ -65,9 +76,12 @@ export function PremiumDialog({ feature, section, children }: PremiumDialogProps
             <Link
               to={ROUTES.organizationSettings}
               params={{ organizationId }}
-              search={{ eventId, section }}
+              search={eventId ? { eventId, section } : {}}
+              target={shouldOpenNewTab ? "_blank" : undefined}
             >
+              {shouldOpenNewTab ? <IconExternalLink aria-hidden /> : null}
               Vybrat tarif
+              {shouldOpenNewTab ? <span className="sr-only"> (otevře se v novém okně)</span> : null}
             </Link>
           </Button>
         </DialogFooter>

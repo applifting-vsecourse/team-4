@@ -2,13 +2,18 @@ import { http, HttpResponse } from "msw"
 
 import { env } from "@/config/env"
 
-import type { Entitlement, SubscriptionPurchase } from "@/features/plans/api/planSchemas"
+import type {
+  Entitlement,
+  PurchaseOptions,
+  SubscriptionPurchase,
+} from "@/features/plans/api/planSchemas"
 import {
   FREE_OPTIONS,
   FREE_PLAN,
   PENDING_PURCHASE,
+  PREMIUM_OPTIONS,
   PREMIUM_PLAN,
-  RENEWAL_OPTIONS,
+  SCHEDULED_CHANGE_OPTIONS,
 } from "@/features/plans/fixtures/plans"
 
 // MSW handlers for Tarif a platby. Install with `msw.use(...)` in a story's
@@ -20,13 +25,13 @@ const PLAN = `${env.VITE_API_URL}/organizations/:organizationId/plan`
  * A backend that keeps its purchases: confirming the summary starts one, its
  * payment completes it once and a later read returns the stored result.
  */
-const purchases = (initial: SubscriptionPurchase[] = []) => {
+const purchases = (offered: PurchaseOptions, initial: SubscriptionPurchase[] = []) => {
   const stored = new Map(initial.map((purchase) => [purchase.id, purchase]))
   let next = 0
   return [
     http.post(`${PLAN}/purchases`, async ({ request }) => {
       const { plan } = (await request.json()) as { plan: SubscriptionPurchase["plan"] }
-      const option = FREE_OPTIONS.options.find((item) => item.plan === plan)
+      const option = offered.options.find((item) => item.plan === plan)
       const purchase: SubscriptionPurchase = {
         ...PENDING_PURCHASE,
         id: `0190c0de-0000-7000-8000-0000000009${String(50 + next++)}`,
@@ -73,12 +78,18 @@ export const planHandlers = {
   free: (initial?: SubscriptionPurchase[]) => [
     http.get(PLAN, () => HttpResponse.json(FREE_PLAN)),
     http.get(`${PLAN}/options`, () => HttpResponse.json(FREE_OPTIONS)),
-    ...purchases(initial),
+    ...purchases(FREE_OPTIONS, initial),
   ],
-  /** A running monthly subscription that can be renewed. */
+  /** A running monthly subscription that can be renewed or changed to yearly. */
   premium: (initial?: SubscriptionPurchase[]) => [
     http.get(PLAN, () => HttpResponse.json(PREMIUM_PLAN)),
-    http.get(`${PLAN}/options`, () => HttpResponse.json(RENEWAL_OPTIONS)),
-    ...purchases(initial),
+    http.get(`${PLAN}/options`, () => HttpResponse.json(PREMIUM_OPTIONS)),
+    ...purchases(PREMIUM_OPTIONS, initial),
+  ],
+  /** Monthly runs with a change to yearly scheduled after it. */
+  changeScheduled: () => [
+    http.get(PLAN, () => HttpResponse.json(PREMIUM_PLAN)),
+    http.get(`${PLAN}/options`, () => HttpResponse.json(SCHEDULED_CHANGE_OPTIONS)),
+    ...purchases(SCHEDULED_CHANGE_OPTIONS),
   ],
 }

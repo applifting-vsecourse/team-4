@@ -14,7 +14,7 @@ type PurchaseOptionCardProps = {
   from: PlanReturn
 }
 
-/** One plan to activate, with its price and the period it adds. */
+/** One plan to activate or change to, with its price and the period it adds. */
 export function PurchaseOptionCard({
   organizationId,
   organizationName,
@@ -37,7 +37,9 @@ export function PurchaseOptionCard({
             {perMonth ? <span className="text-muted-foreground"> · {perMonth} měsíčně</span> : null}
           </p>
           <p className="text-sm text-muted-foreground">
-            Od zaplacení do {formatPragueDateTime(option.endsAt)}
+            {option.kind === "activation"
+              ? `Od zaplacení do ${formatPragueDateTime(option.endsAt)}`
+              : `${formatPragueDateTime(option.startsAt)} – ${formatPragueDateTime(option.endsAt)}`}
           </p>
         </div>
       </CardContent>

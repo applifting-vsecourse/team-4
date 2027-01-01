@@ -2,7 +2,7 @@ import { IconRefresh } from "@tabler/icons-react"
 
 import { FormError } from "@/components/FormError"
 import { PendingButton } from "@/components/PendingButton"
-import { PremiumOfferLink } from "@/components/PremiumOfferLink"
+import { PremiumOffer } from "@/components/PremiumOffer"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -103,7 +103,7 @@ export function BulkConfirmationDialog({
           <FormError
             title="Nikdo nebyl potvrzen"
             message={refusedReason}
-            action={<PremiumOfferLink />}
+            action={<PremiumOffer limit="confirmed_participants" />}
           />
         ) : null}
 

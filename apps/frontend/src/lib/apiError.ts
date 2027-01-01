@@ -83,7 +83,7 @@ export type ApiErrorCode =
   | "transport_traveller_not_on_trip"
   | "free_event_limit"
   | "free_participant_limit"
-  | "plan_change_unavailable"
+  | "plan_change_scheduled"
   | "premium_required"
 
 export type ApiError = {

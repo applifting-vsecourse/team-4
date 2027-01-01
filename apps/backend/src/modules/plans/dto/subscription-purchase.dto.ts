@@ -12,7 +12,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsUUID } from 'class-validator';
 
 const PLANS: SubscriptionPlan[] = ['monthly', 'yearly'];
-const KINDS: PurchaseKind[] = ['activation', 'renewal'];
+const KINDS: PurchaseKind[] = ['activation', 'renewal', 'change'];
 const STATUSES: SubscriptionPurchaseStatus[] = [
   'pending',
   'succeeded',
@@ -30,8 +30,9 @@ export class PurchaseOptionDto {
   @ApiProperty({
     enum: KINDS,
     description:
-      'An activation starts at the successful payment; a renewal continues ' +
-      'where the paid time ends.',
+      'An activation starts at the successful payment; a renewal of the ' +
+      'same plan and a change to the other one continue where the paid ' +
+      'time ends.',
   })
   kind!: PurchaseKind;
 
@@ -55,6 +56,17 @@ export class PurchaseOptionDto {
   }
 }
 
+export class ScheduledChangeDto {
+  @ApiProperty({ enum: PLANS })
+  plan!: SubscriptionPlan;
+
+  @ApiProperty({ format: 'date-time' })
+  startsAt!: string;
+
+  @ApiProperty({ format: 'date-time', description: 'Exclusive.' })
+  endsAt!: string;
+}
+
 export class PurchaseOptionsDto {
   @ApiProperty({
     format: 'date-time',
@@ -65,17 +77,33 @@ export class PurchaseOptionsDto {
   paidUntil!: string | null;
 
   @ApiProperty({
+    type: ScheduledChangeDto,
+    nullable: true,
+    description:
+      'The other plan that follows the paid time, until it starts. Nothing ' +
+      'can be bought meanwhile.',
+  })
+  scheduledChange!: ScheduledChangeDto | null;
+
+  @ApiProperty({
     type: PurchaseOptionDto,
     isArray: true,
     description:
-      'Both plans without a running subscription; otherwise only the ' +
-      'renewal of the last period’s plan.',
+      'Both plans: activations without a running subscription, otherwise ' +
+      'the renewal of the last period’s plan and the change to the other ' +
+      'one. Empty while a change is scheduled.',
   })
   options!: PurchaseOptionDto[];
 
   static from(options: PurchaseOptions): PurchaseOptionsDto {
+    const change = options.scheduledChange;
     return {
       paidUntil: options.paidUntil?.toISOString() ?? null,
+      scheduledChange: change && {
+        plan: change.plan,
+        startsAt: change.startsAt.toISOString(),
+        endsAt: change.endsAt.toISOString(),
+      },
       options: options.options.map((option) => PurchaseOptionDto.from(option)),
     };
   }

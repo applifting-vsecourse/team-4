@@ -7,6 +7,12 @@ export const PLAN_NAMES: Record<SubscriptionPlan, string> = {
   yearly: "Premium ročně",
 }
 
+/** As in „Vybrat roční předplatné“. */
+export const PLAN_ADJECTIVES: Record<SubscriptionPlan, string> = {
+  monthly: "měsíční",
+  yearly: "roční",
+}
+
 /**
  * The yearly price per month, as the price list shows it. It is only a
  * comparison: the whole year is paid at once.
