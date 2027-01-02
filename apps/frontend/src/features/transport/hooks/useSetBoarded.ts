@@ -33,6 +33,9 @@ export function useSetBoarded(organizationId: string, eventId: string) {
       // A reload that started before the save would answer without the mark
       // and overwrite it: drop it, apply the mark, then load again.
       const isReloading = queryClient.isFetching({ queryKey: key }) > 0
+      // Writing the mark clears a failed refresh, so an old list would look
+      // current: it is loaded again, and a repeated failure is shown again.
+      const hasFailed = queryClient.getQueryState(key)?.status === "error"
       await queryClient.cancelQueries({ queryKey: key })
       // The rest of the list is as old as its last load, which the printout
       // states, so a mark does not move that time.
@@ -41,7 +44,7 @@ export function useSetBoarded(organizationId: string, eventId: string) {
         (transport) => (transport ? withBoarding(transport, boarding, isBoarded) : transport),
         { updatedAt: queryClient.getQueryState(key)?.dataUpdatedAt },
       )
-      if (isReloading) void queryClient.invalidateQueries({ queryKey: key })
+      if (isReloading || hasFailed) void queryClient.invalidateQueries({ queryKey: key })
     },
     onError: async (error) => {
       toast.error(boardingFailure(error))

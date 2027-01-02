@@ -87,6 +87,7 @@ async function switchDirectionWhileSaving() {
 }
 
 beforeEach(() => {
+  get.mockReset()
   put.mockReset()
   toastError.mockReset()
 })
@@ -112,4 +113,58 @@ describe("TransportSection", () => {
     expect(screen.getByRole("checkbox")).not.toBeInvalid()
     expect(boarded()).toEqual({ there: false, back: false })
   })
+
+  it.each([
+    { reload: "fails again", isBack: false },
+    { reload: "succeeds", isBack: true },
+  ])(
+    "never shows a list that failed to refresh as current after a tick when its reload $reload",
+    async ({ isBack }) => {
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+      })
+      client.setQueryData(key, bothWays)
+      const lost = { json: () => Promise.reject(new Error("network")) }
+      get.mockReturnValue(lost)
+      put.mockReturnValue({ json: () => Promise.resolve({ isBoarded: true }) })
+      render(
+        <QueryClientProvider client={client}>
+          <TooltipProvider>
+            <TransportSection
+              organizationId="org"
+              eventId="event"
+              termId={term!.id}
+              direction="there"
+              onSelectDirection={vi.fn()}
+            />
+          </TooltipProvider>
+        </QueryClientProvider>,
+      )
+      await act(() => client.refetchQueries({ queryKey: key }))
+      expect(await screen.findByText("Aktualizace se nezdařila")).toBeInTheDocument()
+
+      const fresh: EventTransport = {
+        terms: [
+          {
+            ...bothWays.terms[0]!,
+            there: {
+              ...bothWays.terms[0]!.there,
+              travellers: [{ ...eliska, isBoarded: true, note: "Čerstvá poznámka" }],
+            },
+          },
+        ],
+      }
+      if (isBack) get.mockReturnValue({ json: () => Promise.resolve(fresh) })
+      await userEvent.click(screen.getByRole("checkbox"))
+
+      await waitFor(() => expect(get).toHaveBeenCalledTimes(2))
+      if (isBack) {
+        expect(await screen.findByText("Čerstvá poznámka")).toBeInTheDocument()
+        expect(screen.queryByText("Aktualizace se nezdařila")).not.toBeInTheDocument()
+      } else {
+        expect(await screen.findByText("Aktualizace se nezdařila")).toBeInTheDocument()
+      }
+      expect(screen.getByRole("checkbox")).toBeChecked()
+    },
+  )
 })
