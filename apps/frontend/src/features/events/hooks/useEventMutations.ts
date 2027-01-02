@@ -20,17 +20,29 @@ function useStoreEvent(organizationId: string) {
   }
 }
 
+const putEvent = async (organizationId: string, eventId: string, input: EventInput) =>
+  eventDetailSchema.parse(await api.put(eventPath(organizationId, eventId), { json: input }).json())
+
+const hasValues = (event: EventDetail, input: EventInput) =>
+  event.name === input.name &&
+  event.location === input.location &&
+  event.description === input.description
+
 /**
  * The key is one per form, so a retry after a lost response returns the event
  * already created instead of creating, and counting toward Free, a second one.
+ * That event holds the values of the first request: when the form was corrected
+ * before the retry, the correction is saved to it.
  */
 export function useCreateEvent(organizationId: string) {
   const store = useStoreEvent(organizationId)
   return useMutation({
-    mutationFn: async ({ submissionKey, ...input }: EventInput & { submissionKey: string }) =>
-      eventDetailSchema.parse(
+    mutationFn: async ({ submissionKey, ...input }: EventInput & { submissionKey: string }) => {
+      const event = eventDetailSchema.parse(
         await api.post(eventsPath(organizationId), { json: { ...input, submissionKey } }).json(),
-      ),
+      )
+      return hasValues(event, input) ? event : putEvent(organizationId, event.id, input)
+    },
     onSuccess: store,
   })
 }
@@ -38,10 +50,7 @@ export function useCreateEvent(organizationId: string) {
 export function useUpdateEvent(organizationId: string, eventId: string) {
   const store = useStoreEvent(organizationId)
   return useMutation({
-    mutationFn: async (input: EventInput) =>
-      eventDetailSchema.parse(
-        await api.put(eventPath(organizationId, eventId), { json: input }).json(),
-      ),
+    mutationFn: (input: EventInput) => putEvent(organizationId, eventId, input),
     onSuccess: store,
   })
 }
