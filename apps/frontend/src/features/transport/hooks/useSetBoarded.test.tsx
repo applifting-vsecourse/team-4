@@ -50,9 +50,9 @@ describe("useSetBoarded", () => {
     const wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     )
-    const { result } = renderHook(() => useSetBoarded("org", "event", boarding), { wrapper })
+    const { result } = renderHook(() => useSetBoarded("org", "event"), { wrapper })
 
-    await act(() => result.current.mutateAsync(true))
+    await act(() => result.current.mutateAsync({ boarding, isBoarded: true }))
     await act(async () => {
       answerStale?.(EVENT_TRANSPORT)
       await Promise.resolve()

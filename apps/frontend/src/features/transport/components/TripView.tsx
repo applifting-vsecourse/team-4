@@ -79,6 +79,8 @@ export function TripView({ trip, termId, direction, organizationId, eventId }: T
         />
       ) : trip.shared > 0 ? (
         <TravellersTable
+          // Another journey starts without the saves and failures of this one.
+          key={`${termId}-${direction}`}
           travellers={trip.travellers}
           journey={{ termId, direction, date: trip.date }}
           containerLabel="Cestující společnou dopravou"
