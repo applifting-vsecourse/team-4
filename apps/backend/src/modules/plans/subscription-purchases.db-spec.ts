@@ -649,3 +649,142 @@ describe('constraints', () => {
     await expect(purchase({ amountMinor: 0 })).rejects.toThrow();
   });
 });
+
+describe('automatic room proposals missed in Free', () => {
+  const TERMS = [
+    { startDate: '2027-07-01', endDate: '2027-07-07' },
+    { startDate: '2027-07-08', endDate: '2027-07-14' },
+    { startDate: '2027-07-15', endDate: '2027-07-21' },
+    { startDate: '2027-07-22', endDate: '2027-07-28' },
+  ];
+
+  type Proposed = { layoutVersion: number; appliedAt?: number };
+
+  /** One term per entry, at layout version 2, with its last proposal. */
+  const eventWith = async (
+    organizationId: string,
+    isAutomatic: boolean,
+    proposals: (Proposed | null)[],
+  ): Promise<string[]> => {
+    const { event, terms } = await createEvent(prisma, {
+      organizationId,
+      terms: TERMS.slice(0, proposals.length),
+    });
+    await prisma.event.update({
+      where: { id: event.id },
+      data: { isRoomProposalAutomatic: isAutomatic },
+    });
+    const { ownerId } = await prisma.organization.findUniqueOrThrow({
+      where: { id: organizationId },
+    });
+    for (const [index, proposed] of proposals.entries()) {
+      const termId = terms[index].id;
+      await prisma.accommodationTermState.create({
+        data: { termId, eventId: event.id, layoutVersion: 2 },
+      });
+      if (!proposed) continue;
+      const proposal = await prisma.accommodationRoomProposal.create({
+        data: {
+          eventId: event.id,
+          termId,
+          status: 'solved',
+          solverVersion: 'test',
+          input: {},
+          result: {},
+          layoutVersion: proposed.layoutVersion,
+          startedAt: new Date(),
+          finishedAt: new Date(),
+        },
+      });
+      if (proposed.appliedAt === undefined) continue;
+      await prisma.roomProposalApplication.create({
+        data: {
+          eventId: event.id,
+          termId,
+          proposalId: proposal.id,
+          submissionKey: randomUUID(),
+          actorId: ownerId,
+          added: 0,
+          moved: 0,
+          removed: 0,
+          layoutVersion: proposed.appliedAt,
+        },
+      });
+    }
+    return terms.map((term) => term.id);
+  };
+
+  const isDue = async (termId: string): Promise<boolean> => {
+    const state = await prisma.accommodationTermState.findUniqueOrThrow({
+      where: { termId },
+    });
+    return state.proposalDueAt !== null;
+  };
+
+  const buy = async (
+    path: string,
+    ownerId: string,
+    outcome: 'succeeded' | 'failed' = 'succeeded',
+  ): Promise<void> => {
+    const purchase = await start(path, ownerId, 'monthly');
+    const paid = await pay(path, ownerId, purchase.body.id, outcome);
+    expect(paid.body.status).toBe(outcome);
+  };
+
+  it('schedules the terms whose proposal is missing or outdated, and no others', async () => {
+    const { organizationId, ownerId, path } = await setUp();
+    const [missing, outdated, current, applied] = await eventWith(
+      organizationId,
+      true,
+      [
+        null,
+        { layoutVersion: 1 },
+        { layoutVersion: 2 },
+        { layoutVersion: 1, appliedAt: 2 },
+      ],
+    );
+    const [manual] = await eventWith(organizationId, false, [null]);
+    const other = await setUp();
+    const [foreign] = await eventWith(other.organizationId, true, [null]);
+
+    await buy(path, ownerId);
+
+    expect(await isDue(missing)).toBe(true);
+    expect(await isDue(outdated)).toBe(true);
+    expect(await isDue(current)).toBe(false);
+    expect(await isDue(applied)).toBe(false);
+    expect(await isDue(manual)).toBe(false);
+    expect(await isDue(foreign)).toBe(false);
+  });
+
+  it('schedules nothing after a failed payment or a renewal', async () => {
+    const { organizationId, ownerId, path } = await setUp();
+    const [termId] = await eventWith(organizationId, true, [null]);
+
+    await buy(path, ownerId, 'failed');
+    expect(await isDue(termId)).toBe(false);
+
+    // While Premium runs, nothing was dropped.
+    await subscribe(organizationId, 'monthly', fromNow(-25), fromNow(5));
+    await buy(path, ownerId);
+    expect(await isDue(termId)).toBe(false);
+  });
+
+  it('keeps the time and the author of a proposal already scheduled', async () => {
+    const { organizationId, ownerId, path } = await setUp();
+    const [termId] = await eventWith(organizationId, true, [null]);
+    const proposalDueAt = fromNow(1);
+    await prisma.accommodationTermState.update({
+      where: { termId },
+      data: { proposalDueAt, proposalRequestedById: ownerId },
+    });
+
+    await buy(path, ownerId);
+
+    expect(
+      await prisma.accommodationTermState.findUniqueOrThrow({
+        where: { termId },
+      }),
+    ).toMatchObject({ proposalDueAt, proposalRequestedById: ownerId });
+  });
+});
