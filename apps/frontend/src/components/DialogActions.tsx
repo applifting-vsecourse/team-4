@@ -8,6 +8,8 @@ type DialogActionsProps = {
   submitLabel: ReactNode
   isPending: boolean
   isDisabled?: boolean
+  /** The action cannot be left while it runs; the dialog then refuses to close too. */
+  isCancelDisabled?: boolean
   /** Without it the confirming button submits the dialog's form. */
   onSubmit?: () => unknown
   submitVariant?: "default" | "destructive"
@@ -21,6 +23,7 @@ export function DialogActions({
   submitLabel,
   isPending,
   isDisabled = false,
+  isCancelDisabled = false,
   onSubmit,
   submitVariant = "default",
   leading,
@@ -32,6 +35,7 @@ export function DialogActions({
         <Button
           type="button"
           variant="outline"
+          disabled={isCancelDisabled}
         >
           Zrušit
         </Button>

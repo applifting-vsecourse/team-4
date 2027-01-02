@@ -3,6 +3,7 @@ import {
   SubscriptionPlan,
   SubscriptionPurchaseStatus,
 } from '@/generated/prisma/client';
+import { scheduleMissedProposals } from '@/modules/accommodation/repositories/term-inputs';
 import { SubscriptionPeriod } from '@/modules/plans/domain/entitlement';
 import { NextPeriod } from '@/modules/plans/domain/subscription-purchase';
 import { isUniqueViolation } from '@/modules/rooms/repositories/rooms.repository';
@@ -191,6 +192,10 @@ export class SubscriptionPurchasesRepository {
         },
         select: { id: true },
       });
+      // A renewal or a change continues Premium, so nothing was missed.
+      if (next.kind === 'activation') {
+        await scheduleMissedProposals(tx, organizationId);
+      }
       const purchase = await tx.subscriptionPurchase.update({
         where: { id: purchaseId },
         data: {

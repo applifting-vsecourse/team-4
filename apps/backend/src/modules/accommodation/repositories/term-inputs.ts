@@ -82,6 +82,38 @@ export async function termLayoutChanged(
         ELSE EXCLUDED."proposalDueAt" END`;
 }
 
+/**
+ * Makes the automatic room proposals due that the organization missed in Free,
+ * where a due one is dropped: of terms that changed since their last proposal
+ * or have none. An applied proposal stands until the term changes. Call it in
+ * the transaction that starts Premium: the worker skips the locked state rows,
+ * so it takes them only once Premium is there to be seen.
+ */
+export async function scheduleMissedProposals(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+): Promise<void> {
+  await tx.$executeRaw`
+    WITH missed AS (
+      SELECT s."termId" FROM "accommodation_term_state" s
+      JOIN "event" e ON e."id" = s."eventId"
+      WHERE e."organizationId" = ${organizationId}::uuid
+        AND e."isRoomProposalAutomatic"
+        AND s."layoutVersion" > 0
+        AND NOT EXISTS (
+          SELECT 1 FROM "accommodation_room_proposal" p
+          WHERE p."termId" = s."termId" AND p."layoutVersion" = s."layoutVersion")
+        AND NOT EXISTS (
+          SELECT 1 FROM "accommodation_proposal_application" a
+          WHERE a."termId" = s."termId" AND a."layoutVersion" = s."layoutVersion")
+      ORDER BY s."termId"
+      FOR UPDATE OF s
+    )
+    UPDATE "accommodation_term_state" s
+    SET "proposalDueAt" = COALESCE(s."proposalDueAt", now())
+    FROM missed WHERE s."termId" = missed."termId"`;
+}
+
 /** The terms among `termIds` in which the registration is confirmed now. */
 export async function confirmedTermsOf(
   tx: Prisma.TransactionClient,

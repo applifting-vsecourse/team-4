@@ -29,7 +29,7 @@ type ExpenseDialogProps = {
 export function ExpenseDialog({ organizationId, eventId, expense, onClose }: ExpenseDialogProps) {
   const [failure, setFailure] = useState<ExpenseSaveError | null>(null)
   const save = useSaveExpense(organizationId, eventId)
-  const submission = useSubmissionKey()
+  const submissionKey = useSubmissionKey()
   // Set synchronously: `isPending` only changes after a re-render, which a fast double click can outrun.
   const isSending = useRef(false)
 
@@ -41,7 +41,7 @@ export function ExpenseDialog({ organizationId, eventId, expense, onClose }: Exp
       await save.mutateAsync(
         expense
           ? { kind: "update", expenseId: expense.id, input: values }
-          : { kind: "create", input: { ...values, submissionKey: submission.keyFor(values) } },
+          : { kind: "create", input: { ...values, submissionKey } },
       )
       onClose()
       toast.success(
@@ -59,8 +59,9 @@ export function ExpenseDialog({ organizationId, eventId, expense, onClose }: Exp
   return (
     <Dialog
       open
+      // A save in progress is answered before the dialog can close.
       onOpenChange={(isOpen) => {
-        if (!isOpen) onClose()
+        if (!isOpen && !save.isPending) onClose()
       }}
     >
       <DialogContent>

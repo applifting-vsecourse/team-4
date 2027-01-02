@@ -577,7 +577,9 @@ current data; a run only proposes and never changes a participation, a debt or a
   the soft preference list. Proposals are queued on the same row (`proposalDueAt`, `proposalRunning*`) and run by
   their own worker, one at a time per process; with `event.isRoomProposalAutomatic` (off for a
   new event) a layout change makes one due 10 s later. Turning it off drops the scheduled ones
-  but keeps a "Navrhnout pokoje" the organizer asked for. The organizer's view of a term shows
+  but keeps a "Navrhnout pokoje" the organizer asked for. In Free a due proposal is dropped;
+  the payment that activates Premium again makes one due, in its own transaction, for every term
+  with the automatic setting that changed since its last proposal or has none (ADR-0015). The organizer's view of a term shows
   its latest proposal, current while its `layoutVersion` equals the term's, against the saved
   placements it read. A proposal reads the saved placements and locks of `room_placement`
   (here and in the people's other terms) and the wishes of `roommate_wish` between the term's

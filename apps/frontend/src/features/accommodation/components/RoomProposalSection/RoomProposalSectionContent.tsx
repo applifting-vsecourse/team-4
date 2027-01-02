@@ -44,7 +44,7 @@ export function RoomProposalSectionContent({
     enabled: hasTerm,
     placeholderData: keepPreviousData,
   })
-  const propose = useProposeRooms(organizationId, eventId, termId)
+  const propose = useProposeRooms(organizationId, eventId)
   const waitingForProposal = useRef<{ termId: string; previousId: string | null } | null>(null)
   // A request on its way belongs to the term it was made for, also after Back/Forward.
   const { reset } = propose
@@ -161,7 +161,7 @@ export function RoomProposalSectionContent({
         proposeError={proposeError}
         onPropose={() => {
           waitingForProposal.current = { termId, previousId: data.lastSolved?.id ?? null }
-          propose.mutate()
+          propose.mutate(termId)
         }}
         onViewProposal={onViewProposal}
         organizationId={organizationId}
@@ -185,7 +185,7 @@ export function RoomProposalSectionContent({
       hasApplyAction={Boolean(
         shown?.isCurrent && proposed && hasApplyChanges(toApplyChanges(proposed)),
       )}
-      onPropose={() => propose.mutate()}
+      onPropose={() => propose.mutate(termId)}
       applyAction={
         // The dialog reviews the proposal's own changes, also while the
         // refetch after applying turns the shown layout into the applied one.
@@ -200,7 +200,7 @@ export function RoomProposalSectionContent({
             proposalId={shown.id}
             layout={proposed}
             canApply={shown.isCurrent && status !== "running"}
-            onPropose={() => propose.mutate()}
+            onPropose={() => propose.mutate(termId)}
             onApplied={onApplied}
           />
         ) : null

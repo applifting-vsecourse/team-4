@@ -9,18 +9,19 @@ import { termRoomProposalSchema } from "@/features/accommodation/api/roomProposa
 /**
  * "Navrhnout pokoje": queues the room proposal of a term in either mode. The
  * answer is the term in `running`; its query then polls until the proposal is
- * stored. No saved placement changes.
+ * stored. No saved placement changes. The term travels with the request, so
+ * switching the term meanwhile stores the answer for the term it was made for.
  */
-export function useProposeRooms(organizationId: string, eventId: string, termId: string) {
+export function useProposeRooms(organizationId: string, eventId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async () =>
+    mutationFn: async (termId: string) =>
       termRoomProposalSchema.parse(
         await api
           .post(`${accommodationPath(organizationId, eventId)}/terms/${termId}/room-proposal`)
           .json(),
       ),
-    onSuccess: (proposal) => {
+    onSuccess: (proposal, termId) => {
       queryClient.setQueryData(roomProposalKeys.term(organizationId, eventId, termId), proposal)
     },
   })

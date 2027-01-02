@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { roomProposalKeys } from "@/features/accommodation/api/roomProposalQueryOptions"
 import { RoomProposalSection } from "@/features/accommodation/components/RoomProposalSection/RoomProposalSection"
 import { EVALUATED_TERM } from "@/features/accommodation/fixtures/evaluation"
 import { makeTermRoomProposal } from "@/features/accommodation/fixtures/roomProposal"
@@ -74,6 +75,50 @@ describe("RoomProposalSection", () => {
     expect(post).toHaveBeenCalledWith(
       `organizations/org/events/event/accommodation/terms/${EVALUATED_TERM.id}/room-proposal`,
     )
+  })
+
+  it("stores a request answered after the term was switched in the term it was made for", async () => {
+    const other = {
+      ...EVALUATED_TERM,
+      id: "0190c0de-0000-7000-8000-000000000102",
+      label: "Turnus 2",
+    }
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    })
+    const none = makeTermRoomProposal("none")
+    const keyOf = (termId: string) => roomProposalKeys.term("org", "event", termId)
+    client.setQueryData(keyOf(EVALUATED_TERM.id), none)
+    client.setQueryData(keyOf(other.id), none)
+    let resolve: (value: unknown) => void = () => undefined
+    post.mockReturnValue({
+      json: () =>
+        new Promise((onResolve) => {
+          resolve = onResolve
+        }),
+    })
+    get.mockReturnValue({ json: () => new Promise(() => undefined) })
+    const section = (termId: string) => (
+      <QueryClientProvider client={client}>
+        <RoomProposalSection
+          organizationId="org"
+          eventId="event"
+          terms={[EVALUATED_TERM, other]}
+          termId={termId}
+        />
+      </QueryClientProvider>
+    )
+
+    const { rerender } = render(section(EVALUATED_TERM.id))
+    await userEvent.click(screen.getByRole("button", { name: "Navrhnout pokoje" }))
+    await waitFor(() => expect(post).toHaveBeenCalledOnce())
+    rerender(section(other.id))
+    resolve(makeTermRoomProposal("running"))
+
+    await waitFor(() =>
+      expect(client.getQueryData(keyOf(EVALUATED_TERM.id))).toMatchObject({ status: "running" }),
+    )
+    expect(client.getQueryData(keyOf(other.id))).toEqual(none)
   })
 
   it("keeps the last finished proposal after a failed one and offers a retry", async () => {

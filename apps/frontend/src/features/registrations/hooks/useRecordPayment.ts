@@ -6,7 +6,7 @@ import { eventRegistrationKeys } from "@/features/registrations/api/eventRegistr
 import { registrationDetailSchema } from "@/features/registrations/api/eventRegistrationSchemas"
 
 export type PaymentInput = {
-  /** One per attempt at the same content; a retry sends the same key. */
+  /** One per opening of the dialog; a retry sends the same key. */
   submissionKey: string
   amountMinor: number
   /** `yyyy-MM-dd`. */
@@ -36,6 +36,12 @@ export function useRecordPayment(organizationId: string, eventId: string, regist
         registration,
       )
       await queryClient.invalidateQueries({
+        queryKey: eventRegistrationKeys.event(organizationId, eventId),
+      })
+    },
+    // A lost answer may have saved it: the payments behind the dialog show it.
+    onError: () => {
+      void queryClient.invalidateQueries({
         queryKey: eventRegistrationKeys.event(organizationId, eventId),
       })
     },

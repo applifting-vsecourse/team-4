@@ -11,6 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { useSubmissionKey } from "@/hooks/useSubmissionKey"
 import { formatCzk } from "@/lib/money"
 
 import { RecordPaymentForm } from "@/features/registrations/components/RecordPaymentDialog/RecordPaymentForm"
@@ -33,10 +34,9 @@ type RecordPaymentDialogProps = {
 
 // "Zaznamenat platbu" in the registration detail. The form is mounted only
 // while the dialog is open, so it starts empty every time. A failed save keeps
-// the dialog and the values. The submission key belongs to the content: a retry
-// of the same values reuses it, so a double click or a repeat after a lost
-// answer records one payment; changed values get a new key. Reopening the
-// dialog starts a new payment.
+// the dialog and the values. One opening records at most one payment, also when
+// the values are corrected after a lost answer. Reopening the dialog starts a
+// new payment.
 export function RecordPaymentDialog({
   organizationId,
   eventId,
@@ -52,28 +52,25 @@ export function RecordPaymentDialog({
   const setIsOpen = (isNext: boolean) =>
     isControlled ? onOpenChange?.(isNext) : setIsOwnOpen(isNext)
   const [failure, setFailure] = useState<PaymentSaveError | null>(null)
-  const attempt = useRef<{ content: string; key: string } | null>(null)
+  const submissionKey = useSubmissionKey(isOpen)
   // Set synchronously: `isPending` only changes after a re-render, which a
   // fast double click can outrun.
   const isSending = useRef(false)
   const record = useRecordPayment(organizationId, eventId, registrationId)
 
   const handleOpenChange = (isNowOpen: boolean) => {
+    // A save in progress is answered before the dialog can close.
+    if (record.isPending) return
     setIsOpen(isNowOpen)
     setFailure(null)
-    attempt.current = null
   }
 
   const handleSubmit = async (values: { amountMinor: number; receivedOn: string }) => {
     if (isSending.current) return
     isSending.current = true
     setFailure(null)
-    const content = `${values.amountMinor}|${values.receivedOn}`
-    if (attempt.current?.content !== content) {
-      attempt.current = { content, key: crypto.randomUUID() }
-    }
     try {
-      await record.mutateAsync({ submissionKey: attempt.current.key, ...values })
+      await record.mutateAsync({ submissionKey, ...values })
       // The key stays until the dialog is reopened, so a late repeat of this
       // click is the same payment and not a new one.
       setIsOpen(false)

@@ -1,11 +1,9 @@
-import { toast } from "sonner"
-
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { TableCell } from "@/components/ui/table"
 
 import { useSetBoarded } from "@/features/transport/hooks/useSetBoarded"
-import { boardingFailure, type Boarding } from "@/features/transport/lib/boarding"
+import { type Boarding } from "@/features/transport/lib/boarding"
 
 type BoardingCellProps = {
   organizationId: string
@@ -27,7 +25,7 @@ export function BoardingCell({
   name,
   isBoarded,
 }: BoardingCellProps) {
-  const save = useSetBoarded(organizationId, eventId, boarding)
+  const save = useSetBoarded(organizationId, eventId)
 
   return (
     <TableCell>
@@ -37,11 +35,7 @@ export function BoardingCell({
           disabled={save.isPending}
           aria-invalid={save.isError || undefined}
           aria-busy={save.isPending || undefined}
-          onCheckedChange={(checked) =>
-            save.mutate(checked === true, {
-              onError: (error) => toast.error(boardingFailure(error)),
-            })
-          }
+          onCheckedChange={(checked) => save.mutate({ boarding, isBoarded: checked === true })}
         />
         <span className="sr-only">Nastoupil – {name}</span>
       </Label>

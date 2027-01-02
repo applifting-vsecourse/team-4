@@ -17,7 +17,10 @@ import {
   RoomProposalRepository,
 } from '@/modules/accommodation/repositories/room-proposal.repository';
 import { TermEvaluationRepository } from '@/modules/accommodation/repositories/term-evaluation.repository';
-import { termLayoutChanged } from '@/modules/accommodation/repositories/term-inputs';
+import {
+  scheduleMissedProposals,
+  termLayoutChanged,
+} from '@/modules/accommodation/repositories/term-inputs';
 import { ProposalWorker } from '@/modules/accommodation/services/proposal-worker.service';
 import {
   PROPOSAL_SOLVER_VERSION,
@@ -714,6 +717,31 @@ describe('room proposals need Premium', () => {
       proposalDueAt: null,
       proposalRunningId: null,
     });
+  });
+
+  it('proposes what was dropped in Free once Premium is active again', async () => {
+    const f = await setup([{ label: 'A', baseBeds: 2, termIndexes: [0] }], {
+      automatic: true,
+      premium: false,
+    });
+    await person(f, 'female');
+    await prisma.$transaction((tx) =>
+      termLayoutChanged(tx, f.event.id, [f.terms[0].id]),
+    );
+    await prisma.accommodationTermState.update({
+      where: { termId: f.terms[0].id },
+      data: { proposalDueAt: new Date(Date.now() - 1000) },
+    });
+    await worker.drain(f.event.id);
+    expect(await storedOf(f)).toBe(0);
+
+    await subscribePremium(prisma, f.event.organizationId);
+    await prisma.$transaction((tx) =>
+      scheduleMissedProposals(tx, f.event.organizationId),
+    );
+    await worker.drain(f.event.id);
+
+    expect(await storedOf(f)).toBe(1);
   });
 
   it('drops a result when Premium ends while the proposal runs', async () => {
