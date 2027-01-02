@@ -24,6 +24,8 @@ export type PlacementChange =
   | { kind: "remove" }
   | { kind: "lock"; isLocked: boolean }
 
+type PlacementSave = { termId: string; registrationId: string; change: PlacementChange }
+
 export type PlacementResult =
   | { kind: "saved"; placements: TermPlacements }
   /**
@@ -41,19 +43,19 @@ export type PlacementResult =
  * save reloads the placements without holding back its answer, so the caller
  * can stop showing the move as soon as the server has answered. A saved one
  * makes the room proposals and the wish states of the event's terms out of
- * date: they reload, without the board waiting for them.
+ * date: they reload, without the board waiting for them. The term travels with
+ * the change, so switching the term meanwhile stores the answer for the term it
+ * was made for.
  */
-export function useSavePlacement(organizationId: string, eventId: string, termId: string) {
+export function useSavePlacement(organizationId: string, eventId: string) {
   const queryClient = useQueryClient()
-  const queryKey = placementKeys.term(organizationId, eventId, termId)
+  const keyOf = (termId: string) => placementKeys.term(organizationId, eventId, termId)
   return useMutation({
     mutationFn: async ({
+      termId,
       registrationId,
       change,
-    }: {
-      registrationId: string
-      change: PlacementChange
-    }): Promise<PlacementResult> => {
+    }: PlacementSave): Promise<PlacementResult> => {
       const path = `${placementsPath(organizationId, eventId, termId)}/${registrationId}`
       try {
         const response =
@@ -78,23 +80,23 @@ export function useSavePlacement(organizationId: string, eventId: string, termId
           return {
             kind: "needs_confirmation",
             warnings: refused.data.warnings,
-            reloaded: queryClient.invalidateQueries({ queryKey }),
+            reloaded: queryClient.invalidateQueries({ queryKey: keyOf(termId) }),
           }
         }
         throw error
       }
     },
-    onSuccess: (result) => {
+    onSuccess: (result, { termId }) => {
       if (result.kind !== "saved") return
-      queryClient.setQueryData(queryKey, result.placements)
+      queryClient.setQueryData(keyOf(termId), result.placements)
       void queryClient.invalidateQueries({
         queryKey: roomProposalKeys.terms(organizationId, eventId),
       })
     },
     // Not awaited: the saved placements are already in the cache, so the board
     // can show them while the reload runs.
-    onError: () => {
-      void queryClient.invalidateQueries({ queryKey })
+    onError: (_error, { termId }) => {
+      void queryClient.invalidateQueries({ queryKey: keyOf(termId) })
     },
   })
 }

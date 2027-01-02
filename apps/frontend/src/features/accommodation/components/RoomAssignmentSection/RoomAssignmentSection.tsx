@@ -10,11 +10,11 @@ import {
   placementsQueryOptions,
 } from "@/features/accommodation/api/placementQueryOptions"
 import type { TermPlacements } from "@/features/accommodation/api/placementSchemas"
-import { publicationQueryOptions } from "@/features/accommodation/api/publicationQueryOptions"
 import {
   useSavePlacement,
   type PlacementChange,
 } from "@/features/accommodation/components/RoomAssignmentSection/hooks/useSavePlacement"
+import { useTermPublication } from "@/features/accommodation/components/RoomAssignmentSection/hooks/useTermPublication"
 import {
   withPendingMove,
   type PendingMove,
@@ -23,7 +23,6 @@ import { PlacementWarningDialog } from "@/features/accommodation/components/Room
 import { RoomAssignment } from "@/features/accommodation/components/RoomAssignmentSection/RoomAssignment"
 import { RoomPublicationControl } from "@/features/accommodation/components/RoomAssignmentSection/RoomPublicationControl"
 import { useAttributeLabels } from "@/features/accommodation/hooks/useAttributeLabels"
-import { useSetPublication } from "@/features/accommodation/hooks/useSetPublication"
 import { AttributeLabelsContext } from "@/features/accommodation/lib/attributeLabelsContext"
 import {
   describeWarnings,
@@ -74,9 +73,12 @@ export function RoomAssignmentSection({
   const labels = useAttributeLabels(organizationId, eventId)
   const queryClient = useQueryClient()
   const placements = useQuery(placementsQueryOptions(organizationId, eventId, selectedTermId))
-  const save = useSavePlacement(organizationId, eventId, selectedTermId)
-  const publication = useQuery(publicationQueryOptions(organizationId, eventId, selectedTermId))
-  const setPublication = useSetPublication(organizationId, eventId)
+  const save = useSavePlacement(organizationId, eventId)
+  const {
+    publication,
+    setPublished,
+    isSaving: isSavingPublication,
+  } = useTermPublication(organizationId, eventId, selectedTermId)
   const [pending, setPending] = useState<Pending | null>(null)
   const [saveError, setSaveError] = useState<string>()
   // A move being saved shows at its target until the server answers.
@@ -124,7 +126,11 @@ export function RoomAssignmentSection({
     setMoving(move)
     const answered = () => setMoving((current) => (current === move ? null : current))
     try {
-      const result = await save.mutateAsync({ registrationId: personId, change })
+      const result = await save.mutateAsync({
+        termId: selectedTermId,
+        registrationId: personId,
+        change,
+      })
       // Saved or refused, the move is no longer in flight.
       answered()
       if (result.kind === "needs_confirmation" && change.kind === "place") {
@@ -217,22 +223,8 @@ export function RoomAssignmentSection({
             <RoomPublicationControl
               publication={publication.data}
               isSwitching={publication.isPlaceholderData}
-              isSaving={setPublication.isPending}
-              onChange={(isPublished) =>
-                setPublication.mutate(
-                  { termId: selectedTermId, isPublished },
-                  {
-                    onSuccess: () =>
-                      toast.success(
-                        isPublished
-                          ? "Rozdělení je zveřejněné účastníkům."
-                          : "Zveřejnění rozdělení je zrušené.",
-                      ),
-                    onError: () =>
-                      toast.error("Zveřejnění se nepodařilo změnit. Zkuste to prosím znovu."),
-                  },
-                )
-              }
+              isSaving={isSavingPublication}
+              onChange={setPublished}
             />
           )
         }
