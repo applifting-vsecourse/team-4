@@ -116,6 +116,7 @@ export function RecordPaymentForm({ isLoading, failure, onSubmit }: RecordPaymen
         <DialogActions
           submitLabel="Uložit platbu"
           isPending={isLoading}
+          isCancelDisabled={isLoading}
         />
       </form>
     </Form>

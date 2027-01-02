@@ -41,7 +41,8 @@ export function ConfirmDeleteDialog({
   return (
     <Dialog
       open={isOpen}
-      onOpenChange={onOpenChange}
+      // A deletion in progress is answered before the dialog can close.
+      onOpenChange={(isNowOpen) => (isDeleting ? undefined : onOpenChange?.(isNowOpen))}
     >
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent>
@@ -54,6 +55,7 @@ export function ConfirmDeleteDialog({
           submitLabel="Odstranit"
           submitVariant="destructive"
           isPending={isDeleting}
+          isCancelDisabled={isDeleting}
           onSubmit={() => onConfirm?.()}
         />
       </DialogContent>

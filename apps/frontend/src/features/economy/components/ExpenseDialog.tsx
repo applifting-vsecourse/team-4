@@ -59,8 +59,9 @@ export function ExpenseDialog({ organizationId, eventId, expense, onClose }: Exp
   return (
     <Dialog
       open
+      // A save in progress is answered before the dialog can close.
       onOpenChange={(isOpen) => {
-        if (!isOpen) onClose()
+        if (!isOpen && !save.isPending) onClose()
       }}
     >
       <DialogContent>

@@ -54,3 +54,31 @@ it("sends a corrected retry of an unknown result under the same key", async () =
   const [first, second] = post.mock.calls.map(([, options]) => options.json)
   expect(second?.submissionKey).toBe(first?.submissionKey)
 })
+
+it("stays open until the save is answered, so a failure is never missed", async () => {
+  let fail: (error: unknown) => void = () => undefined
+  post.mockReturnValue({ json: () => new Promise((_, reject) => (fail = reject)) })
+  const close = vi.fn()
+  const user = userEvent.setup()
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ExpenseDialog
+        organizationId="org"
+        eventId="event"
+        onClose={close}
+      />
+    </QueryClientProvider>,
+  )
+  await user.type(screen.getByLabelText("Název"), "Doprava")
+  await user.type(screen.getByLabelText("Částka (Kč)"), "500")
+  await user.click(screen.getByRole("button", { name: "Uložit výdaj" }))
+
+  await user.keyboard("{Escape}")
+  expect(screen.getByRole("button", { name: "Zrušit" })).toBeDisabled()
+  expect(close).not.toHaveBeenCalled()
+
+  fail(new FakeHttpError({ status: 500 }, {}))
+  expect(await screen.findByText(/Nevíme, jestli se změna uložila/)).toBeInTheDocument()
+  await user.click(screen.getByRole("button", { name: "Zrušit" }))
+  expect(close).toHaveBeenCalledOnce()
+})

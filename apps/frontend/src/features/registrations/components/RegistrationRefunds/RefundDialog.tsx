@@ -50,6 +50,8 @@ export function RefundDialog({
   const save = useSaveRefund(organizationId, eventId, registrationId)
 
   const handleOpenChange = (isNowOpen: boolean) => {
+    // A save in progress is answered before the dialog can close.
+    if (save.isPending) return
     onOpenChange(isNowOpen)
     setFailure(null)
   }

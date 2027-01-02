@@ -145,6 +145,7 @@ export function RefundForm({ initial, limitMinor, isLoading, failure, onSubmit }
         <DialogActions
           submitLabel="Uložit vratku"
           isPending={isLoading}
+          isCancelDisabled={isLoading}
         />
       </form>
     </Form>

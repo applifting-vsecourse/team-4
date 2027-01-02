@@ -168,6 +168,7 @@ export function ExpenseForm({ expense, isLoading, failure, onSubmit }: ExpenseFo
         <DialogActions
           submitLabel="Uložit výdaj"
           isPending={isLoading}
+          isCancelDisabled={isLoading}
         />
       </form>
     </Form>

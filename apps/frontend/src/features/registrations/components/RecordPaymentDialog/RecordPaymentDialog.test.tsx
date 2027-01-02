@@ -244,6 +244,20 @@ describe("RecordPaymentDialog", () => {
     expect(amount).toHaveValue("700")
   })
 
+  it("stays open until the save is answered, so a failure is never missed", async () => {
+    let fail: (error: unknown) => void = () => undefined
+    post.mockReturnValue({ json: () => new Promise((_, reject) => (fail = reject)) })
+    const user = await openDialog()
+    await user.type(screen.getByLabelText("Přijatá částka (Kč)"), "600")
+    await user.click(screen.getByRole("button", { name: "Uložit platbu" }))
+
+    await user.keyboard("{Escape}")
+    expect(screen.getByRole("button", { name: "Zrušit" })).toBeDisabled()
+
+    fail(new FakeHttpError(500, {}))
+    expect(await screen.findByText(/Nevíme, jestli se platba uložila/)).toBeInTheDocument()
+  })
+
   it("records one payment for a double click", async () => {
     let finish: (value: unknown) => void = vi.fn()
     post.mockReturnValue({ json: () => new Promise((resolve) => (finish = resolve)) })

@@ -59,6 +59,8 @@ export function RecordPaymentDialog({
   const record = useRecordPayment(organizationId, eventId, registrationId)
 
   const handleOpenChange = (isNowOpen: boolean) => {
+    // A save in progress is answered before the dialog can close.
+    if (record.isPending) return
     setIsOpen(isNowOpen)
     setFailure(null)
   }
