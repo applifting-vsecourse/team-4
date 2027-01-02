@@ -13,7 +13,7 @@ export type RefundFields = {
 }
 
 export type RefundCreate = RefundFields & {
-  /** One per attempt at the same content; a retry sends the same key. */
+  /** One per opening of the dialog; a retry sends the same key. */
   submissionKey: string
 }
 

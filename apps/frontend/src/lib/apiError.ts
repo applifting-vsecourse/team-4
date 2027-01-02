@@ -138,6 +138,15 @@ export function tooManyRequestsMessage(error: unknown): string | undefined {
   return status === 429 ? (message ?? TOO_MANY_REQUESTS_MESSAGE) : undefined
 }
 
+/**
+ * Whether a failed write may still have been saved: no answer arrived, or the
+ * server failed while handling it. A refusal (4xx) saved nothing.
+ */
+export const isOutcomeUnknown = (error: unknown): boolean => {
+  const { status } = readApiError(error)
+  return status === null || status >= 500
+}
+
 /** The server refused a Premium feature: the event's plan no longer allows it. */
 export const isPremiumRequired = (error: unknown): boolean =>
   readApiError(error).code === "premium_required"

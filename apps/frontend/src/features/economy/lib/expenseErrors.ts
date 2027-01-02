@@ -1,4 +1,4 @@
-import { readApiError } from "@/lib/apiError"
+import { isOutcomeUnknown, readApiError } from "@/lib/apiError"
 
 export type ExpenseSaveError = {
   /** Shown above the form. */
@@ -18,7 +18,8 @@ export function describeExpenseError(error: unknown): ExpenseSaveError {
   }
   if (apiError.code === "submission_key_reused") {
     return {
-      message: apiError.message ?? "Tento výdaj už byl odeslán. Otevřete dialog znovu.",
+      message:
+        "Výdaj se uložil už napoprvé s původními údaji, další se nezapsal. Zavřete dialog a opravte ho v seznamu výdajů.",
       field: null,
     }
   }
@@ -27,6 +28,13 @@ export function describeExpenseError(error: unknown): ExpenseSaveError {
   }
   if (apiError.status === 400 && apiError.message) {
     return { message: apiError.message, field: null }
+  }
+  if (isOutcomeUnknown(error)) {
+    return {
+      message:
+        "Nevíme, jestli se změna uložila. Zkuste to znovu, nic se nezapíše dvakrát. Pokud dialog zavřete, zkontrolujte nejdřív seznam výdajů.",
+      field: null,
+    }
   }
   return {
     message: "Výdaj se nepodařilo uložit. Zadané údaje zůstávají, zkuste to prosím znovu.",

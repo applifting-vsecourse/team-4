@@ -252,7 +252,7 @@ export const LostAnswerRetry: Story = {
     await userEvent.type(within(dialog).getByLabelText("Název"), "Doprava")
     await userEvent.type(within(dialog).getByLabelText("Částka (Kč)"), "1000")
     await submitDialog(dialog, "Uložit výdaj")
-    await within(dialog).findByText(/Výdaj se nepodařilo uložit/, {}, TIMEOUT)
+    await within(dialog).findByText(/Nevíme, jestli se změna uložila/, {}, TIMEOUT)
     await submitDialog(dialog, "Uložit výdaj")
     await within(dialog).findByText("Stejný klíč", {}, TIMEOUT)
   },
@@ -268,7 +268,7 @@ export const SaveFails: Story = {
     await userEvent.type(within(dialog).getByLabelText("Název"), "Doprava")
     await userEvent.type(within(dialog).getByLabelText("Částka (Kč)"), "1000")
     await submitDialog(dialog, "Uložit výdaj")
-    await within(dialog).findByText(/Výdaj se nepodařilo uložit/)
+    await within(dialog).findByText(/Nevíme, jestli se změna uložila/)
     await expect(within(dialog).getByLabelText("Název")).toHaveValue("Doprava")
     await expect(within(dialog).getByLabelText("Částka (Kč)")).toHaveValue("1000")
   },

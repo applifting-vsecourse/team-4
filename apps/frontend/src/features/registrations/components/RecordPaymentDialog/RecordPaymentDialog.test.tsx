@@ -139,7 +139,7 @@ describe("RecordPaymentDialog", () => {
     await user.type(screen.getByLabelText("Přijatá částka (Kč)"), "600")
     await user.click(screen.getByRole("button", { name: "Uložit platbu" }))
 
-    expect(await screen.findByText(/Platbu se nepodařilo uložit/)).toBeInTheDocument()
+    expect(await screen.findByText(/Nevíme, jestli se platba uložila/)).toBeInTheDocument()
     expect(toastSuccess).not.toHaveBeenCalled()
     expect(screen.getByLabelText("Přijatá částka (Kč)")).toHaveValue("600")
 
@@ -148,22 +148,51 @@ describe("RecordPaymentDialog", () => {
     expect(sentBody(1).submissionKey).toBe(sentBody(0).submissionKey)
   })
 
-  it("uses a new key when the values changed after a failure", async () => {
+  it("keeps the key when the values changed after an unknown result, so nothing is recorded twice", async () => {
     post.mockImplementationOnce(() => {
       throw new FakeHttpError(500, {})
     })
-    post.mockReturnValueOnce(answer(DETAIL))
+    post.mockImplementationOnce(() => {
+      throw new FakeHttpError(409, { code: "submission_key_reused", message: "použitý klíč" })
+    })
     const user = await openDialog()
 
     const amount = screen.getByLabelText("Přijatá částka (Kč)")
     await user.type(amount, "600")
     await user.click(screen.getByRole("button", { name: "Uložit platbu" }))
-    await screen.findByText(/Platbu se nepodařilo uložit/)
+    await screen.findByText(/Nevíme, jestli se platba uložila/)
     await user.clear(amount)
     await user.type(amount, "700")
     await user.click(screen.getByRole("button", { name: "Uložit platbu" }))
 
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalled())
+    expect(await screen.findByText(/uložila už napoprvé s původními údaji/)).toBeInTheDocument()
+    expect(sentBody(1).submissionKey).toBe(sentBody(0).submissionKey)
+    expect(toastSuccess).not.toHaveBeenCalled()
+  })
+
+  it("records another payment under a new key when it is opened again from outside", async () => {
+    post.mockReturnValue(answer(DETAIL))
+    const user = userEvent.setup()
+    const client = new QueryClient()
+    const dialog = (isOpen: boolean) => (
+      <QueryClientProvider client={client}>
+        <RecordPaymentDialog
+          organizationId="org"
+          eventId="event"
+          registrationId="reg"
+          isOpen={isOpen}
+        />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(dialog(false))
+    for (const count of [1, 2]) {
+      rerender(dialog(true))
+      await user.type(screen.getByLabelText("Přijatá částka (Kč)"), "600")
+      await user.click(screen.getByRole("button", { name: "Uložit platbu" }))
+      await waitFor(() => expect(toastSuccess).toHaveBeenCalledTimes(count))
+      rerender(dialog(false))
+    }
+
     expect(sentBody(1).submissionKey).not.toBe(sentBody(0).submissionKey)
   })
 
@@ -209,7 +238,7 @@ describe("RecordPaymentDialog", () => {
     await user.type(amount, "700")
     await user.click(screen.getByRole("button", { name: "Uložit platbu" }))
 
-    expect(await screen.findByText(/Platbu se nepodařilo uložit/)).toBeInTheDocument()
+    expect(await screen.findByText(/Nevíme, jestli se platba uložila/)).toBeInTheDocument()
     expect(screen.queryByText(FUTURE_DATE)).not.toBeInTheDocument()
     expect(screen.getByLabelText("Datum přijetí")).toHaveAttribute("aria-invalid", "false")
     expect(amount).toHaveValue("700")

@@ -361,7 +361,7 @@ export const RecordPaymentFailed: Story = {
     const dialog = await openDialog(canvas, "Zaznamenat platbu")
     await userEvent.type(within(dialog).getByLabelText("Přijatá částka (Kč)"), "1000")
     await userEvent.click(within(dialog).getByRole("button", { name: "Uložit platbu" }))
-    await showsText("Platbu se nepodařilo uložit. Zůstatek se nezměnil, zkuste to prosím znovu.")
+    await showsText(/Nevíme, jestli se platba uložila/)
   },
 }
 

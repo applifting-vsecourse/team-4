@@ -32,9 +32,8 @@ type RefundDialogProps = {
 }
 
 // Records a refund already made, or corrects one. It changes the evidence, not
-// the bank transfer. The submission key belongs to the content: a retry of the
-// same values reuses it, so a double click or a repeat after a lost answer
-// records one refund; changed values get a new key.
+// the bank transfer. One opening records at most one refund, also when the
+// values are corrected after a lost answer.
 export function RefundDialog({
   organizationId,
   eventId,
@@ -45,7 +44,7 @@ export function RefundDialog({
   limitMinor,
 }: RefundDialogProps) {
   const [failure, setFailure] = useState<RefundSaveError | null>(null)
-  const submission = useSubmissionKey()
+  const submissionKey = useSubmissionKey(isOpen)
   // Set synchronously: `isPending` only changes after a re-render, which a fast double click can outrun.
   const isSending = useRef(false)
   const save = useSaveRefund(organizationId, eventId, registrationId)
@@ -53,7 +52,6 @@ export function RefundDialog({
   const handleOpenChange = (isNowOpen: boolean) => {
     onOpenChange(isNowOpen)
     setFailure(null)
-    submission.reset()
   }
 
   const handleSubmit = async (values: {
@@ -70,7 +68,7 @@ export function RefundDialog({
       } else {
         await save.mutateAsync({
           kind: "create",
-          input: { submissionKey: submission.keyFor(values), ...values },
+          input: { submissionKey, ...values },
         })
       }
       onOpenChange(false)

@@ -1,4 +1,4 @@
-import { readApiError } from "@/lib/apiError"
+import { isOutcomeUnknown, readApiError } from "@/lib/apiError"
 import { formatCzk } from "@/lib/money"
 
 export type RefundSaveError = {
@@ -24,13 +24,24 @@ export function describeRefundError(error: unknown): RefundSaveError {
     }
   }
   if (apiError.code === "submission_key_reused") {
-    return { message: apiError.message ?? "Otevřete dialog znovu.", field: null }
+    return {
+      message:
+        "Vratka se uložila už napoprvé s původními údaji, další se nezapsala. Zavřete dialog a opravte ji v seznamu vratek.",
+      field: null,
+    }
   }
   if (apiError.status === 404) {
     return { message: "Vratka už není dostupná. Nic se neuložilo.", field: null }
   }
   if (apiError.status === 400 && apiError.message) {
     return { message: apiError.message, field: null }
+  }
+  if (isOutcomeUnknown(error)) {
+    return {
+      message:
+        "Nevíme, jestli se změna uložila. Zkuste to znovu, nic se nezapíše dvakrát. Pokud dialog zavřete, zkontrolujte nejdřív seznam vratek.",
+      field: null,
+    }
   }
   return {
     message: "Vratku se nepodařilo uložit. Evidence se nezměnila, zkuste to prosím znovu.",
